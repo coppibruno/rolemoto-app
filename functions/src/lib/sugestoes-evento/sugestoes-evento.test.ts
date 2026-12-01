@@ -19,7 +19,7 @@ const HTML = `
 <div class="events-grid">
 <div class="event-card event-variant-0 ">
 <a href="/eventos/8-moto-encontro-rota-392-internacional-cerro-largo-3kwvbj15">
-<span class="event-type" style="position:static">ENCONTRO</span>
+<span class="event-type app-pill !font-sans"  style="position:static">ENCONTRO</span>
 <span class="event-date-stamp"><strong>30–01</strong><small>OUT</small></span>
 <div class="event-card-overlay"><span>Cerro Largo, RS</span><strong>8º Moto Encontro Rota 392</strong></div>
 </a>

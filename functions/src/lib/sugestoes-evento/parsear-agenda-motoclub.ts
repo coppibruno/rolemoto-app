@@ -34,7 +34,7 @@ const ufDe = (cidade: string): string | null => {
 
 const cardDe = (bloco: string): CardAgenda | null => {
   const slug = /href="\/eventos\/([a-z0-9-]{8,120})"/.exec(bloco)?.[1];
-  const tipo = /class="event-type"[^>]*>([^<]+)/.exec(bloco)?.[1];
+  const tipo = /class="event-type[^"]*"[^>]*>([^<]+)/.exec(bloco)?.[1];
   const data =
     /class="event-date-stamp"><strong>([^<]+)<\/strong><small>([^<]+)/
       .exec(bloco);
