@@ -35,10 +35,6 @@ export const useAnelStories = (uid: string, nome: string) => {
       router.push(href);
       return;
     }
-    if (proprio && tem) {
-      player.abrir(null);
-      return;
-    }
     setMenu((atual) => !atual);
   };
 
@@ -57,8 +53,16 @@ export const useAnelStories = (uid: string, nome: string) => {
     player.abrir(story.id, story);
   };
 
+  const adicionar = () => {
+    setMenu(false);
+    captura.abrir();
+  };
+
   const opcoes = proprio
-    ? [{ rotulo: "Ver fotos", aoClicar: verFotos }]
+    ? [
+      { rotulo: "Ver stories", aoClicar: verFotos },
+      { rotulo: "Adicionar story", aoClicar: adicionar },
+    ]
     : [
       { rotulo: "Visualizar perfil", aoClicar: verPerfil },
       { rotulo: "Visualizar Stories", aoClicar: verFotos },

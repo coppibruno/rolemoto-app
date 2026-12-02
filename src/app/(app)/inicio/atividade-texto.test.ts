@@ -67,7 +67,7 @@ describe("rotuloNovidades", () => {
 
 describe("ctaDoItem", () => {
   it("Quero ir some quando já saiu ou o token já está no rolê", () => {
-    expect(ctaDoItem(item({}))).toEqual({ rotulo: "Quero ir", href: "/roles/r1" });
+    expect(ctaDoItem(item({}))).toEqual({ rotulo: "Quero ir", href: "/r/r1" });
     expect(ctaDoItem(item({ alvo: role({ jaSaiu: true }) }))).toBeNull();
     expect(ctaDoItem(item({ alvo: role({ minhaParticipacao: "pendente" }) }))).toBeNull();
   });

@@ -78,7 +78,7 @@ export const hrefAlvo = (item: ItemAtividade): string => {
     case "telemetria":
       return `/telemetria/${encodeURIComponent(alvo.id)}`;
     case "role":
-      return `/roles/${encodeURIComponent(alvo.id)}`;
+      return `/r/${encodeURIComponent(alvo.id)}`;
     case "evento":
       if (item.tipo === "album_evento") {
         const url = alvo.albumUrl?.trim();
