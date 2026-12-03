@@ -911,7 +911,10 @@ rolesRouter.delete("/:id", async (req: Request, res: Response) => {
     try {
       await presencaComboioRepository.apagarPorRole(id);
     } catch (error) {
-      log.warn("Role", "Falha ao apagar presenças do comboio", {roleId: id, detalhe: String(error)});
+      log.warn("Role", "Falha ao apagar presenças do comboio", {
+        roleId: id,
+        detalhe: String(error),
+      });
     }
     log.info("Role", "Rolê removido", {
       roleId: id,

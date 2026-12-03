@@ -82,7 +82,8 @@
  * - /roles/:id/fixado → PATCH (só o criador)
  * - /roles/:id/encerrar → POST (só o líder; 409 fora do ao vivo)
  * - /roles/:id/ao-vivo → GET (criador ou aceito; status, flags comboio/sos)
- * - /roles/:id/sos → GET, POST (SPEC 073; 404 flag off, 403 não participante, 409 fora do ao vivo, 429 retryEmSeg)
+ * - /roles/:id/sos → GET, POST (SPEC 073; 404 flag off, 403 não participante,
+ *   409 fora do ao vivo, 429 retryEmSeg)
  * - /sos/:id → GET; /sos/:id/indo, /sos/:id/resolver → POST (SPEC 073)
  * - /interno/roles/:id/ao-vivo → POST (Cloud Tasks, OIDC — push role_ao_vivo)
  * - /interno/roles/:id/fim → POST (Cloud Tasks, OIDC — aoEncerrarRole)
