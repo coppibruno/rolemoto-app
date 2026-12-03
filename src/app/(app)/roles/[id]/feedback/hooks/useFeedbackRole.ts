@@ -112,8 +112,9 @@ export const useFeedbackRole = (roleId: string) => {
 
   const pular = useCallback(() => {
     marcarSessaoChecada();
-    router.replace("/");
-  }, [router]);
+    // SPEC 076 — pular leva ao resumo do rolê, não à home.
+    router.replace(`/roles/${encodeURIComponent(roleId)}/resumo`);
+  }, [router, roleId]);
 
   const enviar = useCallback(
     async (dados: FeedbackCreate) => {
@@ -125,7 +126,10 @@ export const useFeedbackRole = (roleId: string) => {
         const lista = await feedbackService.listar(roleId);
         setRelatos(lista);
         setVisao("enviado");
-        window.setTimeout(() => setVisao("lista"), DURACAO_ENVIADO_MS);
+        window.setTimeout(
+          () => router.replace(`/roles/${encodeURIComponent(roleId)}/resumo`),
+          DURACAO_ENVIADO_MS,
+        );
       } catch (falha) {
         console.error(falha);
         if (falha instanceof ApiError && falha.status === 409) {
@@ -143,7 +147,7 @@ export const useFeedbackRole = (roleId: string) => {
         setEnviando(false);
       }
     },
-    [enviando, roleId],
+    [enviando, roleId, router],
   );
 
   return {

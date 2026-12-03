@@ -181,6 +181,13 @@ export const hrefMeuRole = (item: MeuRoleItem): string => {
   ) {
     return `/roles/${item.roleId}/ao-vivo`;
   }
+  // SPEC 076 — rolê encerrado: líder e confirmados abrem o resumo.
+  if (
+    item.statusAoVivo === "encerrado" &&
+    (item.status === "lider" || item.status === "concluido" || item.status === "confirmado")
+  ) {
+    return `/roles/${item.roleId}/resumo`;
+  }
   // SPEC 035 Opção A — líder abre cockpit do rolê (ficha + aprovações).
   if (item.status === "lider" || item.papel === "organizador") {
     return `/roles/${item.roleId}/gerenciar`;

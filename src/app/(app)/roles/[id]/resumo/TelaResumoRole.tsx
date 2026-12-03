@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { useAuth } from "@/hooks/useAuth";
 import { CabecalhoTelemetria } from "@/components/telemetria/CabecalhoTelemetria";
 import styles from "@/components/telemetria/telemetria.module.css";
 import {
@@ -53,7 +54,8 @@ const ponto = (p: Localizacao) => p.nome || p.endereco;
 export const TelaResumoRole = ({ roleId }: { roleId: string }) => {
   const [dados, setDados] = useState<Resumo | null>(null);
   const [erro, setErro] = useState(false);
-  const voltar = `/roles/${encodeURIComponent(roleId)}/ao-vivo`;
+  const meuUid = useAuth().firebaseUser?.uid;
+  const voltar = "/meus-roles";
 
   useEffect(() => {
     let cancelado = false;
@@ -97,6 +99,13 @@ export const TelaResumoRole = ({ roleId }: { roleId: string }) => {
                 <p className={styles.statusHint}>Este rolê ainda não terminou.</p>
               ) : null}
             </section>
+
+            {dados.role.status === "encerrado" && dados.role.criadorId !== meuUid ? (
+              <Link href={`/roles/${encodeURIComponent(roleId)}/feedback`} className={styles.card}>
+                <strong>Avaliar o rolê</strong>
+                <p className={styles.statusHint}>Conte como foi para a turma.</p>
+              </Link>
+            ) : null}
 
             <section className={styles.card}>
               <strong>Quem foi ({dados.participantes.total})</strong>
