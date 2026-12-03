@@ -91,8 +91,13 @@ export const enriquecerParticipantesEventos = async (
   return mapa;
 };
 
+/**
+ * SPEC 076 — com `criadorId`, o líder abre a lista (ele não tem doc em
+ * `usersrole`, então antes o rolê aparecia "sem ninguém").
+ */
 export const listarParticipantesRole = async (
   roleId: string,
+  criadorId?: string,
 ): Promise<ParticipantesLista> => {
   const [total, vinculos] = await Promise.all([
     usuarioRoleRepository.contarConfirmados(roleId),
@@ -101,8 +106,10 @@ export const listarParticipantesRole = async (
       LIMITE_LISTA_PARTICIPANTES,
     ),
   ]);
-  const itens = await hidratar(vinculos.map((v) => v.usuarioId));
-  return {total, itens};
+  const outros = vinculos.map((v) => v.usuarioId).filter((id) => id !== criadorId);
+  const uids = criadorId ? [criadorId, ...outros] : outros;
+  const itens = await hidratar(uids);
+  return {total: criadorId ? total + 1 : total, itens};
 };
 
 export const listarParticipantesEvento = async (

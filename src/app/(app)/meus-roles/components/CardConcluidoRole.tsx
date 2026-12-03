@@ -88,6 +88,12 @@ export const CardConcluidoRole = ({ item, ocupadoRemover, onRemover }: Props) =>
             Central do rolê
           </Link>
         ) : null}
+        {!aoVivo ? (
+          <Link href={`/roles/${item.roleId}/resumo`} className={styles.botaoSecundario}>
+            <span className="material-symbols-outlined">summarize</span>
+            Resumo
+          </Link>
+        ) : null}
         {aoVivo ? null : organizador ? (
           <Link href={hrefClonarRole(item.roleId)} className={styles.botaoSecundario}>
             <span className="material-symbols-outlined">alt_route</span>

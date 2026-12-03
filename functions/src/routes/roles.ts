@@ -60,6 +60,7 @@ import {
   presencaComboioRepository,
   roleRepository,
   seguirRepository,
+  roleTelemetriaRepository,
   usuarioRepository,
   usuarioRoleFeedbackRepository,
   usuarioRoleRepository,
@@ -432,7 +433,7 @@ rolesRouter.get("/:id/participantes", async (req: Request, res: Response) => {
       return;
     }
 
-    const lista = await listarParticipantesRole(role.id);
+    const lista = await listarParticipantesRole(role.id, role.criadorId);
     res.json(lista);
   } catch (error) {
     responderErro(res, error);
@@ -715,6 +716,69 @@ rolesRouter.patch("/:id/fixado", async (req: Request, res: Response) => {
     }
     log.info("Role", fixado ? "Rolê fixado" : "Rolê desfixado", {roleId: id, criadorId: uid});
     res.json({id, fixado});
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+/**
+ * SPEC 076 — resumo do rolê encerrado: quem foi e as gravações de cada um
+ * (as públicas e as minhas). Só líder e aceitos.
+ */
+rolesRouter.get("/:id/resumo", async (req: Request, res: Response) => {
+  try {
+    const uid = req.usuario?.uid;
+    if (!uid) {
+      res.status(401).json({erro: "Não autenticado"});
+      return;
+    }
+    const role = await roleRepository.buscarPorId(param(req, "id"));
+    if (!role) {
+      res.status(404).json({erro: "Rolê não encontrado"});
+      return;
+    }
+    if (!(await ehParticipanteAceito(role, uid))) {
+      res.status(403).json({erro: "Só o líder e os pilotos confirmados veem o resumo"});
+      return;
+    }
+    const config = await carregarConfigRoleAoVivo();
+    const janela = janelaAoVivo(role, config);
+    const [participantes, brutas] = await Promise.all([
+      listarParticipantesRole(role.id, role.criadorId),
+      roleTelemetriaRepository.listarPorRole(role.id, 50),
+    ]);
+    const visiveis = brutas.filter((g) => g.publica || g.usuarioId === uid);
+    const autores = await usuarioRepository.buscarPorIds(
+      visiveis.map((g) => g.usuarioId),
+    );
+    const porUid = new Map(autores.map((u) => [u.uid, u]));
+    res.json({
+      role: {
+        id: role.id,
+        titulo: role.titulo,
+        status: statusRole(role, Date.now(), config),
+        dataHoraSaida: role.dataHoraSaida,
+        inicio: janela ? new Date(janela.inicio).toISOString() : role.dataHoraSaida,
+        fim: janela ? new Date(janela.fim).toISOString() : null,
+        localSaida: role.localSaida,
+        destinoFinal: role.destinoFinal,
+        paradas: role.paradas,
+        criadorId: role.criadorId,
+        localizacaoAoVivo: role.localizacaoAoVivo,
+      },
+      participantes,
+      gravacoes: visiveis.map((g) => ({
+        id: g.id,
+        usuarioId: g.usuarioId,
+        apelido: porUid.get(g.usuarioId)?.apelido ?? "",
+        fotoUrl: porUid.get(g.usuarioId)?.fotoUrl ?? "",
+        distanciaKm: g.distanciaKm,
+        tempoSegundos: g.tempoSegundos,
+        velocidadeMaxKmh: g.velocidadeMaxKmh,
+        publica: g.publica,
+        minha: g.usuarioId === uid,
+      })),
+    });
   } catch (error) {
     responderErro(res, error);
   }

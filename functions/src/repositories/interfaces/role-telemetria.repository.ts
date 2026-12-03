@@ -13,6 +13,8 @@ export interface RoleTelemetriaRepository {
     /** `roleId` (SPEC 072): só as gravações vinculadas àquele rolê. */
     opcoes?: {limite?: number; roleId?: string},
   ): Promise<RoleTelemetria[]>;
+  /** SPEC 076 — gravações de todos os participantes de um rolê (sem índice composto). */
+  listarPorRole(roleId: string, limite: number): Promise<RoleTelemetria[]>;
   contarPorUsuario(usuarioId: string): Promise<number>;
   atualizar(id: string, dados: RoleTelemetriaPatch): Promise<RoleTelemetria | null>;
   /** Grava a lista inteira; `criar` já deixa `[]`. */

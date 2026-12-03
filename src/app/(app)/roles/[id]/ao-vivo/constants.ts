@@ -35,6 +35,8 @@ export type AtalhoAoVivo = {
   flag?: FlagAtalho;
   /** Some depois que o rolê encerra. */
   soDuranteORole?: boolean;
+  /** Só aparece com o rolê encerrado. */
+  soDepoisDoRole?: boolean;
   destaque?: boolean;
 };
 
@@ -61,6 +63,15 @@ export const ATALHOS_AO_VIVO: AtalhoAoVivo[] = [
     dica: "Distância, velocidade e traçado do rolê",
     href: (id) => `/gravar-role?roleId=${encodeURIComponent(id)}`,
     soDuranteORole: true,
+  },
+  {
+    id: "resumo",
+    icone: "summarize",
+    rotulo: "Resumo do rolê",
+    dica: "Quem foi, quanto rodou e o traçado de cada um",
+    href: (id) => `/roles/${encodeURIComponent(id)}/resumo`,
+    soDepoisDoRole: true,
+    destaque: true,
   },
   {
     id: "minhas-gravacoes",

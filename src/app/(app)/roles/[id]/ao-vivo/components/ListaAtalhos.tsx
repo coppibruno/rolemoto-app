@@ -13,6 +13,7 @@ type Props = {
 
 const visivel = (atalho: AtalhoAoVivo, dados: RoleAoVivo): boolean => {
   if (atalho.flag && !dados.flags[atalho.flag]) return false;
+  if (atalho.soDepoisDoRole && dados.status !== "encerrado") return false;
   if (atalho.soDuranteORole && dados.status === "encerrado") return false;
   return true;
 };

@@ -143,6 +143,17 @@ implements RoleTelemetriaRepository {
     return snap.docs.map(toResumo);
   }
 
+  async listarPorRole(roleId: string, limite: number): Promise<RoleTelemetria[]> {
+    const snap = await firestore
+      .collection(COLECAO)
+      .where("roleId", "==", roleId)
+      .limit(limite)
+      .get();
+    return snap.docs
+      .map(toResumo)
+      .sort((a, b) => b.encerradoEm.localeCompare(a.encerradoEm));
+  }
+
   async contarPorUsuario(usuarioId: string): Promise<number> {
     const snap = await firestore
       .collection(COLECAO)
