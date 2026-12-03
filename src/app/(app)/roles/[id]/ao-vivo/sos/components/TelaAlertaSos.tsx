@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
+import { useEmAndamento } from "@/app/(app)/components/em-andamento/EmAndamentoProvider";
 import { BotaoAbrirMaps } from "@/components/maps/BotaoAbrirMaps";
 import { MapaLeitura } from "@/components/maps/MapaLeitura";
 import {
@@ -34,6 +35,7 @@ export const TelaAlertaSos = ({ roleId, sosId }: Props) => {
   const [agora, setAgora] = useState(() => Date.now());
 
   const recarregar = useCallback(() => setTicket((n) => n + 1), []);
+  const { recarregar: recarregarBanner } = useEmAndamento();
 
   useEffect(() => {
     if (!uid) return;
@@ -71,6 +73,8 @@ export const TelaAlertaSos = ({ roleId, sosId }: Props) => {
     try {
       const resposta = acao === "indo" ? await sosService.indo(sosId) : await sosService.resolver(sosId);
       setItem(resposta.sos);
+      // O banner global do rolê em andamento também precisa saber.
+      recarregarBanner();
     } catch (falha) {
       console.error(falha);
       setErroAcao(falha instanceof ApiError ? falha.message : COPY_SOS.erroCarregar);

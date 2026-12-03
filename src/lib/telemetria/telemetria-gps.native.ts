@@ -302,7 +302,9 @@ const anexarCallback = async (remota?: SessaoRemota | null) => {
       backgroundTitle: "Gravando rolê",
       requestPermissions: false,
       stale: false,
-      distanceFilter: 5,
+      // Com sessão remota (comboio) o piloto parado também precisa dar sinal:
+      // sem filtro de distância o SO continua entregando pontos.
+      distanceFilter: remota ? 0 : 5,
       minIntervalMs: 2000,
       networkFallback: true,
       ...(remota
