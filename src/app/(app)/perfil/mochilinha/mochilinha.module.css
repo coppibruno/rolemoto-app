@@ -263,3 +263,9 @@
   font-size: 22px;
   color: var(--on-surface-variant);
 }
+
+.gestao {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}

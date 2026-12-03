@@ -20,10 +20,12 @@ export const SecaoMochilinhaPerfil = ({ tipoContaPendente }: Props) => (
     {tipoContaPendente ? (
       <p role="status">Salve o perfil para gerenciar a mochilinha.</p>
     ) : (
-      <>
-        <p>As mudanças de vínculo valem na hora, sem precisar salvar o perfil.</p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <p style={{ margin: 0 }}>
+          As mudanças de vínculo valem na hora, sem precisar salvar o perfil.
+        </p>
         <GestaoMochilinha />
-      </>
+      </div>
     )}
   </section>
 );

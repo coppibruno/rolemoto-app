@@ -46,7 +46,7 @@ export const GestaoMochilinha = () => {
   );
 
   return (
-    <>
+    <div className={styles.gestao}>
       {vinculos.erro ? (
         <p className={styles.alerta} role="alert">
           {vinculos.erro}
@@ -98,6 +98,6 @@ export const GestaoMochilinha = () => {
           <EscolherPiloto onEnviar={vinculos.pedir} ocupado={vinculos.ocupado !== null} />
         </section>
       ) : null}
-    </>
+    </div>
   );
 };
