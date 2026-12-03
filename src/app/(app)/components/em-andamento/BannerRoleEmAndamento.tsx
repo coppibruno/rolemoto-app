@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { roleAoVivoService } from "@/lib/role-ao-vivo/role-ao-vivo.service";
 import { useEmAndamento } from "./EmAndamentoProvider";
-import { useCompartilhamentoAoVivo } from "./useCompartilhamentoAoVivo";
+import { useCompartilhamentoAoVivo } from "./CompartilhamentoAoVivoProvider";
 import styles from "./em-andamento.module.css";
 
 const ANTES_DA_SAIDA_MS = 60 * 60 * 1000;

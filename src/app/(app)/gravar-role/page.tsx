@@ -1,8 +1,11 @@
+import { Suspense } from "react";
 import { TelaGravarRole } from "./components/TelaGravarRole";
 
 const GravarRolePage = () => (
   <main>
-    <TelaGravarRole />
+    <Suspense fallback={null}>
+      <TelaGravarRole />
+    </Suspense>
   </main>
 );
 

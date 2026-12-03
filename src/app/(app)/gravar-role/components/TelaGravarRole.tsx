@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { CabecalhoTelemetria } from "@/components/telemetria/CabecalhoTelemetria";
 import styles from "@/components/telemetria/telemetria.module.css";
 import { useFotosVisita } from "@/app/(app)/avaliar/hooks/useFotosVisita";
@@ -19,6 +20,11 @@ import { ToastConquista } from "./ToastConquista";
 
 export const TelaGravarRole = () => {
   const g = useGravarRole();
+  // Veio da central do rolê (`?roleId=`): voltar leva de volta para ela.
+  const roleIdUrl = useSearchParams().get("roleId")?.trim() ?? "";
+  const hrefVoltar = roleIdUrl
+    ? `/roles/${encodeURIComponent(roleIdUrl)}/ao-vivo`
+    : "/";
   const v = useVinculoRole(g.sessaoRoleId);
   const fotos = useFotosVisita();
   const { firebaseUser } = useAuth();
@@ -74,7 +80,7 @@ export const TelaGravarRole = () => {
 
   return (
     <div className={styles.tela}>
-      <CabecalhoTelemetria titulo="Gravar rolê" hrefVoltar="/" />
+      <CabecalhoTelemetria titulo="Gravar rolê" hrefVoltar={hrefVoltar} />
       <div className={styles.conteudo}>
         {g.fase === "carregando" ? (
           <p className={styles.statusHint}>Preparando GPS…</p>
@@ -90,8 +96,8 @@ export const TelaGravarRole = () => {
               Para gravar seu passeio com o celular no bolso, use o app Rolemoto
               no Android ou iOS.
             </p>
-            <Link href="/" className={`${styles.ctaSecundario} ${styles.ctaNeutro}`}>
-              Voltar ao feed
+            <Link href={hrefVoltar} className={`${styles.ctaSecundario} ${styles.ctaNeutro}`}>
+              {roleIdUrl ? "Voltar ao rolê" : "Voltar ao feed"}
             </Link>
           </section>
         ) : null}

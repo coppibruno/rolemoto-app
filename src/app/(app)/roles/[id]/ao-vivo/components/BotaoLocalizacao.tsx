@@ -1,7 +1,7 @@
 "use client";
 
 import { useEmAndamento } from "@/app/(app)/components/em-andamento/EmAndamentoProvider";
-import { useCompartilhamentoAoVivo } from "@/app/(app)/components/em-andamento/useCompartilhamentoAoVivo";
+import { useCompartilhamentoAoVivo } from "@/app/(app)/components/em-andamento/CompartilhamentoAoVivoProvider";
 import type { RoleAoVivo } from "@/types/role";
 import styles from "../ao-vivo.module.css";
 

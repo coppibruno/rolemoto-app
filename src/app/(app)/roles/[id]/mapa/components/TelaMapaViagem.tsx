@@ -30,6 +30,7 @@ import {
 import { useDetalheMapa } from "../hooks/useDetalheMapa";
 import { usePacoteMapa } from "../hooks/usePacoteMapa";
 import { usePosicaoViagem } from "../hooks/usePosicaoViagem";
+import { useRotaViagem } from "../hooks/useRotaViagem";
 import { MapaPacoteSeguro } from "./MapaPacoteSeguro";
 import styles from "../mapa.module.css";
 
@@ -56,6 +57,7 @@ export const TelaMapaViagem = ({ roleId }: Props) => {
   const falhouPacote = meta !== null && pacoteQueFalhou === meta.baixadoEm;
   const marcarFalha = useCallback(() => setPacoteQueFalhou(meta?.baixadoEm ?? null), [meta]);
   const pontos = viagem?.pontos ?? [];
+  const rota = useRotaViagem(roleId, pontos);
   const plano = planoDaViagem(pontos, posicao);
   const lugares = meta ? lugaresDoPacote(meta.postos, meta.cidades, posicao) : [];
 
@@ -105,13 +107,14 @@ export const TelaMapaViagem = ({ roleId }: Props) => {
                 postos={meta.postos}
                 cidades={meta.cidades}
                 posicao={posicao}
+                rota={rota}
                 aoFalhar={marcarFalha}
               />
             ) : (
               <MapaLeitura
                 className={styles.mapaOnline}
                 aria-label="Mapa da viagem"
-                trajeto={pontos}
+                trajeto={rota ?? pontos}
                 marcadores={[
                   ...pontos.map((ponto, indice) => ({
                     lat: ponto.lat,

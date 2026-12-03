@@ -5,11 +5,13 @@ import { MODAL_ECONOMIA_BATERIA } from "../constants";
 import styles from "./modal-economia-bateria.module.css";
 
 type Props = {
+  /** Troca a orientação final (ex.: voltar a tocar em outro botão). */
+  dica?: string;
   onDesativar: () => void;
   onFechar: () => void;
 };
 
-export const ModalEconomiaBateria = ({ onDesativar, onFechar }: Props) => {
+export const ModalEconomiaBateria = ({ dica, onDesativar, onFechar }: Props) => {
   const cartaoRef = useFocoModal(onFechar);
 
   return (
@@ -32,7 +34,7 @@ export const ModalEconomiaBateria = ({ onDesativar, onFechar }: Props) => {
         <p id="descricao-modal-economia" className={styles.corpo}>
           {MODAL_ECONOMIA_BATERIA.corpo}
         </p>
-        <p className={styles.dica}>{MODAL_ECONOMIA_BATERIA.dica}</p>
+        <p className={styles.dica}>{dica ?? MODAL_ECONOMIA_BATERIA.dica}</p>
         <p className={styles.dica}>{MODAL_ECONOMIA_BATERIA.notificacao}</p>
         <div className={styles.acoes}>
           <button

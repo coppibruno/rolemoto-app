@@ -1,5 +1,15 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { geocodeService } from "./geocode";
+import { api } from "./api";
+
+vi.mock("./api", () => ({ api: vi.fn() }));
+const apiMock = vi.mocked(api);
+
+
+beforeEach(() => {
+  apiMock.mockReset();
+  apiMock.mockRejectedValue(new Error("sem places"));
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -88,5 +98,32 @@ describe("geocodeService.buscar", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(String(fetchMock.mock.calls[1]?.[0])).toContain("petrobras");
     expect(String(fetchMock.mock.calls[1]?.[0])).not.toContain("posto");
+  });
+});
+
+describe("geocodeService.buscar com Google Places", () => {
+  it("usa o Places e não chama o Nominatim", async () => {
+    apiMock.mockResolvedValue({
+      provedor: "places",
+      itens: [{ label: "R. X, 123 - Centro, Blumenau - SC", lat: -26.9, lng: -49.0 }],
+    });
+    mockFetch(() => []);
+    const itens = await geocodeService.buscar("rua x 123 blumenau");
+    expect(itens).toHaveLength(1);
+    expect(String(apiMock.mock.calls[0]?.[0])).toContain("/geocode/buscar?q=rua+x+123+blumenau&restritoSul=1");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("cai no Nominatim quando o Places está indisponível", async () => {
+    apiMock.mockResolvedValue({ provedor: "indisponivel", itens: [] });
+    mockFetch(() => []);
+    await geocodeService.buscar("almirante vila nova");
+    expect(fetch).toHaveBeenCalled();
+  });
+
+  it("rótulo curto não usa o Places", async () => {
+    mockFetch(() => []);
+    await geocodeService.buscar("blumenau", { estiloLabel: "curto" });
+    expect(apiMock).not.toHaveBeenCalled();
   });
 });

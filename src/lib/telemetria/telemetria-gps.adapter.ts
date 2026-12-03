@@ -48,6 +48,8 @@ export type TelemetriaGpsAdapter = {
   /** SPEC 076: pede a permissão de localização (inclui "sempre" no nativo). */
   pedirPermissoes?: () => Promise<boolean>;
   abrirAjustesEconomia: () => Promise<void>;
+  /** Android: a economia de bateria está ligada e corta o GPS com a tela apagada. */
+  economiaAfetaGps?: () => Promise<boolean>;
   /** SPEC 074 (Android): parada feita pela notificação com a tela aberta. */
   onParadaExterna?: (ouvinte: () => void) => () => void;
   /** SPEC 072/074: vínculo com rolê / comboio (texto da notificação). */

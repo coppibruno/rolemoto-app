@@ -4,7 +4,7 @@ import { BotaoSos } from "@/components/sos/BotaoSos";
 import { FaixaSos } from "@/components/sos/FaixaSos";
 import { useSosAbertos } from "@/components/sos/useSosAbertos";
 import { useEmAndamento } from "@/app/(app)/components/em-andamento/EmAndamentoProvider";
-import { useCompartilhamentoAoVivo } from "@/app/(app)/components/em-andamento/useCompartilhamentoAoVivo";
+import { useCompartilhamentoAoVivo } from "@/app/(app)/components/em-andamento/CompartilhamentoAoVivoProvider";
 import { useRoleAoVivo } from "../hooks/useRoleAoVivo";
 import { BotaoEncerrar } from "./BotaoEncerrar";
 import { BotaoLocalizacao } from "./BotaoLocalizacao";

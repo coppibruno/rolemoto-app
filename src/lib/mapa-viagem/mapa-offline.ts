@@ -15,6 +15,8 @@ type Dados = {
 };
 
 export type MapaOffline = {
+  /** Traçado pelas ruas; `null` volta para a linha reta tracejada. */
+  atualizarRota: (rota: Array<{ lat: number; lng: number }> | null) => void;
   atualizarPosicao: (posicao: { lat: number; lng: number } | null) => void;
   destruir: () => void;
 };
@@ -88,6 +90,20 @@ export const montarMapaOffline = async (container: HTMLElement, dados: Dados): P
     dados.aoFalhar(evento.error);
   });
 
+  let rotaAtual: Array<{ lat: number; lng: number }> | null = null;
+  const coordenadasDoTraco = () =>
+    (rotaAtual ?? dados.pontos).map((p) => [p.lng, p.lat]);
+  const aplicarRota = () => {
+    const fonteViagem = mapa.getSource("viagem") as maplibregl.GeoJSONSource | undefined;
+    if (!fonteViagem) return;
+    fonteViagem.setData({
+      type: "Feature",
+      properties: {},
+      geometry: { type: "LineString", coordinates: coordenadasDoTraco() },
+    });
+    mapa.setPaintProperty("traco-viagem", "line-dasharray", rotaAtual ? [1, 0] : [2, 1.5]);
+  };
+
   mapa.on("load", () => {
     mapa.addSource("viagem", {
       type: "geojson",
@@ -103,6 +119,7 @@ export const montarMapaOffline = async (container: HTMLElement, dados: Dados): P
       source: "viagem",
       paint: { "line-color": COR_TRACO, "line-width": 4, "line-dasharray": [2, 1.5] },
     });
+    if (rotaAtual) aplicarRota();
   });
 
   const marcadores: maplibregl.Marker[] = [];
@@ -127,6 +144,10 @@ export const montarMapaOffline = async (container: HTMLElement, dados: Dados): P
   let voce: maplibregl.Marker | null = null;
 
   return {
+    atualizarRota: (rota) => {
+      rotaAtual = rota && rota.length >= 2 ? rota : null;
+      if (mapa.isStyleLoaded() || mapa.getSource("viagem")) aplicarRota();
+    },
     atualizarPosicao: (posicao) => {
       if (!posicao) {
         voce?.remove();

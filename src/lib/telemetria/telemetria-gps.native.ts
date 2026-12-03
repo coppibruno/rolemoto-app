@@ -629,6 +629,8 @@ export const nativeAdapter: TelemetriaGpsAdapter = {
     await BackgroundGeolocation.openSettings();
   },
 
+  economiaAfetaGps: () => telemetriaBuffer.economiaAfetaGps(),
+
   abrirAjustesEconomia: async () => {
     await telemetriaBuffer.abrirAjustesEconomia();
   },

@@ -15,15 +15,18 @@ type Props = {
   postos: PontoNomeado[];
   cidades: PontoNomeado[];
   posicao: Coord | null;
+  rota: Coord[] | null;
   aoFalhar: () => void;
 };
 
 /** Carregado só via `MapaPacoteSeguro`: MapLibre e pmtiles ficam fora do JS do resto do app. */
-export const MapaPacote = ({ roleId, pontos, postos, cidades, posicao, aoFalhar }: Props) => {
+export const MapaPacote = ({ roleId, pontos, postos, cidades, posicao, rota, aoFalhar }: Props) => {
   const caixaRef = useRef<HTMLDivElement>(null);
   const mapaRef = useRef<MapaOffline | null>(null);
   const posicaoRef = useRef(posicao);
+  const rotaRef = useRef(rota);
   const aoFalharRef = useRef(aoFalhar);
+  rotaRef.current = rota;
   posicaoRef.current = posicao;
   aoFalharRef.current = aoFalhar;
 
@@ -54,6 +57,7 @@ export const MapaPacote = ({ roleId, pontos, postos, cidades, posicao, aoFalhar 
           return;
         }
         montado.atualizarPosicao(posicaoRef.current);
+        montado.atualizarRota(rotaRef.current);
         mapaRef.current = montado;
       } catch (erro) {
         falhar(erro);
@@ -75,6 +79,10 @@ export const MapaPacote = ({ roleId, pontos, postos, cidades, posicao, aoFalhar 
   useEffect(() => {
     mapaRef.current?.atualizarPosicao(posicao);
   }, [posicao]);
+
+  useEffect(() => {
+    mapaRef.current?.atualizarRota(rota);
+  }, [rota]);
 
   return <div ref={caixaRef} className={styles.mapaPacote} aria-label="Mapa offline da viagem" />;
 };

@@ -5,6 +5,8 @@ import { PreservarRetorno } from "./components/PreservarRetorno";
 import { ToastPush } from "./components/ToastPush";
 import { AvisoSessaoTelemetria } from "@/app/(app)/gravar-role/components/AvisoSessaoTelemetria";
 import { BannerRoleEmAndamento } from "./components/em-andamento/BannerRoleEmAndamento";
+import { AvisoErroLocalizacao } from "./components/em-andamento/AvisoErroLocalizacao";
+import { CompartilhamentoAoVivoProvider } from "./components/em-andamento/CompartilhamentoAoVivoProvider";
 import { EmAndamentoProvider } from "./components/em-andamento/EmAndamentoProvider";
 import styles from "./app.module.css";
 
@@ -12,6 +14,7 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
   return (
     <GuardaApp>
       <EmAndamentoProvider>
+      <CompartilhamentoAoVivoProvider>
       <div className={styles.shell}>
         <div className={styles.conteudo} data-scroll-app>
           {children}
@@ -20,9 +23,11 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
         <BannerInstalarApp />
         <AvisoSessaoTelemetria />
         <BannerRoleEmAndamento />
+        <AvisoErroLocalizacao />
         <ToastPush />
         <MenuInferior />
       </div>
+      </CompartilhamentoAoVivoProvider>
       </EmAndamentoProvider>
     </GuardaApp>
   );

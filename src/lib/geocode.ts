@@ -1,3 +1,4 @@
+import { api } from "./api";
 import { normalizarQueryGeocode, tokensFortesGeocode } from "./geocode-query";
 import {
   sugestaoEstaNoSul,
@@ -182,6 +183,29 @@ const consultarBusca = async (
   return mapearHits(data, estilo, restritoSul);
 };
 
+/**
+ * Google Places pela function (acha número da casa e estabelecimento).
+ * `null` = indisponível (sem chave, cota do mês, rede, sem login): o chamador
+ * cai no Nominatim.
+ */
+const buscarNoPlaces = async (
+  termo: string,
+  restritoSul: boolean,
+): Promise<SugestaoEndereco[] | null> => {
+  try {
+    const params = new URLSearchParams({ q: termo, restritoSul: restritoSul ? "1" : "0" });
+    const resposta = await api<{ itens: SugestaoEndereco[]; provedor: string }>(
+      `/geocode/buscar?${params.toString()}`,
+    );
+    if (resposta.provedor !== "places" || !Array.isArray(resposta.itens)) return null;
+    return resposta.itens.filter(
+      (item) => Number.isFinite(item.lat) && Number.isFinite(item.lng) && item.label,
+    );
+  } catch {
+    return null;
+  }
+};
+
 export const geocodeService = {
   reverso: async (
     lat: number,
@@ -211,6 +235,11 @@ export const geocodeService = {
     if (termo.length < 3) return [];
     const estilo = opcoes?.estiloLabel ?? "completo";
     const restritoSul = opcoes?.restritoSul ?? true;
+    // Rótulo curto (só cidade) segue no Nominatim: Places devolve endereço completo.
+    if (estilo !== "curto") {
+      const doPlaces = await buscarNoPlaces(termo, restritoSul);
+      if (doPlaces !== null) return doPlaces;
+    }
     try {
       const primeira = await consultarBusca(termo, estilo, restritoSul);
       if (primeira.length > 0) return primeira;

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { comboioService } from "@/lib/comboio/comboio.service";
 import { roleAoVivoService } from "@/lib/role-ao-vivo/role-ao-vivo.service";
-import { obterAdapterGps } from "@/lib/telemetria/telemetria-gps.adapter";
+import { obterAdapterGps, TelemetriaGpsErro } from "@/lib/telemetria/telemetria-gps.adapter";
 import { useEnvioPosicaoWeb } from "@/app/(app)/roles/[id]/ao-vivo/comboio/hooks/useEnvioPosicaoWeb";
 import { useEmAndamento } from "./EmAndamentoProvider";
 
@@ -28,15 +28,19 @@ const gravarFlag = (chave: string, valor: boolean) => {
 };
 
 /**
+ * Lógica única (montada uma vez, em `CompartilhamentoAoVivoProvider`).
  * SPEC 076 CR7 — regra do app: rolê meu `ao_vivo`, com localização ao vivo,
  * consentido e ainda sem compartilhar → inicia sozinho (gravação vinculada ao
  * rolê + posição para o comboio). Parar à mão não religa nesse rolê.
  */
-export const useCompartilhamentoAoVivo = () => {
+export type ErroLocalizacao = { codigo: string | null; mensagem: string };
+
+export const useLogicaCompartilhamento = () => {
   const { role, recarregar } = useEmAndamento();
   const pathname = usePathname();
   const [nativo, setNativo] = useState(false);
   const [parando, setParando] = useState(false);
+  const [erro, setErro] = useState<ErroLocalizacao | null>(null);
   const tentando = useRef<string | null>(null);
 
   const roleId = role?.id ?? null;
@@ -57,6 +61,13 @@ export const useCompartilhamentoAoVivo = () => {
         const adapter = await obterAdapterGps();
         setNativo(adapter.isNative());
         if (adapter.isNative()) {
+          // Mesma validação da telemetria: economia de bateria corta o GPS.
+          if (await adapter.economiaAfetaGps?.()) {
+            throw new TelemetriaGpsErro(
+              "economia_bateria",
+              "A economia de bateria desliga o GPS com a tela apagada.",
+            );
+          }
           const sessao = await adapter.getSession();
           if (!sessao) await adapter.start({ roleId: id });
         }
@@ -64,14 +75,19 @@ export const useCompartilhamentoAoVivo = () => {
         await adapter
           .definirContextoGravacao?.({ roleId: id, compartilhando: true })
           .catch(() => undefined);
-      } catch {
-        // Sem permissão ou sem rede: o banner oferece "Compartilhar" à mão.
-      } finally {
-        recarregar();
-        window.setTimeout(() => {
-          if (tentando.current === id) tentando.current = null;
-        }, 30_000);
+      } catch (falha) {
+        if (falha instanceof TelemetriaGpsErro) {
+          // Não tenta de novo sozinho: avisa e espera o toque do usuário.
+          setErro({ codigo: falha.codigo, mensagem: falha.message });
+          recarregar();
+          return;
+        }
+        // Sem rede: o banner oferece "Compartilhar" à mão.
       }
+      recarregar();
+      window.setTimeout(() => {
+        if (tentando.current === id) tentando.current = null;
+      }, 30_000);
     })();
   }, [role, devido, recarregar]);
 
@@ -104,9 +120,23 @@ export const useCompartilhamentoAoVivo = () => {
     if (!role) return;
     gravarFlag(chaveParou(role.id), false);
     tentando.current = null;
+    setErro(null);
     const adapter = await obterAdapterGps();
+    if (adapter.isNative() && (await adapter.economiaAfetaGps?.())) {
+      setErro({
+        codigo: "economia_bateria",
+        mensagem: "A economia de bateria desliga o GPS com a tela apagada.",
+      });
+      return;
+    }
     const ok = (await adapter.pedirPermissoes?.()) ?? true;
-    if (!ok) return;
+    if (!ok) {
+      setErro({
+        codigo: "permissao_background",
+        mensagem: "Precisamos da localização sempre para compartilhar com a tela apagada.",
+      });
+      return;
+    }
     if (!role.souLider) {
       await roleAoVivoService.consentirLocalizacao(role.id, true).catch(() => undefined);
     }
@@ -141,5 +171,29 @@ export const useCompartilhamentoAoVivo = () => {
     }
   }, [role, parando, recarregar]);
 
-  return { role, compartilhar, parar, parando, nativo };
+  const limparErro = useCallback(() => setErro(null), []);
+
+  const abrirAjustesEconomia = useCallback(async () => {
+    setErro(null);
+    const adapter = await obterAdapterGps();
+    await adapter.abrirAjustesEconomia();
+  }, []);
+
+  const abrirAjustes = useCallback(async () => {
+    setErro(null);
+    const adapter = await obterAdapterGps();
+    await adapter.abrirAjustes();
+  }, []);
+
+  return {
+    role,
+    compartilhar,
+    parar,
+    parando,
+    nativo,
+    erro,
+    limparErro,
+    abrirAjustesEconomia,
+    abrirAjustes,
+  };
 };
