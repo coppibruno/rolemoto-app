@@ -22,7 +22,6 @@ export const ESPERA_APOS_RECUSA_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const ERRO_VINCULO_AUSENTE = "Vínculo não encontrado";
 export const ERRO_RELACAO_INVALIDA = "relacao inválida";
-export const ERRO_SO_MOCHILINHA_PEDE = "só conta mochilinha pede vínculo";
 export const ERRO_ALVO_NAO_PILOTO = "a pessoa escolhida não é piloto";
 export const ERRO_VINCULO_SI = "não dá para se vincular a si mesma";
 export const ERRO_JA_TEM_ATIVO = "você já tem um piloto vinculado";
@@ -134,9 +133,6 @@ export const validarPedido = (
   }
   if (entrada.pilotoUid === entrada.mochilinhaUid) {
     return falha(400, ERRO_VINCULO_SI);
-  }
-  if (entrada.tipoContaMochilinha !== "mochilinha") {
-    return falha(403, ERRO_SO_MOCHILINHA_PEDE);
   }
   if (entrada.tipoContaPiloto === null || entrada.bloqueado) {
     return falha(404, "Perfil não encontrado");
@@ -331,14 +327,16 @@ export const patchEncerramento = (
 
 /**
  * Troca de tipo de conta (§2.3). Devolve o papel cujos vínculos vivos
- * precisam ser encerrados, ou `null` quando nada muda.
+ * precisam ser encerrados, ou `null` quando nada muda. Qualquer conta pode
+ * ser mochilinha de um piloto, então virar piloto não encerra o vínculo dela
+ * como mochilinha; só quem deixa de ser piloto perde os vínculos como piloto.
  */
 export const papelEncerradoNaTroca = (
   atual: TipoConta,
   proximo: TipoConta,
 ): PapelVinculo | null => {
-  if (atual === proximo) {
+  if (atual === proximo || proximo !== "mochilinha") {
     return null;
   }
-  return atual === "mochilinha" ? "mochilinha" : "piloto";
+  return "piloto";
 };

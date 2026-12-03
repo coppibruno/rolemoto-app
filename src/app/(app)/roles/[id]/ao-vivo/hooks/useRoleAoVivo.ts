@@ -98,9 +98,9 @@ export const useRoleAoVivo = (roleId: string) => {
     }
   }, [dados, iniciando, roleId, recarregar]);
 
-  const encerrar = useCallback(async () => {
-    if (!dados || encerrando || !dados.souLider) return;
-    if (!window.confirm(CONFIRMAR_ENCERRAR(dados.role.titulo))) return;
+  const encerrar = useCallback(async (): Promise<boolean> => {
+    if (!dados || encerrando || !dados.souLider) return false;
+    if (!window.confirm(CONFIRMAR_ENCERRAR(dados.role.titulo))) return false;
     setEncerrando(true);
     setErroAcao(null);
     try {
@@ -118,10 +118,12 @@ export const useRoleAoVivo = (roleId: string) => {
             }
           : atual,
       );
+      return true;
     } catch (falha) {
       console.error(falha);
       setErroAcao(falha instanceof ApiError ? falha.message : ERRO_ENCERRAR);
       if (falha instanceof ApiError && falha.status === 409) recarregar();
+      return false;
     } finally {
       setEncerrando(false);
     }

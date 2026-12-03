@@ -128,7 +128,7 @@ describe("tipo de conta no perfil — MO1", () => {
     expect(put.status).toBe(400);
   });
 
-  it("mochilinha → piloto exige moto e encerra os vínculos de mochilinha", async () => {
+  it("mochilinha → piloto exige moto e mantém o vínculo dela como mochilinha", async () => {
     banco.usuarios.set("mel", {nome: "Mel", apelido: "mel", moto: "", tipoConta: "mochilinha"});
     const semMoto = await chamar("PUT", {nome: "Mel", tipoConta: "piloto", pilotagem: "moderada"});
     expect(semMoto.status).toBe(400);
@@ -140,7 +140,7 @@ describe("tipo de conta no perfil — MO1", () => {
     });
     expect(ok.status).toBe(200);
     expect(ok.json.tipoConta).toBe("piloto");
-    expect(espias.encerrar).toHaveBeenCalledWith("mel", "Mel", "mochilinha");
+    expect(espias.encerrar).not.toHaveBeenCalled();
   });
 
   it("piloto → mochilinha limpa a moto e encerra os vínculos como piloto", async () => {

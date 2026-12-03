@@ -15,7 +15,8 @@ export type CategoriaServico =
   | "lava_rapido"
   | "guincho_socorro"
   | "vestuario_capacete"
-  | "eletrica_injecao";
+  | "eletrica_injecao"
+  | "estetica";
 
 /** Ausente em resposta antiga = `local`. */
 export type TipoLocal = "local" | "servico";

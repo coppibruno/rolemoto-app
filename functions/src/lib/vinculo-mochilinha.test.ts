@@ -58,7 +58,7 @@ describe("tipo de conta", () => {
 
   it("troca de tipo encerra o papel antigo", () => {
     expect(papelEncerradoNaTroca("piloto", "piloto")).toBeNull();
-    expect(papelEncerradoNaTroca("mochilinha", "piloto")).toBe("mochilinha");
+    expect(papelEncerradoNaTroca("mochilinha", "piloto")).toBeNull();
     expect(papelEncerradoNaTroca("piloto", "mochilinha")).toBe("piloto");
   });
 });
@@ -84,8 +84,8 @@ describe("validarPedido", () => {
     expect(validarPedido(pedido({pilotoUid: "mel"}))).toMatchObject({status: 400});
   });
 
-  it("piloto não pede; alvo mochilinha é 400; ausente ou bloqueado é 404", () => {
-    expect(validarPedido(pedido({tipoContaMochilinha: "piloto"}))).toMatchObject({status: 403});
+  it("qualquer conta pede; alvo mochilinha é 400; ausente ou bloqueado é 404", () => {
+    expect(validarPedido(pedido({tipoContaMochilinha: "piloto"}))).toMatchObject({ok: true});
     expect(validarPedido(pedido({tipoContaPiloto: "mochilinha"}))).toMatchObject({status: 400});
     expect(validarPedido(pedido({tipoContaPiloto: null}))).toMatchObject({status: 404});
     expect(validarPedido(pedido({bloqueado: true}))).toMatchObject({status: 404});

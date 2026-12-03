@@ -14,7 +14,8 @@ export type CategoriaServico =
   | "lava_rapido"
   | "guincho_socorro"
   | "vestuario_capacete"
-  | "eletrica_injecao";
+  | "eletrica_injecao"
+  | "estetica";
 
 /** Documento sem o campo é lido como `local`. */
 export type TipoLocal = "local" | "servico";
@@ -121,6 +122,7 @@ export const CATEGORIAS_SERVICO: CategoriaServico[] = [
   "guincho_socorro",
   "vestuario_capacete",
   "eletrica_injecao",
+  "estetica",
 ];
 
 /** Categoria antiga de `locais`, migrada para serviço (`oficina_mecanica`). */

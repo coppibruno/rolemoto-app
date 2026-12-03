@@ -208,8 +208,8 @@ describe("pedido de vínculo — MO4", () => {
     expect(espias.aviso).toHaveBeenCalledWith("beto", "pedido", "mel", "Namorada", "mel");
   });
 
-  it("piloto não pede; alvo mochilinha é 400; relação inválida 400", async () => {
-    expect((await pedir("caio", "beto")).status).toBe(403);
+  it("qualquer conta pede; alvo mochilinha é 400; relação inválida 400", async () => {
+    expect((await pedir("caio", "beto")).status).toBe(201);
     expect((await pedir("lia")).status).toBe(400);
     expect((await pedir("beto", "mel", "ex")).status).toBe(400);
   });

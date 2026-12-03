@@ -175,4 +175,4 @@ export const CONFIRMA_VIRAR_MOCHILINHA =
   "Virar mochilinha tira a moto do seu perfil e encerra os vínculos com as suas mochilinhas. Continuar?";
 
 export const CONFIRMA_VIRAR_PILOTO =
-  "Ao salvar como piloto, o seu vínculo e os pedidos de mochilinha são encerrados. Continuar?";
+  "Ao salvar como piloto, você passa a poder cadastrar a sua moto. Continuar?";

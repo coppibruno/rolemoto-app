@@ -74,13 +74,6 @@ export const ATALHOS_AO_VIVO: AtalhoAoVivo[] = [
     destaque: true,
   },
   {
-    id: "minhas-gravacoes",
-    icone: "timeline",
-    rotulo: "Minhas gravações",
-    dica: "As telemetrias que você gravou neste rolê",
-    href: (id) => `/roles/${encodeURIComponent(id)}/telemetria`,
-  },
-  {
     id: "mapa",
     icone: "map",
     rotulo: "Mapa da viagem",

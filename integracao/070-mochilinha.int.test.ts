@@ -31,9 +31,9 @@ describe("SPEC 070 — mochilinha", () => {
     expect((await api(piloto, "GET", "/perfil")).body.tipoConta).toBe("piloto");
   });
 
-  it("MO4: só mochilinha pede; piloto não pode", async () => {
+  it("MO4: qualquer conta pode pedir vínculo a um piloto", async () => {
     const r = await api(piloto, "POST", "/mochilinha/vinculos", { pilotoId: piloto2.uid, relacao: "amiga" });
-    expect(r.status).toBe(403);
+    expect(r.status).toBe(201);
     const mochAlvo = await api(moch, "POST", "/mochilinha/vinculos", { pilotoId: moch.uid, relacao: "amiga" });
     expect(mochAlvo.status).toBe(400);
   });

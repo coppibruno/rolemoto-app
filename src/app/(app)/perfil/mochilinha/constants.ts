@@ -7,10 +7,8 @@ export const COPY_MOCHILINHA = {
   minhasMochilinhas: "Minhas mochilinhas",
   meuPiloto: "Meu piloto",
   pedidosEnviados: "Aguardando o piloto",
-  pedirVinculo: "Pedir vínculo a um piloto",
-  semVinculoMochilinha:
-    "Você ainda não tem piloto. Busque quem te leva e diga a relação; o vínculo aparece depois que ele aceitar.",
-  semVinculoPiloto:
+  pedirVinculo: "Vincular a um piloto (sou mochilinha dele)",
+    semVinculoPiloto:
     "Nenhuma mochilinha vinculada. Quando alguém pedir, o pedido aparece aqui.",
   aceitar: "Aceitar",
   recusar: "Recusar",

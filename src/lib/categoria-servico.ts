@@ -9,6 +9,7 @@ export const CATEGORIAS_SERVICO: CategoriaServico[] = [
   "guincho_socorro",
   "vestuario_capacete",
   "eletrica_injecao",
+  "estetica",
 ];
 
 export const LABELS_CATEGORIA_SERVICO: Record<CategoriaServico, string> = {
@@ -19,6 +20,7 @@ export const LABELS_CATEGORIA_SERVICO: Record<CategoriaServico, string> = {
   guincho_socorro: "Guincho e socorro",
   vestuario_capacete: "Vestuário e capacete",
   eletrica_injecao: "Elétrica e injeção",
+  estetica: "Estética",
 };
 
 export const ICONES_CATEGORIA_SERVICO: Record<CategoriaServico, string> = {
@@ -29,6 +31,7 @@ export const ICONES_CATEGORIA_SERVICO: Record<CategoriaServico, string> = {
   guincho_socorro: "car_crash",
   vestuario_capacete: "sports_motorsports",
   eletrica_injecao: "electric_bolt",
+  estetica: "auto_awesome",
 };
 
 export const OPCOES_CATEGORIA_SERVICO = CATEGORIAS_SERVICO.map((valor) => ({

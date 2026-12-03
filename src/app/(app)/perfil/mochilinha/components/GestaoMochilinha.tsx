@@ -10,7 +10,8 @@ import { EscolherPiloto } from "./EscolherPiloto";
 import styles from "../mochilinha.module.css";
 
 /**
- * SPEC 070/076 CR3 — gestão do vínculo, sem cabeçalho. Serve à tela
+ * Qualquer conta pode se vincular a um piloto como mochilinha, sem precisar
+ * trocar o tipo de conta. SPEC 070/076 CR3 — gestão do vínculo, sem cabeçalho. Serve à tela
  * `/perfil/mochilinha` e à seção "Mochilinha" de Editar perfil. As ações valem
  * na hora, sem depender do "Salvar" do formulário.
  */
@@ -27,7 +28,9 @@ export const GestaoMochilinha = () => {
   const enviados = vinculos.itens.filter(
     (item) => item.papel === "mochilinha" && item.status === "pendente",
   );
-  const temAtivoComoMochilinha = ativos.some((item) => item.papel === "mochilinha");
+  const ativosComoMochilinha = ativos.filter((item) => item.papel === "mochilinha");
+  const ativosComoPiloto = ativos.filter((item) => item.papel === "piloto");
+  const temAtivoComoMochilinha = ativosComoMochilinha.length > 0;
 
   const card = (item: VinculoMochilinhaItem) => (
     <CardVinculo
@@ -64,19 +67,20 @@ export const GestaoMochilinha = () => {
         </section>
       ) : null}
 
-      {!vinculos.carregando ? (
+      {!vinculos.carregando && ativosComoMochilinha.length > 0 ? (
         <section className={styles.secao}>
-          <h2 className={styles.tituloSecao}>
-            {souMochilinha ? COPY_MOCHILINHA.meuPiloto : COPY_MOCHILINHA.minhasMochilinhas}
-          </h2>
-          {ativos.length > 0 ? (
-            <ul className={styles.lista}>{ativos.map(card)}</ul>
+          <h2 className={styles.tituloSecao}>{COPY_MOCHILINHA.meuPiloto}</h2>
+          <ul className={styles.lista}>{ativosComoMochilinha.map(card)}</ul>
+        </section>
+      ) : null}
+
+      {!vinculos.carregando && (ativosComoPiloto.length > 0 || !souMochilinha) ? (
+        <section className={styles.secao}>
+          <h2 className={styles.tituloSecao}>{COPY_MOCHILINHA.minhasMochilinhas}</h2>
+          {ativosComoPiloto.length > 0 ? (
+            <ul className={styles.lista}>{ativosComoPiloto.map(card)}</ul>
           ) : (
-            <p className={styles.texto}>
-              {souMochilinha
-                ? COPY_MOCHILINHA.semVinculoMochilinha
-                : COPY_MOCHILINHA.semVinculoPiloto}
-            </p>
+            <p className={styles.texto}>{COPY_MOCHILINHA.semVinculoPiloto}</p>
           )}
         </section>
       ) : null}
@@ -88,7 +92,7 @@ export const GestaoMochilinha = () => {
         </section>
       ) : null}
 
-      {!vinculos.carregando && souMochilinha && !temAtivoComoMochilinha ? (
+      {!vinculos.carregando && !temAtivoComoMochilinha ? (
         <section className={styles.secao}>
           <h2 className={styles.tituloSecao}>{COPY_MOCHILINHA.pedirVinculo}</h2>
           <EscolherPiloto onEnviar={vinculos.pedir} ocupado={vinculos.ocupado !== null} />
