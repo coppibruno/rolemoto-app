@@ -124,11 +124,15 @@ export const TelaResumoRole = ({ roleId }: { roleId: string }) => {
             </section>
 
             <section className={styles.card}>
-              <strong>Traçados gravados ({dados.gravacoes.length})</strong>
+              <strong>Telemetria do rolê ({dados.gravacoes.length})</strong>
               {dados.gravacoes.length > 0 ? (
                 <p className={styles.statusHint}>{formatarDistancia(totalKm)} somados</p>
               ) : (
-                <p className={styles.statusHint}>Ninguém gravou este rolê.</p>
+                <p className={styles.statusHint}>
+                  {dados.role.localizacaoAoVivo
+                    ? "Nenhuma gravação salva ainda. Ela aparece aqui quando quem compartilhou a localização encerra e salva a gravação."
+                    : "Ninguém gravou este rolê."}
+                </p>
               )}
             </section>
 
@@ -144,6 +148,7 @@ export const TelaResumoRole = ({ roleId }: { roleId: string }) => {
                   {Math.round(g.velocidadeMaxKmh)} km/h
                   {g.publica ? "" : " · só você vê"}
                 </p>
+                <p className={styles.statusHint}>Ver telemetria e mapa →</p>
               </Link>
             ))}
           </>
