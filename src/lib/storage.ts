@@ -4,6 +4,7 @@ import {
   getDownloadURL,
 } from "firebase/storage";
 import { storage } from "./firebase";
+import { prepararFotoPerfil } from "./preparar-foto-perfil";
 
 export {
   ERRO_FOTO_GRANDE,
@@ -17,7 +18,8 @@ export const uploadFotoPerfil = async (
   file: File
 ): Promise<string> => {
   const storageRef = ref(storage, `avatars/${uid}.jpg`);
-  await uploadBytes(storageRef, file);
+  const jpeg = await prepararFotoPerfil(file);
+  await uploadBytes(storageRef, jpeg, { contentType: "image/jpeg" });
   return getDownloadURL(storageRef);
 };
 
