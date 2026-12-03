@@ -8,6 +8,8 @@ import { useFotosVisita } from "@/app/(app)/avaliar/hooks/useFotosVisita";
 import { useAuth } from "@/hooks/useAuth";
 import { uploadFotoTelemetria } from "@/lib/storage";
 import { useGravarRole } from "../hooks/useGravarRole";
+import { useVinculoRole } from "../hooks/useVinculoRole";
+import { PainelVinculoRole } from "./PainelVinculoRole";
 import { BotaoControleGravacao } from "./BotaoControleGravacao";
 import { ModalEconomiaBateria } from "./ModalEconomiaBateria";
 import { PainelGravacaoAtiva } from "./PainelGravacaoAtiva";
@@ -17,6 +19,7 @@ import { ToastConquista } from "./ToastConquista";
 
 export const TelaGravarRole = () => {
   const g = useGravarRole();
+  const v = useVinculoRole(g.sessaoRoleId);
   const fotos = useFotosVisita();
   const { firebaseUser } = useAuth();
   const uid = firebaseUser?.uid;
@@ -26,6 +29,34 @@ export const TelaGravarRole = () => {
   useEffect(() => {
     if (fotosSalvas) definirRemotas(fotosSalvas.split("\n"));
   }, [fotosSalvas, definirRemotas]);
+
+  // SPEC 072: grava vinculado ao rolê e liga o comboio logo depois do start.
+  const iniciar = async () => {
+    const iniciou = await g.iniciar({ roleId: v.roleIdParaGravar });
+    if (iniciou) await v.aoIniciar(g.definirContextoGravacao);
+  };
+
+  const finalizar = async () => {
+    await v.aoEncerrar();
+    await g.finalizar();
+  };
+
+  const painelVinculo = (gravando: boolean) =>
+    v.vinculo ? (
+      <PainelVinculoRole
+        vinculo={v.vinculo}
+        gravando={gravando}
+        nativo={g.nativo}
+        gravarVinculado={v.gravarVinculado}
+        onGravarVinculado={v.setGravarVinculado}
+        compartilhar={v.compartilhar}
+        alterando={v.alterando}
+        erro={v.erro}
+        onCompartilhar={(ativo) =>
+          void v.alternarCompartilhar(ativo, gravando, g.definirContextoGravacao)
+        }
+      />
+    ) : null;
 
   const salvar = () => {
     const enviarFotos = uid
@@ -65,28 +96,44 @@ export const TelaGravarRole = () => {
           </section>
         ) : null}
 
+        {g.fase === "web" ? painelVinculo(false) : null}
+
         {g.fase === "idle" ? (
           <section className={`${styles.card} ${styles.cardCockpit}`}>
             <StatusGravacao
               label="GPS pronto"
               hint="Permita localização sempre para medir com a tela off."
             />
+            {g.orientacaoNotificacao ? (
+              <p className={styles.statusHint} role="note">
+                {g.orientacaoNotificacao}
+              </p>
+            ) : null}
             <BotaoControleGravacao
               label="Iniciar gravação"
               icone="play_circle"
               disabled={g.ocupado}
-              onClick={() => void g.iniciar()}
+              onClick={() => void iniciar()}
             />
           </section>
+        ) : null}
+
+        {g.fase === "idle" ? painelVinculo(false) : null}
+        {g.fase === "idle" && v.aviso ? (
+          <p className={styles.statusHint} role="note">
+            {v.aviso}
+          </p>
         ) : null}
 
         {g.fase === "gravando" && g.iniciadoEm ? (
           <PainelGravacaoAtiva
             iniciadoEm={g.iniciadoEm}
             ocupado={g.ocupado}
-            onEncerrar={() => void g.finalizar()}
+            onEncerrar={() => void finalizar()}
           />
         ) : null}
+
+        {g.fase === "gravando" && g.sessaoRoleId ? painelVinculo(true) : null}
 
         {g.fase === "resumo" && g.resumo ? (
           <ResumoPreSave

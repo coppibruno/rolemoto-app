@@ -13,6 +13,7 @@ import type {
   AntecedenciaLembrete,
   PayloadLembrete,
 } from "../types/lembrete";
+import type {SubtipoNotificacaoVinculo} from "../types/vinculo-mochilinha";
 
 export type TipoPush =
   | "pedido_vaga"
@@ -21,12 +22,17 @@ export type TipoPush =
   | "lembrete_role"
   | "lembrete_evento"
   | "cancelamento_role"
+  | "role_ao_vivo"
+  | "comboio_afastado"
   | "story_local"
   | "novo_seguidor"
   | "convite_evento"
   | "album_evento"
   | "comentario_foto"
   | "comentario_atividade"
+  | "vinculo_mochilinha"
+  | "sos"
+  | "sos_resposta"
   | "mensagem";
 
 type PayloadPush = {
@@ -63,6 +69,8 @@ export const tituloLembrete = (
 };
 
 const CANAL_NATIVO = "rolemoto_push";
+/** SPEC 073 — canal Android de alta importância para o push `sos`. */
+const CANAL_SOS = "sos";
 
 const CODIGOS_TOKEN_INVALIDO = new Set([
   "messaging/registration-token-not-registered",
@@ -200,13 +208,18 @@ const mensagemNativa = (
   android: {
     priority: "high",
     notification: {
-      channelId: CANAL_NATIVO,
+      // SPEC 073: canal `sos` (importância máxima, com som) criado no app.
+      channelId: payload.tipo === "sos" ? CANAL_SOS : CANAL_NATIVO,
+      ...(payload.tipo === "sos" ? {priority: "max" as const, defaultSound: true} : {}),
     },
   },
   apns: {
+    ...(payload.tipo === "sos" ? {headers: {"apns-priority": "10"}} : {}),
     payload: {
       aps: {
         sound: "default",
+        // SPEC 073: fura o resumo/foco do iOS (alerta crítico exige a Apple; não entra).
+        ...(payload.tipo === "sos" ? {"interruption-level": "time-sensitive"} : {}),
       },
     },
   },
@@ -410,6 +423,49 @@ export const notificarCancelamentoRole = async (
   });
 };
 
+/** SPEC 071 — a janela ao vivo abriu. Toque abre a central do rolê. */
+export const notificarRoleAoVivo = async (
+  usuarioId: string,
+  roleId: string,
+  titulo: string,
+  comConsentimento = false,
+): Promise<ResultadoPush> => {
+  return enviar(usuarioId, {
+    tipo: "role_ao_vivo",
+    title: `O rolê ${titulo} começou`,
+    body: comConsentimento ?
+      "Toque para começar a compartilhar sua localização" :
+      "Acompanhe pelo app",
+    url: `/roles/${roleId}/ao-vivo`,
+    roleId,
+    localId: "",
+    eventoId: "",
+  });
+};
+
+/** SPEC 072 — alerta ao líder: alguém ficou para trás ou está sem sinal. */
+export const notificarComboioAfastado = async (
+  liderId: string,
+  roleId: string,
+  nome: string,
+  motivo: "afastado" | "sem_sinal",
+  atorUid?: string,
+): Promise<ResultadoPush> => {
+  const title = motivo === "afastado" ?
+    `${nome} ficou para trás` :
+    `${nome} está sem sinal há 5 min`;
+  return enviar(liderId, {
+    tipo: "comboio_afastado",
+    title,
+    body: "Toque para ver no mapa do comboio.",
+    url: `/roles/${roleId}/ao-vivo/comboio`,
+    roleId,
+    localId: "",
+    eventoId: "",
+    atorUid: atorUid ?? null,
+  });
+};
+
 const LOTE_PUSH = 8;
 const LOTE_PUSH_LARGO = 20;
 
@@ -590,5 +646,112 @@ export const notificarLembretes = async (
 ): Promise<void> => {
   await emLote(uids, LOTE_PUSH_LARGO, async (userId) => {
     await notificarLembrete({...base, userId, audiencia: "pessoa"}, titulo);
+  });
+};
+
+const FRASE_VINCULO_MOCHILINHA: Record<
+  SubtipoNotificacaoVinculo,
+  (nome: string, relacao: string) => {title: string; body: string}
+> = {
+  pedido: (nome, relacao) => ({
+    title: `${nome} pediu vínculo de mochilinha`,
+    body: `Pedido de vínculo: ${relacao}. Aceite ou recuse no seu perfil.`,
+  }),
+  aceito: (nome) => ({
+    title: `${nome} aceitou seu pedido de vínculo`,
+    body: "Vínculo aceito: o selo já aparece nos dois perfis.",
+  }),
+  recusado: (nome) => ({
+    title: `${nome} recusou seu pedido de vínculo`,
+    body: "Pedido de vínculo recusado.",
+  }),
+  encerrado: (nome) => ({
+    title: `${nome} desfez o vínculo de mochilinha`,
+    body: "Vínculo encerrado: o selo saiu dos perfis.",
+  }),
+  relacao_proposta: (nome, relacao) => ({
+    title: `${nome} quer mudar a relação para ${relacao}`,
+    body: `Mudança de relação proposta: ${relacao}.`,
+  }),
+  relacao_aceita: (nome, relacao) => ({
+    title: `${nome} aceitou a nova relação: ${relacao}`,
+    body: `Mudança de relação aceita: ${relacao}.`,
+  }),
+  relacao_recusada: (nome) => ({
+    title: `${nome} manteve a relação como estava`,
+    body: "Mudança de relação recusada.",
+  }),
+};
+
+/** SPEC 070 — cada transição do vínculo. Toque abre `/perfil/mochilinha`. */
+export const notificarVinculoMochilinha = async (
+  destinatarioId: string,
+  subtipo: SubtipoNotificacaoVinculo,
+  nomeAtor: string,
+  rotuloRelacao: string,
+  atorUid?: string,
+): Promise<ResultadoPush> => {
+  const frase = FRASE_VINCULO_MOCHILINHA[subtipo](nomeAtor, rotuloRelacao);
+  return enviar(destinatarioId, {
+    tipo: "vinculo_mochilinha",
+    title: frase.title,
+    body: frase.body,
+    url: "/perfil/mochilinha",
+    roleId: "",
+    localId: "",
+    eventoId: "",
+    atorUid: atorUid ?? null,
+  });
+};
+
+/**
+ * SPEC 073 — alerta `sos` para os participantes do rolê. Ignora `usersrole.notificar`
+ * (emergência) e sai com prioridade alta (canal `sos` / time-sensitive).
+ * Falha de um destinatário não derruba os outros.
+ */
+export const notificarSos = async (
+  destinatarios: string[],
+  dados: {
+    roleId: string;
+    title: string;
+    body: string;
+    url: string;
+    autorUid: string;
+  },
+): Promise<void> => {
+  await emLote(destinatarios, LOTE_PUSH_LARGO, async (uid) => {
+    await enviar(uid, {
+      tipo: "sos",
+      title: dados.title,
+      body: dados.body,
+      url: dados.url,
+      roleId: dados.roleId,
+      localId: "",
+      eventoId: "",
+      atorUid: dados.autorUid,
+    });
+  });
+};
+
+/** SPEC 073 — "{nome} está indo até você", para o autor do SOS. */
+export const notificarSosResposta = async (
+  autorId: string,
+  dados: {
+    roleId: string;
+    title: string;
+    body: string;
+    url: string;
+    atorUid: string;
+  },
+): Promise<ResultadoPush> => {
+  return enviar(autorId, {
+    tipo: "sos_resposta",
+    title: dados.title,
+    body: dados.body,
+    url: dados.url,
+    roleId: dados.roleId,
+    localId: "",
+    eventoId: "",
+    atorUid: dados.atorUid,
   });
 };

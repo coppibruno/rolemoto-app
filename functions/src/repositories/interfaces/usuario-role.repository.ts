@@ -30,6 +30,7 @@ export interface UsuarioRoleRepository {
     id: string,
     dados: UsuarioRoleNotificar,
   ): Promise<UsuarioRole | null>;
+  atualizarCompartilhar(id: string, ativo: boolean): Promise<UsuarioRole | null>;
   decidir(id: string, dados: UsuarioRoleDecisao): Promise<UsuarioRole | null>;
   remover(id: string): Promise<boolean>;
 }

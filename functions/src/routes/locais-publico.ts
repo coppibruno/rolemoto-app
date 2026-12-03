@@ -7,6 +7,7 @@ import type {LocalPublico} from "../types/local-publico";
 
 /**
  * Leitura pública do convite de local — sem Bearer, sem lat/lng.
+ * Também responde serviço (SPEC 075), com `tipo`, para o front redirecionar.
  *
  * GET /publico/locais/:id
  */
@@ -27,6 +28,7 @@ locaisPublicoRouter.get("/:id", async (req: Request, res: Response) => {
       id: local.id,
       nome: local.nome,
       endereco: local.endereco,
+      tipo: local.tipo,
       categoria: local.categoria,
       facilidades: local.facilidades,
       aberto24h: local.aberto24h,

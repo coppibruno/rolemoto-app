@@ -24,6 +24,7 @@ import {
   getAuth,
   initializeAuth,
   indexedDBLocalPersistence,
+  connectAuthEmulator,
   type Auth,
 } from "firebase/auth";
 import { getStorage } from "firebase/storage";
@@ -62,6 +63,18 @@ const criarAuth = (): Auth => {
 
 /** Instância do Firebase Auth (login social, gerenciamento de sessão) */
 export const auth = criarAuth();
+
+/**
+ * Auth emulator opcional (ambiente 100% local, ex. `npm run dev:local`).
+ * Só liga quando NEXT_PUBLIC_AUTH_EMULATOR_HOST está definido.
+ */
+const authEmulatorHost = process.env.NEXT_PUBLIC_AUTH_EMULATOR_HOST;
+if (authEmulatorHost && typeof window !== "undefined") {
+  const jaConectado = (auth as unknown as { emulatorConfig?: unknown }).emulatorConfig;
+  if (!jaConectado) {
+    connectAuthEmulator(auth, `http://${authEmulatorHost}`, { disableWarnings: true });
+  }
+}
 
 
 /** Instância do Firebase Storage (upload de fotos de perfil e rolês) */

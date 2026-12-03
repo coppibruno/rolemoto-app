@@ -1,4 +1,4 @@
-import type {AcessoRole, Localizacao, RitmoRole} from "./role";
+import type {AcessoRole, Localizacao, RitmoRole, StatusRole} from "./role";
 
 export type CriadorPublico = {
   uid: string;
@@ -23,6 +23,10 @@ export type RolePublico = {
   ritmo: RitmoRole;
   acesso: AcessoRole;
   dataHoraSaida: string;
+  /** SPEC 076 */
+  localizacaoAoVivo: boolean;
+  /** SPEC 071 — "Rolê acontecendo agora" no convite. */
+  status: StatusRole;
   localSaidaEndereco: string;
   destinoFinalEndereco: string;
   localSaidaNome: string;

@@ -1,5 +1,5 @@
 import { ERRO_FORA_DO_SUL, pontoEstaNoSul } from "@/lib/regiao-sul";
-import type { CategoriaLocal, ErrosCriarLocal, HorarioDiaForm } from "@/types/local";
+import type { CategoriaCatalogo, ErrosCriarLocal, HorarioDiaForm } from "@/types/local";
 import { HORA_RE, NOME_MAX, NOME_MIN } from "../constants";
 
 const coordsValidas = (lat: number | null, lng: number | null): boolean =>
@@ -21,7 +21,7 @@ export const validarCriarLocal = (campos: {
   endereco: string;
   lat: number | null;
   lng: number | null;
-  categoria: CategoriaLocal | null;
+  categoria: CategoriaCatalogo | null;
   aberto24h: boolean;
   horarios: HorarioDiaForm[];
   fotoErro?: string;

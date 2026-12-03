@@ -2,7 +2,8 @@ import Link from "next/link";
 import styles from "../perfil.module.css";
 
 type Props = {
-  locais: { id: string; nome: string }[];
+  /** Locais e serviços (SPEC 075) de que a conta é dona. O balcão é o mesmo. */
+  locais: { id: string; nome: string; tipo?: "local" | "servico" }[];
 };
 
 export const FaixaMeusPontos = ({ locais }: Props) => {
@@ -18,7 +19,7 @@ export const FaixaMeusPontos = ({ locais }: Props) => {
           <li key={local.id}>
             <Link href={`/locais/${local.id}/balcao`} className={styles.meusPontosLinha}>
               <span className="material-symbols-outlined" aria-hidden>
-                storefront
+                {local.tipo === "servico" ? "build" : "storefront"}
               </span>
               <span className={styles.meusPontosNome}>{local.nome}</span>
               <span className="material-symbols-outlined" aria-hidden>

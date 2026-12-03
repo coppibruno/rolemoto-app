@@ -12,6 +12,16 @@ import {apagarPostsDoUsuario} from "../lib/post-foto-publico";
 import {apagarStoriesDoUsuario} from "../lib/story-local";
 import {rolesFixadosDe} from "../lib/roles-fixados";
 import {codigoAfiliado} from "../lib/afiliado";
+import {apelidoExibicao} from "../lib/apelido";
+import {
+  ehTipoConta,
+  papelEncerradoNaTroca,
+  tipoContaDe,
+} from "../lib/vinculo-mochilinha";
+import {
+  encerrarVinculosDoUsuario,
+  vinculosPublicosDe,
+} from "../lib/vinculo-mochilinha-publico";
 import {
   afiliadoRepository,
   atividadeRepository,
@@ -24,6 +34,7 @@ import {
   localRepository,
   notificacaoInboxRepository,
   postFotoRepository,
+  presencaComboioRepository,
   seguirRepository,
   sugestaoRepository,
   usuarioRepository,
@@ -32,6 +43,7 @@ import {historicoRouter} from "./historico";
 import type {
   PerfilCliente,
   Pilotagem,
+  TipoConta,
   TipoMoto,
   Usuario,
   UsuarioEdicao,
@@ -74,6 +86,8 @@ const paraPerfilCliente = async (usuario: Usuario): Promise<PerfilCliente> => ({
   locaisComoDono: await locaisComoDono(usuario.uid),
   rolesFixados: await rolesFixadosDe(usuario.uid),
   totalFotos: await totalFotosDe(usuario.uid),
+  tipoConta: tipoContaDe(usuario.tipoConta),
+  vinculos: (await vinculosPublicosDe([usuario.uid])).get(usuario.uid) ?? [],
 });
 
 /** Código desconhecido ou falha aqui não impedem o perfil. */
@@ -144,7 +158,58 @@ const validarGarupa = (bruto: Record<string, unknown>): Validado<boolean> => {
   return {ok: true, valor: bruto.garupaFrequente};
 };
 
-const validarUsuarioEdicao = (body: unknown): ResultadoEdicao => {
+const validarCidade = (bruto: Record<string, unknown>): Validado<string> => {
+  let cidadeBruta = "";
+  if (bruto.cidade !== undefined && bruto.cidade !== null) {
+    if (typeof bruto.cidade !== "string") {
+      return {ok: false, erro: "cidade inválida"};
+    }
+    cidadeBruta = bruto.cidade.trim();
+  }
+  if (cidadeBruta.length > 0 && (cidadeBruta.length < 2 || cidadeBruta.length > 80)) {
+    return {ok: false, erro: "cidade deve ter entre 2 e 80 caracteres"};
+  }
+  return {ok: true, valor: cidadeBruta};
+};
+
+/** SPEC 070 — ausente no body vale `padrao`. */
+const validarTipoConta = (
+  bruto: Record<string, unknown>,
+  padrao: TipoConta,
+): Validado<TipoConta> => {
+  if (bruto.tipoConta === undefined || bruto.tipoConta === null) {
+    return {ok: true, valor: padrao};
+  }
+  if (!ehTipoConta(bruto.tipoConta)) {
+    return {ok: false, erro: "tipoConta inválido"};
+  }
+  return {ok: true, valor: bruto.tipoConta};
+};
+
+/** Mochilinha não informa pilotagem; sem valor, fica `tranquila`. */
+const PILOTAGEM_MOCHILINHA: Pilotagem = "tranquila";
+
+/**
+ * Mochilinha não tem moto: moto, tipo e garupa ficam vazios e
+ * pilotagem só é validada quando vier.
+ */
+const dadosMochilinha = (
+  bruto: Record<string, unknown>,
+): Validado<{pilotagem: Pilotagem}> => {
+  const pilotagem = bruto.pilotagem;
+  if (pilotagem === undefined || pilotagem === null || pilotagem === "") {
+    return {ok: true, valor: {pilotagem: PILOTAGEM_MOCHILINHA}};
+  }
+  if (!PILOTAGENS_VALIDAS.includes(pilotagem as Pilotagem)) {
+    return {ok: false, erro: "pilotagem inválida"};
+  }
+  return {ok: true, valor: {pilotagem: pilotagem as Pilotagem}};
+};
+
+const validarUsuarioEdicao = (
+  body: unknown,
+  tipoAtual: TipoConta,
+): ResultadoEdicao => {
   if (!body || typeof body !== "object") {
     return {ok: false, erro: ERRO_CAMPOS_OBRIGATORIOS};
   }
@@ -157,6 +222,40 @@ const validarUsuarioEdicao = (body: unknown): ResultadoEdicao => {
 
   if (nome.length < 2) {
     return {ok: false, erro: ERRO_CAMPOS_OBRIGATORIOS};
+  }
+
+  const tipoConta = validarTipoConta(bruto, tipoAtual);
+  if (!tipoConta.ok) {
+    return {ok: false, erro: tipoConta.erro};
+  }
+
+  if (tipoConta.valor === "mochilinha") {
+    const apelidoM = validarApelido(bruto);
+    if (!apelidoM.ok) {
+      return {ok: false, erro: apelidoM.erro};
+    }
+    const extra = dadosMochilinha(bruto);
+    if (!extra.ok) {
+      return {ok: false, erro: extra.erro};
+    }
+    const cidadeM = validarCidade(bruto);
+    if (!cidadeM.ok) {
+      return {ok: false, erro: cidadeM.erro};
+    }
+    return {
+      ok: true,
+      dados: {
+        nome,
+        apelido: apelidoM.valor,
+        fotoUrl,
+        pilotagem: extra.valor.pilotagem,
+        moto: "",
+        tipoMoto: null,
+        garupaFrequente: false,
+        cidade: cidadeM.valor,
+        tipoConta: "mochilinha",
+      },
+    };
   }
 
   if (moto.length < 2) {
@@ -186,15 +285,9 @@ const validarUsuarioEdicao = (body: unknown): ResultadoEdicao => {
     return {ok: false, erro: "pilotagem inválida"};
   }
 
-  let cidadeBruta = "";
-  if (bruto.cidade !== undefined && bruto.cidade !== null) {
-    if (typeof bruto.cidade !== "string") {
-      return {ok: false, erro: "cidade inválida"};
-    }
-    cidadeBruta = bruto.cidade.trim();
-  }
-  if (cidadeBruta.length > 0 && (cidadeBruta.length < 2 || cidadeBruta.length > 80)) {
-    return {ok: false, erro: "cidade deve ter entre 2 e 80 caracteres"};
+  const cidade = validarCidade(bruto);
+  if (!cidade.ok) {
+    return {ok: false, erro: cidade.erro};
   }
 
   return {
@@ -207,7 +300,8 @@ const validarUsuarioEdicao = (body: unknown): ResultadoEdicao => {
       moto,
       tipoMoto: tipoMoto.valor,
       garupaFrequente: garupa.valor,
-      cidade: cidadeBruta,
+      cidade: cidade.valor,
+      tipoConta: "piloto",
     },
   };
 };
@@ -228,19 +322,42 @@ const validarUsuarioPrimeiroAcesso = (
   if (nome.length < 2) {
     return {ok: false, erro: "nome é obrigatório"};
   }
-  if (moto.length < 2) {
-    return {ok: false, erro: "moto é obrigatório"};
+  const tipoConta = validarTipoConta(bruto, "piloto");
+  if (!tipoConta.ok) {
+    return {ok: false, erro: tipoConta.erro};
   }
   const apelido = validarApelido(bruto);
   if (!apelido.ok) {
     return {ok: false, erro: apelido.erro};
   }
+  if (bruto.fotoUrl !== undefined && typeof bruto.fotoUrl !== "string") {
+    return {ok: false, erro: "fotoUrl inválido"};
+  }
+  if (tipoConta.valor === "mochilinha") {
+    const extra = dadosMochilinha(bruto);
+    if (!extra.ok) {
+      return {ok: false, erro: extra.erro};
+    }
+    return {
+      ok: true,
+      dados: {
+        nome,
+        apelido: apelido.valor,
+        moto: "",
+        tipoMoto: null,
+        fotoUrl,
+        pilotagem: extra.valor.pilotagem,
+        garupaFrequente: false,
+        tipoConta: "mochilinha",
+      },
+    };
+  }
+  if (moto.length < 2) {
+    return {ok: false, erro: "moto é obrigatório"};
+  }
   const tipoMoto = validarTipoMoto(bruto);
   if (!tipoMoto.ok) {
     return {ok: false, erro: tipoMoto.erro};
-  }
-  if (bruto.fotoUrl !== undefined && typeof bruto.fotoUrl !== "string") {
-    return {ok: false, erro: "fotoUrl inválido"};
   }
   const garupa = validarGarupa(bruto);
   if (!garupa.ok) {
@@ -263,6 +380,7 @@ const validarUsuarioPrimeiroAcesso = (
       fotoUrl,
       pilotagem: pilotagem as Pilotagem,
       garupaFrequente: garupa.valor,
+      tipoConta: "piloto",
     },
   };
 };
@@ -332,6 +450,7 @@ perfilRouter.post("/", async (req: Request, res: Response) => {
       fotoUrl: resultado.dados.fotoUrl,
       cidade: "",
       garupaFrequente: resultado.dados.garupaFrequente,
+      tipoConta: resultado.dados.tipoConta,
       admin: false,
     }, camposBusca(resultado.dados.nome, resultado.dados.apelido));
     log.info("Perfil", "Perfil criado", {uid, apelido: criado.apelido});
@@ -350,7 +469,14 @@ perfilRouter.put("/", async (req: Request, res: Response) => {
       return;
     }
 
-    const resultado = validarUsuarioEdicao(req.body);
+    const atual = await usuarioRepository.buscarPorId(uid);
+    if (!atual) {
+      res.status(404).json({erro: "Perfil não encontrado"});
+      return;
+    }
+    const tipoAtual = tipoContaDe(atual.tipoConta);
+
+    const resultado = validarUsuarioEdicao(req.body, tipoAtual);
     if (!resultado.ok) {
       res.status(400).json({erro: resultado.erro});
       return;
@@ -364,6 +490,27 @@ perfilRouter.put("/", async (req: Request, res: Response) => {
     if (!atualizado) {
       res.status(404).json({erro: "Perfil não encontrado"});
       return;
+    }
+
+    // SPEC 070 §2.3: trocar de tipo encerra os vínculos do papel antigo.
+    const papelEncerrado = papelEncerradoNaTroca(
+      tipoAtual,
+      resultado.dados.tipoConta ?? tipoAtual,
+    );
+    if (papelEncerrado) {
+      try {
+        await encerrarVinculosDoUsuario(uid, apelidoExibicao(atualizado), papelEncerrado);
+      } catch (error) {
+        log.warn("Perfil", "Falha ao encerrar vínculos na troca de tipo", {
+          uid,
+          ...erroDe(error),
+        });
+      }
+      log.info("Perfil", "Tipo de conta trocado", {
+        uid,
+        de: tipoAtual,
+        para: resultado.dados.tipoConta,
+      });
     }
     log.info("Perfil", "Perfil atualizado", {uid});
     res.json(await paraPerfilCliente(atualizado));
@@ -391,6 +538,17 @@ perfilRouter.delete("/", async (req: Request, res: Response) => {
         return;
       }
       log.warn("Perfil", "Auth já inexistente ao excluir conta", {uid});
+    }
+
+    // SPEC 070: encerra vínculos de mochilinha e avisa a outra parte.
+    try {
+      const perfil = await usuarioRepository.buscarPorId(uid);
+      await encerrarVinculosDoUsuario(uid, apelidoExibicao(perfil));
+    } catch (error) {
+      log.warn("Perfil", "Falha ao encerrar vínculos de mochilinha", {
+        uid,
+        ...erroDe(error),
+      });
     }
 
     try {
@@ -484,6 +642,15 @@ perfilRouter.delete("/", async (req: Request, res: Response) => {
       await conquistaRepository.limparPorUsuario(uid);
     } catch (error) {
       log.warn("Perfil", "Falha ao remover conquistas", {
+        uid,
+        ...erroDe(error),
+      });
+    }
+
+    try {
+      await presencaComboioRepository.apagarPorUsuario(uid);
+    } catch (error) {
+      log.warn("Perfil", "Falha ao remover presenças do comboio", {
         uid,
         ...erroDe(error),
       });

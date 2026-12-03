@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ApiError } from "@/lib/api";
-import type { CategoriaLocal, HorarioDiaForm, HorarioDiaLocal } from "@/types/local";
+import type { CategoriaCatalogo, HorarioDiaForm, HorarioDiaLocal } from "@/types/local";
 import type { SugestaoLocal } from "@/types/sugestao-local";
 import { ENDERECO_MIN, NOME_MAX, NOME_MIN } from "../../criar-local/constants";
 import { horariosPadraoEspecifico } from "../../criar-local/horarios-padrao";
@@ -32,7 +32,7 @@ const mensagemDe = (error: unknown): string =>
 export const useCartaoSugestao = (sugestao: SugestaoLocal, onDecidida: (id: string) => void) => {
   const [nome, setNome] = useState(sugestao.nome);
   const [endereco, setEndereco] = useState(sugestao.endereco);
-  const [categoria, setCategoria] = useState<CategoriaLocal>(sugestao.categoriaSugerida);
+  const [categoria, setCategoria] = useState<CategoriaCatalogo>(sugestao.categoriaSugerida);
   const [aberto24h, setAberto24h] = useState(
     sugestao.horarioCompleto ? sugestao.aberto24h : false,
   );

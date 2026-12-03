@@ -1,0 +1,339 @@
+/* SPEC 071 — central do rolê ao vivo */
+.tela {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 16px var(--gutter-md) 32px;
+}
+
+.cabecalho {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+.cabecalhoInner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 var(--gutter-md);
+}
+
+.botaoIcone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  flex-shrink: 0;
+  border: none;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--on-surface);
+  cursor: pointer;
+}
+
+.tituloTela {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--on-surface);
+}
+
+/* Painel com título, selo e relógio */
+.painel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: var(--card-padding-lg);
+  border-radius: 0.75rem;
+  background: var(--surface-container);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+}
+
+.painelAoVivo {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ritmo-agressiva) 45%, transparent),
+    0 10px 24px rgba(0, 0, 0, 0.28);
+}
+
+.painelEncerrado {
+  background: var(--surface-container-low);
+}
+
+.painelTopo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.seloAgendado {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tertiary) 14%, transparent);
+  color: var(--tertiary);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.relogio {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 28px;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface);
+}
+
+.tituloRole {
+  margin: 0;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 32px;
+  text-transform: uppercase;
+  color: var(--on-surface);
+  overflow-wrap: anywhere;
+}
+
+.linhaTempo {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--on-surface-variant);
+}
+
+.rota {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--on-surface-variant);
+}
+
+.rota .material-symbols-outlined {
+  font-size: 16px;
+  color: var(--primary-container);
+}
+
+/* Atalhos */
+.atalhos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.atalho {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 12px var(--card-padding-md);
+  border: none;
+  border-radius: 0.75rem;
+  background: var(--surface-container);
+  color: var(--on-surface);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.atalho:hover,
+.atalho:focus-visible {
+  background: var(--surface-container-high);
+}
+
+.atalho:focus-visible {
+  outline: 2px solid var(--primary-container);
+  outline-offset: 2px;
+}
+
+.atalhoDestaque {
+  background: color-mix(in srgb, var(--ritmo-agressiva) 16%, var(--surface-container));
+}
+
+.atalhoIcone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary-container) 16%, transparent);
+  color: var(--primary-container);
+}
+
+.atalhoDestaque .atalhoIcone {
+  background: var(--ritmo-agressiva);
+  color: #ffffff;
+}
+
+.atalhoTextos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.atalhoRotulo {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 22px;
+  text-transform: uppercase;
+}
+
+.atalhoDica {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--on-surface-variant);
+}
+
+.atalhoSeta {
+  color: var(--on-surface-variant);
+}
+
+/* Encerrar */
+.botaoEncerrar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--touch-target);
+  border: 1px solid color-mix(in srgb, var(--error) 60%, transparent);
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--error);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.botaoEncerrar:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.erroAcao {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--error);
+}
+
+/* Estados */
+.estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px var(--gutter-md);
+  text-align: center;
+  color: var(--on-surface-variant);
+}
+
+.estado .material-symbols-outlined {
+  font-size: 40px;
+  color: var(--primary-container);
+}
+
+.estadoTitulo {
+  margin: 0;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--on-surface);
+}
+
+.botaoEstado {
+  min-height: var(--touch-min);
+  padding: 0 20px;
+  border: none;
+  border-radius: 0.5rem;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.skeleton {
+  width: 100%;
+  height: 220px;
+  border-radius: 0.75rem;
+  background: var(--surface-container);
+}
+
+.botaoIniciar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--touch-target);
+  border: none;
+  border-radius: 0.75rem;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.botaoIniciar:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

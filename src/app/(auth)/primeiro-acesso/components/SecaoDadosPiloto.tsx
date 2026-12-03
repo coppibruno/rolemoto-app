@@ -16,6 +16,8 @@ type Props = {
   erroMoto?: string;
   erroCodigo?: string;
   desabilitado?: boolean;
+  /** SPEC 070 — mochilinha não informa moto. */
+  mostrarMoto?: boolean;
 };
 
 export const SecaoDadosPiloto = ({
@@ -30,6 +32,7 @@ export const SecaoDadosPiloto = ({
   erroMoto,
   erroCodigo,
   desabilitado,
+  mostrarMoto = true,
 }: Props) => {
   const hintCodigo =
     codigoVeioDoLink && codigoAfiliado.trim()
@@ -49,16 +52,18 @@ export const SecaoDadosPiloto = ({
         desabilitado={desabilitado}
         autoComplete="name"
       />
-      <CampoTexto
-        id="moto"
-        label={COPY.motoLabel}
-        icone="two_wheeler"
-        placeholder={COPY.motoPlaceholder}
-        valor={moto}
-        onChange={onMoto}
-        erro={erroMoto}
-        desabilitado={desabilitado}
-      />
+      {mostrarMoto ? (
+        <CampoTexto
+          id="moto"
+          label={COPY.motoLabel}
+          icone="two_wheeler"
+          placeholder={COPY.motoPlaceholder}
+          valor={moto}
+          onChange={onMoto}
+          erro={erroMoto}
+          desabilitado={desabilitado}
+        />
+      ) : null}
       <CampoTexto
         id="codigo-indicacao"
         label={COPY.codigoLabel}

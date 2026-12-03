@@ -4,11 +4,14 @@ import {erroDe, log} from "../lib/log";
 import {registrarAtividade, removerAtividade} from "../lib/atividade-gancho";
 import {param} from "../lib/params";
 import {
+  presencaComboioRepository,
   roleRepository,
   usuarioRoleRepository,
 } from "../repositories";
 import {agendarLembrete, cancelarLembrete} from "../lib/lembretes";
 import {notificarEntradaRole, notificarPedidoVaga} from "../lib/notificacoes";
+import {carregarConfigRoleAoVivo} from "../lib/config-role-ao-vivo";
+import {statusRole} from "../lib/status-role";
 import type {UsuarioRole} from "../types/usuario-role";
 
 /**
@@ -82,7 +85,11 @@ participacaoRouter.post(
         });
         return;
       }
-      if (Date.parse(role.dataHoraSaida) <= Date.now()) {
+      // SPEC 076 — quem chega atrasado ainda entra; só o rolê encerrado fecha.
+      if (
+        statusRole(role, Date.now(), await carregarConfigRoleAoVivo()) ===
+        "encerrado"
+      ) {
         res.status(400).json({erro: "este rolê já aconteceu"});
         return;
       }
@@ -189,6 +196,62 @@ participacaoRouter.patch(
   },
 );
 
+/**
+ * SPEC 076 — consentimento de localização ao vivo. Só em rolê marcado.
+ * O líder não tem doc de participação: responde 200 e o app guarda a escolha.
+ */
+participacaoRouter.put(
+  "/:id/participacao/localizacao",
+  async (req: Request, res: Response) => {
+    try {
+      const uid = uidAutenticado(req, res);
+      if (!uid) {
+        return;
+      }
+      const ativo = (req.body ?? {}).ativo;
+      if (typeof ativo !== "boolean") {
+        res.status(400).json({erro: "ativo é obrigatório"});
+        return;
+      }
+      const roleId = param(req, "id");
+      const role = await roleRepository.buscarPorId(roleId);
+      if (!role) {
+        res.status(404).json({erro: "Rolê não encontrado"});
+        return;
+      }
+      if (!role.localizacaoAoVivo) {
+        res.status(409).json({erro: "Este rolê não tem localização ao vivo"});
+        return;
+      }
+      if (role.criadorId === uid) {
+        res.json({compartilharLocalizacao: ativo});
+        return;
+      }
+      const pedido = await usuarioRoleRepository.buscarPorUsuarioERole(uid, roleId);
+      if (!pedido) {
+        res.status(404).json({erro: "Participação não encontrada"});
+        return;
+      }
+      if (estaRecusado(pedido)) {
+        res.status(409).json({erro: "solicitação recusada"});
+        return;
+      }
+      const atualizado = await usuarioRoleRepository.atualizarCompartilhar(
+        idPedido(uid, roleId),
+        ativo,
+      );
+      log.info("Participacao", "Consentimento de localização atualizado", {
+        roleId,
+        usuarioId: uid,
+        ativo,
+      });
+      res.json(atualizado);
+    } catch (error) {
+      responderErro(res, error);
+    }
+  },
+);
+
 participacaoRouter.delete(
   "/:id/participacao",
   async (req: Request, res: Response) => {
@@ -203,6 +266,16 @@ participacaoRouter.delete(
       await usuarioRoleRepository.remover(idPedido(uid, roleId));
       await removerAtividade("entrada_role", [uid, roleId]);
       await cancelarLembrete(roleId, uid, role?.dataHoraSaida ?? "");
+      // SPEC 072: quem sai do rolê para de compartilhar a posição com o comboio.
+      try {
+        await presencaComboioRepository.apagar(roleId, uid);
+      } catch (error) {
+        log.warn("Participacao", "Falha ao apagar presença do comboio", {
+          roleId,
+          usuarioId: uid,
+          ...erroDe(error),
+        });
+      }
       log.info("Participacao", "Solicitação removida", {roleId, usuarioId: uid});
       res.status(204).send();
     } catch (error) {

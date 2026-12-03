@@ -10,10 +10,24 @@ import type {
 const base = (tipo: TipoAlvoAvaliacao, id: string) =>
   tipo === "local" ? `/locais/${id}` : `/eventos/${id}`;
 
+type AlvoLocal = Local & { avaliado?: boolean };
+
+/** Serviço (SPEC 075) dá 404 em `/locais/:id`; a avaliação segue por `/locais/:id/avaliacoes`. */
+const buscarLocalOuServico = async (id: string): Promise<AlvoLocal> => {
+  try {
+    return await api<AlvoLocal>(`/locais/${id}`);
+  } catch (erro) {
+    if (erro instanceof ApiError && erro.status === 404) {
+      return api<AlvoLocal>(`/servicos/${id}`);
+    }
+    throw erro;
+  }
+};
+
 export const avaliacaoService = {
   buscarAlvo: (tipo: TipoAlvoAvaliacao, id: string) =>
     tipo === "local"
-      ? api<Local & { avaliado?: boolean }>(`/locais/${id}`)
+      ? buscarLocalOuServico(id)
       : api<Evento & { avaliado?: boolean; inscrito?: boolean }>(
           `/eventos/${id}`,
         ),

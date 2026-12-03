@@ -11,7 +11,7 @@ import type {
   CriteriosListagemRoles,
   RoleRepository,
 } from "../interfaces/role.repository";
-import {toIso, toTimestamp} from "./mapper";
+import {toIso, toIsoOrNull, toTimestamp} from "./mapper";
 
 const COLECAO = "roles";
 const LIMITE_LISTAGEM = 200;
@@ -50,6 +50,11 @@ const toRole = (snap: DocumentSnapshot): Role => {
     destinoFinal: toLocalizacao(data.destinoFinal),
     acesso: data.acesso === "aberto" ? "aberto" : "fechado",
     fixado: data.fixado === true,
+    dataHoraFimPrevisto: null,
+    iniciadoEm: toIsoOrNull(data.iniciadoEm),
+    iniciadoPor: data.iniciadoPor ? String(data.iniciadoPor) : null,
+    localizacaoAoVivo: data.localizacaoAoVivo === true,
+    encerradoEm: toIsoOrNull(data.encerradoEm),
     criadorId: String(data.criadorId ?? ""),
     createdAt: toIso(data.createdAt),
     updatedAt: toIso(data.updatedAt),
@@ -129,6 +134,10 @@ export class FirestoreRoleRepository implements RoleRepository {
       destinoFinal: dados.destinoFinal,
       acesso: dados.acesso,
       fixado: false,
+      localizacaoAoVivo: dados.localizacaoAoVivo === true,
+      iniciadoEm: null,
+      iniciadoPor: null,
+      encerradoEm: null,
       criadorId: dados.criadorId,
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
@@ -152,6 +161,17 @@ export class FirestoreRoleRepository implements RoleRepository {
     delete payload.fixado;
     if (dados.dataHoraSaida !== undefined) {
       payload.dataHoraSaida = toTimestamp(dados.dataHoraSaida);
+    }
+    delete payload.dataHoraFimPrevisto;
+    if (dados.iniciadoEm !== undefined) {
+      payload.iniciadoEm = dados.iniciadoEm ?
+        toTimestamp(dados.iniciadoEm) :
+        null;
+    }
+    if (dados.encerradoEm !== undefined) {
+      payload.encerradoEm = dados.encerradoEm ?
+        toTimestamp(dados.encerradoEm) :
+        null;
     }
     payload.updatedAt = FieldValue.serverTimestamp();
     await ref.update(payload);

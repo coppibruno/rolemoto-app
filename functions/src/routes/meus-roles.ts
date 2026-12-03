@@ -26,10 +26,14 @@ import {
   TETO_MEUS_ROLES,
   unirComCriados,
 } from "../lib/meus-roles";
+import {carregarConfigRoleAoVivo} from "../lib/config-role-ao-vivo";
+import {statusRole} from "../lib/status-role";
 import {
   eventoRepository,
   historicoOcultoRepository,
   localRepository,
+  presencaComboioRepository,
+  sosRepository,
   roleRepository,
   roleTelemetriaRepository,
   usuarioEventoFeedbackRepository,
@@ -62,6 +66,90 @@ meusRolesRouter.use(autenticar);
 meusRolesRouter.use(rateLimitAutenticado);
 
 const LIMITE_DESTAQUES = 3;
+
+/**
+ * SPEC 076 (CR8) — rolê em andamento do usuário, para o banner global.
+ * Líder ou aceito de rolê `ao_vivo`; o líder também de 60 min antes da saída
+ * até o início. Mais de um: o de saída mais próxima.
+ */
+meusRolesRouter.get("/em-andamento", async (req: Request, res: Response) => {
+  try {
+    const uid = req.usuario?.uid;
+    if (!uid) {
+      res.status(401).json({erro: "Não autenticado"});
+      return;
+    }
+    const config = await carregarConfigRoleAoVivo();
+    const agora = Date.now();
+    const [criados, vinculos] = await Promise.all([
+      roleRepository.listarPorCriador(uid),
+      usuarioRoleRepository.listarPorUsuario(uid),
+    ]);
+    const aceitos = vinculos.filter((v) => v.aceito && !v.recusadoEm);
+    const idsCriados = new Set(criados.map((r) => r.id));
+    const participados = await roleRepository.buscarPorIds(
+      aceitos.map((v) => v.roleId).filter((id) => !idsCriados.has(id)),
+    );
+    const meuConsentimento = new Map(
+      aceitos.map((v) => [v.roleId, v.compartilharLocalizacao]),
+    );
+
+    const janelaLiderMs = config.inicioAntecipadoMaxMin * 60 * 1000;
+    const candidatos = [...criados, ...participados]
+      .map((role) => ({
+        role,
+        status: statusRole(role, agora, config),
+        souLider: role.criadorId === uid,
+      }))
+      .filter(({role, status, souLider}) => {
+        if (status === "ao_vivo") return true;
+        if (status !== "agendado" || !souLider) return false;
+        const falta = Date.parse(role.dataHoraSaida) - agora;
+        return falta <= janelaLiderMs;
+      })
+      .sort((a, b) =>
+        Date.parse(a.role.dataHoraSaida) - Date.parse(b.role.dataHoraSaida));
+
+    const escolhido = candidatos[0];
+    if (!escolhido) {
+      res.json({role: null});
+      return;
+    }
+    const {role, status, souLider} = escolhido;
+    let compartilhando = false;
+    let nCompartilhando = 0;
+    let sosAbertos = 0;
+    if (role.localizacaoAoVivo) {
+      const [presencas, abertos] = await Promise.all([
+        presencaComboioRepository.listarPorRole(role.id),
+        sosRepository.listarDoRole(role.id, "aberto", 50),
+      ]);
+      nCompartilhando = presencas.length;
+      compartilhando = presencas.some((p) => p.usuarioId === uid);
+      sosAbertos = abertos.length;
+    }
+    res.json({
+      role: {
+        id: role.id,
+        titulo: role.titulo,
+        status,
+        saida: role.dataHoraSaida,
+        souLider,
+        localizacaoAoVivo: role.localizacaoAoVivo,
+        compartilhando,
+        nCompartilhando,
+        sosAbertos,
+        /** Consentimento gravado (SPEC 076 CR7); o líder vale como consentido. */
+        consentiu: souLider ?
+          true :
+          meuConsentimento.get(role.id) === true,
+        agora: new Date(agora).toISOString(),
+      },
+    });
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
 
 meusRolesRouter.get("/", async (req: Request, res: Response) => {
   try {
@@ -152,12 +240,16 @@ meusRolesRouter.get("/", async (req: Request, res: Response) => {
       usuarios.map((usuario) => [usuario.uid, usuario]),
     );
 
+    const configAoVivo = await carregarConfigRoleAoVivo();
+    const agora = Date.now();
     const itens = extras.map(({item, confirmados, vinculos}) =>
       paraMeuRoleItem(
         item,
         confirmados,
         destaquesDe(vinculos, usuariosPorId),
         usuariosPorId,
+        configAoVivo,
+        agora,
       ),
     );
 

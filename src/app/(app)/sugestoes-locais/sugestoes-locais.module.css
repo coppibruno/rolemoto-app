@@ -386,3 +386,8 @@
   outline: 2px solid var(--primary-container);
   outline-offset: 2px;
 }
+
+/* SPEC 075 — alternância entre fila de locais e de serviços. */
+.abasTipo {
+  padding: 12px var(--gutter-md) 0;
+}

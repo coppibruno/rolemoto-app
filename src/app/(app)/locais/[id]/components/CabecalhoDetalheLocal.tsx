@@ -7,13 +7,14 @@ import { useCompartilharLocal } from "../hooks/useCompartilharLocal";
 
 type Props = {
   convite: DadosConviteLocal;
+  titulo?: string;
 };
 
-export const CabecalhoDetalheLocal = ({ convite }: Props) => {
+export const CabecalhoDetalheLocal = ({ convite, titulo = TITULO_PAGINA }: Props) => {
   const { compartilhar, feedback } = useCompartilharLocal(convite);
   return (
     <CabecalhoDetalhe
-      titulo={TITULO_PAGINA}
+      titulo={titulo}
       onCompartilhar={() => void compartilhar()}
       feedback={feedback}
     />

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { MeuRoleItem } from "@/types/meus-roles";
 import { BotaoCompartilharRole } from "@/app/(app)/feed/components/BotaoCompartilharRole";
+import { SeloAoVivo } from "@/components/roles/SeloAoVivo";
 import { hrefClonarRole, hrefMeuRole } from "../constants";
 import {
   dadosConviteDe,
@@ -25,14 +26,19 @@ export const CardConcluidoRole = ({ item, ocupadoRemover, onRemover }: Props) =>
   const organizador = item.papel === "organizador";
   const saida = tituloSaidaMeuRole(item);
   const chegada = tituloDestinoMeuRole(item);
+  const aoVivo = item.statusAoVivo === "ao_vivo";
 
   return (
     <article className={styles.card}>
       <div className={styles.cardTopo}>
-        <span className={styles.pillConcluido}>
-          <span className="material-symbols-outlined">check_circle</span>
-          Concluído
-        </span>
+        {aoVivo ? (
+          <SeloAoVivo status="ao_vivo" />
+        ) : (
+          <span className={styles.pillConcluido}>
+            <span className="material-symbols-outlined">check_circle</span>
+            Concluído
+          </span>
+        )}
         <span className={styles.cardData}>{formatarDataConcluido(item.dataHoraSaida)}</span>
       </div>
 
@@ -76,7 +82,13 @@ export const CardConcluidoRole = ({ item, ocupadoRemover, onRemover }: Props) =>
       </div>
 
       <div className={styles.cardAcoes}>
-        {organizador ? (
+        {aoVivo ? (
+          <Link href={destino} className={styles.botaoSecundario}>
+            <span className="material-symbols-outlined">sensors</span>
+            Central do rolê
+          </Link>
+        ) : null}
+        {aoVivo ? null : organizador ? (
           <Link href={hrefClonarRole(item.roleId)} className={styles.botaoSecundario}>
             <span className="material-symbols-outlined">alt_route</span>
             Clonar Rota

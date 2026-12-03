@@ -1,4 +1,4 @@
-import type {CategoriaLocal, HorarioDiaLocal} from "./local";
+import type {CategoriaCatalogo, HorarioDiaLocal, TipoLocal} from "./local";
 
 export type StatusSugestaoLocal = "pendente" | "aprovada" | "recusada";
 
@@ -9,7 +9,9 @@ export interface SugestaoLocal {
   endereco: string;
   lat: number;
   lng: number;
-  categoriaSugerida: CategoriaLocal;
+  /** SPEC 075. Sem o campo: `servico` se a categoria for de serviço, senão `local`. */
+  tipo: TipoLocal;
+  categoriaSugerida: CategoriaCatalogo;
   nota: number;
   motivos: string[];
   sementeId: string;
@@ -25,6 +27,10 @@ export interface SugestaoLocal {
   fotoIndisponivel: boolean;
   status: StatusSugestaoLocal;
   localId: string | null;
+  /** Uid de quem sugeriu pelo app (`POST /servicos/sugestoes`). `null` na busca do Places. */
+  sugeridoPor: string | null;
+  /** Texto livre de quem sugeriu. Vazio na busca do Places. */
+  observacao: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -38,5 +44,17 @@ export type FotoSugestaoGravada = {
 
 export type SugestaoLocalNova = Omit<
   SugestaoLocal,
-  "status" | "localId" | "createdAt" | "updatedAt"
+  "status" | "localId" | "createdAt" | "updatedAt" | "tipo" | "sugeridoPor" | "observacao"
 >;
+
+/** Sugestão de serviço feita por um piloto (SPEC 075 SV4). */
+export type SugestaoServicoNova = {
+  nome: string;
+  endereco: string;
+  lat: number;
+  lng: number;
+  categoriaSugerida: CategoriaCatalogo;
+  linkMaps: string;
+  observacao: string;
+  sugeridoPor: string;
+};

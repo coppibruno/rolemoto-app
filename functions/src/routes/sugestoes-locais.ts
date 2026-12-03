@@ -27,8 +27,9 @@ import type {StatusSugestaoLocal} from "../types/sugestao-local";
 
 /**
  * Fila admin de locais sugeridos.
+ * SPEC 076: a fila é só de locais.
  *
- * GET  /sugestoes-locais
+ * GET  /sugestoes-locais?status=
  * POST /sugestoes-locais/buscar
  * POST /sugestoes-locais/:id/aprovar
  * POST /sugestoes-locais/:id/recusar
@@ -94,7 +95,8 @@ sugestoesLocaisRouter.get("/", async (req: Request, res: Response) => {
       res.status(400).json({erro: "status inválido"});
       return;
     }
-    const itens = await sugestaoLocalRepository.listarPorStatus(status);
+    // SPEC 076 — serviço não tem sugestão de usuário: a fila é só de locais.
+    const itens = await sugestaoLocalRepository.listarPorStatus(status, "local");
     const comFoto = status === "pendente" ? await completarFotosSugestoes(itens) : itens;
     res.json({itens: comFoto});
   } catch (error) {
@@ -148,7 +150,7 @@ sugestoesLocaisRouter.post("/:id/aprovar", async (req: Request, res: Response) =
       horarios: bruto.horarios,
       linkMaps: sugestao.linkMaps,
       fotoFachadaUrl: comFoto.fotoFachadaUrl,
-    });
+    }, sugestao.tipo);
     if (!validado.ok) {
       res.status(400).json({erro: validado.erro});
       return;
@@ -156,12 +158,17 @@ sugestoesLocaisRouter.post("/:id/aprovar", async (req: Request, res: Response) =
 
     const local = await sugestaoLocalRepository.aprovar(id, {
       ...validado.dados,
+      tipo: sugestao.tipo,
       criadorId: uid,
       googlePlaceId: sugestao.placeId,
       fotoAtribuicao: comFoto.fotoAtribuicao,
     });
-    log.info("SugestaoLocal", "Sugestão homologada", {placeId: id, localId: local.id});
-    res.status(201).json({localId: local.id});
+    log.info("SugestaoLocal", "Sugestão homologada", {
+      placeId: id,
+      localId: local.id,
+      tipo: sugestao.tipo,
+    });
+    res.status(201).json({localId: local.id, tipo: sugestao.tipo});
   } catch (error) {
     responderDecisao(res, error);
   }

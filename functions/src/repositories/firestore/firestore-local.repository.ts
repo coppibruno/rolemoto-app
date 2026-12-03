@@ -7,7 +7,10 @@ import type {
   HorarioDiaLocal,
   Local,
   LocalCreate,
+  LocalPublicacao,
+  TipoLocal,
 } from "../../types/local";
+import {categoriaDoDocumento, tipoDoDocumento} from "../../lib/tipo-local";
 import {DIAS_SEMANA} from "../../types/local";
 import type {LocalRepository} from "../interfaces/local.repository";
 import {toIso} from "./mapper";
@@ -105,6 +108,7 @@ export const camposNovoLocal = (dados: LocalCreate) => ({
   endereco: dados.endereco,
   lat: dados.lat,
   lng: dados.lng,
+  tipo: dados.tipo ?? "local",
   categoria: dados.categoria,
   facilidades: dados.facilidades,
   aberto24h: dados.aberto24h,
@@ -135,7 +139,8 @@ export const toLocal = (snap: DocumentSnapshot): Local => {
     endereco: String(data.endereco ?? ""),
     lat: Number(data.lat ?? 0),
     lng: Number(data.lng ?? 0),
-    categoria: data.categoria ?? "posto",
+    tipo: tipoDoDocumento(data),
+    categoria: categoriaDoDocumento(data),
     facilidades: facilidadesBrutas.map((item) => String(item)) as FacilidadeLocal[],
     aberto24h: Boolean(data.aberto24h),
     horarios: toHorarios(data),
@@ -219,11 +224,44 @@ export class FirestoreLocalRepository implements LocalRepository {
     await firestore.collection(COLECAO).doc(id).update({donoId});
   }
 
-  async listarPorDono(donoId: string): Promise<{id: string; nome: string}[]> {
+  async listarPorDono(
+    donoId: string,
+  ): Promise<{id: string; nome: string; tipo: TipoLocal}[]> {
     const snap = await firestore.collection(COLECAO).where("donoId", "==", donoId).get();
     return snap.docs
-      .map((doc) => ({id: doc.id, nome: String(doc.get("nome") ?? "")}))
+      .map((doc) => ({
+        id: doc.id,
+        nome: String(doc.get("nome") ?? ""),
+        tipo: tipoDoDocumento(doc.data()),
+      }))
       .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  }
+
+  async atualizar(
+    id: string,
+    dados: LocalPublicacao & {tipo: TipoLocal},
+  ): Promise<Local | null> {
+    const ref = firestore.collection(COLECAO).doc(id);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      return null;
+    }
+    await ref.update({
+      nome: dados.nome,
+      endereco: dados.endereco,
+      lat: dados.lat,
+      lng: dados.lng,
+      tipo: dados.tipo,
+      categoria: dados.categoria,
+      facilidades: dados.facilidades,
+      aberto24h: dados.aberto24h,
+      horarios: dados.horarios,
+      linkMaps: dados.linkMaps,
+      fotoFachadaUrl: dados.fotoFachadaUrl,
+      fotosUrls: dados.fotosUrls,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    return this.buscarPorId(id);
   }
 
   async remover(id: string): Promise<void> {

@@ -5,6 +5,11 @@ import {
   hashPontosViagem,
 } from "./mapa-viagem";
 import {ePedidoAceito, ePedidoPendente, ePedidoRecusado} from "./historico";
+import {
+  CONFIG_ROLE_AO_VIVO_PADRAO,
+  statusRole,
+  type ConfigRoleAoVivo,
+} from "./status-role";
 import type {Role} from "../types/role";
 import type {Usuario} from "../types/usuario";
 import type {UsuarioRole} from "../types/usuario-role";
@@ -206,6 +211,8 @@ export const paraMeuRoleItem = (
   confirmados: number,
   destaques: DestaqueParticipante[],
   usuariosPorId: Map<string, Usuario>,
+  configAoVivo: ConfigRoleAoVivo = CONFIG_ROLE_AO_VIVO_PADRAO,
+  agora: number = Date.now(),
 ): MeuRoleItem => {
   const {role} = item;
   return {
@@ -226,6 +233,7 @@ export const paraMeuRoleItem = (
       cadeiaViagem(role.localSaida, role.paradas, role.destinoFinal),
     ),
     status: item.status,
+    statusAoVivo: statusRole(role, agora, configAoVivo),
     papel: item.papel,
     criador: criadorDe(role.criadorId, usuariosPorId.get(role.criadorId)),
     participantes: {confirmados, destaques},

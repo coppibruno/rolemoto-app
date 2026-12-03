@@ -36,6 +36,9 @@ import {
 import type {LinhaPiloto, VinculoEntre} from "../types/seguir";
 import {LIMITE_BUSCA_PILOTOS} from "../types/seguir";
 import type {PerfilPublico, Usuario} from "../types/usuario";
+import type {VinculoPublico} from "../types/vinculo-mochilinha";
+import {tipoContaDe} from "../lib/vinculo-mochilinha";
+import {vinculosPublicosDe} from "../lib/vinculo-mochilinha-publico";
 import {bloquearUsuario, desbloquearUsuario} from "./moderacao";
 
 /**
@@ -106,6 +109,21 @@ const qDaQuery = (req: Request): string => {
   return typeof valor === "string" ? valor : "";
 };
 
+/** SPEC 070 — só `ativo`; parceiro bloqueado com o leitor some do selo. */
+const vinculosVisiveis = async (
+  uid: string,
+  tokenUid: string,
+): Promise<VinculoPublico[]> => {
+  try {
+    const bloqueados = await bloqueioRepository.setDoPar(tokenUid);
+    const mapa = await vinculosPublicosDe([uid], bloqueados);
+    return mapa.get(uid) ?? [];
+  } catch (error) {
+    log.warn("Usuarios", "Vínculos de mochilinha indisponíveis", {uid, ...erroDe(error)});
+    return [];
+  }
+};
+
 const paraPerfilPublico = async (
   usuario: Usuario,
   tokenUid: string,
@@ -144,6 +162,8 @@ const paraPerfilPublico = async (
     segueVoce: vinculo.segueVoce,
     rolesFixados: await rolesFixadosDe(usuario.uid),
     totalFotos,
+    tipoConta: tipoContaDe(usuario.tipoConta),
+    vinculos: await vinculosVisiveis(usuario.uid, tokenUid),
   };
 };
 
@@ -164,9 +184,12 @@ usuariosRouter.get("/busca", async (req: Request, res: Response) => {
     }
 
     const bloqueados = await bloqueioRepository.setDoPar(token);
+    // SPEC 070: `?tipo=piloto` serve a mochilinha escolhendo o piloto.
+    const soPilotos = req.query.tipo === "piloto";
     const pessoas = omitirBloqueados(
       (await usuarioRepository.buscarPorPrefixo(termo))
-        .filter((pessoa) => pessoa.uid !== token),
+        .filter((pessoa) => pessoa.uid !== token)
+        .filter((pessoa) => !soPilotos || tipoContaDe(pessoa.tipoConta) === "piloto"),
       bloqueados,
       (pessoa) => pessoa.uid,
     );

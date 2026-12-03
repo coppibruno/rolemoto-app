@@ -115,6 +115,21 @@ import type {BloqueioRepository} from "./interfaces/bloqueio.repository";
 import {FirestoreBloqueioRepository} from "./firestore/firestore-bloqueio.repository";
 import type {DenunciaRepository} from "./interfaces/denuncia.repository";
 import {FirestoreDenunciaRepository} from "./firestore/firestore-denuncia.repository";
+import type {VinculoMochilinhaRepository} from "./interfaces/vinculo-mochilinha.repository";
+import {
+  FirestoreVinculoMochilinhaRepository,
+} from "./firestore/firestore-vinculo-mochilinha.repository";
+import type {ConfigRepository} from "./interfaces/config.repository";
+import {FirestoreConfigRepository} from "./firestore/firestore-config.repository";
+import type {SosRepository, SosRespostaRepository} from "./interfaces/sos.repository";
+import {
+  FirestoreSosRepository,
+  FirestoreSosRespostaRepository,
+} from "./firestore/firestore-sos.repository";
+import type {PresencaComboioRepository} from "./interfaces/presenca-comboio.repository";
+import {
+  FirestorePresencaComboioRepository,
+} from "./firestore/firestore-presenca.repository";
 
 export const usuarioRepository: UsuarioRepository =
   new FirestoreUsuarioRepository();
@@ -216,3 +231,21 @@ export const bloqueioRepository: BloqueioRepository =
 
 export const denunciaRepository: DenunciaRepository =
   new FirestoreDenunciaRepository();
+
+/** SPEC 070 — vínculo mochilinha ↔ piloto (`vinculosmochilinha`). */
+export const vinculoMochilinhaRepository: VinculoMochilinhaRepository =
+  new FirestoreVinculoMochilinhaRepository();
+
+/** SPEC 071 — docs da coleção `config` (roleAoVivo, comboio, sos). */
+export const configRepository: ConfigRepository =
+  new FirestoreConfigRepository();
+
+/** SPEC 073 — SOS no rolê (`rolessos`, `rolessosresposta`). */
+export const sosRepository: SosRepository = new FirestoreSosRepository();
+
+export const sosRespostaRepository: SosRespostaRepository =
+  new FirestoreSosRespostaRepository();
+
+/** SPEC 072 — `rolespresenca` e `rolesavaliacao` (comboio). */
+export const presencaComboioRepository: PresencaComboioRepository =
+  new FirestorePresencaComboioRepository();

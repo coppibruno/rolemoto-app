@@ -1,19 +1,32 @@
 "use client";
 
-import type { CategoriaLocal } from "@/types/local";
+import { OPCOES_CATEGORIA_SERVICO } from "@/lib/categoria-servico";
+import type { CategoriaCatalogo, TipoLocal } from "@/types/local";
 import { OPCOES_CATEGORIA } from "../../locais/constants";
 import styles from "../sugestoes-locais.module.css";
 
 type Props = {
-  valor: CategoriaLocal;
-  onChange: (valor: CategoriaLocal) => void;
+  valor: CategoriaCatalogo;
+  onChange: (valor: CategoriaCatalogo) => void;
   desabilitado?: boolean;
+  tipo?: TipoLocal;
 };
 
-export const ChipsCategoriaSugestao = ({ valor, onChange, desabilitado }: Props) => {
+export const ChipsCategoriaSugestao = ({
+  valor,
+  onChange,
+  desabilitado,
+  tipo = "local",
+}: Props) => {
+  const opcoes: { valor: CategoriaCatalogo; label: string }[] =
+    tipo === "servico" ? OPCOES_CATEGORIA_SERVICO : OPCOES_CATEGORIA;
   return (
-    <div className={styles.chips} role="radiogroup" aria-label="Categoria do local">
-      {OPCOES_CATEGORIA.map((opcao) => {
+    <div
+      className={styles.chips}
+      role="radiogroup"
+      aria-label={tipo === "servico" ? "Categoria do serviço" : "Categoria do local"}
+    >
+      {opcoes.map((opcao) => {
         const ativo = opcao.valor === valor;
         return (
           <button

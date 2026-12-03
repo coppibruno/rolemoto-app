@@ -1,6 +1,7 @@
 "use client";
 
-import type { RitmoRole } from "@/types/role";
+import type { RitmoRole, StatusRole } from "@/types/role";
+import { SeloAoVivo } from "@/components/roles/SeloAoVivo";
 import { formatarHorarioSaida } from "../formatar-horario";
 import styles from "../feed.module.css";
 
@@ -11,6 +12,7 @@ type Props = {
   distanciaPartidaKm: number;
   distanciaRotaKm: number;
   dataHoraSaida: string;
+  status?: StatusRole;
 };
 
 const classeBolinha = (ritmo: RitmoRole) => {
@@ -54,6 +56,7 @@ export const CapaRole = ({
   distanciaPartidaKm,
   distanciaRotaKm,
   dataHoraSaida,
+  status,
 }: Props) => {
   const animacao =
     ritmo === "agressiva" ? styles.bolinhaPing : styles.bolinhaPulse;
@@ -87,6 +90,7 @@ export const CapaRole = ({
         />
       </div>
       <div className={styles.capaTitulos}>
+        <SeloAoVivo status={status} className={styles.seloCapa} />
         <span className={styles.capaTitulo}>{titulo}</span>
         <span className={styles.capaHorario}>
           <span className="material-symbols-outlined">schedule</span>

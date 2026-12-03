@@ -18,7 +18,9 @@ export const RoleCard = ({ role }: Props) => {
   const href = `/r/${role.id}`;
 
   return (
-    <article className={styles.card}>
+    <article
+      className={`${styles.card} ${role.status === "encerrado" ? styles.cardEncerrado : ""}`}
+    >
       <Link
         href={href}
         className={styles.cardDetalheLink}
@@ -31,6 +33,7 @@ export const RoleCard = ({ role }: Props) => {
         distanciaPartidaKm={role.distanciaPartidaKm}
         distanciaRotaKm={role.distanciaRotaKm}
         dataHoraSaida={role.dataHoraSaida}
+        status={role.status}
       />
       <div className={styles.cardCorpo}>
         <RotaRole
@@ -39,6 +42,14 @@ export const RoleCard = ({ role }: Props) => {
           dataHoraSaida={role.dataHoraSaida}
           totalParadas={role.totalParadas ?? 0}
         />
+        {role.localizacaoAoVivo ? (
+          <span className={styles.chipLocalizacaoAoVivo}>
+            <span className="material-symbols-outlined" aria-hidden>
+              share_location
+            </span>
+            Localização ao vivo
+          </span>
+        ) : null}
         {descricao ? <p className={styles.descricao}>{descricao}</p> : null}
         <div className={`${styles.linhaOrganizacao} ${styles.cardDetalheAcao}`}>
           <OrganizadorRole criador={role.criador} />

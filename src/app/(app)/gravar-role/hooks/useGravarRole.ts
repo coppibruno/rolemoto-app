@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api";
 import { fraseConquista } from "@/lib/conquistas";
 import { isErroAuth, isFalhaDeRede } from "@/lib/telemetria/falha-rede";
 import {
+  MENSAGEM_PARADO_PELA_NOTIFICACAO,
   TelemetriaGpsErro,
   obterAdapterGps,
   type TelemetriaGpsAdapter,
@@ -14,7 +15,11 @@ import type {
   RoleTelemetriaCreate,
   RoleTelemetriaCriada,
 } from "@/types/role-telemetria";
-import { TOAST_CONQUISTA_MS } from "../constants";
+import {
+  CHAVE_ORIENTACAO_NOTIFICACAO,
+  ORIENTACAO_NOTIFICACAO,
+  TOAST_CONQUISTA_MS,
+} from "../constants";
 import { geocodePontosTelemetria } from "../../telemetria/services/geocode-telemetria.service";
 import { telemetriaService } from "../../telemetria/services/telemetria.service";
 import {
@@ -32,6 +37,25 @@ export type FaseGravarRole =
   | "gravando"
   | "resumo";
 
+/** SPEC 074 NT6: só no Android e só até a primeira gravação iniciada. */
+const precisaOrientarNotificacao = async (): Promise<boolean> => {
+  try {
+    const { Capacitor } = await import("@capacitor/core");
+    if (Capacitor.getPlatform() !== "android") return false;
+    return localStorage.getItem(CHAVE_ORIENTACAO_NOTIFICACAO) !== "1";
+  } catch {
+    return false;
+  }
+};
+
+const marcarOrientacaoNotificacao = () => {
+  try {
+    localStorage.setItem(CHAVE_ORIENTACAO_NOTIFICACAO, "1");
+  } catch {
+    /* storage indisponível: volta a orientar, sem prejuízo */
+  }
+};
+
 const ERRO_FOTOS_TELEMETRIA =
   "Não deu para enviar as fotos. Tente de novo ou tire as fotos para salvar.";
 
@@ -40,6 +64,8 @@ export const useGravarRole = () => {
   const [fase, setFase] = useState<FaseGravarRole>("carregando");
   const [adapter, setAdapter] = useState<TelemetriaGpsAdapter | null>(null);
   const [iniciadoEm, setIniciadoEm] = useState<string | null>(null);
+  /** SPEC 072: rolê da gravação em curso (sobrevive a reabrir a tela). */
+  const [sessaoRoleId, setSessaoRoleId] = useState<string | null>(null);
   const [resumo, setResumo] = useState<RoleTelemetriaCreate | null>(null);
   const [titulo, setTitulo] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -52,6 +78,9 @@ export const useGravarRole = () => {
     () => typeof navigator === "undefined" || navigator.onLine,
   );
   const [frasesConquista, setFrasesConquista] = useState<string[]>([]);
+  const [orientacaoNotificacao, setOrientacaoNotificacao] = useState<
+    string | null
+  >(null);
   const redirectRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
@@ -70,6 +99,7 @@ export const useGravarRole = () => {
       if (cancelado) return;
       if (sessao) {
         setIniciadoEm(sessao.iniciadoEm);
+        setSessaoRoleId(sessao.roleId ?? null);
         setFase("gravando");
         return;
       }
@@ -79,10 +109,17 @@ export const useGravarRole = () => {
       if (pendente) {
         setResumo({ ...pendente.dados, publica: pendente.dados.publica ?? false });
         setTitulo(pendente.dados.titulo);
+        if (pendente.paradoPelaNotificacao) {
+          setAviso(MENSAGEM_PARADO_PELA_NOTIFICACAO);
+        }
         setFase("resumo");
         return;
       }
 
+      if (await precisaOrientarNotificacao()) {
+        if (cancelado) return;
+        setOrientacaoNotificacao(ORIENTACAO_NOTIFICACAO);
+      }
       setFase("idle");
     };
 
@@ -91,6 +128,48 @@ export const useGravarRole = () => {
       cancelado = true;
     };
   }, []);
+
+  // SPEC 074 NT5: "Sim, parar" na notificação com a tela aberta.
+  useEffect(() => {
+    const onParadaExterna = adapter?.onParadaExterna;
+    if (fase !== "gravando" || !adapter || !onParadaExterna) return;
+    const gps = adapter;
+    return onParadaExterna(() => {
+      void (async () => {
+        setOcupado(true);
+        try {
+          await gps.getSession();
+          const pendente = await gps.getResumoPendente();
+          if (!pendente) {
+            setIniciadoEm(null);
+            setFase("idle");
+            return;
+          }
+          let dados = {
+            ...pendente.dados,
+            publica: pendente.dados.publica ?? false,
+          };
+          try {
+            const pontos = await geocodePontosTelemetria(
+              dados.pontoInicio,
+              dados.pontoFim,
+            );
+            dados = { ...dados, ...pontos };
+            await gps.salvarResumoPendente({ dados });
+          } catch {
+            /* segue sem endereço, como na abertura com resumo pendente */
+          }
+          setResumo(dados);
+          setTitulo(dados.titulo);
+          setIniciadoEm(null);
+          setAviso(MENSAGEM_PARADO_PELA_NOTIFICACAO);
+          setFase("resumo");
+        } finally {
+          setOcupado(false);
+        }
+      })();
+    });
+  }, [fase, adapter]);
 
   useEffect(() => {
     const atualizar = () => setOnline(navigator.onLine);
@@ -150,15 +229,22 @@ export const useGravarRole = () => {
 
   useEffect(() => onSyncResumo(aoSync), [aoSync]);
 
-  const iniciar = useCallback(async () => {
-    if (!adapter) return;
+  /** SPEC 072: `roleId` grava vinculado ao rolê. `true` se a gravação começou. */
+  const iniciar = useCallback(async (
+    opcoes?: { roleId?: string | null },
+  ): Promise<boolean> => {
+    if (!adapter) return false;
     setErro(null);
     setErroCodigo(null);
     setOcupado(true);
     try {
-      const sessao = await adapter.start();
+      const sessao = await adapter.start(opcoes);
       setIniciadoEm(sessao.iniciadoEm);
+      setSessaoRoleId(sessao.roleId ?? null);
       setFase("gravando");
+      marcarOrientacaoNotificacao();
+      setOrientacaoNotificacao(null);
+      return true;
     } catch (e) {
       if (e instanceof TelemetriaGpsErro) {
         setErro(e.message);
@@ -166,10 +252,23 @@ export const useGravarRole = () => {
       } else {
         setErro("Não foi possível iniciar a gravação.");
       }
+      return false;
     } finally {
       setOcupado(false);
     }
   }, [adapter]);
+
+  /** SPEC 072/074: texto da notificação nativa (vínculo e comboio). */
+  const definirContextoGravacao = useCallback(
+    async (contexto: { roleId?: string | null; compartilhando?: boolean }) => {
+      try {
+        await adapter?.definirContextoGravacao?.(contexto);
+      } catch {
+        /* só o texto da notificação: não trava a gravação */
+      }
+    },
+    [adapter],
+  );
 
   const finalizar = useCallback(async () => {
     if (!adapter) return;
@@ -274,6 +373,8 @@ export const useGravarRole = () => {
     fase,
     nativo: adapter?.isNative() ?? false,
     iniciadoEm,
+    sessaoRoleId,
+    definirContextoGravacao,
     resumo,
     titulo,
     setTitulo,
@@ -284,6 +385,7 @@ export const useGravarRole = () => {
     erroCodigo,
     online,
     frasesConquista,
+    orientacaoNotificacao,
     iniciar,
     finalizar,
     salvar,

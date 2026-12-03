@@ -29,4 +29,6 @@ export type TelemetriaSessaoNovo = {
   usuarioId: string;
   tokenHash: string;
   iniciadoEm: string;
+  /** SPEC 072: rolê ao vivo da gravação; os pontos também alimentam o comboio. */
+  roleId?: string | null;
 } & EstadoCalculo;

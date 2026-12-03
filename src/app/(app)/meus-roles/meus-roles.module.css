@@ -1683,3 +1683,8 @@
     font-size: 24px;
   }
 }
+
+/* SPEC 071 — selo AO VIVO no hero */
+.seloHero {
+  margin-bottom: 6px;
+}

@@ -47,3 +47,6 @@ export const iniciaisDe = (nome: string, apelido: string): string => {
   if (unico.length >= 2) return unico.slice(0, 2).toUpperCase();
   return `${unico[0]}${unico[0]}`.toUpperCase();
 };
+
+/** SPEC 071 — janela ao vivo aberta. */
+export const COPY_AO_VIVO = "Rolê acontecendo agora";

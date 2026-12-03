@@ -1,4 +1,6 @@
 import type { NotaAvaliacao } from "@/types/avaliacao-experiencia";
+import type { CategoriaCatalogo } from "@/types/local";
+import { LABELS_CATEGORIA_SERVICO } from "@/lib/categoria-servico";
 
 export type ErroTelaAvaliar = {
   titulo: string;
@@ -90,13 +92,13 @@ export const META_NOTA: Record<NotaAvaliacao, MetaNota> = {
   5: { label: "Excelente para Motos & Comboios", tom: "epico" },
 };
 
-export const LABELS_CATEGORIA_ALVO = {
+export const LABELS_CATEGORIA_ALVO: Record<CategoriaCatalogo, string> = {
   posto: "Posto",
   bar_moto_point: "Bar & Moto Point",
   restaurante_estrada: "Restaurante Estrada",
-  oficina: "Oficina",
   mirante: "Mirante",
-} as const;
+  ...LABELS_CATEGORIA_SERVICO,
+};
 
 export const LABELS_TIPO_EVENTO_ALVO = {
   moto_point: "Moto Point",

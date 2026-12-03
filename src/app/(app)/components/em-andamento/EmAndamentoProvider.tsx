@@ -1,0 +1,75 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  roleAoVivoService,
+  type RoleEmAndamento,
+} from "@/lib/role-ao-vivo/role-ao-vivo.service";
+
+const INTERVALO_MS = 60_000;
+
+type Valor = {
+  role: RoleEmAndamento | null;
+  recarregar: () => void;
+};
+
+const Contexto = createContext<Valor>({ role: null, recarregar: () => undefined });
+
+export const useEmAndamento = () => useContext(Contexto);
+
+/**
+ * SPEC 076 CR8 — um único polling leve (60 s, mais o foco da janela) que
+ * alimenta o banner global e a regra de início automático da localização.
+ */
+export const EmAndamentoProvider = ({ children }: { children: ReactNode }) => {
+  const { firebaseUser } = useAuth();
+  const uid = firebaseUser?.uid ?? null;
+  const [role, setRole] = useState<RoleEmAndamento | null>(null);
+  const [ticket, setTicket] = useState(0);
+  const recarregar = useCallback(() => setTicket((n) => n + 1), []);
+
+  useEffect(() => {
+    if (!uid) return;
+    let cancelado = false;
+    roleAoVivoService
+      .emAndamento()
+      .then((resposta) => {
+        if (!cancelado) setRole(resposta.role);
+      })
+      .catch(() => {
+        /* mantém o último estado: é só um aviso */
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [uid, ticket]);
+
+  useEffect(() => {
+    if (!uid) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "visible") recarregar();
+    }, INTERVALO_MS);
+    const aoVoltar = () => {
+      if (document.visibilityState === "visible") recarregar();
+    };
+    document.addEventListener("visibilitychange", aoVoltar);
+    window.addEventListener("focus", aoVoltar);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", aoVoltar);
+      window.removeEventListener("focus", aoVoltar);
+    };
+  }, [uid, recarregar]);
+
+  const valor = useMemo(() => ({ role, recarregar }), [role, recarregar]);
+  return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
+};

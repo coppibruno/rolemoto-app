@@ -1,5 +1,7 @@
 "use client";
 
+import { OPCOES_CATEGORIA_SERVICO } from "@/lib/categoria-servico";
+import type { TipoLocal } from "@/types/local";
 import { useFormularioCriarLocal } from "../hooks/useFormularioCriarLocal";
 import { BotaoCancelar } from "./BotaoCancelar";
 import { BotaoSalvarLocal } from "./BotaoSalvarLocal";
@@ -12,8 +14,13 @@ import { SeletorHorarioLocal } from "./SeletorHorarioLocal";
 import { ToastSucesso } from "./ToastSucesso";
 import styles from "../criar-local.module.css";
 
-export const FormularioCriarLocal = () => {
-  const form = useFormularioCriarLocal();
+type Props = {
+  tipo?: TipoLocal;
+};
+
+export const FormularioCriarLocal = ({ tipo = "local" }: Props) => {
+  const form = useFormularioCriarLocal(tipo);
+  const servico = tipo === "servico";
   const desabilitado = form.salvando;
 
   return (
@@ -34,12 +41,17 @@ export const FormularioCriarLocal = () => {
         onChange={form.setCategoria}
         erro={form.erros.categoria}
         desabilitado={desabilitado}
+        {...(servico
+          ? { opcoes: OPCOES_CATEGORIA_SERVICO, rotulo: "Categoria do Serviço *" }
+          : {})}
       />
-      <ListaFacilidades
-        valores={form.facilidades}
-        onAlternar={form.alternarFacilidade}
-        desabilitado={desabilitado}
-      />
+      {servico ? null : (
+        <ListaFacilidades
+          valores={form.facilidades}
+          onAlternar={form.alternarFacilidade}
+          desabilitado={desabilitado}
+        />
+      )}
       <SeletorHorarioLocal
         aberto24h={form.aberto24h}
         horarios={form.horarios}
@@ -65,10 +77,21 @@ export const FormularioCriarLocal = () => {
         </p>
       ) : null}
       <div className={styles.acoes}>
-        <BotaoSalvarLocal salvando={form.salvando} />
+        <BotaoSalvarLocal
+          salvando={form.salvando}
+          rotulo={servico ? "Salvar Serviço" : undefined}
+        />
         <BotaoCancelar desabilitado={desabilitado} />
       </div>
-      <ToastSucesso visivel={form.sucesso} />
+      <ToastSucesso
+        visivel={form.sucesso}
+        {...(servico
+          ? {
+              titulo: "Serviço cadastrado!",
+              subtitulo: "Já aparece para todos em Serviços.",
+            }
+          : {})}
+      />
     </form>
   );
 };

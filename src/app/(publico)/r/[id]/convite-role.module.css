@@ -810,3 +810,24 @@
     font-size: 16px;
   }
 }
+
+/* SPEC 071 — rolê ao vivo e encerrado */
+.faixaAoVivo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--ritmo-agressiva) 12%, var(--surface-container));
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--on-surface);
+}
+
+.telaRoleEncerrado .heroImg,
+.telaRoleEncerrado .heroPlaceholder {
+  filter: grayscale(0.85) brightness(0.8);
+}

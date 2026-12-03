@@ -17,6 +17,9 @@ export const DESCRICAO_MAX = 2000;
 export const RITMO_PADRAO: RitmoRole = "moderada";
 export const HORA_PADRAO = "07:30";
 
+/** SPEC 071 — espelha os padrões de `config/roleAoVivo` (só para o texto e a checagem local). */
+export const DURACAO_PADRAO_HORAS = 12;
+
 export const PLACEHOLDER_TITULO = "Ex: Café com Curvas na Serra Negra";
 export const PLACEHOLDER_PARTIDA = "Posto Shell Rodovia km 22";
 export const PLACEHOLDER_DESTINO = "Ex: Mirante Alto da Serra";

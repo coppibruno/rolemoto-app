@@ -37,6 +37,8 @@ export type RoleTelemetria = {
   medalhas?: MedalhaTelemetria[];
   /** Só no detalhe. 0..4 fotos. */
   fotosUrls?: string[];
+  /** SPEC 072: rolê vinculado; `null`/ausente = passeio avulso. */
+  roleId?: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -59,6 +61,8 @@ export type RoleTelemetriaCreate = {
   fotosUrls?: string[];
   /** Recorte dos pinos cruzados, cortado no `stop()` nativo (SPEC 056). */
   amostras?: AmostraConquista[];
+  /** SPEC 072: grava vinculado ao rolê ao vivo. */
+  roleId?: string | null;
 };
 
 /** 201 do `POST /telemetria`: o passeio e os carimbos novos ou recordes. */
@@ -90,4 +94,6 @@ export type SessaoTelemetriaLocal = {
   primeiro: {lat: number; lng: number; t: number} | null;
   ultimo: {lat: number; lng: number; t: number} | null;
   tempoMovimentoSegundos: number;
+  /** SPEC 072: rolê da gravação (a sessão remota repassa os pontos ao comboio). */
+  roleId?: string | null;
 };

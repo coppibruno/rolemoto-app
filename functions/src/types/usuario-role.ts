@@ -6,6 +6,9 @@ export interface UsuarioRole {
   criadorId: string;
   aceito: boolean;
   notificar: boolean;
+  /** SPEC 076 — consentimento para gravar e compartilhar a posição quando o rolê começar. */
+  compartilharLocalizacao: boolean;
+  compartilharLocalizacaoEm: string | null;
   createdAt: string;
   updatedAt: string;
   aceitoEm: string | null;

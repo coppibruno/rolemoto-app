@@ -5,6 +5,9 @@ export type UsuarioRole = {
   criadorId: string;
   aceito: boolean;
   notificar: boolean;
+  /** SPEC 076 */
+  compartilharLocalizacao?: boolean;
+  compartilharLocalizacaoEm?: string | null;
   createdAt: string;
   updatedAt: string;
   aceitoEm: string | null;

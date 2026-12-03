@@ -1,7 +1,7 @@
 import type {AutorPost, ComentarioPublico, Pagina, TipoMarcaPost} from "./post-foto";
 import type {NovidadeMedalha} from "./conquista";
 import type {AcessoRole, RitmoRole} from "./role";
-import type {CategoriaLocal} from "./local";
+import type {CategoriaCatalogo} from "./local";
 
 export const LIMITE_PAGINA_FEED_AMIGOS = 20;
 export const LIMITE_NOVIDADES = 20;
@@ -129,7 +129,7 @@ export type AlvoAtividade =
     tipo: "local";
     id: string;
     nome: string;
-    categoria: CategoriaLocal;
+    categoria: CategoriaCatalogo;
   };
 
 export interface ItemAtividade {

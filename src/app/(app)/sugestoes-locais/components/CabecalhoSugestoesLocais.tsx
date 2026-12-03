@@ -3,11 +3,15 @@
 import Link from "next/link";
 import styles from "../sugestoes-locais.module.css";
 
-export const CabecalhoSugestoesLocais = () => {
+type Props = {
+  hrefVoltar?: string;
+};
+
+export const CabecalhoSugestoesLocais = ({ hrefVoltar = "/locais" }: Props) => {
   return (
     <header className={styles.cabecalho}>
       <div className={styles.cabecalhoInner}>
-        <Link href="/locais" className={styles.botaoVoltar} aria-label="Voltar para locais">
+        <Link href={hrefVoltar} className={styles.botaoVoltar} aria-label="Voltar">
           <span className="material-symbols-outlined">arrow_back</span>
         </Link>
         <h1 className={styles.tituloPagina}>Sugestões</h1>

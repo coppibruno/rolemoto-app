@@ -48,6 +48,7 @@ const toResumo = (snap: DocumentSnapshot): RoleTelemetria => {
     pontoFim: toPonto(data.pontoFim),
     publica: data.publica === undefined ? true : Boolean(data.publica),
     fotosUrls: toFotos(data.fotosUrls),
+    roleId: typeof data.roleId === "string" && data.roleId ? data.roleId : null,
     createdAt: toIso(data.createdAt),
     updatedAt: toIso(data.updatedAt),
   };
@@ -111,6 +112,7 @@ implements RoleTelemetriaRepository {
       tracadoVelocidades: dados.tracadoVelocidades,
       publica: dados.publica,
       fotosUrls: dados.fotosUrls,
+      roleId: dados.roleId ?? null,
       medalhas: [],
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
@@ -121,15 +123,20 @@ implements RoleTelemetriaRepository {
 
   async listarPorUsuario(
     usuarioId: string,
-    opcoes?: {limite?: number},
+    opcoes?: {limite?: number; roleId?: string},
   ): Promise<RoleTelemetria[]> {
     const limite = Math.min(
       Math.max(opcoes?.limite ?? LIMITE_PADRAO, 1),
       LIMITE_MAX,
     );
-    const snap = await firestore
+    let consulta = firestore
       .collection(COLECAO)
-      .where("usuarioId", "==", usuarioId)
+      .where("usuarioId", "==", usuarioId);
+    if (opcoes?.roleId) {
+      // Índice: usuarioId + roleId + encerradoEm desc.
+      consulta = consulta.where("roleId", "==", opcoes.roleId);
+    }
+    const snap = await consulta
       .orderBy("encerradoEm", "desc")
       .limit(limite)
       .get();

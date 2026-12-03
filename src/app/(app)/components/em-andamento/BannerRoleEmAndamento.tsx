@@ -1,0 +1,127 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { ApiError } from "@/lib/api";
+import { roleAoVivoService } from "@/lib/role-ao-vivo/role-ao-vivo.service";
+import { useEmAndamento } from "./EmAndamentoProvider";
+import { useCompartilhamentoAoVivo } from "./useCompartilhamentoAoVivo";
+import styles from "./em-andamento.module.css";
+
+const ANTES_DA_SAIDA_MS = 60 * 60 * 1000;
+
+/**
+ * SPEC 076 CR8 — banner global do rolê em andamento, acima do menu inferior.
+ * Fora de `/roles/:id/ao-vivo/*`. O líder também o vê até 60 min antes da
+ * saída, com "Iniciar rolê".
+ */
+export const BannerRoleEmAndamento = () => {
+  const pathname = usePathname();
+  const { recarregar } = useEmAndamento();
+  const { role, compartilhar, parar, parando, nativo } = useCompartilhamentoAoVivo();
+  const [recolhido, setRecolhido] = useState(false);
+  const [iniciando, setIniciando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  // Volta a abrir quando o estado muda (rolê começou, SOS aberto).
+  const assinatura = role ? `${role.id}:${role.status}:${role.sosAbertos > 0}` : "";
+  useEffect(() => setRecolhido(false), [assinatura]);
+
+  if (!role || pathname?.startsWith(`/roles/${role.id}/ao-vivo`)) return null;
+
+  const aoVivo = role.status === "ao_vivo";
+  const faltaMs = Date.parse(role.saida) - Date.now();
+  const podeIniciar = role.souLider && role.status === "agendado" && faltaMs <= ANTES_DA_SAIDA_MS;
+  if (!aoVivo && !podeIniciar) return null;
+
+  const sos = role.sosAbertos > 0;
+  const destino = `/roles/${role.id}/ao-vivo`;
+
+  const iniciar = async () => {
+    if (iniciando) return;
+    if (!window.confirm(`Iniciar o rolê “${role.titulo}” agora?`)) return;
+    setIniciando(true);
+    setErro(null);
+    try {
+      await roleAoVivoService.iniciar(role.id);
+      recarregar();
+    } catch (falha) {
+      setErro(falha instanceof ApiError ? falha.message : "Não foi possível iniciar o rolê.");
+    } finally {
+      setIniciando(false);
+    }
+  };
+
+  if (recolhido) {
+    return (
+      <button
+        type="button"
+        className={`${styles.chip} ${sos ? styles.chipSos : ""}`}
+        onClick={() => setRecolhido(false)}
+        aria-label="Abrir banner do rolê em andamento"
+      >
+        <span className={styles.ponto} aria-hidden />
+        {sos ? "SOS" : "Ao vivo"}
+      </button>
+    );
+  }
+
+  const estadoLocalizacao = !role.localizacaoAoVivo
+    ? null
+    : role.compartilhando
+      ? "Compartilhando localização"
+      : "Toque para compartilhar";
+
+  return (
+    <div className={`${styles.banner} ${sos ? styles.bannerSos : ""}`} role="status">
+      <Link href={destino} className={styles.corpo}>
+        <span className={styles.linhaTopo}>
+          <span className={styles.ponto} aria-hidden />
+          <span className={styles.selo}>{aoVivo ? "Ao vivo" : "Pronto para sair"}</span>
+          {sos ? <span className={styles.sos}>SOS aberto — ver</span> : null}
+        </span>
+        <span className={styles.titulo}>{role.titulo}</span>
+        {aoVivo && estadoLocalizacao ? (
+          <span className={styles.detalhe}>
+            {role.nCompartilhando > 0 ? `${role.nCompartilhando} compartilhando · ` : ""}
+            {estadoLocalizacao}
+          </span>
+        ) : null}
+        {aoVivo && role.compartilhando && !nativo ? (
+          <span className={styles.detalhe}>
+            Mantenha o app aberto ou instale o app para compartilhar com a tela apagada
+          </span>
+        ) : null}
+        {erro ? <span className={styles.erro}>{erro}</span> : null}
+      </Link>
+      <div className={styles.acoes}>
+        {podeIniciar ? (
+          <button type="button" className={styles.acaoPrimaria} onClick={() => void iniciar()} disabled={iniciando}>
+            {iniciando ? "Iniciando…" : "Iniciar rolê"}
+          </button>
+        ) : null}
+        {aoVivo && role.localizacaoAoVivo && role.compartilhando ? (
+          <button type="button" className={styles.acao} onClick={() => void parar()} disabled={parando}>
+            Parar
+          </button>
+        ) : null}
+        {aoVivo && role.localizacaoAoVivo && !role.compartilhando ? (
+          <button type="button" className={styles.acaoPrimaria} onClick={() => void compartilhar()}>
+            Compartilhar
+          </button>
+        ) : null}
+        {aoVivo && role.souLider && role.localizacaoAoVivo ? (
+          <Link href={`${destino}/comboio`} className={styles.acao}>
+            Ver mapa
+          </Link>
+        ) : null}
+        <button type="button" className={styles.recolher} onClick={() => setRecolhido(true)} aria-label="Recolher banner">
+          <span className="material-symbols-outlined" aria-hidden>
+            keyboard_arrow_down
+          </span>
+        </button>
+      </div>
+    </div>
+  );
+};

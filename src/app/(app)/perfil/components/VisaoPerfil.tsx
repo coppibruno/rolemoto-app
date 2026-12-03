@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { LinhaTema } from "@/components/tema/BotaoTema";
 import type { Usuario } from "@/types/user";
 import { CartaoPiloto } from "../[uid]/components/CartaoPiloto";
 import { AbasConteudoPerfil } from "./AbasConteudoPerfil";
 import { LinkBloqueados } from "@/app/(app)/moderacao/components/LinkBloqueados";
+import { LinkMochilinha } from "../mochilinha/components/LinkMochilinha";
 import { BotaoCriarSenha } from "./BotaoCriarSenha";
 import { BotaoExcluirConta } from "./BotaoExcluirConta";
 import { BotaoInstalarApp } from "./BotaoInstalarApp";
@@ -38,8 +40,12 @@ export const VisaoPerfil = ({ usuario, onEditar }: Props) => {
         <CardCompletarPerfil usuario={usuario} onCompletar={onEditar} />
         <FaixaMeusPontos locais={usuario.locaisComoDono ?? []} />
         {usuario.admin ? <LinhaAfiliados /> : null}
+        {usuario.admin ? (
+          <Link href="/moderacao/localizacao-ao-vivo">Localização ao vivo — verificados</Link>
+        ) : null}
         <BotaoInstalarApp />
         <BotaoCriarSenha />
+        <LinkMochilinha tipoConta={usuario.tipoConta} />
         <LinkBloqueados />
         <BotaoSair />
         <BotaoExcluirConta />

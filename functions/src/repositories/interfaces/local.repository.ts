@@ -1,4 +1,4 @@
-import type {Local, LocalCreate} from "../../types/local";
+import type {Local, LocalCreate, LocalPublicacao, TipoLocal} from "../../types/local";
 
 /**
  * Contrato de persistência de locais oficiais.
@@ -15,6 +15,8 @@ export interface LocalRepository {
   buscarComDono(id: string): Promise<{local: Local; donoId: string | null} | null>;
   definirDono(id: string, donoId: string | null): Promise<void>;
   /** Ordem por nome. */
-  listarPorDono(donoId: string): Promise<{id: string; nome: string}[]>;
+  listarPorDono(donoId: string): Promise<{id: string; nome: string; tipo: TipoLocal}[]>;
+  /** Edição do admin (SPEC 075). `null` se o documento não existe. */
+  atualizar(id: string, dados: LocalPublicacao & {tipo: TipoLocal}): Promise<Local | null>;
   remover(id: string): Promise<void>;
 }

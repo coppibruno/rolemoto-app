@@ -9,6 +9,8 @@ import { avisarPushRecebido } from "./eventos-mensagens";
 import type { PayloadForeground, ResultadoPermissao } from "./fcm";
 
 const CANAL_ID = "rolemoto_push";
+/** SPEC 073 — mesmo id usado pelo backend (`lib/notificacoes.ts`). */
+const CANAL_SOS_ID = "sos";
 const PREF_TOKEN = "rolemoto.fcm.tokenNativo";
 
 export const ehNativo = () => Capacitor.isNativePlatform();
@@ -89,6 +91,16 @@ const criarCanalAndroid = async () => {
       importance: 4,
       visibility: 1,
       vibration: true,
+    });
+    // SPEC 073 — canal do push `sos`: importância máxima, som e vibração.
+    await PushNotifications.createChannel({
+      id: CANAL_SOS_ID,
+      name: "SOS do rolê",
+      description: "Pedidos de ajuda de quem está no seu rolê",
+      importance: 5,
+      visibility: 1,
+      vibration: true,
+      // Sem `sound`: o plugin trata o valor como arquivo em res/raw; omitido = som padrão.
     });
   } catch (error) {
     console.warn("FCM nativo: falha ao criar canal", error);

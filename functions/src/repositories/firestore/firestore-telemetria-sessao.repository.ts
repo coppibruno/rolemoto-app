@@ -49,6 +49,9 @@ const toDoc = (snap: DocumentSnapshot): TelemetriaSessaoInterna => {
     velocidadesRecentesKmh: Array.isArray(data.velocidadesRecentesKmh) ?
       data.velocidadesRecentesKmh.map(Number).filter(Number.isFinite) :
       [],
+    roleId: typeof data.roleId === "string" && data.roleId ? data.roleId : null,
+    comboioEnviadoEm:
+      typeof data.comboioEnviadoEm === "number" ? data.comboioEnviadoEm : null,
     createdAt: toIso(data.createdAt),
     updatedAt: toIso(data.updatedAt),
   };
@@ -101,6 +104,8 @@ implements TelemetriaSessaoRepository {
       ultimo: dados.ultimo,
       paradoDesde: dados.paradoDesde,
       velocidadesRecentesKmh: dados.velocidadesRecentesKmh ?? [],
+      roleId: dados.roleId ?? null,
+      comboioEnviadoEm: null,
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
@@ -150,6 +155,10 @@ implements TelemetriaSessaoRepository {
       });
       return true;
     });
+  }
+
+  async marcarComboioEnviado(id: string, ms: number): Promise<void> {
+    await firestore.collection(COLECAO).doc(id).update({comboioEnviadoEm: ms});
   }
 
   async excluir(id: string): Promise<void> {

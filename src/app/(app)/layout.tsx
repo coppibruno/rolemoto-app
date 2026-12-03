@@ -4,11 +4,14 @@ import { GuardaApp } from "./components/GuardaApp";
 import { PreservarRetorno } from "./components/PreservarRetorno";
 import { ToastPush } from "./components/ToastPush";
 import { AvisoSessaoTelemetria } from "@/app/(app)/gravar-role/components/AvisoSessaoTelemetria";
+import { BannerRoleEmAndamento } from "./components/em-andamento/BannerRoleEmAndamento";
+import { EmAndamentoProvider } from "./components/em-andamento/EmAndamentoProvider";
 import styles from "./app.module.css";
 
 const AppLayout = ({ children }: { children: React.ReactNode }) => {
   return (
     <GuardaApp>
+      <EmAndamentoProvider>
       <div className={styles.shell}>
         <div className={styles.conteudo} data-scroll-app>
           {children}
@@ -16,9 +19,11 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
         <PreservarRetorno />
         <BannerInstalarApp />
         <AvisoSessaoTelemetria />
+        <BannerRoleEmAndamento />
         <ToastPush />
         <MenuInferior />
       </div>
+      </EmAndamentoProvider>
     </GuardaApp>
   );
 };

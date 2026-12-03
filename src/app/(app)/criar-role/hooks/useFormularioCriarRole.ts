@@ -104,7 +104,8 @@ export const useFormularioCriarRole = (
   destinoInicial?: Localizacao,
 ) => {
   const router = useRouter();
-  const { firebaseUser } = useAuth();
+  const { firebaseUser, usuario } = useAuth();
+  const verificado = usuario?.verificadoLocalizacaoAoVivo === true;
   const foto = useFotoCapa();
   const partida = useCampoLocalizacao();
   const destino = useCampoLocalizacao(
@@ -115,6 +116,7 @@ export const useFormularioCriarRole = (
   const [titulo, setTitulo] = useState("");
   const [dataSaida, setDataSaida] = useState("");
   const [horaSaida, setHoraSaida] = useState(HORA_PADRAO);
+  const [localizacaoAoVivo, setLocalizacaoAoVivo] = useState(false);
   const [ritmo, setRitmo] = useState<RitmoRole>(RITMO_PADRAO);
   const [acesso, setAcesso] = useState<AcessoRole>("aberto");
   const [descricao, setDescricao] = useState("");
@@ -144,6 +146,7 @@ export const useFormularioCriarRole = (
     setDataSaida(
       modo === "editar" ? ymdSaoPauloDeIso(modelo.dataHoraSaida) : "",
     );
+    setLocalizacaoAoVivo(modelo.localizacaoAoVivo === true);
     partida.preencher(modelo.localSaida);
     destino.preencher(modelo.destinoFinal);
     paradas.preencher(modelo.paradas ?? []);
@@ -189,6 +192,7 @@ export const useFormularioCriarRole = (
         fotoCapaUrl,
         ritmo,
         dataHoraSaida: montarIsoSaida(dataSaida, horaSaida),
+        localizacaoAoVivo: verificado && localizacaoAoVivo,
         localSaida: {
           lat: partidaResolvida.lat as number,
           lng: partidaResolvida.lng as number,
@@ -235,6 +239,9 @@ export const useFormularioCriarRole = (
     setDataSaida,
     horaSaida,
     setHoraSaida,
+    localizacaoAoVivo,
+    setLocalizacaoAoVivo,
+    verificado,
     ritmo,
     setRitmo,
     acesso,

@@ -20,5 +20,10 @@ export const corsOrigins = (): string[] => {
   if (app) {
     set.add(app);
   }
+  // Ambiente 100% local (`npm run dev:local`) roda o Next na 3001.
+  if (process.env.FUNCTIONS_EMULATOR === "true") {
+    set.add("http://localhost:3001");
+    set.add("http://127.0.0.1:3001");
+  }
   return [...set];
 };

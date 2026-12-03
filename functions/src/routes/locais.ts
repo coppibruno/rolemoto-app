@@ -5,25 +5,19 @@ import {responderErro} from "../middleware/errors";
 import {rateLimitAutenticado} from "../middleware/rate-limit";
 import {filtrarLocaisFeed} from "../lib/feed-filtros";
 import {validarQueryGeoOpcional} from "../lib/feed-query";
-import {erroDe, log} from "../lib/log";
+import {log} from "../lib/log";
 import {param} from "../lib/params";
 import {removerAtividadesDoAlvo} from "../lib/atividade-gancho";
 import {buscarPontoProximo} from "../lib/ponto-proximo";
 import {validarPublicacaoLocal} from "../lib/validar-local";
-import {apelidoExibicao} from "../lib/apelido";
 import {apagarLocal} from "../lib/apagar-catalogo";
-import {ofertasVigentesPorLocal} from "../lib/dono-local";
-import {ofertaDoCard, resumoVigente} from "../lib/oferta-local";
 import {omitirBloqueados} from "../lib/moderacao";
 import {
-  bloqueioRepository,
-  localRepository,
-  ofertaLocalRepository,
-  usuarioLocalFavoritoRepository,
-  usuarioLocalFeedbackRepository,
-  usuarioRepository,
-} from "../repositories";
-import {detalheStoriesLocal} from "../lib/story-local";
+  marcarAvaliadosEFavoritos,
+  montarDetalheCatalogo,
+} from "../lib/catalogo-local";
+import {ehLocal, filtrarPorTipo} from "../lib/tipo-local";
+import {bloqueioRepository, localRepository} from "../repositories";
 import {avaliacaoLocalRouter} from "./avaliacao-local";
 import {checkinLocalRouter} from "./checkin-local";
 import {favoritoLocalRouter} from "./favorito-local";
@@ -32,6 +26,10 @@ import {storiesLocalRouter} from "./stories-local";
 
 /**
  * REST de locais oficiais (pontos permanentes).
+ * Serviços (SPEC 075) moram na mesma coleção, mas ficam fora daqui:
+ * listagens filtram `tipo = local` e o detalhe de serviço dá 404.
+ * Ofertas, cupom, balcão, dono, avaliação, favorito e check-in seguem por id
+ * e valem para os dois tipos.
  *
  * GET    /locais
  * GET    /locais/proximo
@@ -54,49 +52,6 @@ locaisRouter.use(favoritoLocalRouter);
 locaisRouter.use(ofertaLocalRouter);
 locaisRouter.use(storiesLocalRouter);
 
-const idFeedbackLocal = (usuarioId: string, localId: string): string =>
-  `${usuarioId}_${localId}`;
-
-const marcarAvaliadosEFavoritos = async <T extends {id: string}>(
-  itens: T[],
-  uid: string,
-) => {
-  if (itens.length === 0) {
-    return [];
-  }
-  const idsFeedback = itens.map((item) => idFeedbackLocal(uid, item.id));
-  const [docs, favoritoIds, ofertas] = await Promise.all([
-    usuarioLocalFeedbackRepository.buscarPorIds(idsFeedback),
-    usuarioLocalFavoritoRepository.listarLocalIdsPorUsuario(uid),
-    ofertasVigentesPorLocal(new Date()),
-  ]);
-  const avaliados = new Set(docs.map((doc) => doc.localId));
-  const favoritos = new Set(favoritoIds);
-  return itens.map((item) => ({
-    ...item,
-    avaliado: avaliados.has(item.id),
-    favorito: favoritos.has(item.id),
-    ofertaVigente: ofertas.get(item.id) ?? null,
-  }));
-};
-
-/** `dono` só entra no JSON para admin. */
-const camposDonoDetalhe = async (uid: string, donoId: string | null) => {
-  const souDono = donoId === uid;
-  const [perfil, dono] = await Promise.all([
-    souDono ? null : usuarioRepository.buscarPorId(uid),
-    donoId ? usuarioRepository.buscarPorId(donoId) : null,
-  ]);
-  if (perfil?.admin !== true) {
-    return {souDono};
-  }
-  return {
-    souDono,
-    dono: donoId ? {uid: donoId, nome: apelidoExibicao(dono)} : null,
-  };
-};
-
-
 locaisRouter.get("/", async (req: Request, res: Response) => {
   try {
     const uid = req.usuario?.uid;
@@ -112,7 +67,7 @@ locaisRouter.get("/", async (req: Request, res: Response) => {
     }
 
     const [locais, bloqueados] = await Promise.all([
-      localRepository.listar(),
+      localRepository.listar().then((todos) => filtrarPorTipo(todos, "local")),
       bloqueioRepository.setDoPar(uid),
     ]);
     if (!query) {
@@ -181,34 +136,11 @@ locaisRouter.get("/:id", async (req: Request, res: Response) => {
     }
 
     const achado = await localRepository.buscarComDono(param(req, "id"));
-    if (!achado) {
+    if (!achado || !ehLocal(achado.local)) {
       res.status(404).json({erro: "Local não encontrado"});
       return;
     }
-    const {local, donoId} = achado;
-
-    const [feedback, favorito, agregado, stories, ofertas, camposDono] = await Promise.all([
-      usuarioLocalFeedbackRepository.buscarPorUsuarioELocal(uid, local.id),
-      usuarioLocalFavoritoRepository.buscarPorUsuarioELocal(uid, local.id),
-      usuarioRepository.buscarAgregadoCheckin(uid),
-      detalheStoriesLocal(local.id).catch((error) => {
-        log.warn("Local", "Stories do detalhe indisponíveis", erroDe(error));
-        return {storiesAtivas: 0, eventoAoVivo: null};
-      }),
-      ofertaLocalRepository.listarPorLocal(local.id),
-      camposDonoDetalhe(uid, donoId),
-    ]);
-    const vigente = ofertaDoCard(ofertas, new Date());
-    res.json({
-      ...local,
-      avaliado: feedback !== null,
-      favorito: favorito !== null,
-      checkinProprio: Boolean(agregado?.locaisVisitadosIds.includes(local.id)),
-      storiesAtivas: stories.storiesAtivas,
-      eventoAoVivo: stories.eventoAoVivo,
-      ofertaVigente: vigente ? resumoVigente(vigente) : null,
-      ...camposDono,
-    });
+    res.json(await montarDetalheCatalogo(uid, achado.local, achado.donoId));
   } catch (error) {
     responderErro(res, error);
   }
@@ -230,6 +162,7 @@ locaisRouter.post("/", exigirAdmin, async (req: Request, res: Response) => {
 
     const criado = await localRepository.criar({
       ...validado.dados,
+      tipo: "local",
       criadorId: uid,
     });
     log.info("Local", "Local criado", {localId: criado.id, criadorId: uid});
@@ -242,6 +175,11 @@ locaisRouter.post("/", exigirAdmin, async (req: Request, res: Response) => {
 locaisRouter.delete("/:id", exigirAdmin, async (req: Request, res: Response) => {
   try {
     const id = param(req, "id");
+    const atual = await localRepository.buscarPorId(id);
+    if (!atual || !ehLocal(atual)) {
+      res.status(404).json({erro: "Local não encontrado"});
+      return;
+    }
     const resultado = await apagarLocal(id);
     if (resultado === "ausente") {
       res.status(404).json({erro: "Local não encontrado"});

@@ -16,6 +16,10 @@ export const iconeDoTipo = (tipo: TipoNotificacaoInbox): string => {
     case "lembrete_role":
     case "cancelamento_role":
       return "two_wheeler";
+    case "role_ao_vivo":
+      return "sensors";
+    case "comboio_afastado":
+      return "groups";
     case "lembrete_evento":
     case "convite_evento":
     case "album_evento":
@@ -25,6 +29,12 @@ export const iconeDoTipo = (tipo: TipoNotificacaoInbox): string => {
     case "comentario_foto":
     case "comentario_atividade":
       return "chat_bubble";
+    case "vinculo_mochilinha":
+      return "favorite";
+    case "sos":
+      return "sos";
+    case "sos_resposta":
+      return "directions_run";
     default:
       return "notifications";
   }

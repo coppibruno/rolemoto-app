@@ -2,23 +2,20 @@ import {
   ERRO_LOCALIZACAO_FORA_DO_SUL,
   pontoEstaNoSul,
 } from "./regiao-sul";
+import {categoriaValidaPara} from "./tipo-local";
 import type {
-  CategoriaLocal,
   DiaSemana,
   FacilidadeLocal,
   HorarioDiaLocal,
   LocalPublicacao,
+  TipoLocal,
 } from "../types/local";
 import {
-  CATEGORIAS_LOCAL,
   DIAS_SEMANA,
   FACILIDADES_LOCAL,
 } from "../types/local";
 
 const HORA_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-const isCategoria = (valor: unknown): valor is CategoriaLocal =>
-  typeof valor === "string" && (CATEGORIAS_LOCAL as string[]).includes(valor);
 
 const isCoordLat = (valor: unknown): valor is number =>
   typeof valor === "number" && Number.isFinite(valor) && valor >= -90 && valor <= 90;
@@ -199,8 +196,14 @@ export type ResultadoValidacaoLocal =
   | {ok: true; dados: LocalPublicacao}
   | {ok: false; erro: string};
 
-/** Mesmo contrato de `POST /locais`. A fila de sugestões reusa na homologação. */
-export const validarPublicacaoLocal = (body: unknown): ResultadoValidacaoLocal => {
+/**
+ * Mesmo contrato de `POST /locais`. A fila de sugestões reusa na homologação.
+ * `tipo = servico` (SPEC 075) troca a lista de categorias aceitas.
+ */
+export const validarPublicacaoLocal = (
+  body: unknown,
+  tipo: TipoLocal = "local",
+): ResultadoValidacaoLocal => {
   if (!body || typeof body !== "object") {
     return {ok: false, erro: "nome é obrigatório"};
   }
@@ -223,7 +226,7 @@ export const validarPublicacaoLocal = (body: unknown): ResultadoValidacaoLocal =
     return {ok: false, erro: ERRO_LOCALIZACAO_FORA_DO_SUL};
   }
 
-  if (!isCategoria(bruto.categoria)) {
+  if (!categoriaValidaPara(tipo, bruto.categoria)) {
     return {ok: false, erro: "categoria inválida"};
   }
 

@@ -1,4 +1,4 @@
-import type {CategoriaLocal} from "../../types/local";
+import type {CategoriaCatalogo} from "../../types/local";
 import {rotuloFaceta, type FacetaBusca} from "./facetas-busca";
 import {casaComRota, ehMirante} from "./nome-parecido";
 
@@ -76,7 +76,7 @@ export type EntradaPontuacao = {
 export type PontuacaoAceita = {
   entra: true;
   nota: number;
-  categoriaSugerida: CategoriaLocal;
+  categoriaSugerida: CategoriaCatalogo;
   motivos: string[];
 };
 
@@ -138,7 +138,7 @@ const sugerirCategoria = (
   nome: string,
   faceta: FacetaBusca | null,
   destinoOuRota: boolean,
-): CategoriaLocal => {
+): CategoriaCatalogo => {
   if (faceta === "restaurante" || faceta === "padaria" || faceta === "cafe") {
     return "restaurante_estrada";
   }
@@ -146,7 +146,7 @@ const sugerirCategoria = (
     return "mirante";
   }
   if (["oficina", "mecanica de moto"].some((termo) => contemTermo(nome, termo))) {
-    return "oficina";
+    return "oficina_mecanica";
   }
   if (
     ["moto point", "motopoint", "point", "encontro"].some((termo) => contemTermo(nome, termo))

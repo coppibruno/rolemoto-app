@@ -27,6 +27,20 @@ export const COPY = {
   ctaEnviando: "Salvando…",
   rodape: "Apelido, tipo da moto, garupa e cidade você completa depois no perfil.",
   erroGenerico: "Erro ao salvar o perfil. Tente novamente.",
+  // SPEC 070 — escolha do tipo de conta.
+  tipoTitulo: "Como você anda?",
+  tipoPiloto: "Tenho moto",
+  tipoPilotoDescricao: "Você pilota e entra nos rolês com a sua moto.",
+  tipoMochilinha: "Sou mochilinha",
+  tipoMochilinhaDescricao: "Vai na garupa de um piloto. Não precisa cadastrar moto.",
+  trocarTipo: "Trocar",
+  rodapeMochilinha: "Apelido e cidade você completa depois no perfil.",
+  pilotoTitulo: "Escolha o seu piloto",
+  pilotoSubtitulo:
+    "Busque quem te leva e diga a relação. O selo aparece nos dois perfis depois que ele aceitar.",
+  pilotoDepois: "Depois",
+  pilotoEnviado: "Pedido enviado! Agora é com o piloto.",
+  pilotoContinuar: "Continuar",
 } as const;
 
 export type OpcaoRitmoHabitual = {

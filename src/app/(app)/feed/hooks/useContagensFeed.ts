@@ -5,7 +5,7 @@ import type { ContagensFeed } from "@/types/feed";
 import { filtrosParaContagens, feedService } from "../services/feed.service";
 import type { FiltrosFeed } from "../types";
 
-const CONTAGENS_VAZIAS: ContagensFeed = { roles: 0, eventos: 0, locais: 0 };
+const CONTAGENS_VAZIAS: ContagensFeed = { roles: 0, eventos: 0, locais: 0, servicos: 0 };
 
 export const useContagensFeed = (filtros: FiltrosFeed) => {
   const [contagens, setContagens] = useState<ContagensFeed | null>(null);

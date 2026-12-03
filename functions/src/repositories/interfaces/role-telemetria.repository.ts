@@ -10,7 +10,8 @@ export interface RoleTelemetriaRepository {
   buscarPorId(id: string): Promise<RoleTelemetria | null>;
   listarPorUsuario(
     usuarioId: string,
-    opcoes?: {limite?: number},
+    /** `roleId` (SPEC 072): só as gravações vinculadas àquele rolê. */
+    opcoes?: {limite?: number; roleId?: string},
   ): Promise<RoleTelemetria[]>;
   contarPorUsuario(usuarioId: string): Promise<number>;
   atualizar(id: string, dados: RoleTelemetriaPatch): Promise<RoleTelemetria | null>;

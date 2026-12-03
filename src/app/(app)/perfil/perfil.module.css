@@ -1019,3 +1019,43 @@
   white-space: nowrap;
   font-weight: 600;
 }
+
+/* SPEC 070 — troca de tipo de conta. */
+.botaoTipoConta {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--touch-min);
+  padding: 0 14px;
+  border: 1.5px solid var(--borda-neutra);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--on-surface);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.botaoTipoConta .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.linkTipoConta {
+  align-self: flex-start;
+  min-height: var(--touch-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.botaoTipoConta:disabled,
+.linkTipoConta:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

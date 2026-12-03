@@ -1,6 +1,6 @@
 import type { Pilotagem } from "@/types/user";
 
-export type AbaFeed = "roles" | "eventos" | "locais";
+export type AbaFeed = "roles" | "eventos" | "locais" | "servicos";
 
 export type RaioKm = 25 | 50 | 100 | null;
 

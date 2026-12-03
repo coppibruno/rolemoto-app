@@ -43,6 +43,17 @@ vi.mock("../middleware/auth", () => ({
 
 vi.mock("../lib/firebase-admin", () => ({firestore: {}, adminAuth: {}, adminStorage: {}}));
 
+vi.mock("../lib/role-ao-vivo", () => ({
+  agendarTarefasAoVivo: async () => undefined,
+  cancelarTarefasAoVivo: async () => undefined,
+  remarcarTarefasAoVivo: async () => undefined,
+}));
+
+vi.mock("../lib/config-role-ao-vivo", () => ({
+  carregarConfigRoleAoVivo: async () => ({duracaoPadraoHoras: 12, inicioAntecipadoMaxMin: 60}),
+  carregarFlagsAoVivo: async () => ({comboio: false, sos: false}),
+}));
+
 vi.mock("../lib/lembretes", () => ({
   agendarLembrete: espias.agendarLembrete,
   cancelarLembrete: async () => undefined,
@@ -130,6 +141,7 @@ vi.mock("../repositories", () => ({
     },
   },
   usuarioRoleFeedbackRepository: {},
+  bloqueioRepository: {setDoPar: async () => new Set<string>()},
   seguirRepository: {
     vinculosCom: async (_uid: string, uids: string[]) => {
       const mapa = new Map<string, {seguidoPorMim: boolean; segueVoce: boolean}>();

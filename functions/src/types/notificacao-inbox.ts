@@ -6,11 +6,16 @@ export type TipoNotificacaoInbox =
   | "lembrete_role"
   | "lembrete_evento"
   | "cancelamento_role"
+  | "role_ao_vivo"
+  | "comboio_afastado"
   | "novo_seguidor"
   | "convite_evento"
   | "album_evento"
   | "comentario_foto"
-  | "comentario_atividade";
+  | "comentario_atividade"
+  | "vinculo_mochilinha"
+  | "sos"
+  | "sos_resposta";
 
 export type NotificacaoInbox = {
   id: string;

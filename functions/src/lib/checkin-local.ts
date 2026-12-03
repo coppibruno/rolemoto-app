@@ -1,4 +1,5 @@
 import {haversineKm} from "./geo";
+import {isCategoriaLocal} from "./tipo-local";
 import {
   agregadoCheckinVazio,
   aplicarCheckinUnico,
@@ -88,7 +89,7 @@ export const hidratarSelosSeVazio = async (
   const porId = new Map(locais.map((local) => [local.id, local]));
   return [...agregado.locaisVisitadosIds].reverse().flatMap((id) => {
     const local = porId.get(id);
-    return local ?
+    return local && isCategoriaLocal(local.categoria) ?
       [{localId: local.id, nome: local.nome, categoria: local.categoria}] :
       [];
   });
@@ -129,11 +130,25 @@ export const registrarCheckin = async (
   const atual =
     (await usuarioRepository.buscarAgregadoCheckin(uid)) ??
     agregadoCheckinVazio();
+  if (local.tipo === "servico") {
+    // SPEC 075: serviço não infla `locaisVisitadosUnicos` nem dá selo de parada.
+    return {
+      ok: true,
+      resposta: {
+        id: criado.id,
+        localId: criado.localId,
+        createdAt: criado.createdAt,
+        checkinProprio: true,
+        seloNovo: null,
+        selos: atual.selos,
+      },
+    };
+  }
   const proximo = aplicarCheckinUnico(
     atual,
     local.id,
     local.nome,
-    local.categoria,
+    isCategoriaLocal(local.categoria) ? local.categoria : "posto",
   );
   if (proximo !== atual) {
     await usuarioRepository.salvarAgregadoCheckin(uid, proximo);

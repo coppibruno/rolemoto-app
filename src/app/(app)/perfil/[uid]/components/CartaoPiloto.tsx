@@ -8,9 +8,11 @@ import {
 } from "@/components/perfil/constants-tipo-moto";
 import type { PerfilPublico } from "@/types/perfil-publico";
 import type { Pilotagem } from "@/types/user";
+import { ehMochilinha } from "@/lib/mochilinha";
 import { BotaoMensagem } from "./BotaoMensagem";
 import { FaixaConquistas } from "./FaixaConquistas";
 import { FaixaSelos } from "./FaixaSelos";
+import { SelosVinculo } from "./SelosVinculo";
 import styles from "../perfil-publico.module.css";
 
 type Props = {
@@ -27,6 +29,8 @@ const classeRitmo: Record<Pilotagem, string> = {
 
 export const CartaoPiloto = ({ perfil, proprio = false }: Props) => {
   const cidade = perfil.cidade?.trim() ?? "";
+  const mochilinha = ehMochilinha(perfil.tipoConta);
+  const vinculos = perfil.vinculos ?? [];
 
   return (
     <section className={styles.cartaoPiloto} aria-label="Identidade do piloto">
@@ -40,11 +44,16 @@ export const CartaoPiloto = ({ perfil, proprio = false }: Props) => {
         <div className={styles.identidadeTextos}>
           <span className={styles.nome}>{perfil.nome}</span>
           {perfil.apelido ? <span className={styles.apelido}>@{perfil.apelido}</span> : null}
-          <span className={`${styles.pillRitmo} ${classeRitmo[perfil.pilotagem]}`}>
-            {LABEL_PILOTAGEM[perfil.pilotagem]}
-          </span>
+          {mochilinha ? (
+            <span className={`${styles.pillRitmo} ${styles.pillMochilinha}`}>Mochilinha</span>
+          ) : (
+            <span className={`${styles.pillRitmo} ${classeRitmo[perfil.pilotagem]}`}>
+              {LABEL_PILOTAGEM[perfil.pilotagem]}
+            </span>
+          )}
         </div>
       </div>
+      {vinculos.length > 0 ? <SelosVinculo vinculos={vinculos} /> : null}
 
       <div className={styles.contadores}>
         <div className={styles.contador}>
@@ -87,20 +96,22 @@ export const CartaoPiloto = ({ perfil, proprio = false }: Props) => {
       <div className={styles.divisor} role="presentation" />
 
       <dl className={styles.ficha}>
-        <div className={styles.fichaLinha}>
-          <dt className={styles.fichaRotulo}>
-            <span className="material-symbols-outlined" aria-hidden>
-              two_wheeler
-            </span>
-            Moto
-          </dt>
-          <dd className={styles.fichaValor}>
-            <span className={styles.motoNome}>{perfil.moto || "—"}</span>
-            {perfil.tipoMoto ? (
-              <span className={styles.badgeTipo}>{LABEL_TIPO_MOTO_BADGE[perfil.tipoMoto]}</span>
-            ) : null}
-          </dd>
-        </div>
+        {mochilinha ? null : (
+          <div className={styles.fichaLinha}>
+            <dt className={styles.fichaRotulo}>
+              <span className="material-symbols-outlined" aria-hidden>
+                two_wheeler
+              </span>
+              Moto
+            </dt>
+            <dd className={styles.fichaValor}>
+              <span className={styles.motoNome}>{perfil.moto || "—"}</span>
+              {perfil.tipoMoto ? (
+                <span className={styles.badgeTipo}>{LABEL_TIPO_MOTO_BADGE[perfil.tipoMoto]}</span>
+              ) : null}
+            </dd>
+          </div>
+        )}
         {cidade ? (
           <div className={styles.fichaLinha}>
             <dt className={styles.fichaRotulo}>
@@ -112,7 +123,8 @@ export const CartaoPiloto = ({ perfil, proprio = false }: Props) => {
             <dd className={styles.fichaValor}>{cidade}</dd>
           </div>
         ) : null}
-        {perfil.garupaFrequente ? (
+        {/* SPEC 070: com vínculo ativo, o selo substitui "Costuma levar". */}
+        {perfil.garupaFrequente && !mochilinha && vinculos.length === 0 ? (
           <div className={styles.fichaLinha}>
             <dt className={styles.fichaRotulo}>
               <span className="material-symbols-outlined" aria-hidden>

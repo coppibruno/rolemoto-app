@@ -17,7 +17,7 @@ export const useCompartilharConviteEvento = (dados: DadosConviteEvento) => {
 
     try {
       if (typeof navigator !== "undefined" && navigator.share) {
-        await navigator.share({ title: dados.titulo, text: texto, url });
+        await navigator.share({ title: dados.titulo, text: texto });
         return;
       }
     } catch (erro) {

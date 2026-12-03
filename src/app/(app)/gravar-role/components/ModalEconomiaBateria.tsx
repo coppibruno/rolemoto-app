@@ -33,6 +33,7 @@ export const ModalEconomiaBateria = ({ onDesativar, onFechar }: Props) => {
           {MODAL_ECONOMIA_BATERIA.corpo}
         </p>
         <p className={styles.dica}>{MODAL_ECONOMIA_BATERIA.dica}</p>
+        <p className={styles.dica}>{MODAL_ECONOMIA_BATERIA.notificacao}</p>
         <div className={styles.acoes}>
           <button
             type="button"

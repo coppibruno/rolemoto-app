@@ -30,6 +30,13 @@ export interface UsuarioRepository {
     busca: CamposBusca,
   ): Promise<Usuario | null>;
   remover(uid: string): Promise<boolean>;
+  /** SPEC 076 — só o admin chama. */
+  definirVerificadoLocalizacao(
+    uid: string,
+    ativo: boolean,
+    adminUid: string,
+  ): Promise<Usuario | null>;
+  listarVerificadosLocalizacao(): Promise<Usuario[]>;
   lerCamposBusca(uid: string): Promise<CamposBuscaLidos | null>;
   gravarCamposBusca(uid: string, campos: CamposBusca): Promise<void>;
   buscarPorPrefixo(termo: string): Promise<PessoaBusca[]>;

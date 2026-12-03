@@ -23,6 +23,8 @@ export type PessoaBusca = CamposBusca & {
   apelido: string;
   fotoUrl: string;
   cidade: string;
+  /** SPEC 070 — ausente no doc = `piloto`. */
+  tipoConta?: "piloto" | "mochilinha";
 };
 
 export type VinculoSeguir = {

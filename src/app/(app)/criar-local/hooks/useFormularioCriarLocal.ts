@@ -6,12 +6,14 @@ import { ApiError } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { urlAbrirMaps } from "@/lib/maps";
 import type {
-  CategoriaLocal,
+  CategoriaCatalogo,
   FacilidadeLocal,
   HorarioDiaForm,
   HorarioDiaLocal,
+  TipoLocal,
 } from "@/types/local";
 import { locaisService } from "../../locais/services/locais.service";
+import { servicosService } from "../../servicos/services/servicos.service";
 import { LINK_MAPS_MAX, NOME_MAX, REDIRECT_SUCESSO_MS } from "../constants";
 import { horariosPadraoEspecifico } from "../horarios-padrao";
 import { useCampoEnderecoLocal } from "./useCampoEnderecoLocal";
@@ -28,14 +30,15 @@ const montarHorarios = (dias: HorarioDiaForm[]): HorarioDiaLocal[] =>
       fechamento: dia.fechado ? null : dia.fechamento,
     }));
 
-export const useFormularioCriarLocal = () => {
+/** `tipo = servico` (SPEC 075) grava por `POST /servicos` e volta para `/servicos`. */
+export const useFormularioCriarLocal = (tipo: TipoLocal = "local") => {
   const router = useRouter();
   const { firebaseUser } = useAuth();
   const endereco = useCampoEnderecoLocal();
   const foto = useFotosFachada();
 
   const [nome, setNome] = useState("");
-  const [categoria, setCategoria] = useState<CategoriaLocal | null>(null);
+  const [categoria, setCategoria] = useState<CategoriaCatalogo | null>(null);
   const [facilidades, setFacilidades] = useState<FacilidadeLocal[]>([]);
   const [aberto24h, setAberto24h] = useState(true);
   const [horarios, setHorarios] = useState<HorarioDiaForm[]>(horariosPadraoEspecifico);
@@ -107,13 +110,14 @@ export const useFormularioCriarLocal = () => {
         nome: nome.trim(),
       }).slice(0, LINK_MAPS_MAX);
 
-      await locaisService.criar({
+      const criar = tipo === "servico" ? servicosService.criar : locaisService.criar;
+      await criar({
         nome: nome.trim().slice(0, NOME_MAX),
         endereco: ponto.endereco.trim(),
         lat: ponto.lat,
         lng: ponto.lng,
         categoria,
-        facilidades,
+        facilidades: tipo === "servico" ? [] : facilidades,
         aberto24h,
         horarios: aberto24h ? [] : montarHorarios(horarios),
         linkMaps,
@@ -123,13 +127,15 @@ export const useFormularioCriarLocal = () => {
 
       setSucesso(true);
       redirectRef.current = window.setTimeout(() => {
-        router.push("/locais");
+        router.push(tipo === "servico" ? "/servicos" : "/locais");
       }, REDIRECT_SUCESSO_MS);
     } catch (erro) {
       const mensagem =
         erro instanceof ApiError
           ? erro.message
-          : "Erro ao salvar o local. Tente novamente.";
+          : tipo === "servico"
+            ? "Erro ao salvar o serviço. Tente novamente."
+            : "Erro ao salvar o local. Tente novamente.";
       setErroGeral(mensagem);
       setSalvando(false);
     }

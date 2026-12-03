@@ -1,5 +1,6 @@
 import {RAIO_CHECKIN_KM, validarBodyCheckin} from "./checkin-local";
 import {haversineKm} from "./geo";
+import {filtrarPorTipo} from "./tipo-local";
 import {eventoEstaAoVivo} from "./story-local";
 import {
   eventoRepository,
@@ -97,7 +98,7 @@ export const buscarPontoProximo = async (
   }
 
   const {lat, lng} = gps.dados;
-  const locais = await localRepository.listar();
+  const locais = filtrarPorTipo(await localRepository.listar(), "local");
   const localPerto = maisPerto(locais, lat, lng);
   if (localPerto) {
     return {ok: true, ponto: await doLocal(uid, localPerto.item)};

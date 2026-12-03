@@ -6,7 +6,11 @@ import { useAuth } from "@/hooks/useAuth";
 import { TITULO_PAGINA } from "../constants";
 import styles from "../criar-local.module.css";
 
-export const CabecalhoCriarLocal = () => {
+type Props = {
+  titulo?: string;
+};
+
+export const CabecalhoCriarLocal = ({ titulo = TITULO_PAGINA }: Props) => {
   const { usuario } = useAuth();
   const fotoUrl = usuario?.fotoUrl ?? "";
   const nome = usuario?.nome ?? "";
@@ -23,7 +27,7 @@ export const CabecalhoCriarLocal = () => {
             <span className="material-symbols-outlined">arrow_back</span>
           </Link>
           <LogoRolemoto width={84} height={28} className={styles.logo} priority />
-          <h1 className={styles.tituloPagina}>{TITULO_PAGINA}</h1>
+          <h1 className={styles.tituloPagina}>{titulo}</h1>
         </div>
         <Link href="/perfil" className={styles.avatarHeader} aria-label="Perfil">
           {fotoUrl ? (

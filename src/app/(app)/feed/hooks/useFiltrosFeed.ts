@@ -8,7 +8,12 @@ import {
   RAIO_PADRAO,
   RITMO_PADRAO,
 } from "../constants";
+import { OPCOES_CATEGORIA_SERVICO } from "@/lib/categoria-servico";
+import type { CategoriaServico } from "@/types/local";
 import type { AbaFeed, FiltroQuando, FiltroRitmo, RaioKm } from "../types";
+
+const isCategoriaServico = (valor: unknown): valor is CategoriaServico =>
+  OPCOES_CATEGORIA_SERVICO.some((opcao) => opcao.valor === valor);
 
 export type EstadoFeedRetorno = {
   aba: AbaFeed;
@@ -16,6 +21,8 @@ export type EstadoFeedRetorno = {
   quando: FiltroQuando | null;
   ritmo: FiltroRitmo;
   busca: string;
+  /** SPEC 076 — chip de categoria da aba Serviços. */
+  categoriaServico?: CategoriaServico | null;
 };
 
 const quandoValido = (valor: unknown): valor is FiltroQuando | null => {
@@ -36,7 +43,12 @@ const quandoValido = (valor: unknown): valor is FiltroQuando | null => {
 export const lerEstadoFeed = (valor: unknown): EstadoFeedRetorno | null => {
   if (!valor || typeof valor !== "object") return null;
   const bruto = valor as Partial<EstadoFeedRetorno>;
-  if (bruto.aba !== "roles" && bruto.aba !== "eventos" && bruto.aba !== "locais") {
+  if (
+    bruto.aba !== "roles" &&
+    bruto.aba !== "eventos" &&
+    bruto.aba !== "locais" &&
+    bruto.aba !== "servicos"
+  ) {
     return null;
   }
   if (
@@ -62,6 +74,9 @@ export const lerEstadoFeed = (valor: unknown): EstadoFeedRetorno | null => {
     quando: bruto.quando,
     ritmo: bruto.ritmo,
     busca: bruto.busca,
+    categoriaServico: isCategoriaServico(bruto.categoriaServico) ?
+      bruto.categoriaServico :
+      null,
   };
 };
 

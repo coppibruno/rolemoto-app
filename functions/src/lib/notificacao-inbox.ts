@@ -10,11 +10,16 @@ const NA_INBOX = new Set<string>([
   "lembrete_role",
   "lembrete_evento",
   "cancelamento_role",
+  "role_ao_vivo",
+  "comboio_afastado",
   "novo_seguidor",
   "convite_evento",
   "album_evento",
   "comentario_foto",
   "comentario_atividade",
+  "vinculo_mochilinha",
+  "sos",
+  "sos_resposta",
 ]);
 
 /** `null` quando o tipo não entra na caixa (mensagem, story_local, desconhecido). */

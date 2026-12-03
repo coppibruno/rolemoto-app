@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ehMochilinha, textoSeloCurto } from "@/lib/mochilinha";
 import type { UsuarioResumoSolicitacao } from "@/types/aprovacao";
 import { textoRolesRodados } from "../constants";
 import styles from "../aprovacoes.module.css";
@@ -11,6 +12,10 @@ type Props = {
 
 export const IdentidadePiloto = ({ usuario }: Props) => {
   const cidade = (usuario.cidade ?? "").trim();
+  // SPEC 070 — selo curto do vínculo ativo; mochilinha sem vínculo ainda se identifica.
+  const selo =
+    textoSeloCurto(usuario.vinculos ?? []) ??
+    (ehMochilinha(usuario.tipoConta) ? "Mochilinha" : null);
 
   return (
     <div className={styles.identidade}>
@@ -34,6 +39,14 @@ export const IdentidadePiloto = ({ usuario }: Props) => {
         <div className={styles.identidadeTextos}>
           <h3 className={styles.nomePiloto}>{usuario.nome}</h3>
           <span className={styles.apelidoPiloto}>@{usuario.apelido}</span>
+          {selo ? (
+            <span className={styles.seloMochilinha}>
+              <span className="material-symbols-outlined" aria-hidden>
+                favorite
+              </span>
+              {selo}
+            </span>
+          ) : null}
           {usuario.moto ? (
             <div className={styles.motoPiloto}>
               <span className="material-symbols-outlined" aria-hidden>

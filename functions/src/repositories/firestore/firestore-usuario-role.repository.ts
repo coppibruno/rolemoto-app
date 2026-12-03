@@ -26,6 +26,8 @@ const toUsuarioRole = (snap: DocumentSnapshot): UsuarioRole => {
     criadorId: String(data.criadorId ?? ""),
     aceito: Boolean(data.aceito),
     notificar: data.notificar !== false,
+    compartilharLocalizacao: data.compartilharLocalizacao === true,
+    compartilharLocalizacaoEm: toIsoOrNull(data.compartilharLocalizacaoEm),
     createdAt: toIso(data.createdAt),
     updatedAt: toIso(data.updatedAt),
     aceitoEm: toIsoOrNull(data.aceitoEm),
@@ -139,6 +141,8 @@ export class FirestoreUsuarioRoleRepository implements UsuarioRoleRepository {
       criadorId: dados.criadorId,
       aceito: dados.aceito,
       notificar: true,
+      compartilharLocalizacao: false,
+      compartilharLocalizacaoEm: null,
       aceitoEm: dados.aceito ? FieldValue.serverTimestamp() : null,
       recusadoEm: null,
       createdAt: FieldValue.serverTimestamp(),
@@ -159,6 +163,23 @@ export class FirestoreUsuarioRoleRepository implements UsuarioRoleRepository {
     }
     await ref.update({
       notificar: dados.notificar,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    return this.buscarPorId(id);
+  }
+
+  async atualizarCompartilhar(
+    id: string,
+    ativo: boolean,
+  ): Promise<UsuarioRole | null> {
+    const ref = firestore.collection(COLECAO).doc(id);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      return null;
+    }
+    await ref.update({
+      compartilharLocalizacao: ativo,
+      compartilharLocalizacaoEm: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
     return this.buscarPorId(id);

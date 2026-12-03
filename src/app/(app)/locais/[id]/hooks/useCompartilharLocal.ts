@@ -19,7 +19,7 @@ export const useCompartilharLocal = (dados: DadosConviteLocal) => {
 
     try {
       if (typeof navigator !== "undefined" && navigator.share) {
-        await navigator.share({ title: dados.nome, text: texto, url });
+        await navigator.share({ title: dados.nome, text: texto });
         return;
       }
     } catch (erro) {

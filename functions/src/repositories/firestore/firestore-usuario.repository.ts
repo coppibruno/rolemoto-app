@@ -22,7 +22,8 @@ import type {
   UsuarioUpdate,
 } from "../../types/usuario";
 import type {UsuarioRepository} from "../interfaces/usuario.repository";
-import {toIso} from "./mapper";
+import {toIso, toIsoOrNull} from "./mapper";
+import {tipoContaDe} from "../../lib/vinculo-mochilinha";
 
 const COLECAO = "users";
 const CAMPOS_PREFIXO: (keyof CamposBusca)[] = [
@@ -110,6 +111,7 @@ const toPessoaBusca = (snap: DocumentSnapshot): PessoaBusca => {
     apelido: String(data.apelido ?? ""),
     fotoUrl: String(data.fotoUrl ?? ""),
     cidade: String(data.cidade ?? ""),
+    tipoConta: tipoContaDe(data.tipoConta),
     nomeBusca: textoBusca(data, "nomeBusca"),
     apelidoBusca: textoBusca(data, "apelidoBusca"),
     primeiroNomeBusca: textoBusca(data, "primeiroNomeBusca"),
@@ -130,7 +132,12 @@ const toUsuario = (snap: DocumentSnapshot): Usuario => {
     fotoUrl: String(data.fotoUrl ?? ""),
     cidade: String(data.cidade ?? ""),
     garupaFrequente: Boolean(data.garupaFrequente),
+    tipoConta: tipoContaDe(data.tipoConta),
     admin: Boolean(data.admin),
+    verificadoLocalizacaoAoVivo: data.verificadoLocalizacaoAoVivo === true,
+    verificadoLocalizacaoAoVivoEm: toIsoOrNull(data.verificadoLocalizacaoAoVivoEm),
+    verificadoLocalizacaoAoVivoPor: typeof data.verificadoLocalizacaoAoVivoPor === "string" ?
+      data.verificadoLocalizacaoAoVivoPor : null,
     locaisVisitadosUnicos: agregado.locaisVisitadosUnicos,
     selos: agregado.selos,
     seguindo: contador(data.seguindo),
@@ -146,6 +153,33 @@ export class FirestoreUsuarioRepository implements UsuarioRepository {
       return null;
     }
     return toUsuario(snap);
+  }
+
+  async definirVerificadoLocalizacao(
+    uid: string,
+    ativo: boolean,
+    adminUid: string,
+  ): Promise<Usuario | null> {
+    const ref = firestore.collection(COLECAO).doc(uid);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      return null;
+    }
+    await ref.update({
+      verificadoLocalizacaoAoVivo: ativo,
+      verificadoLocalizacaoAoVivoEm: ativo ? FieldValue.serverTimestamp() : null,
+      verificadoLocalizacaoAoVivoPor: ativo ? adminUid : null,
+    });
+    return this.buscarPorId(uid);
+  }
+
+  async listarVerificadosLocalizacao(): Promise<Usuario[]> {
+    const snap = await firestore
+      .collection(COLECAO)
+      .where("verificadoLocalizacaoAoVivo", "==", true)
+      .limit(100)
+      .get();
+    return snap.docs.map(toUsuario);
   }
 
   async buscarPorIds(uids: string[]): Promise<Usuario[]> {

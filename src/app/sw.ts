@@ -104,7 +104,14 @@ const mostrarNotificacao = (
     body: data.body || notification?.body || "",
     data,
     icon,
-    tag: data.roleId ? `${data.tipo ?? "push"}-${data.roleId}` : undefined,
+    // SPEC 073: cada SOS tem a sua notificação e fica na tela até o toque.
+    tag:
+      data.tipo === "sos" && data.url
+        ? `sos-${data.url}`
+        : data.roleId
+          ? `${data.tipo ?? "push"}-${data.roleId}`
+          : undefined,
+    requireInteraction: data.tipo === "sos",
   });
 };
 

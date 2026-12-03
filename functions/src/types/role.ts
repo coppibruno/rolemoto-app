@@ -32,6 +32,15 @@ export interface Role {
   acesso: AcessoRole;
   /** Na faixa Rotas do perfil do criador. Ausente lê `false`. */
   fixado: boolean;
+  /** SPEC 076 — legado: não é mais gravado nem validado. Sempre `null`. */
+  dataHoraFimPrevisto: string | null;
+  /** SPEC 076 — quando o líder tocou em "Iniciar rolê". `null` = vale a saída. */
+  iniciadoEm: string | null;
+  iniciadoPor: string | null;
+  /** SPEC 076 — só criador verificado marca. Libera comboio, mapa e SOS. */
+  localizacaoAoVivo: boolean;
+  /** SPEC 071 — gravado por `POST /roles/:id/encerrar`. */
+  encerradoEm: string | null;
   criadorId: string;
   createdAt: string;
   updatedAt: string;
@@ -60,6 +69,8 @@ export type RoleFeedItem = Omit<Role, "paradas"> & {
   distanciaRotaKm: number;
   criador: RoleCriadorResumo;
   participantes: ParticipantesBloco;
+  /** SPEC 071 */
+  status: StatusRole;
 };
 
 /** Detalhe do rolê — GET /roles/:id. */
@@ -68,12 +79,22 @@ export type RoleDetalhe = Role & {
   distanciaKm: number;
   participantes: {confirmados: number};
   minhaParticipacao: UsuarioRole | null;
+  /** SPEC 071 */
+  status: StatusRole;
 };
 
 /** Campos que o PUT pode trocar — `acesso` e `fixado` ficam de fora. */
 export type RolePublicacao = Omit<
   Role,
-  "id" | "criadorId" | "createdAt" | "updatedAt" | "acesso" | "fixado"
+  | "id"
+  | "criadorId"
+  | "createdAt"
+  | "updatedAt"
+  | "acesso"
+  | "fixado"
+  | "encerradoEm"
+  | "iniciadoEm"
+  | "iniciadoPor"
 >;
 
 /** DTO de clone — GET /roles/:id/modelo. Sem participação nem timestamps. */
@@ -90,7 +111,43 @@ export type RoleModelo = {
   horaSaida: string;
   /** ISO completo — clone ignora; edição pré-preenche data+hora */
   dataHoraSaida: string;
+  /** SPEC 076 — o clone leva a marca; o PUT só aceita se o criador for verificado. */
+  localizacaoAoVivo: boolean;
 };
 
 export type RoleCreate = RolePublicacao & {criadorId: string; acesso: AcessoRole};
-export type RoleUpdate = Partial<RolePublicacao>;
+/** `encerradoEm` só muda no encerrar (grava) e ao remarcar a saída (zera). */
+export type RoleUpdate = Partial<RolePublicacao> & {
+  encerradoEm?: string | null;
+  iniciadoEm?: string | null;
+  iniciadoPor?: string | null;
+};
+
+/** SPEC 071 — derivado do horário, nunca gravado. */
+export type StatusRole = "agendado" | "ao_vivo" | "encerrado";
+
+/** SPEC 071 — `GET /roles/:id/ao-vivo` (central do rolê). */
+export type RoleAoVivo = {
+  status: StatusRole;
+  /** Relógio do servidor, para o front alinhar a contagem. */
+  agora: string;
+  role: {
+    id: string;
+    titulo: string;
+    fotoCapaUrl: string;
+    dataHoraSaida: string;
+    iniciadoEm: string | null;
+    encerradoEm: string | null;
+    localizacaoAoVivo: boolean;
+    /** Início da janela ao vivo (início manual ou a saída). */
+    inicioAoVivo: string;
+    /** Fim efetivo (previsão, padrão ou encerramento). */
+    fimAoVivo: string;
+    localSaida: Localizacao;
+    destinoFinal: Localizacao;
+    criadorId: string;
+  };
+  souLider: boolean;
+  /** Já considera a marca do rolê (SPEC 076). */
+  flags: {comboio: boolean; sos: boolean};
+};

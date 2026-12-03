@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { MeuRoleItem } from "@/types/meus-roles";
 import { BlocoParticipantes } from "@/components/participantes/BlocoParticipantes";
+import { SeloAoVivo } from "@/components/roles/SeloAoVivo";
 import { BotaoCompartilharRole } from "@/app/(app)/feed/components/BotaoCompartilharRole";
 import { formatarHora, formatarHorarioSaida } from "@/app/(app)/feed/formatar-horario";
 import { hrefMeuRole, saidaFutura } from "../constants";
@@ -28,6 +29,7 @@ export const CardConfirmadoRole = ({ item, cancelando, onCancelarRole }: Props) 
             <span className={styles.bolinhaCiano} aria-hidden />
             {item.status === "lider" ? "Organizador" : "Vaga Assegurada"}
           </span>
+          <SeloAoVivo status={item.statusAoVivo} mostrarEncerrado={false} />
         </div>
         <span className={styles.cardData}>{formatarHorarioSaida(item.dataHoraSaida)}</span>
       </div>

@@ -10,11 +10,12 @@ import { ListaSugestoesLocais } from "./ListaSugestoesLocais";
 import styles from "../sugestoes-locais.module.css";
 
 const ConteudoSugestoes = () => {
+  // SPEC 076 CR2 — serviço não tem sugestão de usuário: a fila é só de locais.
   const lista = useListaSugestoesLocais();
 
   return (
     <div className={styles.tela}>
-      <CabecalhoSugestoesLocais />
+      <CabecalhoSugestoesLocais hrefVoltar="/locais" />
       <IntroSugestoesLocais
         buscando={lista.buscando}
         resumo={lista.resumoBusca}

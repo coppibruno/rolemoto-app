@@ -1,11 +1,17 @@
 "use client";
 
-import type { Usuario } from "@/types/user";
+import { ehMochilinha, tipoContaDe } from "@/lib/mochilinha";
+import type { TipoConta, Usuario } from "@/types/user";
 import { useFormularioPerfil } from "../hooks/useFormularioPerfil";
-import { HINT_CIDADE } from "../constants";
+import {
+  CONFIRMA_VIRAR_MOCHILINHA,
+  CONFIRMA_VIRAR_PILOTO,
+  HINT_CIDADE,
+} from "../constants";
 import { CampoTexto } from "./CampoTexto";
 import { CartaoIdentidade } from "./CartaoIdentidade";
 import { SecaoGaragem } from "./SecaoGaragem";
+import { SecaoMochilinhaPerfil } from "./SecaoMochilinhaPerfil";
 import { SeletorPilotagem } from "./SeletorPilotagem";
 import styles from "../perfil.module.css";
 
@@ -17,6 +23,17 @@ type Props = {
 
 export const FormularioPerfil = ({ usuario, onSalvo, onCancelar }: Props) => {
   const form = useFormularioPerfil(usuario, onSalvo);
+  const mochilinha = ehMochilinha(form.tipoConta);
+
+  // SPEC 070 §2.3: trocar de tipo encerra vínculos; confirma antes de mudar.
+  const trocarTipoConta = (proximo: TipoConta) => {
+    if (proximo !== tipoContaDe(usuario.tipoConta)) {
+      const aviso =
+        proximo === "mochilinha" ? CONFIRMA_VIRAR_MOCHILINHA : CONFIRMA_VIRAR_PILOTO;
+      if (!window.confirm(aviso)) return;
+    }
+    form.setTipoConta(proximo);
+  };
 
   return (
     <form className={styles.formulario} onSubmit={form.salvar} noValidate>
@@ -33,7 +50,7 @@ export const FormularioPerfil = ({ usuario, onSalvo, onCancelar }: Props) => {
 
       <div className={styles.secaoCabecalho}>
         <span className={styles.secaoBarra} />
-        <h2 className={styles.secaoTitulo}>Dados do Piloto</h2>
+        <h2 className={styles.secaoTitulo}>{mochilinha ? "Seus dados" : "Dados do Piloto"}</h2>
       </div>
 
       <CampoTexto
@@ -67,9 +84,15 @@ export const FormularioPerfil = ({ usuario, onSalvo, onCancelar }: Props) => {
         onMoto={form.setMoto}
         onTipoMoto={form.setTipoMoto}
         onGarupa={form.setGarupaFrequente}
+        tipoConta={form.tipoConta}
+        onTipoConta={trocarTipoConta}
         erroMoto={form.erros.moto}
         erroTipoMoto={form.erros.tipoMoto}
         desabilitado={form.salvando}
+      />
+
+      <SecaoMochilinhaPerfil
+        tipoContaPendente={form.tipoConta !== tipoContaDe(usuario.tipoConta)}
       />
 
       <CampoTexto
@@ -84,12 +107,14 @@ export const FormularioPerfil = ({ usuario, onSalvo, onCancelar }: Props) => {
         autoComplete="address-level2"
       />
 
-      <SeletorPilotagem
-        valor={form.pilotagem}
-        onChange={form.setPilotagem}
-        erro={form.erros.pilotagem}
-        desabilitado={form.salvando}
-      />
+      {mochilinha ? null : (
+        <SeletorPilotagem
+          valor={form.pilotagem}
+          onChange={form.setPilotagem}
+          erro={form.erros.pilotagem}
+          desabilitado={form.salvando}
+        />
+      )}
 
       {form.erroGeral ? (
         <p className={styles.erroGeral} role="alert">

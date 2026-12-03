@@ -16,6 +16,7 @@ type Props = {
 const rotuloContagem = (id: AbaFeed, n: number) => {
   if (id === "roles") return n === 1 ? "1 rolê" : `${n} rolês`;
   if (id === "eventos") return n === 1 ? "1 evento" : `${n} eventos`;
+  if (id === "servicos") return n === 1 ? "1 serviço" : `${n} serviços`;
   return n === 1 ? "1 local" : `${n} locais`;
 };
 

@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
-import type { Pilotagem, TipoMoto, Usuario } from "@/types/user";
+import { tipoContaDe } from "@/lib/mochilinha";
+import type { Pilotagem, TipoConta, TipoMoto, Usuario } from "@/types/user";
 import { CIDADE_MAX, CIDADE_MIN } from "../constants";
 import { perfilService } from "../services/perfil.service";
 import { useFotoPerfil } from "./useFotoPerfil";
@@ -24,6 +25,7 @@ const validar = (campos: {
   moto: string;
   cidade: string;
   pilotagem: Pilotagem | null;
+  tipoConta: TipoConta;
 }): ErrosEdicaoPerfil => {
   const erros: ErrosEdicaoPerfil = {};
   const nome = campos.nome.trim();
@@ -36,13 +38,15 @@ const validar = (campos: {
 
   if (apelido.length === 1) erros.apelido = "Mínimo 2 caracteres";
 
-  if (!moto) erros.moto = "Informe a moto";
-  else if (moto.length < 2) erros.moto = "Mínimo 2 caracteres";
+  // SPEC 070: mochilinha não tem moto nem ritmo de pilotagem.
+  const piloto = campos.tipoConta === "piloto";
+  if (piloto && !moto) erros.moto = "Informe a moto";
+  else if (piloto && moto.length < 2) erros.moto = "Mínimo 2 caracteres";
 
   if (cidade && cidade.length < CIDADE_MIN) erros.cidade = "Mínimo 2 caracteres";
   else if (cidade.length > CIDADE_MAX) erros.cidade = "Máximo 80 caracteres";
 
-  if (!campos.pilotagem) {
+  if (piloto && !campos.pilotagem) {
     erros.pilotagem = "Selecione o ritmo de pilotagem";
   }
 
@@ -66,6 +70,7 @@ export const useFormularioPerfil = (usuario: Usuario, onSalvo: () => void) => {
   const [pilotagem, setPilotagem] = useState<Pilotagem | null>(
     usuario.pilotagem,
   );
+  const [tipoConta, setTipoConta] = useState<TipoConta>(tipoContaDe(usuario.tipoConta));
   const [erros, setErros] = useState<ErrosEdicaoPerfil>({});
   const [salvando, setSalvando] = useState(false);
   const [erroGeral, setErroGeral] = useState<string | null>(null);
@@ -80,11 +85,14 @@ export const useFormularioPerfil = (usuario: Usuario, onSalvo: () => void) => {
       moto,
       cidade,
       pilotagem,
+      tipoConta,
     });
     setErros(errosAtuais);
 
     if (Object.keys(errosAtuais).length > 0) return;
-    if (!firebaseUser || !pilotagem) return;
+    const mochilinha = tipoConta === "mochilinha";
+    const ritmo = pilotagem ?? (mochilinha ? "tranquila" : null);
+    if (!firebaseUser || !ritmo) return;
 
     setSalvando(true);
     try {
@@ -93,11 +101,12 @@ export const useFormularioPerfil = (usuario: Usuario, onSalvo: () => void) => {
         nome: nome.trim(),
         apelido: apelido.trim().replace(/^@+/, ""),
         fotoUrl,
-        pilotagem,
-        moto: moto.trim(),
-        tipoMoto,
-        garupaFrequente,
+        pilotagem: ritmo,
+        moto: mochilinha ? "" : moto.trim(),
+        tipoMoto: mochilinha ? null : tipoMoto,
+        garupaFrequente: mochilinha ? false : garupaFrequente,
         cidade: cidade.trim(),
+        tipoConta,
       });
       await recarregarPerfil();
       foto.limparArquivo();
@@ -130,6 +139,8 @@ export const useFormularioPerfil = (usuario: Usuario, onSalvo: () => void) => {
     setGarupaFrequente,
     pilotagem,
     setPilotagem,
+    tipoConta,
+    setTipoConta,
     foto,
     erros,
     salvando,

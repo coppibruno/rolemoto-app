@@ -1,6 +1,9 @@
 import type { ConquistaPerfil } from "./conquista";
 import type { RoleFixadoResumo } from "./role";
 import type { SeloPublico } from "./selo";
+import type { TipoConta, VinculoPublico } from "./vinculo-mochilinha";
+
+export type { TipoConta } from "./vinculo-mochilinha";
 
 export type Pilotagem = "agressiva" | "moderada" | "tranquila";
 
@@ -17,7 +20,13 @@ export interface Usuario {
   fotoUrl: string;
   cidade: string;
   garupaFrequente: boolean;
+  /** SPEC 070. Ausente (conta antiga) = `piloto`. */
+  tipoConta?: TipoConta;
+  /** SPEC 070 — `GET /perfil`: vínculos `ativo` desta conta. */
+  vinculos?: VinculoPublico[];
   admin: boolean;
+  /** SPEC 076 — só o admin liga. Libera criar rolê com localização ao vivo. */
+  verificadoLocalizacaoAoVivo?: boolean;
   selos: SeloPublico[];
   /** `GET /perfil` — com a velocidade de cada conquista. */
   conquistas?: ConquistaPerfil[];
@@ -27,7 +36,7 @@ export interface Usuario {
   totalFotos?: number;
   createdAt: string;
   /** `GET /perfil` — pontos em que esta conta cuida do balcão. */
-  locaisComoDono?: { id: string; nome: string }[];
+  locaisComoDono?: { id: string; nome: string; tipo?: "local" | "servico" }[];
   /** `GET /perfil` — os rolês que esta conta fixou. */
   rolesFixados?: RoleFixadoResumo[];
 }
@@ -43,6 +52,8 @@ export type UsuarioForm = Omit<
   | "seguidores"
   | "locaisComoDono"
   | "rolesFixados"
+  | "tipoConta"
+  | "vinculos"
 >;
 
 export type ErrosPrimeiroAcesso = {
@@ -59,6 +70,8 @@ export type UsuarioPrimeiroAcesso = {
   moto: string;
   pilotagem: Pilotagem;
   fotoUrl: string;
+  /** SPEC 070 — mochilinha conclui sem moto. Ausente = piloto. */
+  tipoConta?: TipoConta;
   /** Link de afiliado guardado na página `/i/{codigo}`. */
   codigoAfiliado?: string;
 };
@@ -73,4 +86,6 @@ export type UsuarioEdicao = {
   tipoMoto: TipoMoto | null;
   garupaFrequente: boolean;
   cidade: string;
+  /** SPEC 070 — enviar só para trocar o tipo de conta. */
+  tipoConta?: TipoConta;
 };

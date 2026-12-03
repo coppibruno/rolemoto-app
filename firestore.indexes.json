@@ -1,6 +1,64 @@
 {
   "indexes": [
     {
+      "collectionGroup": "rolessos",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "roleId", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "rolessos",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "roleId", "order": "ASCENDING" },
+        { "fieldPath": "usuarioId", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "locais",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "tipo", "order": "ASCENDING" },
+        { "fieldPath": "categoria", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "locais",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "tipo", "order": "ASCENDING" },
+        { "fieldPath": "nome", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "locais",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "tipo", "order": "ASCENDING" },
+        { "fieldPath": "categoria", "order": "ASCENDING" },
+        { "fieldPath": "nome", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "vinculosmochilinha",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "mochilinhaId", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "vinculosmochilinha",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "pilotoId", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "atividades",
       "queryScope": "COLLECTION",
       "fields": [
@@ -233,6 +291,15 @@
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "usuarioId", "order": "ASCENDING" },
+        { "fieldPath": "encerradoEm", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "rolestelemetria",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "usuarioId", "order": "ASCENDING" },
+        { "fieldPath": "roleId", "order": "ASCENDING" },
         { "fieldPath": "encerradoEm", "order": "DESCENDING" }
       ]
     },

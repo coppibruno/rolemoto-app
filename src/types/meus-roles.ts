@@ -1,6 +1,6 @@
-import type { AcessoRole, RitmoRole } from "./role";
+import type { AcessoRole, RitmoRole, StatusRole } from "./role";
 import type { TipoEvento } from "./evento";
-import type { CategoriaLocal } from "./local";
+import type { CategoriaCatalogo } from "./local";
 
 export type StatusMeuRole = "pendente" | "confirmado" | "lider" | "concluido" | "recusado";
 
@@ -45,6 +45,8 @@ export type MeuRoleItem = {
   /** Hash da saída, paradas e destino — compara com o pacote no celular. */
   pontosHash: string;
   status: StatusMeuRole;
+  /** SPEC 071 — selo AO VIVO; independe do `status` da garagem. */
+  statusAoVivo: StatusRole;
   papel: PapelMeuRole;
   criador: CriadorMeuRole;
   participantes: {
@@ -115,7 +117,7 @@ export type MeusEventosGaragemPayload = {
 export type MeuLocalGaragemItem = {
   localId: string;
   nome: string;
-  categoria: CategoriaLocal;
+  categoria: CategoriaCatalogo;
   endereco: string;
   fotoFachadaUrl: string;
   facilidadesResumo: string;

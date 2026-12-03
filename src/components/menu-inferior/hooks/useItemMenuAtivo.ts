@@ -17,6 +17,7 @@ export const useItemMenuAtivo = () => {
         Boolean(pathname?.startsWith("/roles")) ||
         Boolean(pathname?.startsWith("/eventos")) ||
         Boolean(pathname?.startsWith("/locais")) ||
+        Boolean(pathname?.startsWith("/servicos")) ||
         Boolean(pathname?.startsWith("/sugestoes-locais")) ||
         Boolean(pathname?.startsWith("/sugestoes-eventos"))
       );
@@ -29,6 +30,7 @@ export const useItemMenuAtivo = () => {
         Boolean(pathname?.startsWith("/criar-evento/")) ||
         pathname === "/criar-local" ||
         Boolean(pathname?.startsWith("/criar-local/")) ||
+        pathname === "/criar-servico" ||
         pathname === "/conquistas" ||
         pathname === "/gravar-role" ||
         Boolean(pathname?.startsWith("/telemetria"))

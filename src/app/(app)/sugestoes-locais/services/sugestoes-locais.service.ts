@@ -7,7 +7,8 @@ import type {
 } from "@/types/sugestao-local";
 
 export const sugestoesLocaisService = {
-  listar: () => api<{ itens: SugestaoLocal[] }>("/sugestoes-locais"),
+  listar: () =>
+    api<{ itens: SugestaoLocal[] }>("/sugestoes-locais"),
 
   buscar: (facetas: FacetaBusca[]) =>
     api<ResultadoBuscaSugestoes>("/sugestoes-locais/buscar", {

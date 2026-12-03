@@ -1,6 +1,8 @@
 import type { RolePublico } from "@/types/role-publico";
 import { BannerAbrirAppIos } from "@/components/nativo/BannerAbrirAppIos";
 import { BannerInstalarApp } from "@/components/pwa/BannerInstalarApp";
+import { SeloAoVivo } from "@/components/roles/SeloAoVivo";
+import { COPY_AO_VIVO } from "../constants";
 import { CabecalhoConviteRole } from "./CabecalhoConviteRole";
 import { CardOrganizador } from "./CardOrganizador";
 import { FichaTecnicaComboio } from "./FichaTecnicaComboio";
@@ -16,9 +18,14 @@ type Props = {
 
 export const TelaConviteRole = ({ role }: Props) => {
   const encerrado = Date.parse(role.dataHoraSaida) < Date.now();
+  const aoVivo = role.status === "ao_vivo";
 
   return (
-    <div className={`${styles.tela} ${styles.telaRole}`}>
+    <div
+      className={`${styles.tela} ${styles.telaRole} ${
+        role.status === "encerrado" ? styles.telaRoleEncerrado : ""
+      }`}
+    >
       <CabecalhoConviteRole role={role} />
       <BannerInstalarApp variante="fluxo" />
       <BannerAbrirAppIos />
@@ -30,6 +37,12 @@ export const TelaConviteRole = ({ role }: Props) => {
         dataHoraSaida={role.dataHoraSaida}
       />
       <div className={styles.corpo}>
+        {aoVivo ? (
+          <p className={styles.faixaAoVivo} role="status">
+            <SeloAoVivo status="ao_vivo" />
+            <span>{COPY_AO_VIVO}</span>
+          </p>
+        ) : null}
         <TituloConvite
           titulo={role.titulo}
           descricao={role.descricao}

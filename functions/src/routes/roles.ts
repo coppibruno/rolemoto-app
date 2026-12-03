@@ -24,6 +24,23 @@ import {
   reagendarLembretesDoRole,
 } from "../lib/lembretes";
 import {log} from "../lib/log";
+import {
+  carregarConfigRoleAoVivo,
+  carregarFlagsAoVivo,
+} from "../lib/config-role-ao-vivo";
+import {aoEncerrarRole} from "../lib/encerrar-role";
+import {dispararInicioRoleAoVivo} from "../lib/envio-role-ao-vivo";
+import {ehLiderDoRole, ehParticipanteAceito} from "../lib/participante-role";
+import {
+  agendarTarefasAoVivo,
+  cancelarTarefasAoVivo,
+  remarcarTarefasAoVivo,
+} from "../lib/role-ao-vivo";
+import {
+  janelaAoVivo,
+  statusRole,
+  type ConfigRoleAoVivo,
+} from "../lib/status-role";
 import {registrarAtividade, removerAtividadesDoAlvo} from "../lib/atividade-gancho";
 import {notificarCancelamentoRole} from "../lib/notificacoes";
 import {
@@ -40,6 +57,7 @@ import {
 import {omitirBloqueados} from "../lib/moderacao";
 import {
   bloqueioRepository,
+  presencaComboioRepository,
   roleRepository,
   seguirRepository,
   usuarioRepository,
@@ -50,6 +68,7 @@ import {participacaoRouter} from "./participacao";
 import {feedbackRoleRouter} from "./feedback-role";
 import type {
   Role,
+  RoleAoVivo,
   RoleCriadorResumo,
   RoleDetalhe,
   RoleFeedItem,
@@ -66,10 +85,12 @@ import type {ParticipantesBloco} from "../types/participante";
  * GET    /roles
  * GET    /roles/:id/modelo
  * GET    /roles/:id/participantes
+ * GET    /roles/:id/ao-vivo   (criador ou aceito; 403 para os outros)
  * GET    /roles/:id
  * POST   /roles
  * PUT    /roles/:id
  * PATCH  /roles/:id/fixado
+ * POST   /roles/:id/encerrar  (só o líder; 409 fora do ao vivo)
  * DELETE /roles/:id
  */
 export const rolesRouter = Router();
@@ -111,6 +132,8 @@ const paraFeedItem = (
   criadores: Map<string, RoleCriadorResumo>,
   origem: {lat: number; lng: number},
   participantes: ParticipantesBloco,
+  agora: number,
+  config: ConfigRoleAoVivo,
 ): RoleFeedItem => {
   const distanciaPartidaKm = Math.round(
     haversineKm(origem.lat, origem.lng, role.localSaida.lat, role.localSaida.lng),
@@ -130,6 +153,7 @@ const paraFeedItem = (
     distanciaRotaKm: rotaKm,
     criador,
     participantes,
+    status: statusRole(role, agora, config),
   };
 };
 
@@ -154,10 +178,11 @@ const paraDetalhe = async (
   role: Role,
   uid: string,
 ): Promise<RoleDetalhe> => {
-  const [criador, confirmados, minhaParticipacao] = await Promise.all([
+  const [criador, confirmados, minhaParticipacao, config] = await Promise.all([
     resumoCriador(role.criadorId, uid),
     usuarioRoleRepository.contarConfirmados(role.id),
     usuarioRoleRepository.buscarPorUsuarioERole(uid, role.id),
+    carregarConfigRoleAoVivo(),
   ]);
   const distanciaKm = distanciaViagemKm(role);
   return {
@@ -166,6 +191,7 @@ const paraDetalhe = async (
     distanciaKm,
     participantes: {confirmados},
     minhaParticipacao,
+    status: statusRole(role, Date.now(), config),
   };
 };
 
@@ -198,6 +224,12 @@ const parseFotoCapaUrl = (
     return {ok: false, erro: "fotoCapaUrl inválida"};
   }
   return {ok: true, valor: limpa};
+};
+
+/** SPEC 076 — marca ligada pelo admin em `users`. */
+const usuarioVerificadoLocalizacao = async (uid: string): Promise<boolean> => {
+  const perfil = await usuarioRepository.buscarPorId(uid);
+  return perfil?.verificadoLocalizacaoAoVivo === true;
 };
 
 const validarBodyCriacao = (
@@ -264,7 +296,6 @@ const validarBodyCriacao = (
   if (!paradas.ok) {
     return paradas;
   }
-
   const descricao =
     typeof descricaoBruta === "string" ? descricaoBruta.trim() : "";
 
@@ -279,6 +310,8 @@ const validarBodyCriacao = (
       localSaida: localSaidaOk,
       paradas: paradas.paradas,
       destinoFinal: destinoFinalOk,
+      dataHoraFimPrevisto: null,
+      localizacaoAoVivo: body.localizacaoAoVivo === true,
     },
   };
 };
@@ -324,16 +357,20 @@ rolesRouter.get("/", async (req: Request, res: Response) => {
 
     filtrados.sort((a, b) => a.dataHoraSaida.localeCompare(b.dataHoraSaida));
 
-    const [criadores, participantesPorRole] = await Promise.all([
+    const [criadores, participantesPorRole, config] = await Promise.all([
       enriquecerCriadores(filtrados, uid),
       enriquecerParticipantesRoles(filtrados.map((r) => r.id)),
+      carregarConfigRoleAoVivo(),
     ]);
+    const agora = Date.now();
     const itens = filtrados.map((role) =>
       paraFeedItem(
         role,
         criadores,
         query,
         participantesPorRole.get(role.id) ?? blocoVazio(),
+        agora,
+        config,
       ),
     );
     res.json(itens);
@@ -374,6 +411,7 @@ rolesRouter.get("/:id/modelo", async (req: Request, res: Response) => {
       acesso: role.acesso,
       horaSaida: horaSaoPaulo(role.dataHoraSaida),
       dataHoraSaida: role.dataHoraSaida,
+      localizacaoAoVivo: role.localizacaoAoVivo,
     };
     res.json(modelo);
   } catch (error) {
@@ -396,6 +434,62 @@ rolesRouter.get("/:id/participantes", async (req: Request, res: Response) => {
 
     const lista = await listarParticipantesRole(role.id);
     res.json(lista);
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+/** SPEC 071 — central do rolê. Criador ou piloto aceito; os outros levam 403. */
+rolesRouter.get("/:id/ao-vivo", async (req: Request, res: Response) => {
+  try {
+    const uid = req.usuario?.uid;
+    if (!uid) {
+      res.status(401).json({erro: "Não autenticado"});
+      return;
+    }
+
+    const role = await roleRepository.buscarPorId(param(req, "id"));
+    if (!role) {
+      res.status(404).json({erro: "Rolê não encontrado"});
+      return;
+    }
+    if (!(await ehParticipanteAceito(role, uid))) {
+      res.status(403).json({
+        erro: "Só o líder e os pilotos confirmados acessam a central do rolê",
+      });
+      return;
+    }
+
+    const [config, flags] = await Promise.all([
+      carregarConfigRoleAoVivo(),
+      carregarFlagsAoVivo(),
+    ]);
+    const agora = Date.now();
+    const janela = janelaAoVivo(role, config);
+    const dto: RoleAoVivo = {
+      status: statusRole(role, agora, config),
+      agora: new Date(agora).toISOString(),
+      role: {
+        id: role.id,
+        titulo: role.titulo,
+        fotoCapaUrl: role.fotoCapaUrl,
+        dataHoraSaida: role.dataHoraSaida,
+        iniciadoEm: role.iniciadoEm,
+        encerradoEm: role.encerradoEm,
+        localizacaoAoVivo: role.localizacaoAoVivo,
+        inicioAoVivo: new Date(janela?.inicio ?? agora).toISOString(),
+        fimAoVivo: new Date(janela?.fim ?? agora).toISOString(),
+        localSaida: role.localSaida,
+        destinoFinal: role.destinoFinal,
+        criadorId: role.criadorId,
+      },
+      souLider: ehLiderDoRole(role, uid),
+      flags: {
+        comboio: flags.comboio && role.localizacaoAoVivo,
+        sos: flags.sos && role.localizacaoAoVivo,
+      },
+    };
+    res.json(dto);
   } catch (error) {
     responderErro(res, error);
   }
@@ -430,6 +524,7 @@ rolesRouter.post("/", async (req: Request, res: Response) => {
     }
 
     const body = (req.body ?? {}) as Record<string, unknown>;
+    const config = await carregarConfigRoleAoVivo();
     const validado = validarBodyCriacao(body);
     if (!validado.ok) {
       res.status(400).json({erro: validado.erro});
@@ -438,6 +533,17 @@ rolesRouter.post("/", async (req: Request, res: Response) => {
     const acesso = parseAcesso(body.acesso);
     if (!acesso) {
       res.status(400).json({erro: ERRO_ACESSO});
+      return;
+    }
+
+    if (
+      validado.dados.localizacaoAoVivo &&
+      !(await usuarioVerificadoLocalizacao(uid))
+    ) {
+      res.status(403).json({
+        erro: "Só pilotos verificados criam rolê com localização ao vivo",
+        codigo: "nao_verificado",
+      });
       return;
     }
 
@@ -450,6 +556,7 @@ rolesRouter.post("/", async (req: Request, res: Response) => {
       {roleId: criado.id, userId: uid, titulo: criado.titulo},
       criado.dataHoraSaida,
     );
+    await agendarTarefasAoVivo(criado.id, criado, config);
     log.info("Role", "Rolê criado", {roleId: criado.id, criadorId: uid});
     await registrarAtividade({
       tipo: "role_criado",
@@ -492,6 +599,7 @@ rolesRouter.put("/:id", async (req: Request, res: Response) => {
       return;
     }
 
+    const config = await carregarConfigRoleAoVivo();
     const validado = validarBodyCriacao(
       (req.body ?? {}) as Record<string, unknown>,
     );
@@ -500,13 +608,42 @@ rolesRouter.put("/:id", async (req: Request, res: Response) => {
       return;
     }
 
-    const atualizado = await roleRepository.atualizar(id, validado.dados);
+    if (validado.dados.localizacaoAoVivo !== existente.localizacaoAoVivo) {
+      if (statusRole(existente, Date.now(), config) !== "agendado") {
+        res.status(409).json({
+          erro: "Só dá para mudar a localização ao vivo antes do rolê começar",
+        });
+        return;
+      }
+      if (
+        validado.dados.localizacaoAoVivo &&
+        !(await usuarioVerificadoLocalizacao(usuario.uid))
+      ) {
+        res.status(403).json({
+          erro: "Só pilotos verificados criam rolê com localização ao vivo",
+          codigo: "nao_verificado",
+        });
+        return;
+      }
+    }
+
+    const saidaMudou =
+      validado.dados.dataHoraSaida !== existente.dataHoraSaida;
+    // Remarcar a saída reabre um rolê encerrado antes da hora (SPEC 071).
+    const atualizado = await roleRepository.atualizar(
+      id,
+      saidaMudou && existente.encerradoEm ?
+        {...validado.dados, encerradoEm: null} :
+        validado.dados,
+    );
     if (!atualizado) {
       res.status(404).json({erro: "Rolê não encontrado"});
       return;
     }
 
-    if (validado.dados.dataHoraSaida !== existente.dataHoraSaida) {
+    await remarcarTarefasAoVivo(id, existente, atualizado, config);
+
+    if (saidaMudou) {
       const aceitos = await usuarioRoleRepository.listarConfirmadosDoRole(
         id,
         100,
@@ -583,6 +720,114 @@ rolesRouter.patch("/:id/fixado", async (req: Request, res: Response) => {
   }
 });
 
+/** SPEC 076 — o líder inicia o rolê (até `inicioAntecipadoMaxMin` antes da saída). */
+rolesRouter.post("/:id/iniciar", async (req: Request, res: Response) => {
+  try {
+    const uid = req.usuario?.uid;
+    if (!uid) {
+      res.status(401).json({erro: "Não autenticado"});
+      return;
+    }
+
+    const id = param(req, "id");
+    const role = await roleRepository.buscarPorId(id);
+    if (!role) {
+      res.status(404).json({erro: "Rolê não encontrado"});
+      return;
+    }
+    if (!ehLiderDoRole(role, uid)) {
+      res.status(403).json({erro: "Só o líder inicia o rolê"});
+      return;
+    }
+
+    const config = await carregarConfigRoleAoVivo();
+    const agora = Date.now();
+    const status = statusRole(role, agora, config);
+    if (status === "ao_vivo" && role.iniciadoEm) {
+      // Idempotente: já iniciado.
+      res.json({id, status, iniciadoEm: role.iniciadoEm});
+      return;
+    }
+    if (status !== "agendado") {
+      res.status(409).json({erro: "O rolê não está agendado"});
+      return;
+    }
+    const faltaMs = Date.parse(role.dataHoraSaida) - agora;
+    if (faltaMs > config.inicioAntecipadoMaxMin * 60 * 1000) {
+      res.status(409).json({
+        erro: `Só dá para iniciar o rolê até ${config.inicioAntecipadoMaxMin} min antes da saída`,
+        codigo: "cedo_demais",
+      });
+      return;
+    }
+
+    const iniciadoEm = new Date(agora).toISOString();
+    const atualizado = await roleRepository.atualizar(id, {
+      iniciadoEm,
+      iniciadoPor: uid,
+    });
+    if (!atualizado) {
+      res.status(404).json({erro: "Rolê não encontrado"});
+      return;
+    }
+    await remarcarTarefasAoVivo(id, role, atualizado, config);
+    await dispararInicioRoleAoVivo(atualizado);
+    log.info("Role", "Rolê iniciado pelo líder", {roleId: id, criadorId: uid});
+    res.json({
+      id,
+      status: statusRole(atualizado, Date.now(), config),
+      iniciadoEm: atualizado.iniciadoEm ?? iniciadoEm,
+    });
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+/** SPEC 071 — o líder fecha a janela ao vivo antes do fim. */
+rolesRouter.post("/:id/encerrar", async (req: Request, res: Response) => {
+  try {
+    const uid = req.usuario?.uid;
+    if (!uid) {
+      res.status(401).json({erro: "Não autenticado"});
+      return;
+    }
+
+    const id = param(req, "id");
+    const role = await roleRepository.buscarPorId(id);
+    if (!role) {
+      res.status(404).json({erro: "Rolê não encontrado"});
+      return;
+    }
+    if (!ehLiderDoRole(role, uid)) {
+      res.status(403).json({erro: "Só o líder encerra o rolê"});
+      return;
+    }
+
+    const config = await carregarConfigRoleAoVivo();
+    if (statusRole(role, Date.now(), config) !== "ao_vivo") {
+      res.status(409).json({erro: "O rolê não está ao vivo"});
+      return;
+    }
+
+    const encerradoEm = new Date().toISOString();
+    const atualizado = await roleRepository.atualizar(id, {encerradoEm});
+    if (!atualizado) {
+      res.status(404).json({erro: "Rolê não encontrado"});
+      return;
+    }
+    await cancelarTarefasAoVivo(id, role, config, ["fim"]);
+    await aoEncerrarRole(id, "lider");
+    log.info("Role", "Rolê encerrado pelo líder", {roleId: id, criadorId: uid});
+    res.json({
+      id,
+      status: statusRole(atualizado, Date.now(), config),
+      encerradoEm: atualizado.encerradoEm ?? encerradoEm,
+    });
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
 rolesRouter.delete("/:id", async (req: Request, res: Response) => {
   try {
     const usuario = req.usuario;
@@ -619,6 +864,11 @@ rolesRouter.delete("/:id", async (req: Request, res: Response) => {
       userIds,
       existente.criadorId,
       existente.dataHoraSaida,
+    );
+    await cancelarTarefasAoVivo(
+      id,
+      existente,
+      await carregarConfigRoleAoVivo(),
     );
 
     // Confirmados (aceito === true), sem filtrar `notificar` — o rolê some.
@@ -657,6 +907,12 @@ rolesRouter.delete("/:id", async (req: Request, res: Response) => {
       await usuarioRoleFeedbackRepository.removerPorRole(id);
     await roleRepository.remover(id);
     await removerAtividadesDoAlvo("role", id, ["role_criado", "role_realizado", "entrada_role"]);
+    // SPEC 072: rolê apagado não deixa posição do comboio para trás.
+    try {
+      await presencaComboioRepository.apagarPorRole(id);
+    } catch (error) {
+      log.warn("Role", "Falha ao apagar presenças do comboio", {roleId: id, detalhe: String(error)});
+    }
     log.info("Role", "Rolê removido", {
       roleId: id,
       criadorId: existente.criadorId,

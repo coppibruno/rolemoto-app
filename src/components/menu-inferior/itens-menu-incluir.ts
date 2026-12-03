@@ -1,5 +1,5 @@
 export type ItemMenuIncluirConfig = {
-  id: "role" | "evento" | "local" | "conquista" | "telemetria";
+  id: "role" | "evento" | "local" | "servico" | "conquista" | "telemetria";
   href: string | null;
   icone: string;
   titulo: string;
@@ -37,6 +37,14 @@ export const ITENS_MENU_INCLUIR: ItemMenuIncluirConfig[] = [
     icone: "location_on",
     titulo: "Local",
     subtitulo: "Pontos cadastrados",
+    soAdmin: true,
+  },
+  {
+    id: "servico",
+    href: "/criar-servico",
+    icone: "build",
+    titulo: "Serviço",
+    subtitulo: "Oficinas, peças, pneus e afins",
     soAdmin: true,
   },
   {

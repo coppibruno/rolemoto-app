@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { MeuRoleItem } from "@/types/meus-roles";
 import { BotaoCompartilharRole } from "@/app/(app)/feed/components/BotaoCompartilharRole";
+import { SeloAoVivo } from "@/components/roles/SeloAoVivo";
 import { formatarHorarioSaida } from "@/app/(app)/feed/formatar-horario";
 import { hrefMeuRole, LABELS_RITMO, saidaFutura } from "../constants";
 import { dadosConviteDe, tituloSaidaMeuRole } from "../formatar-meus-roles";
@@ -44,6 +45,11 @@ export const CardDestaqueRole = ({
           {lider ? "Líder do Comboio" : "Vaga Confirmada"}
         </span>
         <div className={styles.heroTituloWrap}>
+          <SeloAoVivo
+            status={item.statusAoVivo}
+            mostrarEncerrado={false}
+            className={styles.seloHero}
+          />
           <h2 className={styles.heroTitulo}>{item.titulo}</h2>
           <p className={styles.heroData}>{formatarHorarioSaida(item.dataHoraSaida)}</p>
         </div>

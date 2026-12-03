@@ -7,7 +7,6 @@ const ICONES: Record<CategoriaLocal, string> = {
   posto: "local_gas_station",
   bar_moto_point: "sports_bar",
   restaurante_estrada: "restaurant",
-  oficina: "build",
   mirante: "landscape",
 };
 

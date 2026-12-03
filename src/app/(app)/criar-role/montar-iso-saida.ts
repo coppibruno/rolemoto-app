@@ -61,3 +61,15 @@ export const ymdSaoPauloDeIso = (iso: string): string => {
     day: "2-digit",
   }).format(instante);
 };
+
+/** "HH:mm" no fuso de São Paulo. Vazio se o ISO é inválido. */
+export const horaSaoPauloDeIso = (iso: string): string => {
+  const instante = new Date(iso);
+  if (Number.isNaN(instante.getTime())) return "";
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: TZ,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(instante);
+};

@@ -33,6 +33,8 @@ export type RoleTelemetria = {
   medalhas?: (MedalhaTelemetria | MedalhaPublica)[];
   /** Só no detalhe. 0..4 URLs de `telemetria/{uid}/`. Ausente → `[]`. */
   fotosUrls?: string[];
+  /** SPEC 072: rolê ao qual a gravação está vinculada. `null` = passeio avulso. */
+  roleId: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -63,6 +65,8 @@ export type RoleTelemetriaPatch = {
 
 export type RoleTelemetriaNovo = RoleTelemetriaCreate & {
   usuarioId: string;
+  /** SPEC 072: só gravado se o autor é criador ou aceito no rolê. */
+  roleId?: string | null;
 };
 
 export type ItemHistoricoTelemetria = {

@@ -5,7 +5,13 @@ import type {
 
 export type ResumoTelemetriaPendente = {
   dados: RoleTelemetriaCreate;
+  /** SPEC 074: encerrada pelo "Sim, parar" da notificação (só diagnóstico/aviso). */
+  paradoPelaNotificacao?: boolean;
 };
+
+/** SPEC 074: mensagem quando a gravação foi parada pela notificação. */
+export const MENSAGEM_PARADO_PELA_NOTIFICACAO =
+  "Gravação encerrada pela notificação";
 
 export type ResultadoStopTelemetria = {
   sessao: SessaoTelemetriaLocal;
@@ -34,11 +40,21 @@ export type TelemetriaGpsAdapter = {
   getSession: () => Promise<SessaoTelemetriaLocal | null>;
   getResumoPendente: () => Promise<ResumoTelemetriaPendente | null>;
   salvarResumoPendente: (resumo: ResumoTelemetriaPendente) => Promise<void>;
-  start: () => Promise<SessaoTelemetriaLocal>;
+  /** SPEC 072: `roleId` vincula a gravação (e o envio nativo ao comboio) ao rolê. */
+  start: (opcoes?: { roleId?: string | null }) => Promise<SessaoTelemetriaLocal>;
   stop: () => Promise<ResultadoStopTelemetria>;
   limparResumoPendente: () => Promise<void>;
   abrirAjustes: () => Promise<void>;
+  /** SPEC 076: pede a permissão de localização (inclui "sempre" no nativo). */
+  pedirPermissoes?: () => Promise<boolean>;
   abrirAjustesEconomia: () => Promise<void>;
+  /** SPEC 074 (Android): parada feita pela notificação com a tela aberta. */
+  onParadaExterna?: (ouvinte: () => void) => () => void;
+  /** SPEC 072/074: vínculo com rolê / comboio (texto da notificação). */
+  definirContextoGravacao?: (contexto: {
+    roleId?: string | null;
+    compartilhando?: boolean;
+  }) => Promise<void>;
 };
 
 export const obterAdapterGps = async (): Promise<TelemetriaGpsAdapter> => {

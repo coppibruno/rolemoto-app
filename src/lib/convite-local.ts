@@ -1,13 +1,13 @@
 import { LABELS_CATEGORIA_LOCAL } from "@/app/(app)/feed/constants";
 import { formatarHorarioLocal } from "@/lib/horario-local";
-import type { CategoriaLocal, HorarioDiaLocal } from "@/types/local";
+import type { CategoriaCatalogo, HorarioDiaLocal } from "@/types/local";
 import { origemConvite } from "./origem-convite";
 
 export type DadosConviteLocal = {
   id: string;
   nome: string;
   endereco: string;
-  categoria: CategoriaLocal;
+  categoria: CategoriaCatalogo;
   aberto24h: boolean;
   horarios: HorarioDiaLocal[];
 };

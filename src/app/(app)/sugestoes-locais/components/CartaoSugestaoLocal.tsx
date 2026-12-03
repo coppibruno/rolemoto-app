@@ -19,7 +19,11 @@ const formatarDistancia = (km: number): string =>
 
 export const CartaoSugestaoLocal = ({ sugestao, onDecidida }: Props) => {
   const estado = useCartaoSugestao(sugestao, onDecidida);
-  const motivos = sugestao.motivos.filter((motivo) => !motivo.includes(sugestao.sementeNome));
+  // Sugestão de piloto (SPEC 075) não tem semente da busca do Places.
+  const temSemente = sugestao.sementeNome.trim().length > 0;
+  const motivos = temSemente
+    ? sugestao.motivos.filter((motivo) => !motivo.includes(sugestao.sementeNome))
+    : sugestao.motivos;
   const maps =
     sugestao.linkMaps ||
     `https://www.google.com/maps/search/?api=1&query=${sugestao.lat},${sugestao.lng}`;
@@ -46,9 +50,11 @@ export const CartaoSugestaoLocal = ({ sugestao, onDecidida }: Props) => {
         erroEndereco={estado.erroEndereco}
         desabilitado={estado.enviando !== null}
       />
-      <p className={styles.semente}>
-        {formatarDistancia(sugestao.distanciaSementeKm)} km · {sugestao.sementeNome}
-      </p>
+      {temSemente ? (
+        <p className={styles.semente}>
+          {formatarDistancia(sugestao.distanciaSementeKm)} km · {sugestao.sementeNome}
+        </p>
+      ) : null}
       {motivos.length > 0 ? (
         <ul className={styles.motivos}>
           {motivos.map((motivo) => (
@@ -56,10 +62,12 @@ export const CartaoSugestaoLocal = ({ sugestao, onDecidida }: Props) => {
           ))}
         </ul>
       ) : null}
+      {sugestao.observacao ? <p className={styles.horario}>“{sugestao.observacao}”</p> : null}
       <ChipsCategoriaSugestao
         valor={estado.categoria}
         onChange={estado.setCategoria}
         desabilitado={estado.enviando !== null}
+        tipo={sugestao.tipo ?? "local"}
       />
       {sugestao.horarioCompleto ? (
         <p className={styles.horario}>{formatarHorarioLocal(sugestao)}</p>

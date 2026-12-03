@@ -11,6 +11,9 @@ import type {
 import type {TelemetriaSessaoInterna} from
   "../repositories/interfaces/telemetria-sessao.repository";
 import {telemetriaSessaoRepository} from "../repositories";
+import {INTERVALO_MINIMO_POSICAO_MS} from "./comboio";
+import {carregarConfigComboio, registrarPosicao} from "./comboio-servico";
+import {erroDe, log} from "./log";
 
 export const HEADER_SESSAO_TOKEN = "x-rolemoto-sessao-token";
 
@@ -47,6 +50,7 @@ export const sessaoParaResposta = (
 
 export const criarTelemetriaSessao = async (
   usuarioId: string,
+  roleId: string | null = null,
 ): Promise<TelemetriaSessaoCriada> => {
   await telemetriaSessaoRepository.excluirPorUsuario(usuarioId);
   const token = randomBytes(32).toString("hex");
@@ -55,6 +59,7 @@ export const criarTelemetriaSessao = async (
     usuarioId,
     tokenHash: hashTokenSessao(token),
     iniciadoEm,
+    roleId,
     ...estadoCalculoInicial(),
   });
   return {id: sessao.id, token, iniciadoEm};
@@ -122,5 +127,56 @@ export const ingerirPontoSessao = async (
     atual.tokenHash,
     (estado) => aplicarPonto(estado, parseado.ponto),
   );
+  if (ok && atual.roleId) {
+    await repassarAoComboio(atual, parseado.ponto, body);
+  }
   return ok ? "ok" : "nao_encontrada";
+};
+
+/**
+ * SPEC 072 CB8 — envio nativo em segundo plano. A sessão aberta com `roleId`
+ * repassa ao comboio, no máximo 1 ponto por `intervaloEnvioSeg`, o mesmo POST
+ * que o Capgo já faz com a tela apagada. Só grava se o piloto ligou o
+ * compartilhamento (presença existe). Nunca lança: o ponto da telemetria vale.
+ */
+const repassarAoComboio = async (
+  sessao: TelemetriaSessaoInterna,
+  ponto: PontoGps,
+  body: Record<string, unknown>,
+): Promise<void> => {
+  const roleId = sessao.roleId;
+  if (!roleId) return;
+  try {
+    const config = await carregarConfigComboio();
+    if (!config.ativo) return;
+    const agora = Date.now();
+    const intervalo = Math.max(
+      config.intervaloEnvioSeg * 1000 - 2000,
+      INTERVALO_MINIMO_POSICAO_MS,
+    );
+    if (sessao.comboioEnviadoEm !== null && agora - sessao.comboioEnviadoEm < intervalo) {
+      return;
+    }
+    const rumo = typeof body.bearing === "number" && Number.isFinite(body.bearing) &&
+      body.bearing >= 0 && body.bearing <= 360 ? body.bearing : null;
+    const velocidadeKmh = typeof ponto.speed === "number" && ponto.speed >= 0 ?
+      Math.min(Math.round(ponto.speed * 3.6 * 10) / 10, 500) :
+      null;
+    // Marca qualquer desfecho: fora do ao vivo ou sem compartilhar também não
+    // precisa ser reconsultado a cada ponto (o Capgo manda a cada ~2 s).
+    await registrarPosicao(roleId, sessao.usuarioId, {
+      lat: ponto.lat,
+      lng: ponto.lng,
+      precisaoM: typeof ponto.accuracy === "number" ? ponto.accuracy : null,
+      velocidadeKmh,
+      rumo,
+    }, agora);
+    await telemetriaSessaoRepository.marcarComboioEnviado(sessao.id, agora);
+  } catch (error) {
+    log.warn("Comboio", "Falha no repasse nativo", {
+      sessaoId: sessao.id,
+      roleId,
+      ...erroDe(error),
+    });
+  }
 };

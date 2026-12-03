@@ -173,6 +173,14 @@ export const LABELS_TELEMETRIA = {
 } as const;
 
 export const hrefMeuRole = (item: MeuRoleItem): string => {
+  // SPEC 071 — durante a janela ao vivo, líder e confirmados abrem a central.
+  if (
+    item.statusAoVivo === "ao_vivo" &&
+    item.status !== "pendente" &&
+    item.status !== "recusado"
+  ) {
+    return `/roles/${item.roleId}/ao-vivo`;
+  }
   // SPEC 035 Opção A — líder abre cockpit do rolê (ficha + aprovações).
   if (item.status === "lider" || item.papel === "organizador") {
     return `/roles/${item.roleId}/gerenciar`;

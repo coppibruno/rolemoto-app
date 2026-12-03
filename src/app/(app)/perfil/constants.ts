@@ -159,3 +159,20 @@ export const ariaCardHistorico = (item: ItemHistoricoPista): string => {
   }
   return `Abrir ${item.titulo}`;
 };
+
+/** SPEC 070 — troca de tipo de conta no formulário do perfil. */
+export const COPY_TIPO_CONTA = {
+  tituloMochilinha: "Conta mochilinha",
+  souMochilinha: "Você anda na garupa",
+  hintMochilinha: "Sem moto no perfil. Para cadastrar a sua, vire piloto.",
+  virarPiloto: "Virar piloto",
+  virarMochilinha: "Não tenho moto, sou mochilinha",
+  linkMochilinha: "Mochilinha",
+  linkMeuPiloto: "Meu piloto",
+} as const;
+
+export const CONFIRMA_VIRAR_MOCHILINHA =
+  "Virar mochilinha tira a moto do seu perfil e encerra os vínculos com as suas mochilinhas. Continuar?";
+
+export const CONFIRMA_VIRAR_PILOTO =
+  "Ao salvar como piloto, o seu vínculo e os pedidos de mochilinha são encerrados. Continuar?";

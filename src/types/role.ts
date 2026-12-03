@@ -33,6 +33,14 @@ export interface Role {
   /** Doc antigo lê `fechado`. Só se escolhe na criação. */
   acesso: AcessoRole;
   fixado: boolean;
+  /** SPEC 076 — legado, sempre `null`. */
+  dataHoraFimPrevisto: string | null;
+  /** SPEC 076 — quando o líder tocou em "Iniciar rolê". */
+  iniciadoEm: string | null;
+  /** SPEC 076 — liga mapa do grupo, comboio e SOS. Só criador verificado. */
+  localizacaoAoVivo: boolean;
+  /** SPEC 071 — gravado por "Encerrar agora". */
+  encerradoEm: string | null;
   criadorId: string;
   createdAt: string;
   updatedAt: string;
@@ -61,6 +69,8 @@ export type RoleFeedItem = Omit<Role, "paradas"> & {
   distanciaRotaKm: number;
   criador: RoleCriadorResumo;
   participantes: ParticipantesBloco;
+  /** SPEC 071 */
+  status: StatusRole;
 };
 
 export type RoleDetalhe = Role & {
@@ -68,11 +78,20 @@ export type RoleDetalhe = Role & {
   distanciaKm: number;
   participantes: { confirmados: number };
   minhaParticipacao: UsuarioRole | null;
+  /** SPEC 071 */
+  status: StatusRole;
 };
 
 export type RolePublicacao = Omit<
   Role,
-  "id" | "criadorId" | "createdAt" | "updatedAt" | "fixado"
+    | "id"
+  | "criadorId"
+  | "createdAt"
+  | "updatedAt"
+  | "fixado"
+  | "encerradoEm"
+  | "iniciadoEm"
+  | "dataHoraFimPrevisto"
 >;
 
 /** DTO de clone — GET /roles/:id/modelo. Sem participação nem timestamps. */
@@ -89,6 +108,40 @@ export type RoleModelo = {
   horaSaida: string;
   /** ISO completo — clone ignora; edição pré-preenche data+hora */
   dataHoraSaida: string;
+  /** SPEC 076 */
+  localizacaoAoVivo?: boolean;
+};
+
+/** SPEC 071 — derivado do horário no servidor. */
+export type StatusRole = "agendado" | "ao_vivo" | "encerrado";
+
+/** SPEC 071 — `GET /roles/:id/ao-vivo`. */
+export type RoleAoVivo = {
+  status: StatusRole;
+  agora: string;
+  role: {
+    id: string;
+    titulo: string;
+    fotoCapaUrl: string;
+    dataHoraSaida: string;
+    iniciadoEm: string | null;
+    encerradoEm: string | null;
+    localizacaoAoVivo: boolean;
+    inicioAoVivo: string;
+    fimAoVivo: string;
+    localSaida: Localizacao;
+    destinoFinal: Localizacao;
+    criadorId: string;
+  };
+  souLider: boolean;
+  flags: { comboio: boolean; sos: boolean };
+};
+
+/** SPEC 071 — `POST /roles/:id/encerrar`. */
+export type RoleEncerrado = {
+  id: string;
+  status: StatusRole;
+  encerradoEm: string;
 };
 
 export type RoleForm = RolePublicacao & { criadorId: string };

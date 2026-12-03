@@ -10,6 +10,7 @@ import { useSyncResumoPendente } from "./useSyncResumoPendente";
 export const useSessaoTelemetriaNativa = () => {
   const [sessao, setSessao] = useState<SessaoTelemetriaLocal | null>(null);
   const [resumoPendente, setResumoPendente] = useState(false);
+  const [paradoPelaNotificacao, setParadoPelaNotificacao] = useState(false);
   const [pronta, setPronta] = useState(false);
 
   const sincronizar = useCallback(async () => {
@@ -19,11 +20,13 @@ export const useSessaoTelemetriaNativa = () => {
       const pendente = atual ? null : await adapter.getResumoPendente();
       setSessao(atual);
       setResumoPendente(pendente != null);
+      setParadoPelaNotificacao(pendente?.paradoPelaNotificacao === true);
       setPronta(true);
       return atual;
     } catch {
       setSessao(null);
       setResumoPendente(false);
+      setParadoPelaNotificacao(false);
       setPronta(true);
       return null;
     }
@@ -63,5 +66,5 @@ export const useSessaoTelemetriaNativa = () => {
 
   useSyncResumoPendente(resumoPendente && !sessao, () => undefined);
 
-  return { sessao, resumoPendente, pronta, sincronizar };
+  return { sessao, resumoPendente, paradoPelaNotificacao, pronta, sincronizar };
 };

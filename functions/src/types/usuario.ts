@@ -1,6 +1,9 @@
 import type {ConquistaPerfil, ConquistaPublica} from "./conquista";
 import type {RoleFixadoResumo} from "./role";
 import type {SeloPublico} from "./selo";
+import type {TipoConta, VinculoPublico} from "./vinculo-mochilinha";
+
+export type {TipoConta} from "./vinculo-mochilinha";
 
 export type Pilotagem = "agressiva" | "moderada" | "tranquila";
 
@@ -18,7 +21,13 @@ export interface Usuario {
   fotoUrl: string;
   cidade: string;
   garupaFrequente: boolean;
+  /** SPEC 070. Ausente (conta antiga) = `piloto`; o repositório sempre preenche. */
+  tipoConta?: TipoConta;
   admin: boolean;
+  /** SPEC 076 — ligado só pelo admin. Libera criar rolê com localização ao vivo. */
+  verificadoLocalizacaoAoVivo?: boolean;
+  verificadoLocalizacaoAoVivoEm?: string | null;
+  verificadoLocalizacaoAoVivoPor?: string | null;
   locaisVisitadosUnicos: number;
   selos: SeloPublico[];
   /** Pessoas que este uid segue. Doc antigo sem o campo vale 0. */
@@ -32,10 +41,12 @@ export interface Usuario {
 export type PerfilCliente = Usuario & {
   conquistas: ConquistaPerfil[];
   /** Pontos em que este uid é `locais.donoId`, por nome. Só em `/perfil`. */
-  locaisComoDono: {id: string; nome: string}[];
+  locaisComoDono: {id: string; nome: string; tipo?: "local" | "servico"}[];
   rolesFixados: RoleFixadoResumo[];
   /** Docs em `userspostfoto` deste uid. */
   totalFotos: number;
+  /** SPEC 070 — vínculos `ativo` deste uid. */
+  vinculos: VinculoPublico[];
 };
 
 /** DTO público — sem admin, e-mail, ids de local ou dados sensíveis. */
@@ -59,6 +70,10 @@ export type PerfilPublico = {
   rolesFixados: RoleFixadoResumo[];
   /** Docs em `userspostfoto` deste uid. */
   totalFotos: number;
+  /** SPEC 070 — ausente no doc = `piloto`. */
+  tipoConta: TipoConta;
+  /** SPEC 070 — só vínculos `ativo`. */
+  vinculos: VinculoPublico[];
 };
 
 export type UsuarioCreate = Omit<
@@ -69,6 +84,9 @@ export type UsuarioCreate = Omit<
   | "selos"
   | "seguindo"
   | "seguidores"
+  | "verificadoLocalizacaoAoVivo"
+  | "verificadoLocalizacaoAoVivoEm"
+  | "verificadoLocalizacaoAoVivoPor"
 >;
 
 export type UsuarioUpdate = Partial<Omit<UsuarioCreate, "admin">>;
@@ -85,9 +103,11 @@ export type UsuarioPrimeiroAcesso = {
   pilotagem: Pilotagem;
   fotoUrl: string;
   garupaFrequente: boolean;
+  /** SPEC 070 — mochilinha conclui sem moto. */
+  tipoConta: TipoConta;
 };
 
-/** Edição autenticada do próprio perfil — nome, moto e pilotagem obrigatórios. */
+/** Edição autenticada do próprio perfil — moto obrigatória só para piloto. */
 export type UsuarioEdicao = {
   nome: string;
   apelido: string;
@@ -97,4 +117,6 @@ export type UsuarioEdicao = {
   tipoMoto: TipoMoto | null;
   garupaFrequente: boolean;
   cidade: string;
+  /** SPEC 070 — ausente no body mantém o tipo atual. */
+  tipoConta?: TipoConta;
 };

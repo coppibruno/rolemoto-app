@@ -5,8 +5,22 @@ export type CategoriaLocal =
   | "posto"
   | "bar_moto_point"
   | "restaurante_estrada"
-  | "oficina"
   | "mirante";
+
+/** SPEC 075. Serviços moram em `locais` com `tipo = servico`. */
+export type CategoriaServico =
+  | "oficina_mecanica"
+  | "loja_pecas"
+  | "pneus"
+  | "lava_rapido"
+  | "guincho_socorro"
+  | "vestuario_capacete"
+  | "eletrica_injecao";
+
+/** Ausente em resposta antiga = `local`. */
+export type TipoLocal = "local" | "servico";
+
+export type CategoriaCatalogo = CategoriaLocal | CategoriaServico;
 
 export type FacilidadeLocal =
   | "patio_amplo_50"
@@ -32,7 +46,8 @@ export interface Local {
   endereco: string;
   lat: number;
   lng: number;
-  categoria: CategoriaLocal;
+  tipo?: TipoLocal;
+  categoria: CategoriaCatalogo;
   facilidades: FacilidadeLocal[];
   aberto24h: boolean;
   horarios: HorarioDiaLocal[];
@@ -56,6 +71,7 @@ export interface Local {
 export type LocalPublicacao = Omit<
   Local,
   | "id"
+  | "tipo"
   | "criadorId"
   | "createdAt"
   | "updatedAt"
@@ -106,4 +122,13 @@ export type ErrosCriarLocal = {
   categoria?: string;
   horario?: string;
   foto?: string;
+};
+
+/** `GET /servicos`. `distanciaKm` é `null` sem lat/lng. */
+export type ServicoItem = Local & {
+  tipo: "servico";
+  categoria: CategoriaServico;
+  distanciaKm: number | null;
+  avaliado: boolean;
+  favorito: boolean;
 };

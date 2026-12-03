@@ -1,6 +1,10 @@
 import { WebPlugin } from "@capacitor/core";
 import type { PontoGps } from "./calcular-metricas";
-import type { TelemetriaBufferPlugin } from "./telemetria-buffer";
+import type {
+  ContextoGravacao,
+  ParadaPendenteTelemetria,
+  TelemetriaBufferPlugin,
+} from "./telemetria-buffer";
 
 export class TelemetriaBufferWeb
   extends WebPlugin
@@ -16,4 +20,15 @@ export class TelemetriaBufferWeb
     afetaGps: boolean;
   }> => ({ economiaAtiva: false, afetaGps: false });
   abrirAjustesEconomia = async (): Promise<void> => undefined;
+  encerrarNotificacao = async (): Promise<void> => undefined;
+  definirContextoGravacao = async (
+    _contexto: ContextoGravacao,
+  ): Promise<void> => undefined;
+  paradaPendente = async (): Promise<ParadaPendenteTelemetria> => ({
+    parada: false,
+  });
+  limparParadaPendente = async (): Promise<void> => undefined;
+  statusNotificacoes = async (): Promise<{ permitidas: boolean }> => ({
+    permitidas: true,
+  });
 }

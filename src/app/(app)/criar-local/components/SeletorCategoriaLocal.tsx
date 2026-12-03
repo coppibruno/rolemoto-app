@@ -1,14 +1,17 @@
 "use client";
 
-import type { CategoriaLocal } from "@/types/local";
+import type { CategoriaCatalogo } from "@/types/local";
 import { OPCOES_CATEGORIA } from "../constants";
 import styles from "../criar-local.module.css";
 
 type Props = {
-  valor: CategoriaLocal | null;
-  onChange: (valor: CategoriaLocal) => void;
+  valor: CategoriaCatalogo | null;
+  onChange: (valor: CategoriaCatalogo) => void;
   erro?: string;
   desabilitado?: boolean;
+  /** Serviços (SPEC 075) passam as próprias categorias. */
+  opcoes?: { valor: CategoriaCatalogo; label: string }[];
+  rotulo?: string;
 };
 
 export const SeletorCategoriaLocal = ({
@@ -16,13 +19,15 @@ export const SeletorCategoriaLocal = ({
   onChange,
   erro,
   desabilitado,
+  opcoes = OPCOES_CATEGORIA,
+  rotulo = "Categoria do Local *",
 }: Props) => {
   const erroId = "categoria-local-erro";
 
   return (
     <div className={`${styles.cartao} ${erro ? styles.cartaoErro : ""}`}>
       <span className={styles.label} id="categoria-local-label">
-        Categoria do Local *
+        {rotulo}
       </span>
       <div
         className={styles.chips}
@@ -30,7 +35,7 @@ export const SeletorCategoriaLocal = ({
         aria-labelledby="categoria-local-label"
         aria-describedby={erro ? erroId : undefined}
       >
-        {OPCOES_CATEGORIA.map((opcao) => {
+        {opcoes.map((opcao) => {
           const ativo = opcao.valor === valor;
           return (
             <button

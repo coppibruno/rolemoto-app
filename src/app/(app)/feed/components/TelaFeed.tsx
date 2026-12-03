@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import type { CategoriaServico } from "@/types/local";
 import { useAuth } from "@/hooks/useAuth";
 import { useEstadoRetorno } from "@/hooks/useEstadoRetorno";
 import { useAbaFeed } from "../hooks/useAbaFeed";
@@ -7,6 +9,7 @@ import { useContagensFeed } from "../hooks/useContagensFeed";
 import { lerEstadoFeed, useFiltrosFeed } from "../hooks/useFiltrosFeed";
 import { useListaEventos } from "../hooks/useListaEventos";
 import { useListaLocais } from "../hooks/useListaLocais";
+import { useListaServicos } from "../hooks/useListaServicos";
 import { useListaRoles } from "../hooks/useListaRoles";
 import { useLocalizacaoFeed } from "../hooks/useLocalizacaoFeed";
 import { AbasFeed } from "./AbasFeed";
@@ -17,6 +20,8 @@ import { FiltrosData } from "./FiltrosData";
 import { FiltrosRitmo } from "./FiltrosRitmo";
 import { ListaEventos } from "./ListaEventos";
 import { ListaLocais } from "./ListaLocais";
+import { ListaServicos } from "./ListaServicos";
+import { FiltrosServicosFeed } from "./FiltrosServicosFeed";
 import { ListaRoles } from "./ListaRoles";
 import { PainelLocalizacao } from "./PainelLocalizacao";
 import { SeletorLocalizacao } from "./SeletorLocalizacao";
@@ -27,6 +32,7 @@ export const TelaFeed = () => {
   const localizacao = useLocalizacaoFeed();
   const filtros = useFiltrosFeed();
   const { aba, setAba } = useAbaFeed();
+  const [categoriaServico, setCategoriaServico] = useState<CategoriaServico | null>(null);
   const retornoPronto = useEstadoRetorno(
     "feed",
     {
@@ -35,12 +41,14 @@ export const TelaFeed = () => {
       quando: filtros.quando,
       ritmo: filtros.ritmo,
       busca: filtros.busca,
+      categoriaServico,
     },
     (salvo) => {
       const valido = lerEstadoFeed(salvo);
       if (!valido) return;
       setAba(valido.aba);
       filtros.restaurar(valido);
+      setCategoriaServico(valido.categoriaServico ?? null);
     },
   );
 
@@ -72,9 +80,18 @@ export const TelaFeed = () => {
     ativo: retornoPronto && aba === "locais",
   });
 
+  const listaServicos = useListaServicos({
+    ponto: localizacao.ponto,
+    raioKm: filtros.raioKm,
+    busca: filtros.buscaDebounced,
+    categoria: categoriaServico,
+    ativo: retornoPronto && aba === "servicos",
+  });
+
   const semPonto = !localizacao.ponto;
   const mostrarQuando = aba === "roles" || aba === "eventos";
   const mostrarRitmo = aba === "roles";
+  const mostrarCategoria = aba === "servicos";
 
   return (
     <div className={styles.tela}>
@@ -100,7 +117,7 @@ export const TelaFeed = () => {
           carregando={contagens.carregando}
         />
 
-        {mostrarQuando || mostrarRitmo ? (
+        {mostrarQuando || mostrarRitmo || mostrarCategoria ? (
           <section id="filtros-feed" className={styles.chips} aria-label="Filtros">
             {mostrarQuando ? (
               <FiltrosData
@@ -115,6 +132,9 @@ export const TelaFeed = () => {
             ) : null}
             {mostrarRitmo ? (
               <FiltrosRitmo valor={filtros.ritmo} onChange={filtros.setRitmo} />
+            ) : null}
+            {mostrarCategoria ? (
+              <FiltrosServicosFeed valor={categoriaServico} onChange={setCategoriaServico} />
             ) : null}
           </section>
         ) : (
@@ -155,6 +175,19 @@ export const TelaFeed = () => {
             ponto={localizacao.ponto}
             raioKm={filtros.raioKm}
             onTentarDeNovo={listaLocais.recarregar}
+          />
+        ) : null}
+
+        {aba === "servicos" ? (
+          <ListaServicos
+            itens={listaServicos.itens}
+            carregando={listaServicos.carregando}
+            erro={listaServicos.erro}
+            semPonto={semPonto}
+            ponto={localizacao.ponto}
+            raioKm={filtros.raioKm}
+            admin={usuario?.admin === true}
+            onTentarDeNovo={listaServicos.recarregar}
           />
         ) : null}
       </div>

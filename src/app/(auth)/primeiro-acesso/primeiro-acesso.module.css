@@ -382,3 +382,10 @@
     transform: rotate(360deg);
   }
 }
+
+/* SPEC 070 — ícone do cartão "Tenho moto" / "Sou mochilinha". */
+.iconeTipoConta {
+  flex-shrink: 0;
+  font-size: 24px;
+  color: var(--primary-container);
+}

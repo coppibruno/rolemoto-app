@@ -25,7 +25,9 @@ import {
   ingerirPontoSessao,
   sessaoParaResposta,
 } from "../lib/telemetria-sessao";
+import {ehParticipanteAceito} from "../lib/participante-role";
 import {
+  roleRepository,
   roleTelemetriaRepository,
   telemetriaSessaoRepository,
 } from "../repositories";
@@ -33,12 +35,13 @@ import {
 /**
  * Telemetria GPS de passeio próprio (standalone).
  *
- * POST /telemetria/sessao/:id/ponto — Capgo native (token de sessão)
- * POST /telemetria/sessao — abre sessão ao vivo (Bearer)
+ * POST /telemetria/sessao/:id/ponto — Capgo native (token de sessão; com
+ *      `roleId` na sessão, também alimenta o comboio — SPEC 072)
+ * POST /telemetria/sessao — abre sessão ao vivo (Bearer). Body `{roleId?}`
  * GET  /telemetria/sessao/:id — agregados ao vivo (Bearer)
  * DELETE /telemetria/sessao/:id — encerra sessão ao vivo (Bearer)
- * POST /telemetria
- * GET  /telemetria
+ * POST /telemetria          — aceita `roleId` (SPEC 072)
+ * GET  /telemetria          — `?roleId=` filtra as gravações do rolê
  * GET  /telemetria/:id
  * PATCH /telemetria/:id
  * DELETE /telemetria/:id
@@ -63,6 +66,21 @@ const tokenDoHeader = (req: Request): string | null => {
     return bruto[0].trim();
   }
   return null;
+};
+
+const ROLE_ID_MAX = 128;
+
+/**
+ * SPEC 072: `roleId` opcional. Só vale se o rolê existe e o uid é criador ou
+ * aceito; senão a gravação segue avulsa (`null`), sem travar o envio pendente.
+ */
+const roleIdVinculado = async (bruto: unknown, uid: string): Promise<string | null> => {
+  if (typeof bruto !== "string") return null;
+  const roleId = bruto.trim();
+  if (!roleId || roleId.length > ROLE_ID_MAX || roleId.includes("/")) return null;
+  const role = await roleRepository.buscarPorId(roleId);
+  if (!role) return null;
+  return (await ehParticipanteAceito(role, uid)) ? role.id : null;
 };
 
 const registrarAtividadeTelemetria = (uid: string, id: string, createdAt: string) =>
@@ -124,7 +142,8 @@ telemetriaRouter.post("/sessao", async (req: Request, res: Response) => {
     if (!uid) {
       return;
     }
-    const criada = await criarTelemetriaSessao(uid);
+    const roleId = await roleIdVinculado((req.body ?? {}).roleId, uid);
+    const criada = await criarTelemetriaSessao(uid, roleId);
     res.status(201).json(criada);
   } catch (error) {
     responderErro(res, error);
@@ -182,9 +201,11 @@ telemetriaRouter.post("/", async (req: Request, res: Response) => {
       return;
     }
 
+    const roleId = await roleIdVinculado((req.body ?? {}).roleId, uid);
     const criado = await roleTelemetriaRepository.criar({
       usuarioId: uid,
       ...validado.dados,
+      roleId,
     });
     const {conquistas, medalhas} = await concederConquistas(
       {
@@ -213,8 +234,12 @@ telemetriaRouter.get("/", async (req: Request, res: Response) => {
       return;
     }
 
+    const roleId = typeof req.query.roleId === "string" && req.query.roleId.trim() ?
+      req.query.roleId.trim().slice(0, ROLE_ID_MAX) :
+      undefined;
     const lista = await roleTelemetriaRepository.listarPorUsuario(uid, {
       limite: parseLimiteTelemetria(req.query.limite),
+      roleId,
     });
     res.json(lista);
   } catch (error) {

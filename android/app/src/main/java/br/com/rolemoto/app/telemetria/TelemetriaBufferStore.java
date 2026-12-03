@@ -12,6 +12,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -147,6 +148,58 @@ final class TelemetriaBufferStore {
             return pontos;
         }
         return pontos;
+    }
+
+    interface ConsumidorPonto {
+        void aceitar(JSONObject ponto);
+    }
+
+    /**
+     * Lê as linhas completas a partir de {@code offset} (bytes). Devolve o novo
+     * offset, ou -1 se o arquivo ficou menor que o offset (compactado ou limpo).
+     */
+    static synchronized long lerDesde(Context context, long offset, ConsumidorPonto consumidor) {
+        File arquivo = arquivo(context);
+        if (!arquivo.exists()) {
+            return offset == 0 ? 0 : -1;
+        }
+        long tamanho = arquivo.length();
+        if (tamanho < offset) {
+            return -1;
+        }
+        if (tamanho == offset) {
+            return offset;
+        }
+        byte[] novos;
+        try (RandomAccessFile raf = new RandomAccessFile(arquivo, "r")) {
+            raf.seek(offset);
+            novos = new byte[(int) Math.min(Integer.MAX_VALUE, tamanho - offset)];
+            raf.readFully(novos);
+        } catch (IOException e) {
+            return offset;
+        }
+        int ultimaQuebra = -1;
+        for (int i = novos.length - 1; i >= 0; i--) {
+            if (novos[i] == '\n') {
+                ultimaQuebra = i;
+                break;
+            }
+        }
+        if (ultimaQuebra < 0) {
+            return offset;
+        }
+        String bloco = new String(novos, 0, ultimaQuebra, StandardCharsets.UTF_8);
+        for (String linha : bloco.split("\n")) {
+            if (linha.trim().isEmpty()) {
+                continue;
+            }
+            try {
+                consumidor.aceitar(new JSONObject(linha));
+            } catch (JSONException ignore) {
+                /* linha corrompida */
+            }
+        }
+        return offset + ultimaQuebra + 1;
     }
 
     static synchronized void limpar(Context context) {

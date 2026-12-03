@@ -5,6 +5,14 @@ import { PlayerStories } from "@/app/(app)/components/PlayerStories";
 import { BotaoApagarCatalogo } from "@/components/catalogo/BotaoApagarCatalogo";
 import { useApagarCatalogo } from "@/components/catalogo/useApagarCatalogo";
 import { useAuth } from "@/hooks/useAuth";
+import type { TipoLocal } from "@/types/local";
+import { servicosService } from "@/app/(app)/servicos/services/servicos.service";
+import {
+  APAGAR_ROTULO,
+  DETALHE_TITULO,
+  DETALHE_VAZIO_CORPO,
+  DETALHE_VAZIO_TITULO,
+} from "@/app/(app)/servicos/constants";
 import { useDetalheLocal } from "../hooks/useDetalheLocal";
 import { localDetalheService } from "../services/local-detalhe.service";
 import { BlocoAvaliacaoLocal } from "./BlocoAvaliacaoLocal";
@@ -22,24 +30,44 @@ import styles from "../local-detalhe.module.css";
 
 type Props = {
   id: string;
+  /** SPEC 075: o detalhe de serviço reaproveita esta tela com textos próprios. */
+  tipo?: TipoLocal;
 };
 
-export const TelaDetalheLocal = ({ id }: Props) => {
-  const { local, carregando, erro } = useDetalheLocal(id);
+export const TelaDetalheLocal = ({ id, tipo = "local" }: Props) => {
+  const servico = tipo === "servico";
+  const { local, carregando, erro } = useDetalheLocal(id, tipo);
   const player = usePlayerDetalhe(Boolean(local));
   const admin = useAuth().usuario?.admin === true;
   const exclusao = useApagarCatalogo(
-    () => localDetalheService.excluir(id),
-    "/locais",
-    `Apagar “${local?.nome ?? "este local"}”? Some do catálogo, dos favoritos e das ofertas.`,
+    () => (servico ? servicosService.excluir(id) : localDetalheService.excluir(id)),
+    servico ? "/servicos" : "/locais",
+    `Apagar “${local?.nome ?? (servico ? "este serviço" : "este local")}”? Some do catálogo, dos favoritos e das ofertas.`,
   );
 
-  if (carregando) return <EstadoCarregandoLocal />;
-  if (erro || !local) return <EstadoVazioLocal mensagem={erro} />;
+  if (carregando) {
+    return <EstadoCarregandoLocal {...(servico ? { texto: "Carregando serviço…" } : {})} />;
+  }
+  if (erro || !local) {
+    return (
+      <EstadoVazioLocal
+        mensagem={erro}
+        {...(servico
+          ? {
+              titulo: DETALHE_VAZIO_TITULO,
+              corpo: DETALHE_VAZIO_CORPO,
+              hrefVoltar: "/servicos",
+              rotuloVoltar: "Voltar a Serviços",
+            }
+          : {})}
+      />
+    );
+  }
 
   return (
     <div className={styles.tela}>
       <CabecalhoDetalheLocal
+        {...(servico ? { titulo: DETALHE_TITULO } : {})}
         convite={{
           id: local.id,
           nome: local.nome,
@@ -55,12 +83,14 @@ export const TelaDetalheLocal = ({ id }: Props) => {
         {local.souDono || admin ? <LinkBalcao localId={local.id} /> : null}
         <BlocoCheckinLocal local={local} />
         <BlocoHorariosLocal local={local} />
-        <BlocoFacilidadesLocal facilidades={local.facilidades} />
+        {servico && local.facilidades.length === 0 ? null : (
+          <BlocoFacilidadesLocal facilidades={local.facilidades} />
+        )}
         <BlocoLocalizacaoLocal local={local} />
         <BlocoAvaliacaoLocal local={local} />
         {admin ? <BlocoDonoBalcao localId={local.id} donoInicial={local.dono ?? null} /> : null}
         <BotaoApagarCatalogo
-          rotulo="Apagar local"
+          rotulo={servico ? APAGAR_ROTULO : "Apagar local"}
           ocupado={exclusao.ocupado}
           erro={exclusao.erro}
           onApagar={() => void exclusao.apagar()}

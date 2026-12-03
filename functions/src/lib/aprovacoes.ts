@@ -13,8 +13,11 @@ import type {
 import type {Role} from "../types/role";
 import type {Usuario} from "../types/usuario";
 import type {UsuarioRole} from "../types/usuario-role";
+import type {VinculoPublico} from "../types/vinculo-mochilinha";
 import {apelidoExibicao} from "./apelido";
 import {ePedidoAceito} from "./historico";
+import {tipoContaDe} from "./vinculo-mochilinha";
+import {vinculosPublicosDe} from "./vinculo-mochilinha-publico";
 
 const fallbackUsuario = (uid: string): UsuarioResumoSolicitacao => ({
   uid,
@@ -39,6 +42,7 @@ const paraUsuarioResumo = (
   pilotagem: usuario.pilotagem,
   cidade: usuario.cidade ?? "",
   rolesRodados,
+  tipoConta: tipoContaDe(usuario.tipoConta),
 });
 
 const paraRoleResumo = (
@@ -107,9 +111,10 @@ const montarItem = (
   usuario: Usuario | undefined,
   confirmados: number,
   rolesRodados: number,
+  vinculos: VinculoPublico[] = [],
 ): SolicitacaoLider => {
   const resumoUsuario = usuario ?
-    paraUsuarioResumo(usuario, rolesRodados) :
+    {...paraUsuarioResumo(usuario, rolesRodados), vinculos} :
     fallbackUsuario(participacao.usuarioId);
   return {
     id: participacao.id,
@@ -182,6 +187,8 @@ export const montarFilaAprovacoes = async (
     contarRolesRodadosPorUids(uidsVisao),
   ]);
 
+  const vinculosPorUid = await vinculosPublicosDe(uidsVisao);
+
   const itens: SolicitacaoLider[] = [];
   for (const participacao of visao) {
     const role = rolesAtivos.get(participacao.roleId);
@@ -195,6 +202,7 @@ export const montarFilaAprovacoes = async (
         usuariosMap.get(participacao.usuarioId),
         confirmadosPorRole.get(role.id) ?? 0,
         rolesRodadosPorUid.get(participacao.usuarioId) ?? 0,
+        vinculosPorUid.get(participacao.usuarioId) ?? [],
       ),
     );
   }

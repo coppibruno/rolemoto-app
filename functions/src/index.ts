@@ -26,6 +26,9 @@
  * - /perfil  → GET, POST, PUT, DELETE
  * - /perfil/historico → GET
  * - /perfil/historico/ocultar → POST
+ * - /mochilinha/vinculos → GET, POST
+ * - /mochilinha/vinculos/:id → PATCH, DELETE
+ * - /mochilinha/vinculos/:id/relacao → POST, PATCH
  * - /usuarios/busca → GET
  * - /usuarios/:uid → GET
  * - /usuarios/:uid/historico → GET
@@ -42,7 +45,7 @@
  * - /eventos/:id/convites → POST
  * - /eventos/:id/avaliacoes → GET, POST
  * - /eventos/:id/avaliacao → GET, PATCH
- * - /locais  → GET, POST, DELETE (DELETE só admin)
+ * - /locais  → GET, POST, DELETE (DELETE só admin; só tipo local, SPEC 075)
  * - /locais/proximo → GET
  * - /locais/:id/avaliacoes → GET, POST
  * - /locais/:id/avaliacao → GET, PATCH
@@ -53,6 +56,9 @@
  * - /locais/:id/ofertas/:ofertaId/cupom → POST
  * - /locais/:id/balcao → GET
  * - /locais/:id/stories → GET, POST, DELETE
+ * - /servicos → GET (?categoria&q&lat&lng), POST (admin)
+ * - /servicos/sugestoes → POST
+ * - /servicos/:id → GET, PUT (admin), DELETE (admin)
  * - /eventos/:id/stories → GET, POST, DELETE
  * - /stories/ao-vivo → GET
  * - /interno/stories/expirar → POST (Scheduler, sem Bearer)
@@ -60,7 +66,7 @@
  * - /series-evento → GET, POST, PUT, pausar, retomar, encerrar, excecoes
  * - /interno/sugestoes-locais/buscar → POST (Scheduler, sem Bearer)
  * - /interno/sugestoes-eventos/buscar → POST (Scheduler, sem Bearer)
- * - /sugestoes-locais → GET, POST /buscar, POST /:id/aprovar|recusar
+ * - /sugestoes-locais → GET (?tipo=local|servico), POST /buscar, POST /:id/aprovar|recusar
  * - /sugestoes-eventos → GET, POST /buscar, POST /:id/aprovar|recusar
  * - /feed/contagens → GET
  * - /mapas/carga → POST
@@ -74,6 +80,16 @@
  * - /posts/:id/story → POST
  * - /usuarios/:uid/posts → GET
  * - /roles/:id/fixado → PATCH (só o criador)
+ * - /roles/:id/encerrar → POST (só o líder; 409 fora do ao vivo)
+ * - /roles/:id/ao-vivo → GET (criador ou aceito; status, flags comboio/sos)
+ * - /roles/:id/sos → GET, POST (SPEC 073; 404 flag off, 403 não participante, 409 fora do ao vivo, 429 retryEmSeg)
+ * - /sos/:id → GET; /sos/:id/indo, /sos/:id/resolver → POST (SPEC 073)
+ * - /interno/roles/:id/ao-vivo → POST (Cloud Tasks, OIDC — push role_ao_vivo)
+ * - /interno/roles/:id/fim → POST (Cloud Tasks, OIDC — aoEncerrarRole)
+ * - /roles/:id/comboio → GET (SPEC 072; flag config/comboio, criador ou aceito)
+ * - /roles/:id/comboio/compartilhar → POST
+ * - /roles/:id/comboio/posicao → POST (429 abaixo de 5 s)
+ * - /interno/roles/:id/limpar-presenca → POST (Cloud Tasks, OIDC — fim + 15 min)
  * - /conquistas/minhas → GET
  * - /conversas → GET, POST
  * - /conversas/:id/mensagens → GET
@@ -118,10 +134,13 @@ import {meusRolesRouter} from "./routes/meus-roles";
 import {eventosRouter} from "./routes/eventos";
 import {seriesEventoRouter} from "./routes/series-evento";
 import {locaisRouter} from "./routes/locais";
+import {servicosRouter} from "./routes/servicos";
 import {feedRouter} from "./routes/feed";
 import {telemetriaRouter} from "./routes/telemetria";
 import {storiesAoVivoRouter} from "./routes/stories-ao-vivo";
 import {internoRouter} from "./routes/stories-expirar";
+import {rolesAoVivoInternoRouter} from "./routes/roles-ao-vivo-interno";
+import {comboioInternoRouter, comboioRouter} from "./routes/comboio";
 import {sugestoesLocaisRouter} from "./routes/sugestoes-locais";
 import {sugestoesEventosRouter} from "./routes/sugestoes-eventos";
 import {mapasRouter} from "./routes/mapas";
@@ -133,6 +152,9 @@ import {afiliadosPublicoRouter} from "./routes/afiliados-publico";
 import {atividadesRouter} from "./routes/atividades";
 import {notificacoesRouter} from "./routes/notificacoes";
 import {bloqueiosRouter, denunciasRouter} from "./routes/moderacao";
+import {mochilinhaRouter} from "./routes/mochilinha";
+import {adminUsuariosRouter} from "./routes/admin-usuarios";
+import {sosRolesRouter, sosRouter} from "./routes/sos";
 import {corsOrigins} from "./lib/cors-origins";
 
 setGlobalOptions({maxInstances: 10});
@@ -170,6 +192,9 @@ app.get("/", (_req: Request, res: Response) => {
       "/perfil",
       "/perfil/historico",
       "/perfil/historico/ocultar",
+      "/mochilinha/vinculos",
+      "/mochilinha/vinculos/:id",
+      "/mochilinha/vinculos/:id/relacao",
       "/usuarios/:uid",
       "/usuarios/:uid/historico",
       "/usuarios/:uid/telemetria",
@@ -193,6 +218,9 @@ app.get("/", (_req: Request, res: Response) => {
       "/locais/:id/ofertas/:ofertaId/cupom",
       "/locais/:id/balcao",
       "/locais/:id/stories",
+      "/servicos",
+      "/servicos/sugestoes",
+      "/servicos/:id",
       "/eventos/:id/stories",
       "/stories/ao-vivo",
       "/interno/stories/expirar",
@@ -213,6 +241,18 @@ app.get("/", (_req: Request, res: Response) => {
       "/posts/:id/story",
       "/usuarios/:uid/posts",
       "/roles/:id/fixado",
+      "/roles/:id/encerrar",
+      "/roles/:id/ao-vivo",
+      "/roles/:id/sos",
+      "/sos/:id",
+      "/sos/:id/indo",
+      "/sos/:id/resolver",
+      "/interno/roles/:id/ao-vivo",
+      "/interno/roles/:id/fim",
+      "/roles/:id/comboio",
+      "/roles/:id/comboio/compartilhar",
+      "/roles/:id/comboio/posicao",
+      "/interno/roles/:id/limpar-presenca",
       "/conquistas/minhas",
       "/conversas",
       "/conversas/:id/mensagens",
@@ -243,7 +283,11 @@ app.use("/publico/roles", rolesPublicoRouter);
 app.use("/publico/eventos", eventosPublicoRouter);
 app.use("/publico/locais", locaisPublicoRouter);
 app.use("/meus-roles", meusRolesRouter);
+// SPEC 073 — antes do rolesRouter; autentica só nas rotas de SOS.
+app.use("/roles", sosRolesRouter);
+app.use("/roles", comboioRouter);
 app.use("/roles", rolesRouter);
+app.use("/sos", sosRouter);
 app.use("/aprovacoes", aprovacoesRouter);
 app.use("/dispositivos", dispositivosRouter);
 app.use("/lembretes", lembretesRouter);
@@ -253,11 +297,14 @@ app.use("/feedback", feedbackRouter);
 app.use("/eventos", eventosRouter);
 app.use("/series-evento", seriesEventoRouter);
 app.use("/locais", locaisRouter);
+app.use("/servicos", servicosRouter);
 app.use("/feed", feedRouter);
 app.use("/telemetria", telemetriaRouter);
 app.use("/stories", storiesAoVivoRouter);
 app.use("/sugestoes-locais", sugestoesLocaisRouter);
 app.use("/sugestoes-eventos", sugestoesEventosRouter);
+app.use("/interno/roles", rolesAoVivoInternoRouter);
+app.use("/interno/roles", comboioInternoRouter);
 app.use("/interno", internoRouter);
 app.use("/mapas", mapasRouter);
 app.use("/conquistas", conquistasRouter);
@@ -269,6 +316,8 @@ app.use("/atividades", atividadesRouter);
 app.use("/notificacoes", notificacoesRouter);
 app.use("/bloqueios", bloqueiosRouter);
 app.use("/denuncias", denunciasRouter);
+app.use("/mochilinha", mochilinhaRouter);
+app.use("/admin/usuarios", adminUsuariosRouter);
 
 export const api = onRequest({
   cors: corsOrigins(),

@@ -9,7 +9,8 @@
     "start": "npm run shell",
     "deploy": "firebase deploy --only functions",
     "logs": "firebase functions:log",
-    "fotos:locais": "npm run build && node lib/scripts/completar-fotos-locais.js"
+    "fotos:locais": "npm run build && node lib/scripts/completar-fotos-locais.js",
+    "migrar:servicos": "npm run build && node lib/scripts/migrar-servicos.js"
   },
   "engines": {
     "node": "22"

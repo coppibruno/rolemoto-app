@@ -4,13 +4,21 @@ import {
   SugestaoJaDecididaError,
   SugestaoNaoEncontradaError,
 } from "../../lib/sugestoes-local/erros";
-import type {DiaSemana, HorarioDiaLocal, Local, LocalCreate} from "../../types/local";
-import {CATEGORIAS_LOCAL, DIAS_SEMANA} from "../../types/local";
+import type {
+  DiaSemana,
+  HorarioDiaLocal,
+  Local,
+  LocalCreate,
+  TipoLocal,
+} from "../../types/local";
+import {DIAS_SEMANA} from "../../types/local";
+import {categoriaValidaPara, isCategoriaServico, isTipoLocal} from "../../lib/tipo-local";
 import type {
   FotoSugestaoGravada,
   StatusSugestaoLocal,
   SugestaoLocal,
   SugestaoLocalNova,
+  SugestaoServicoNova,
 } from "../../types/sugestao-local";
 import type {SugestaoLocalRepository} from "../interfaces/sugestao-local.repository";
 import {camposNovoLocal, toLocal} from "./firestore-local.repository";
@@ -65,13 +73,28 @@ const toStatus = (valor: unknown): StatusSugestaoLocal =>
     (valor as StatusSugestaoLocal) :
     "pendente";
 
-const toCategoria = (valor: unknown) =>
-  (CATEGORIAS_LOCAL as string[]).includes(String(valor)) ?
-    (valor as SugestaoLocal["categoriaSugerida"]) :
-    "bar_moto_point";
+const toTipo = (data: Record<string, unknown>): TipoLocal => {
+  if (isTipoLocal(data.tipo)) {
+    return data.tipo;
+  }
+  return data.categoriaSugerida === "oficina" || isCategoriaServico(data.categoriaSugerida) ?
+    "servico" :
+    "local";
+};
+
+const toCategoria = (tipo: TipoLocal, valor: unknown): SugestaoLocal["categoriaSugerida"] => {
+  if (valor === "oficina") {
+    return "oficina_mecanica";
+  }
+  if (categoriaValidaPara(tipo, valor)) {
+    return valor;
+  }
+  return tipo === "servico" ? "oficina_mecanica" : "bar_moto_point";
+};
 
 const toSugestao = (snap: DocumentSnapshot): SugestaoLocal => {
   const data = snap.data() ?? {};
+  const tipo = toTipo(data);
   const motivos = Array.isArray(data.motivos) ?
     data.motivos.filter((item): item is string => typeof item === "string").slice(0, 3) :
     [];
@@ -82,7 +105,8 @@ const toSugestao = (snap: DocumentSnapshot): SugestaoLocal => {
     endereco: String(data.endereco ?? ""),
     lat: Number(data.lat ?? 0),
     lng: Number(data.lng ?? 0),
-    categoriaSugerida: toCategoria(data.categoriaSugerida),
+    tipo,
+    categoriaSugerida: toCategoria(tipo, data.categoriaSugerida),
     nota: Number(data.nota ?? 0),
     motivos,
     sementeId: String(data.sementeId ?? ""),
@@ -98,16 +122,23 @@ const toSugestao = (snap: DocumentSnapshot): SugestaoLocal => {
     fotoIndisponivel: Boolean(data.fotoIndisponivel),
     status: toStatus(data.status),
     localId: typeof data.localId === "string" && data.localId ? data.localId : null,
+    sugeridoPor:
+      typeof data.sugeridoPor === "string" && data.sugeridoPor ? data.sugeridoPor : null,
+    observacao: String(data.observacao ?? ""),
     createdAt: toIso(data.createdAt),
     updatedAt: toIso(data.updatedAt),
   };
 };
 
 export class FirestoreSugestaoLocalRepository implements SugestaoLocalRepository {
-  async listarPorStatus(status: StatusSugestaoLocal): Promise<SugestaoLocal[]> {
+  async listarPorStatus(
+    status: StatusSugestaoLocal,
+    tipo?: TipoLocal,
+  ): Promise<SugestaoLocal[]> {
     const snap = await firestore.collection(COLECAO).where("status", "==", status).get();
     return snap.docs
       .map(toSugestao)
+      .filter((item) => !tipo || item.tipo === tipo)
       .sort((a, b) => b.nota - a.nota);
   }
 
@@ -132,6 +163,7 @@ export class FirestoreSugestaoLocalRepository implements SugestaoLocalRepository
         endereco: dados.endereco,
         lat: dados.lat,
         lng: dados.lng,
+        tipo: isCategoriaServico(dados.categoriaSugerida) ? "servico" : "local",
         categoriaSugerida: dados.categoriaSugerida,
         nota: dados.nota,
         motivos: dados.motivos.slice(0, 3),
@@ -158,6 +190,40 @@ export class FirestoreSugestaoLocalRepository implements SugestaoLocalRepository
       }
       throw error;
     }
+  }
+
+  async criarSugestaoServico(dados: SugestaoServicoNova): Promise<string> {
+    const ref = firestore.collection(COLECAO).doc();
+    await ref.create({
+      placeId: "",
+      nome: dados.nome,
+      endereco: dados.endereco,
+      lat: dados.lat,
+      lng: dados.lng,
+      tipo: "servico",
+      categoriaSugerida: dados.categoriaSugerida,
+      nota: 0,
+      motivos: ["Sugerido por um piloto"],
+      sementeId: "",
+      sementeNome: "",
+      distanciaSementeKm: 0,
+      linkMaps: dados.linkMaps,
+      aberto24h: false,
+      horarios: [],
+      horarioCompleto: false,
+      fotoFachadaUrl: "",
+      fotoRecurso: "",
+      fotoAtribuicao: "",
+      // Sem Place: a fila não tenta baixar foto da Places.
+      fotoIndisponivel: true,
+      sugeridoPor: dados.sugeridoPor,
+      observacao: dados.observacao,
+      status: "pendente",
+      localId: null,
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    return ref.id;
   }
 
   async gravarFoto(id: string, foto: FotoSugestaoGravada): Promise<void> {
@@ -188,7 +254,9 @@ export class FirestoreSugestaoLocalRepository implements SugestaoLocalRepository
       if (String(snap.get("status") ?? "") !== "pendente") {
         throw new SugestaoJaDecididaError();
       }
-      tx.set(localRef, camposNovoLocal({...dados, googlePlaceId: id}));
+      // Sugestão de piloto (SPEC 075) não tem Place: o id do doc não é um placeId.
+      const placeId = String(snap.get("placeId") ?? "");
+      tx.set(localRef, camposNovoLocal({...dados, googlePlaceId: placeId ? id : null}));
       tx.update(sugRef, {
         status: "aprovada",
         localId: localRef.id,

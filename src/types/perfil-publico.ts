@@ -3,6 +3,7 @@ import type { ConquistaPerfil } from "./conquista";
 import type { RoleFixadoResumo } from "./role";
 import type { SeloPublico } from "./selo";
 import type { Pilotagem, TipoMoto } from "./user";
+import type { TipoConta, VinculoPublico } from "./vinculo-mochilinha";
 
 export type PerfilPublico = {
   uid: string;
@@ -26,6 +27,10 @@ export type PerfilPublico = {
   segueVoce?: boolean;
   /** Faixa Rotas: até 12, `dataHoraSaida` desc. */
   rolesFixados?: RoleFixadoResumo[];
+  /** SPEC 070. Ausente = piloto. */
+  tipoConta?: TipoConta;
+  /** SPEC 070 — só vínculos `ativo`. */
+  vinculos?: VinculoPublico[];
 };
 
 export type AbaHistoricoPublico = "concluidos" | "comoLider";

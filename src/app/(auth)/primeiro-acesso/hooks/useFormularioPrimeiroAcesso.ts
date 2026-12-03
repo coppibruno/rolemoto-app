@@ -10,7 +10,7 @@ import {
 import { ApiError } from "@/lib/api";
 import { destinoSeguro, urlLoginComNext } from "@/lib/destino-pos-auth";
 import { useAuth } from "@/hooks/useAuth";
-import type { ErrosPrimeiroAcesso, Pilotagem } from "@/types/user";
+import type { ErrosPrimeiroAcesso, Pilotagem, TipoConta } from "@/types/user";
 import { COPY } from "../constants";
 import { perfilPrimeiroAcessoService } from "../services/perfil.service";
 import { useFotoPrimeiroAcesso } from "./useFotoPrimeiroAcesso";
@@ -20,6 +20,7 @@ const validar = (campos: {
   moto: string;
   pilotagem: Pilotagem | null;
   codigoAfiliado: string;
+  tipoConta: TipoConta;
 }): ErrosPrimeiroAcesso => {
   const erros: ErrosPrimeiroAcesso = {};
   const nome = campos.nome.trim();
@@ -29,10 +30,12 @@ const validar = (campos: {
   if (!nome) erros.nome = "Informe o nome";
   else if (nome.length < 2) erros.nome = "Mínimo 2 caracteres";
 
-  if (!moto) erros.moto = "Informe a moto";
-  else if (moto.length < 2) erros.moto = "Mínimo 2 caracteres";
+  // SPEC 070: mochilinha conclui sem moto e sem ritmo.
+  const piloto = campos.tipoConta === "piloto";
+  if (piloto && !moto) erros.moto = "Informe a moto";
+  else if (piloto && moto.length < 2) erros.moto = "Mínimo 2 caracteres";
 
-  if (!campos.pilotagem) {
+  if (piloto && !campos.pilotagem) {
     erros.pilotagem = "Selecione o ritmo de pilotagem";
   }
 
@@ -53,6 +56,10 @@ export const useFormularioPrimeiroAcesso = (next: string | null) => {
   const [codigoAfiliado, setCodigoAfiliado] = useState("");
   const [codigoVeioDoLink, setCodigoVeioDoLink] = useState(false);
   const [pilotagem, setPilotagem] = useState<Pilotagem | null>(null);
+  /** SPEC 070 — `null` até escolher "Tenho moto" ou "Sou mochilinha". */
+  const [tipoConta, setTipoConta] = useState<TipoConta | null>(null);
+  /** Mochilinha criada: passo "Escolher piloto agora" ou "Depois". */
+  const [escolhendoPiloto, setEscolhendoPiloto] = useState(false);
   const [erros, setErros] = useState<ErrosPrimeiroAcesso>({});
   const [salvando, setSalvando] = useState(false);
   const [concluido, setConcluido] = useState(false);
@@ -81,22 +88,30 @@ export const useFormularioPrimeiroAcesso = (next: string | null) => {
   const codigoTrim = codigoAfiliado.trim();
   const codigoInvalido = Boolean(codigoTrim && !normalizarCodigoAfiliado(codigoTrim));
 
+  const mochilinha = tipoConta === "mochilinha";
   const valido =
+    tipoConta !== null &&
     nome.trim().length >= 2 &&
-    moto.trim().length >= 2 &&
-    pilotagem !== null &&
+    (mochilinha || (moto.trim().length >= 2 && pilotagem !== null)) &&
     !foto.erro &&
     !codigoInvalido;
+
+  const concluir = async () => {
+    await recarregarPerfil();
+    router.replace(destinoSeguro(next));
+  };
 
   const salvar = async (e: FormEvent) => {
     e.preventDefault();
     setErroGeral(null);
 
-    const errosAtuais = validar({ nome, moto, pilotagem, codigoAfiliado });
+    if (!tipoConta) return;
+    const errosAtuais = validar({ nome, moto, pilotagem, codigoAfiliado, tipoConta });
     if (foto.erro) errosAtuais.foto = foto.erro;
     setErros(errosAtuais);
 
-    if (Object.keys(errosAtuais).length > 0 || !firebaseUser || !pilotagem) {
+    const ritmo = pilotagem ?? (mochilinha ? "tranquila" : null);
+    if (Object.keys(errosAtuais).length > 0 || !firebaseUser || !ritmo) {
       return;
     }
 
@@ -111,14 +126,20 @@ export const useFormularioPrimeiroAcesso = (next: string | null) => {
       const digitado = codigoTrim ? normalizarCodigoAfiliado(codigoTrim) : null;
       await perfilPrimeiroAcessoService.criar({
         nome: nome.trim(),
-        moto: moto.trim(),
-        pilotagem,
+        moto: mochilinha ? "" : moto.trim(),
+        pilotagem: ritmo,
         fotoUrl,
+        tipoConta,
         ...(digitado ? { codigoAfiliado: digitado } : {}),
       });
       limparCodigoAfiliado();
 
       setConcluido(true);
+      if (mochilinha) {
+        // Recarregar o perfil agora tiraria a tela (proteção de rota); fica para `concluir`.
+        setEscolhendoPiloto(true);
+        return;
+      }
       await recarregarPerfil();
       router.replace(destinoSeguro(next));
     } catch (erro) {
@@ -148,6 +169,10 @@ export const useFormularioPrimeiroAcesso = (next: string | null) => {
     codigoVeioDoLink,
     pilotagem,
     setPilotagem,
+    tipoConta,
+    setTipoConta,
+    escolhendoPiloto,
+    concluir,
     foto,
     erros: {
       ...erros,

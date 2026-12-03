@@ -7,6 +7,7 @@ describe("destinoSeguro", () => {
     expect(destinoSeguro("/e/abc123")).toBe("/e/abc123");
     expect(destinoSeguro("/l/xyz789")).toBe("/l/xyz789");
     expect(destinoSeguro("/locais/xyz789")).toBe("/locais/xyz789");
+    expect(destinoSeguro("/servicos/xyz789")).toBe("/servicos/xyz789");
   });
 
   it("preserva o perfil", () => {

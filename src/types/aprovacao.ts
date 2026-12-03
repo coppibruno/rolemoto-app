@@ -1,6 +1,7 @@
 import type { Pilotagem } from "./user";
 import type { AcessoRole, RitmoRole } from "./role";
 import type { UsuarioRole } from "./usuario-role";
+import type { TipoConta, VinculoPublico } from "./vinculo-mochilinha";
 
 export type StatusAprovacao = "pendente" | "aceito";
 
@@ -13,6 +14,10 @@ export type UsuarioResumoSolicitacao = {
   pilotagem: Pilotagem;
   cidade: string;
   rolesRodados: number;
+  /** SPEC 070. Ausente = piloto. */
+  tipoConta?: TipoConta;
+  /** SPEC 070 — vínculos `ativo`, para o selo curto. */
+  vinculos?: VinculoPublico[];
 };
 
 export type RoleResumoSolicitacao = {

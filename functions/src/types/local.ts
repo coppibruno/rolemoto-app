@@ -4,8 +4,22 @@ export type CategoriaLocal =
   | "posto"
   | "bar_moto_point"
   | "restaurante_estrada"
-  | "oficina"
   | "mirante";
+
+/** SPEC 075. Serviços ficam na mesma coleção `locais`, com `tipo = servico`. */
+export type CategoriaServico =
+  | "oficina_mecanica"
+  | "loja_pecas"
+  | "pneus"
+  | "lava_rapido"
+  | "guincho_socorro"
+  | "vestuario_capacete"
+  | "eletrica_injecao";
+
+/** Documento sem o campo é lido como `local`. */
+export type TipoLocal = "local" | "servico";
+
+export type CategoriaCatalogo = CategoriaLocal | CategoriaServico;
 
 export type FacilidadeLocal =
   | "patio_amplo_50"
@@ -31,7 +45,8 @@ export interface Local {
   endereco: string;
   lat: number;
   lng: number;
-  categoria: CategoriaLocal;
+  tipo: TipoLocal;
+  categoria: CategoriaCatalogo;
   facilidades: FacilidadeLocal[];
   aberto24h: boolean;
   horarios: HorarioDiaLocal[];
@@ -55,6 +70,7 @@ export interface Local {
 export type LocalPublicacao = Omit<
   Local,
   | "id"
+  | "tipo"
   | "criadorId"
   | "createdAt"
   | "updatedAt"
@@ -66,6 +82,8 @@ export type LocalPublicacao = Omit<
 >;
 
 export type LocalCreate = LocalPublicacao & {
+  /** Ausente grava `local`. */
+  tipo?: TipoLocal;
   criadorId: string;
   googlePlaceId?: string | null;
   fotoAtribuicao?: string;
@@ -92,9 +110,21 @@ export const CATEGORIAS_LOCAL: CategoriaLocal[] = [
   "posto",
   "bar_moto_point",
   "restaurante_estrada",
-  "oficina",
   "mirante",
 ];
+
+export const CATEGORIAS_SERVICO: CategoriaServico[] = [
+  "oficina_mecanica",
+  "loja_pecas",
+  "pneus",
+  "lava_rapido",
+  "guincho_socorro",
+  "vestuario_capacete",
+  "eletrica_injecao",
+];
+
+/** Categoria antiga de `locais`, migrada para serviço (`oficina_mecanica`). */
+export const CATEGORIA_LEGADA_OFICINA = "oficina";
 
 export const FACILIDADES_LOCAL: FacilidadeLocal[] = [
   "patio_amplo_50",

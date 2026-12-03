@@ -27,6 +27,7 @@ import {
   LIMITE_PAGINA_FEED_AMIGOS,
   MAX_AUTORES_FEED,
 } from "../types/atividade";
+import {filtrarPorTipo} from "../lib/tipo-local";
 import type {PaginaFeedAmigos} from "../types/atividade";
 import type { ContagensFeed } from "../types/feed";
 
@@ -84,7 +85,8 @@ feedRouter.get("/contagens", async (req: Request, res: Response) => {
         filtrarEventosFeed(eventos, origem, query.q),
         new Date(),
       ).length,
-      locais: filtrarLocaisFeed(locais, origem, query.q).length,
+      locais: filtrarLocaisFeed(filtrarPorTipo(locais, "local"), origem, query.q).length,
+      servicos: filtrarLocaisFeed(filtrarPorTipo(locais, "servico"), origem, query.q).length,
     };
 
     res.json(contagens);

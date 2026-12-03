@@ -4,6 +4,8 @@ import {rateLimit} from "../middleware/rate-limit";
 import {apelidoExibicao} from "../lib/apelido";
 import {param} from "../lib/params";
 import {distanciaViagemKm} from "../lib/mapa-viagem";
+import {carregarConfigRoleAoVivo} from "../lib/config-role-ao-vivo";
+import {statusRole} from "../lib/status-role";
 import {
   roleRepository,
   usuarioRepository,
@@ -78,10 +80,11 @@ rolesPublicoRouter.get("/:id", async (req: Request, res: Response) => {
       return;
     }
 
-    const [criadorDoc, confirmados, vinculos] = await Promise.all([
+    const [criadorDoc, confirmados, vinculos, config] = await Promise.all([
       usuarioRepository.buscarPorId(role.criadorId),
       usuarioRoleRepository.contarConfirmados(role.id),
       usuarioRoleRepository.listarConfirmadosDoRole(role.id, LIMITE_DESTAQUES),
+      carregarConfigRoleAoVivo(),
     ]);
 
     const usuariosDestaque = await usuarioRepository.buscarPorIds(
@@ -96,6 +99,8 @@ rolesPublicoRouter.get("/:id", async (req: Request, res: Response) => {
       ritmo: role.ritmo,
       acesso: role.acesso,
       dataHoraSaida: role.dataHoraSaida,
+      localizacaoAoVivo: role.localizacaoAoVivo,
+      status: statusRole(role, Date.now(), config),
       localSaidaEndereco: role.localSaida.endereco,
       destinoFinalEndereco: role.destinoFinal.endereco,
       localSaidaNome: role.localSaida.nome ?? "",

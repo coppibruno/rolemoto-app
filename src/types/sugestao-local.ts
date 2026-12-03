@@ -1,4 +1,4 @@
-import type { CategoriaLocal, HorarioDiaLocal } from "./local";
+import type { CategoriaCatalogo, HorarioDiaLocal, TipoLocal } from "./local";
 
 export const FACETAS_BUSCA = [
   "turismo",
@@ -34,7 +34,9 @@ export type SugestaoLocal = {
   endereco: string;
   lat: number;
   lng: number;
-  categoriaSugerida: CategoriaLocal;
+  /** SPEC 075. Ausente em resposta antiga = `local`. */
+  tipo?: TipoLocal;
+  categoriaSugerida: CategoriaCatalogo;
   nota: number;
   motivos: string[];
   sementeId: string;
@@ -48,6 +50,9 @@ export type SugestaoLocal = {
   horarioCompleto: boolean;
   status: StatusSugestaoLocal;
   localId: string | null;
+  /** Uid do piloto que sugeriu pelo app; `null` na busca do Places. */
+  sugeridoPor?: string | null;
+  observacao?: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -55,7 +60,7 @@ export type SugestaoLocal = {
 export type AprovarSugestaoLocal = {
   nome?: string;
   endereco?: string;
-  categoria: CategoriaLocal;
+  categoria: CategoriaCatalogo;
   facilidades?: string[];
   aberto24h: boolean;
   horarios?: HorarioDiaLocal[];

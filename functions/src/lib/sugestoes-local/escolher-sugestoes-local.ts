@@ -1,4 +1,4 @@
-import type {CategoriaLocal, HorarioDiaLocal} from "../../types/local";
+import type {CategoriaCatalogo, HorarioDiaLocal} from "../../types/local";
 import {haversineKm} from "../geo";
 import {pontoEstaNoSul} from "../regiao-sul";
 import {nomesParecidos} from "./nome-parecido";
@@ -45,7 +45,7 @@ export type SugestaoEscolhida = {
   endereco: string;
   lat: number;
   lng: number;
-  categoriaSugerida: CategoriaLocal;
+  categoriaSugerida: CategoriaCatalogo;
   nota: number;
   motivos: string[];
   sementeId: string;

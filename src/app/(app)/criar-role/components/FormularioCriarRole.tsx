@@ -8,6 +8,7 @@ import { BotaoCancelar } from "./BotaoCancelar";
 import { BotaoPublicar } from "./BotaoPublicar";
 import { CampoDataHora } from "./CampoDataHora";
 import { CampoDescricao } from "./CampoDescricao";
+import { CampoLocalizacaoAoVivo } from "./CampoLocalizacaoAoVivo";
 import { CampoLocalizacao } from "./CampoLocalizacao";
 import { CampoTitulo } from "./CampoTitulo";
 import { CartaoParadas } from "./CartaoParadas";
@@ -147,6 +148,14 @@ export const FormularioCriarRole = ({
             desabilitado={form.publicando}
           />
         )}
+
+        {form.verificado ? (
+          <CampoLocalizacaoAoVivo
+            valor={form.localizacaoAoVivo}
+            onChange={form.setLocalizacaoAoVivo}
+            desabilitado={form.publicando}
+          />
+        ) : null}
 
         <FotoCapa
           previewUrl={form.foto.previewUrl}

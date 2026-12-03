@@ -1,4 +1,6 @@
 import type { AbaFeed, FiltroQuando, FiltroRitmo, RaioKm } from "./types";
+import type { CategoriaCatalogo } from "@/types/local";
+import { ICONES_CATEGORIA_SERVICO, LABELS_CATEGORIA_SERVICO } from "@/lib/categoria-servico";
 
 export const RAIO_PADRAO: RaioKm | null = null;
 export const QUANDO_PADRAO: FiltroQuando = "proximos_roles";
@@ -55,6 +57,12 @@ export const ABAS_FEED: {
     icone: "near_me",
     painelId: "painel-locais",
   },
+  {
+    id: "servicos",
+    label: "Serviços",
+    icone: "build",
+    painelId: "painel-servicos",
+  },
 ];
 
 export const PLACEHOLDER_BUSCA = "Buscar rolês, eventos ou pontos…";
@@ -83,6 +91,11 @@ export const ESTADOS_VAZIOS: Record<
       "Não encontramos pontos oficiais nesse raio. Aumente o raio ou limpe a busca.",
     textoSemLimite:
       "Nenhum ponto oficial com essa busca. Limpe o termo ou sugira um local pelo +.",
+  },
+  servicos: {
+    titulo: "Nenhum serviço por aqui",
+    texto: "Ainda não tem serviço cadastrado por aqui.",
+    textoSemLimite: "Ainda não tem serviço cadastrado por aqui.",
   },
 };
 
@@ -118,21 +131,22 @@ export const ERRO_INSCRICAO_GENERICO = "Não foi possível concluir a inscriçã
 export const ERRO_CANCELAR_INSCRICAO = "Não foi possível cancelar a inscrição";
 export const ERRO_FAVORITO = "Não foi possível atualizar o favorito.";
 
-export const LABELS_CATEGORIA_LOCAL = {
+/** Inclui serviços (SPEC 075): o mesmo card e o mesmo detalhe servem aos dois. */
+export const LABELS_CATEGORIA_LOCAL: Record<CategoriaCatalogo, string> = {
   posto: "Pit Stop Oficial",
   bar_moto_point: "Bar & Moto Point",
   restaurante_estrada: "Restaurante Estrada",
-  oficina: "Oficina",
   mirante: "Mirante",
-} as const;
+  ...LABELS_CATEGORIA_SERVICO,
+};
 
-export const ICONES_CATEGORIA_LOCAL = {
+export const ICONES_CATEGORIA_LOCAL: Record<CategoriaCatalogo, string> = {
   posto: "local_gas_station",
   bar_moto_point: "sports_bar",
   restaurante_estrada: "restaurant",
-  oficina: "build",
   mirante: "landscape",
-} as const;
+  ...ICONES_CATEGORIA_SERVICO,
+};
 
 export const FACILIDADES_FEED: {
   valor: string;

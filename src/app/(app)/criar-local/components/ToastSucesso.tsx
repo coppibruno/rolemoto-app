@@ -5,9 +5,15 @@ import styles from "../criar-local.module.css";
 
 type Props = {
   visivel: boolean;
+  titulo?: string;
+  subtitulo?: string;
 };
 
-export const ToastSucesso = ({ visivel }: Props) => {
+export const ToastSucesso = ({
+  visivel,
+  titulo = TOAST_TITULO,
+  subtitulo = TOAST_SUBTITULO,
+}: Props) => {
   if (!visivel) return null;
 
   return (
@@ -16,8 +22,8 @@ export const ToastSucesso = ({ visivel }: Props) => {
         task_alt
       </span>
       <div className={styles.toastTextos}>
-        <span className={styles.toastTitulo}>{TOAST_TITULO}</span>
-        <span className={styles.toastSubtitulo}>{TOAST_SUBTITULO}</span>
+        <span className={styles.toastTitulo}>{titulo}</span>
+        <span className={styles.toastSubtitulo}>{subtitulo}</span>
       </div>
     </div>
   );

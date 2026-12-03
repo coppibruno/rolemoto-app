@@ -5,6 +5,7 @@ const CAMINHOS = [
   "/perfil/*",
   "/eventos/*",
   "/locais/*",
+  "/servicos/*",
   "/roles/*",
   "/telemetria/*",
   "/redefinir-senha",

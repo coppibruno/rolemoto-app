@@ -1,6 +1,6 @@
 import type { AutorPost, ComentarioPost, PaginaPost, TipoMarcaPost } from "./post-foto";
 import type { AcessoRole, RitmoRole } from "./role";
-import type { CategoriaLocal } from "./local";
+import type { CategoriaCatalogo } from "./local";
 
 export type TipoConteudo =
   | "foto"
@@ -82,7 +82,7 @@ export type AlvoLocal = {
   tipo: "local";
   id: string;
   nome: string;
-  categoria: CategoriaLocal;
+  categoria: CategoriaCatalogo;
 };
 
 export type AlvoAtividade =

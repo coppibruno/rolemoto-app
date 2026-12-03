@@ -14,7 +14,6 @@ export const OPCOES_CATEGORIA: OpcaoCategoria[] = [
     label: "Restaurante Estrada",
     icone: "restaurant",
   },
-  { valor: "oficina", label: "Oficina", icone: "build" },
   { valor: "mirante", label: "Mirante", icone: "landscape" },
 ];
 

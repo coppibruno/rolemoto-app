@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatarCronometro } from "@/lib/telemetria/formatar-telemetria";
+import { AtalhoSosGravacao } from "@/components/sos/AtalhoSosGravacao";
 import { BotaoControleGravacao } from "./BotaoControleGravacao";
 import { StatusGravacao } from "./StatusGravacao";
 import styles from "@/components/telemetria/telemetria.module.css";
@@ -45,6 +46,8 @@ export const PainelGravacaoAtiva = ({
           </span>
         </div>
       </div>
+      {/* SPEC 073 — faixa e atalho de SOS quando a gravação é de um rolê ao vivo. */}
+      <AtalhoSosGravacao />
       <BotaoControleGravacao
         label="Encerrar e ver rota"
         icone="stop_circle"

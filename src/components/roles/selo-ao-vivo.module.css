@@ -1,0 +1,69 @@
+/* SPEC 071 — selo do rolê ao vivo. Pulso leve; encerrado em tom neutro. */
+.selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 16px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  width: fit-content;
+}
+
+.aoVivo {
+  background: var(--ritmo-agressiva);
+  color: #ffffff;
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--ritmo-agressiva) 55%, transparent);
+  animation: seloPulso 2.4s ease-in-out infinite;
+}
+
+.encerrado {
+  background: color-mix(in srgb, var(--surface-container-highest) 88%, transparent);
+  color: var(--on-surface-variant);
+  font-weight: 700;
+}
+
+.ponto {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.aoVivo .ponto {
+  animation: pontoPisca 1.2s ease-in-out infinite;
+}
+
+@keyframes seloPulso {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ritmo-agressiva) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--ritmo-agressiva) 0%, transparent);
+  }
+}
+
+@keyframes pontoPisca {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aoVivo,
+  .aoVivo .ponto {
+    animation: none;
+  }
+}

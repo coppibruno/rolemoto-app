@@ -5,6 +5,7 @@ import { BotaoCancelarPedido } from "./BotaoCancelarPedido";
 import { BotaoNotificacoes } from "./BotaoNotificacoes";
 import { BotaoVoltarFeed } from "./BotaoVoltarFeed";
 import { ChecklistPrePista } from "./ChecklistPrePista";
+import { ConsentimentoLocalizacao } from "./ConsentimentoLocalizacao";
 import { CorpoSheet } from "./CorpoSheet";
 import { MiniCardRole } from "./MiniCardRole";
 import { StatusAguardando } from "./StatusAguardando";
@@ -77,6 +78,12 @@ export const SheetConfirmacao = ({
       </h2>
       <CorpoSheet estado={estado} apelido={apelido} />
       <MiniCardRole detalhe={detalhe} />
+      {estado !== "recusado" && detalhe.localizacaoAoVivo ? (
+        <ConsentimentoLocalizacao
+          roleId={detalhe.id}
+          inicial={detalhe.minhaParticipacao?.compartilharLocalizacao === true}
+        />
+      ) : null}
       {estado === "aguardando" ? <ChecklistPrePista /> : null}
       <div className={styles.acoes}>
         {erroAcao ? <p className={styles.erroAcao}>{erroAcao}</p> : null}

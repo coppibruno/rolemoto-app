@@ -6,9 +6,11 @@ import styles from "../primeiro-acesso.module.css";
 type Props = {
   valido: boolean;
   ocupado: boolean;
+  /** Texto abaixo do botão; padrão é o do piloto. */
+  rodape?: string;
 };
 
-export const BotaoConcluir = ({ valido, ocupado }: Props) => {
+export const BotaoConcluir = ({ valido, ocupado, rodape = COPY.rodape }: Props) => {
   return (
     <div className={styles.ctaBloco}>
       <button
@@ -27,7 +29,7 @@ export const BotaoConcluir = ({ valido, ocupado }: Props) => {
           COPY.ctaIdle
         )}
       </button>
-      <p className={styles.rodape}>{COPY.rodape}</p>
+      <p className={styles.rodape}>{rodape}</p>
     </div>
   );
 };

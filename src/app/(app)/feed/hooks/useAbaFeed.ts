@@ -5,7 +5,10 @@ import { ABA_PADRAO, STORAGE_ABA } from "../constants";
 import type { AbaFeed } from "../types";
 
 const isAbaFeed = (valor: string): valor is AbaFeed =>
-  valor === "roles" || valor === "eventos" || valor === "locais";
+  valor === "roles" ||
+  valor === "eventos" ||
+  valor === "locais" ||
+  valor === "servicos";
 
 const lerAbaSalva = (): AbaFeed => {
   if (typeof window === "undefined") return ABA_PADRAO;
