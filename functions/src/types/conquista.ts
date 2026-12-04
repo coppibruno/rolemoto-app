@@ -1,9 +1,20 @@
 import type {PontoGps} from "../lib/calcular-metricas-telemetria";
 
+/** `pino` (SPEC 056, velocidade) ou `trecho` A→B (SPEC 077, tempo). */
+export type TipoConquista = "pino" | "trecho";
+
+/** Campos que só o trecho tem. A fica em `lat`/`lng`; B em `latFim`/`lngFim`. */
+export type CamposTrecho = {
+  latFim?: number;
+  lngFim?: number;
+  duracaoMaxSegundos?: number;
+};
+
 /** Pino + círculo que carimba o perfil de quem passa gravando (SPEC 056). */
-export type Conquista = {
+export type Conquista = CamposTrecho & {
   id: string;
   nome: string;
+  tipo: TipoConquista;
   lat: number;
   lng: number;
   raioMetros: number;
@@ -14,10 +25,11 @@ export type Conquista = {
   updatedAt: string;
 };
 
-/** `GET /conquistas` — cache do aparelho, só ativas. */
-export type ConquistaCatalogo = {
+/** `GET /conquistas` — cache do aparelho, só ativas. `tipo` só com `?tipos=`. */
+export type ConquistaCatalogo = CamposTrecho & {
   id: string;
   nome: string;
+  tipo?: TipoConquista;
   lat: number;
   lng: number;
   raioMetros: number;
@@ -26,8 +38,9 @@ export type ConquistaCatalogo = {
 /** `GET /conquistas/admin`, `POST` e `PATCH`. */
 export type ConquistaAdmin = ConquistaCatalogo & {ativa: boolean};
 
-export type ConquistaDados = {
+export type ConquistaDados = CamposTrecho & {
   nome: string;
+  tipo: TipoConquista;
   lat: number;
   lng: number;
   raioMetros: number;
@@ -35,14 +48,19 @@ export type ConquistaDados = {
 
 export type ConquistaCreate = ConquistaDados & {criadorId: string};
 
-export type ConquistaUpdate = Partial<ConquistaDados & {ativa: boolean}>;
+export type ConquistaUpdate = Partial<Omit<ConquistaDados, "tipo"> & {ativa: boolean}>;
 
 /** Doc `usersconquista/{usuarioId}_{conquistaId}`. */
 export type UsuarioConquista = {
   id: string;
   usuarioId: string;
   conquistaId: string;
+  /** Pino. No trecho fica 0. */
   velocidadeMaxKmh: number;
+  /** Trecho: o melhor tempo, em segundos (SPEC 077). */
+  tempoSegundos?: number;
+  /** Trecho: média da passagem do recorde; `null` quando não deu para medir. */
+  velocidadeMediaKmh?: number | null;
   /** Passeio da máxima atual. Não sai na API. */
   telemetriaId: string;
   primeiraVezEm: string;
@@ -58,27 +76,41 @@ export type PassagemNova = {
   telemetriaId: string;
 };
 
+export type PassagemTempoNova = {
+  usuarioId: string;
+  conquistaId: string;
+  tempoSegundos: number;
+  velocidadeMediaKmh: number | null;
+  telemetriaId: string;
+};
+
 export type NovidadeConquista = "primeira" | "recorde";
 
 /** Item de `conquistas` na resposta 201 do `POST /telemetria`. */
 export type ConquistaConcedida = {
   id: string;
   nome: string;
+  /** Pino. No trecho vem 0. */
   velocidadeMaxKmh: number;
   novidade: NovidadeConquista;
+  tipo?: "trecho";
+  tempoSegundos?: number;
 };
 
-/** `GET /perfil` — só o próprio piloto vê a velocidade. */
+/** `GET /perfil` — só o próprio piloto vê a velocidade ou o tempo. */
 export type ConquistaPerfil = {
   id: string;
   nome: string;
-  velocidadeMaxKmh: number;
+  tipo: TipoConquista;
+  velocidadeMaxKmh?: number;
+  tempoSegundos?: number;
 };
 
-/** `GET /usuarios/:uid` — nunca leva a velocidade. */
+/** `GET /usuarios/:uid` — nunca leva a velocidade nem o tempo. */
 export type ConquistaPublica = {
   id: string;
   nome: string;
+  tipo: TipoConquista;
 };
 
 /** `passagem` = cruzou o pino sem subir o recorde (SPEC 058). */
@@ -90,12 +122,24 @@ export type MedalhaTelemetria = {
   nome: string;
   lat: number;
   lng: number;
-  /** A deste passeio, uma casa. Só o dono do passeio recebe. */
-  velocidadeMaxKmh: number;
+  /** Pino: a deste passeio, uma casa. Só o dono do passeio recebe. */
+  velocidadeMaxKmh?: number;
   novidade: NovidadeMedalha;
+  /** Ausente = pino. */
+  tipo?: "trecho";
+  /** Trecho: B e raio congelados no `POST`. */
+  latFim?: number;
+  lngFim?: number;
+  raioMetros?: number;
+  /** Trecho: o tempo deste passeio. Só o dono recebe. */
+  tempoSegundos?: number;
+  velocidadeMediaKmh?: number | null;
 };
 
-export type MedalhaPublica = Omit<MedalhaTelemetria, "velocidadeMaxKmh">;
+export type MedalhaPublica = Omit<
+  MedalhaTelemetria,
+  "velocidadeMaxKmh" | "tempoSegundos" | "velocidadeMediaKmh"
+>;
 
 export type ResultadoConcessao = {
   /** 201 do `POST /telemetria`: só `primeira` e `recorde`. */
@@ -112,11 +156,14 @@ export type ItemRanking = {
   apelido: string;
   fotoUrl: string;
   velocidadeMaxKmh: number | null;
+  /** Trecho (SPEC 077). */
+  tempoSegundos?: number | null;
+  velocidadeMediaKmh?: number | null;
   eu: boolean;
 };
 
 export type RankingConquista = {
-  conquista: {id: string; nome: string};
+  conquista: {id: string; nome: string; tipo: TipoConquista};
   teto: number;
   itens: ItemRanking[];
 };
@@ -125,4 +172,11 @@ export type RankingConquista = {
 export type AmostraConquista = {
   conquistaId: string;
   pontos: PontoGps[];
+};
+
+/** Bordas de A e de B de uma passagem pelo trecho (SPEC 077 §4.1). */
+export type AmostraTrecho = {
+  conquistaId: string;
+  pontosA: PontoGps[];
+  pontosB: PontoGps[];
 };

@@ -95,14 +95,44 @@ export const MapaPontosAB = ({
         cor: "#f97316",
         rotulo: "B",
       },
-      ...medalhas.map((medalha, indice) => ({
-        lat: medalha.lat,
-        lng: medalha.lng,
-        cor: corMedalha(medalha),
-        icone: "military_tech",
-        nomeAcessivel: `Medalha ${medalha.nome}`,
-        onToque: onTocarMedalha ? () => onTocarMedalha(indice) : undefined,
-      })),
+      ...medalhas.flatMap((medalha, indice): MarcadorMapa[] => {
+        const onToque = onTocarMedalha ? () => onTocarMedalha(indice) : undefined;
+        if (
+          medalha.tipo === "trecho" &&
+          Number.isFinite(medalha.latFim) &&
+          Number.isFinite(medalha.lngFim)
+        ) {
+          // Trecho (SPEC 077): início em A, a medalha na chegada em B.
+          return [
+            {
+              lat: medalha.lat,
+              lng: medalha.lng,
+              cor: corMedalha(medalha),
+              icone: "play_arrow",
+              nomeAcessivel: `Início do trecho ${medalha.nome}`,
+              onToque,
+            },
+            {
+              lat: medalha.latFim as number,
+              lng: medalha.lngFim as number,
+              cor: corMedalha(medalha),
+              icone: "flag",
+              nomeAcessivel: `Trecho ${medalha.nome}`,
+              onToque,
+            },
+          ];
+        }
+        return [
+          {
+            lat: medalha.lat,
+            lng: medalha.lng,
+            cor: corMedalha(medalha),
+            icone: "military_tech",
+            nomeAcessivel: `Medalha ${medalha.nome}`,
+            onToque,
+          },
+        ];
+      }),
     ];
     if (indiceMax >= 0 && trajeto[indiceMax]) {
       const kmh = velocidades[indiceMax];
@@ -244,7 +274,7 @@ export const MapaPontosAB = ({
                   style={{ color: corMedalha(medalha) }}
                   aria-hidden
                 >
-                  military_tech
+                  {medalha.tipo === "trecho" ? "flag" : "military_tech"}
                 </span>
                 <span className={styles.botaoMedalhaNome}>{medalha.nome}</span>
               </button>

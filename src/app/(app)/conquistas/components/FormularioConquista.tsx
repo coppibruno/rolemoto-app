@@ -5,11 +5,15 @@ import type { ConquistaAdmin } from "@/types/conquista";
 import {
   HINT_MAPA_AJUSTE,
   HINT_MAPA_VAZIO,
+  HINT_TRECHO_A,
+  HINT_TRECHO_AJUSTE,
+  HINT_TRECHO_B,
   NOME_MAX,
   PLACEHOLDER_NOME,
 } from "../constants";
 import { useFormularioConquista } from "../hooks/useFormularioConquista";
 import { AcaoArquivar } from "./AcaoArquivar";
+import { CamposTrecho, SeletorPonto, SeletorTipo } from "./CamposTrecho";
 import { ControleRaio } from "./ControleRaio";
 import styles from "../conquistas.module.css";
 
@@ -24,6 +28,7 @@ export const FormularioConquista = ({ inicial, onSalvo, onCancelar }: Props) => 
 
   return (
     <form className={styles.conteudo} onSubmit={(e) => void form.salvar(e)} noValidate>
+      <SeletorTipo form={form} />
       <div className={styles.cartao}>
         <label htmlFor="nome-conquista" className={styles.label}>
           Nome *
@@ -39,23 +44,35 @@ export const FormularioConquista = ({ inicial, onSalvo, onCancelar }: Props) => 
           autoComplete="off"
         />
       </div>
-      <div className={`${styles.cartao} ${form.erroMapa ? styles.cartaoErro : ""}`}>
-        <span className={styles.label}>Pino e círculo *</span>
+      <div
+        className={`${styles.cartao} ${
+          form.erroMapa || form.erroProximidade ? styles.cartaoErro : ""
+        }`}
+      >
+        <span className={styles.label}>{form.trecho ? "Início e fim *" : "Pino e círculo *"}</span>
+        {form.trecho ? <SeletorPonto form={form} /> : null}
         <div className={styles.mapa}>
           <MapaSelecaoLocalClient
             lat={form.lat}
             lng={form.lng}
-            vooId={0}
+            vooId={form.vooId}
             onMoverPonto={form.atualizarDoMapa}
             desabilitado={form.salvando}
-            hintVazio={HINT_MAPA_VAZIO}
-            hintAjuste={HINT_MAPA_AJUSTE}
+            hintVazio={
+              form.trecho
+                ? form.pontoAtivo === "A"
+                  ? HINT_TRECHO_A
+                  : HINT_TRECHO_B
+                : HINT_MAPA_VAZIO
+            }
+            hintAjuste={form.trecho ? HINT_TRECHO_AJUSTE : HINT_MAPA_AJUSTE}
             raioMetros={form.raioMetros}
+            pontoFixo={form.pontoFixo}
           />
         </div>
-        {form.erroMapa ? (
+        {form.erroMapa || form.erroProximidade ? (
           <p className={styles.erroCampo} role="alert">
-            {form.erroMapa}
+            {form.erroMapa ?? form.erroProximidade}
           </p>
         ) : null}
         <ControleRaio
@@ -64,6 +81,7 @@ export const FormularioConquista = ({ inicial, onSalvo, onCancelar }: Props) => 
           desabilitado={form.salvando}
         />
       </div>
+      {form.trecho ? <CamposTrecho form={form} /> : null}
       {form.erroGeral ? (
         <p className={styles.erroGeral} role="alert">
           {form.erroGeral}
@@ -74,7 +92,7 @@ export const FormularioConquista = ({ inicial, onSalvo, onCancelar }: Props) => 
           <span className="material-symbols-outlined" aria-hidden>
             save
           </span>
-          {form.salvando ? "Salvando…" : "Salvar conquista"}
+          {form.salvando ? "Salvando…" : form.trecho ? "Salvar trecho" : "Salvar pino"}
         </button>
         {form.editando ? <AcaoArquivar form={form} /> : null}
         <button

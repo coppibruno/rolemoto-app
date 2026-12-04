@@ -8,13 +8,15 @@ import {garantirConquistasIniciais} from "../lib/conquistas-iniciais";
 import {log} from "../lib/log";
 import {param} from "../lib/params";
 import {
-  ERRO_FORA_DO_SUL,
+  ERRO_MUDAR_TIPO,
   ERRO_NOME_REPETIDO,
+  erroPatchComAtual,
   nomeEmUso,
   ordenarPorNome,
   paraAdmin,
   paraCatalogo,
-  pinoFinalNoSul,
+  paraCatalogoComTipo,
+  tiposDoCatalogo,
   validarConquistaCriacao,
   validarConquistaPatch,
 } from "../lib/validar-conquista";
@@ -23,7 +25,7 @@ import {conquistaRepository} from "../repositories";
 /**
  * Catálogo de conquistas de rota (SPEC 056). Sem DELETE: arquivar é `ativa: false`.
  *
- * GET   /conquistas        — ativas, cache do aparelho
+ * GET   /conquistas        — ativas, cache do aparelho; só pinos sem `?tipos=` (SPEC 077)
  * GET   /conquistas/admin  — admin; roda o seed; ativas e arquivadas
  * GET   /conquistas/minhas — os pinos que o token carimbou, arquivados inclusive
  * GET   /conquistas/:id/ranking — o token e quem ele segue (SPEC 058)
@@ -35,10 +37,18 @@ export const conquistasRouter = Router();
 conquistasRouter.use(autenticar);
 conquistasRouter.use(rateLimitAutenticado);
 
-conquistasRouter.get("/", async (_req: Request, res: Response) => {
+conquistasRouter.get("/", async (req: Request, res: Response) => {
   try {
+    const tipos = tiposDoCatalogo(req.query.tipos);
     const ativas = (await conquistaRepository.listar()).filter((c) => c.ativa);
-    res.json({itens: ordenarPorNome(ativas).map(paraCatalogo)});
+    if (!tipos) {
+      // App anterior à SPEC 077: só pinos, no formato de sempre.
+      const pinos = ativas.filter((c) => c.tipo !== "trecho");
+      res.json({itens: ordenarPorNome(pinos).map(paraCatalogo)});
+      return;
+    }
+    const escolhidas = ativas.filter((c) => tipos.has(c.tipo ?? "pino"));
+    res.json({itens: ordenarPorNome(escolhidas).map(paraCatalogoComTipo)});
   } catch (error) {
     responderErro(res, error);
   }
@@ -122,12 +132,18 @@ conquistasRouter.patch("/:id", exigirAdmin, async (req: Request, res: Response) 
       res.status(404).json({erro: "Conquista não encontrada"});
       return;
     }
+    const tipoPedido = (req.body ?? {}).tipo;
+    if (tipoPedido !== undefined && tipoPedido !== atual.tipo) {
+      res.status(400).json({erro: ERRO_MUDAR_TIPO});
+      return;
+    }
     if (!validado.ok) {
       res.status(400).json({erro: validado.erro});
       return;
     }
-    if (!pinoFinalNoSul(atual, validado.dados)) {
-      res.status(400).json({erro: ERRO_FORA_DO_SUL});
+    const erroAtual = erroPatchComAtual(atual, validado.dados, req.body);
+    if (erroAtual) {
+      res.status(400).json({erro: erroAtual});
       return;
     }
     if (validado.dados.nome && nomeEmUso(catalogo, validado.dados.nome, id)) {

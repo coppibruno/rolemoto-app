@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
+  formatarTempoTrecho,
   formatarVelocidadeConquista,
   hrefRanking,
   MAX_CONQUISTAS_VISIVEIS,
@@ -42,10 +43,15 @@ export const FaixaConquistas = ({ conquistas, proprio = false }: Props) => {
             const conteudo = (
               <>
                 <span className="material-symbols-outlined" aria-hidden>
-                  military_tech
+                  {conquista.tipo === "trecho" ? "flag" : "military_tech"}
                 </span>
                 <span className={styles.chipSeloNome}>{conquista.nome}</span>
-                {typeof conquista.velocidadeMaxKmh === "number" ? (
+                {conquista.tipo === "trecho" && typeof conquista.tempoSegundos === "number" ? (
+                  <span className={styles.chipConquistaVelocidade}>
+                    {formatarTempoTrecho(conquista.tempoSegundos)}
+                  </span>
+                ) : null}
+                {conquista.tipo !== "trecho" && typeof conquista.velocidadeMaxKmh === "number" ? (
                   <span className={styles.chipConquistaVelocidade}>
                     {formatarVelocidadeConquista(conquista.velocidadeMaxKmh)}
                   </span>

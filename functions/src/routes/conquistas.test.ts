@@ -8,6 +8,7 @@ import type {
   ConquistaCreate,
   ConquistaUpdate,
   PassagemNova,
+  PassagemTempoNova,
   UsuarioConquista,
 } from "../types/conquista";
 import type {RoleTelemetriaNovo} from "../types/role-telemetria";
@@ -23,6 +24,7 @@ const banco = vi.hoisted(() => ({
   falharConcessao: false,
   falharLimpeza: false,
   falharMedalhas: false,
+  falharTrecho: false,
   relogio: 0,
 }));
 
@@ -114,6 +116,34 @@ vi.mock("../repositories", () => {
       banco.carimbos.set(id, {
         ...atual,
         velocidadeMaxKmh: p.velocidadeMaxKmh,
+        telemetriaId: p.telemetriaId,
+        recordeEm: agora,
+        updatedAt: agora,
+      });
+      return "recorde";
+    },
+    registrarPassagemTempo: async (p: PassagemTempoNova) => {
+      if (banco.falharTrecho) throw new Error("forçada");
+      const id = `${p.usuarioId}_${p.conquistaId}`;
+      const atual = banco.carimbos.get(id);
+      const agora = agoraIso();
+      if (!atual) {
+        banco.carimbos.set(id, {
+          id,
+          ...p,
+          velocidadeMaxKmh: 0,
+          primeiraVezEm: agora,
+          recordeEm: agora,
+          createdAt: agora,
+          updatedAt: agora,
+        });
+        return "primeira";
+      }
+      if (p.tempoSegundos >= (atual.tempoSegundos ?? Infinity)) return null;
+      banco.carimbos.set(id, {
+        ...atual,
+        tempoSegundos: p.tempoSegundos,
+        velocidadeMediaKmh: p.velocidadeMediaKmh,
         telemetriaId: p.telemetriaId,
         recordeEm: agora,
         updatedAt: agora,
@@ -258,6 +288,7 @@ beforeEach(() => {
   banco.falharConcessao = false;
   banco.falharLimpeza = false;
   banco.falharMedalhas = false;
+  banco.falharTrecho = false;
 });
 
 const chamar = async (
@@ -341,6 +372,7 @@ describe("CQ2 — catálogo", () => {
       nome: "Serra do Faxinal",
       ...sul,
       raioMetros: 650,
+      tipo: "pino",
       ativa: true,
     });
     expect(banco.conquistas.get("auto-1")?.criadorId).toBe("admin1");
@@ -549,12 +581,17 @@ describe("CQ4 — perfil e conta", () => {
   it("GET /perfil traz a velocidade; GET /usuarios/:uid não, nem para o próprio uid", async () => {
     const proprio = await chamar("GET", "/perfil", "piloto");
     expect(proprio.json.conquistas).toEqual([
-      {id: "serra-rio-do-rastro", nome: "Serra do Rio do Rastro", velocidadeMaxKmh: 36},
+      {
+        id: "serra-rio-do-rastro",
+        nome: "Serra do Rio do Rastro",
+        tipo: "pino",
+        velocidadeMaxKmh: 36,
+      },
     ]);
     for (const quem of ["piloto", "admin1"]) {
       const publico = await chamar("GET", "/usuarios/piloto", quem);
       expect(publico.json.conquistas).toEqual([
-        {id: "serra-rio-do-rastro", nome: "Serra do Rio do Rastro"},
+        {id: "serra-rio-do-rastro", nome: "Serra do Rio do Rastro", tipo: "pino"},
       ]);
     }
   });
@@ -769,7 +806,11 @@ describe("RK1 — placar", () => {
     });
     const res = await ranking("a");
     expect(res.status).toBe(200);
-    expect(res.json.conquista).toEqual({id: "serra-rio-do-rastro", nome: "Rio do Rastro"});
+    expect(res.json.conquista).toEqual({
+      id: "serra-rio-do-rastro",
+      nome: "Rio do Rastro",
+      tipo: "pino",
+    });
     expect(res.json.teto).toBe(100);
   });
 
@@ -836,7 +877,165 @@ describe("RK1 — placar", () => {
     carimbar("b", 40, "2026-11-01T10:00:00.000Z");
     const publico = await chamar("GET", "/usuarios/b", "a");
     expect(publico.json.conquistas).toEqual([
-      {id: "serra-rio-do-rastro", nome: "Serra do Rio do Rastro"},
+      {id: "serra-rio-do-rastro", nome: "Serra do Rio do Rastro", tipo: "pino"},
     ]);
+  });
+});
+
+describe("TR — trecho A→B por tempo (SPEC 077)", () => {
+  const A = {lat: rastro.lat - 0.03, lng: rastro.lng};
+  const B = {lat: rastro.lat + 0.03, lng: rastro.lng};
+
+  const criarTrecho = async (extra: Record<string, unknown> = {}) => {
+    const res = await chamar("POST", "/conquistas", "admin1", {
+      nome: "Subida do Rastro",
+      tipo: "trecho",
+      lat: A.lat,
+      lng: A.lng,
+      latFim: B.lat,
+      lngFim: B.lng,
+      raioMetros: 300,
+      ...extra,
+    });
+    return res;
+  };
+
+  const borda = (centro: {lat: number; lng: number}, inicioMs: number) =>
+    Array.from({length: 3}, (_, i) => ({
+      lat: centro.lat + (i * 20) / METROS_POR_GRAU,
+      lng: centro.lng,
+      t: inicioMs + i * 2000,
+      speed: 10,
+      accuracy: 5,
+    }));
+
+  /** Sai de A em `inicio + 60 s + 4 s` e entra em B `segundos` depois. */
+  const amostraTrecho = (id: string, segundos: number) => {
+    const saida = inicio + 64_000;
+    return [{
+      conquistaId: id,
+      pontosA: borda(A, saida - 4000),
+      pontosB: borda(B, saida + segundos * 1000),
+    }];
+  };
+
+  const passeio = (id: string, segundos: number) => ({
+    ...bodyPasseio(),
+    amostrasTrecho: amostraTrecho(id, segundos),
+  });
+
+  it("POST cria trecho com duração padrão; catálogo antigo não o mostra", async () => {
+    const criado = await criarTrecho();
+    expect(criado.status).toBe(201);
+    expect(criado.json).toMatchObject({tipo: "trecho", duracaoMaxSegundos: 7200});
+
+    const antigo = await chamar("GET", "/conquistas", "piloto");
+    expect(itens(antigo.json).map((i) => i.id)).not.toContain(criado.json.id);
+
+    const novo = await chamar("GET", "/conquistas?tipos=pino,trecho", "piloto");
+    const trecho = itens(novo.json).find((i) => i.id === criado.json.id);
+    expect(trecho).toMatchObject({tipo: "trecho", latFim: B.lat, lngFim: B.lng});
+  });
+
+  it("recusa A e B perto demais, B fora do Sul, pino com B e mudar o tipo", async () => {
+    const perto = await criarTrecho({latFim: A.lat + 0.004});
+    expect(perto.status).toBe(400);
+    expect(perto.json.erro).toBe("A e B estão perto demais para este raio");
+
+    const foraSul = await criarTrecho({latFim: -20, lngFim: -45});
+    expect(foraSul.status).toBe(400);
+
+    const pinoComB = await chamar("POST", "/conquistas", "admin1", {
+      nome: "Pino errado", ...sul, raioMetros: 300, latFim: -27.7,
+    });
+    expect(pinoComB.status).toBe(400);
+    expect(pinoComB.json.erro).toBe("Pino não tem ponto B");
+
+    const criado = await criarTrecho();
+    const mudar = await chamar("PATCH", `/conquistas/${criado.json.id}`, "admin1", {tipo: "pino"});
+    expect(mudar.status).toBe(400);
+    expect(mudar.json.erro).toBe("Não dá para mudar o tipo da conquista");
+  });
+
+  it("primeira, recorde e passagem pelo tempo", async () => {
+    const id = String((await criarTrecho()).json.id);
+
+    const primeira = await chamar("POST", "/telemetria", "piloto", passeio(id, 300));
+    expect(primeira.status).toBe(201);
+    expect(primeira.json.conquistas).toEqual([expect.objectContaining({
+      id, tipo: "trecho", tempoSegundos: 300, novidade: "primeira",
+    })]);
+    expect(banco.carimbos.get(`piloto_${id}`)?.tempoSegundos).toBe(300);
+
+    const recorde = await chamar("POST", "/telemetria", "piloto", passeio(id, 250));
+    expect(recorde.json.conquistas).toEqual([
+      expect.objectContaining({novidade: "recorde", tempoSegundos: 250}),
+    ]);
+
+    const lenta = await chamar("POST", "/telemetria", "piloto", passeio(id, 280));
+    expect(lenta.json.conquistas).toEqual([]);
+    const medalhas = banco.telemetrias.get(String(lenta.json.id))?.medalhas as
+      Record<string, unknown>[];
+    expect(medalhas).toEqual([expect.objectContaining({
+      tipo: "trecho", novidade: "passagem", tempoSegundos: 280, latFim: B.lat,
+    })]);
+    expect(banco.carimbos.get(`piloto_${id}`)?.tempoSegundos).toBe(250);
+  });
+
+  it("amostra de pino com id de trecho é ignorada; lixo em amostrasTrecho não derruba", async () => {
+    const id = String((await criarTrecho()).json.id);
+    const pinoErrado = await chamar("POST", "/telemetria", "piloto", bodyPasseio([
+      {conquistaId: id, pontos: passagem(10)},
+    ]));
+    expect(pinoErrado.json.conquistas).toEqual([]);
+    for (const lixo of ["x", 3, [{conquistaId: id}], [{conquistaId: id, pontosA: "a"}]]) {
+      const res = await chamar("POST", "/telemetria", "piloto", {
+        ...bodyPasseio(), amostrasTrecho: lixo,
+      });
+      expect(res.status).toBe(201);
+    }
+    expect(banco.carimbos.size).toBe(0);
+  });
+
+  it("falha no trecho não desfaz o pino do mesmo passeio", async () => {
+    await chamar("GET", "/conquistas/admin", "admin1");
+    const id = String((await criarTrecho()).json.id);
+    banco.falharTrecho = true;
+    const res = await chamar("POST", "/telemetria", "piloto", {
+      ...bodyPasseio(amostraRastro(10)),
+      amostrasTrecho: amostraTrecho(id, 300),
+    });
+    expect(res.status).toBe(201);
+    expect(res.json.conquistas).toEqual([
+      expect.objectContaining({id: "serra-rio-do-rastro", novidade: "primeira"}),
+    ]);
+  });
+
+  it("placar ordena pelo menor tempo; /minhas sem tempo, /perfil com tempo", async () => {
+    const id = String((await criarTrecho()).json.id);
+    banco.usuarios.set("b", {admin: false, apelido: "bia"});
+    banco.seguindo.set("piloto", ["b"]);
+    await chamar("POST", "/telemetria", "piloto", passeio(id, 300));
+    await chamar("POST", "/telemetria", "b", passeio(id, 200));
+
+    const res = await chamar("GET", `/conquistas/${id}/ranking`, "piloto");
+    expect(res.status).toBe(200);
+    expect(res.json.conquista).toMatchObject({tipo: "trecho"});
+    const linhas = itens(res.json);
+    expect(linhas.map((l) => [l.uid, l.posicao, l.tempoSegundos])).toEqual([
+      ["b", 1, 200],
+      ["piloto", 2, 300],
+    ]);
+
+    const minhas = await chamar("GET", "/conquistas/minhas", "piloto");
+    expect(itens(minhas.json)).toEqual([{id, nome: "Subida do Rastro", tipo: "trecho"}]);
+    const perfil = await chamar("GET", "/perfil", "piloto");
+    expect(perfil.json.conquistas).toEqual([
+      {id, nome: "Subida do Rastro", tipo: "trecho", tempoSegundos: 300},
+    ]);
+
+    const detalhe = await chamar("GET", `/telemetria/${"tele-2"}`, "piloto");
+    const medalha = (detalhe.json.medalhas as Record<string, unknown>[] | undefined)?.[0];
+    if (medalha) expect(medalha.tempoSegundos).toBeUndefined();
   });
 });

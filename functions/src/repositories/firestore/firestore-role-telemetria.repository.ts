@@ -62,14 +62,26 @@ const toMedalha = (valor: unknown): MedalhaTelemetria | null => {
   const novidade = String(o.novidade ?? "");
   const conquistaId = String(o.conquistaId ?? "");
   if (!conquistaId || !NOVIDADES_MEDALHA.has(novidade)) return null;
-  return {
+  const base = {
     conquistaId,
     nome: String(o.nome ?? ""),
     lat: Number(o.lat ?? 0),
     lng: Number(o.lng ?? 0),
-    velocidadeMaxKmh: Number(o.velocidadeMaxKmh ?? 0),
     novidade: novidade as NovidadeMedalha,
   };
+  if (o.tipo === "trecho") {
+    const media = Number(o.velocidadeMediaKmh);
+    return {
+      ...base,
+      tipo: "trecho",
+      latFim: Number(o.latFim ?? 0),
+      lngFim: Number(o.lngFim ?? 0),
+      raioMetros: Number(o.raioMetros ?? 0),
+      tempoSegundos: Number(o.tempoSegundos ?? 0),
+      velocidadeMediaKmh: o.velocidadeMediaKmh === null || !Number.isFinite(media) ? null : media,
+    };
+  }
+  return {...base, velocidadeMaxKmh: Number(o.velocidadeMaxKmh ?? 0)};
 };
 
 const toMedalhas = (valor: unknown): MedalhaTelemetria[] =>

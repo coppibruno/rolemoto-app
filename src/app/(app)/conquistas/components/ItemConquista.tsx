@@ -13,11 +13,13 @@ export const ItemConquista = ({ item, onAbrir }: Props) => (
     onClick={onAbrir}
   >
     <span className={`material-symbols-outlined ${styles.itemIcone}`} aria-hidden>
-      military_tech
+      {item.tipo === "trecho" ? "flag" : "military_tech"}
     </span>
     <span className={styles.itemTextos}>
       <span className={styles.itemNome}>{item.nome}</span>
-      <span className={styles.itemMeta}>Raio {item.raioMetros} m</span>
+      <span className={styles.itemMeta}>
+        {item.tipo === "trecho" ? "Trecho A → B" : "Pino"} · raio {item.raioMetros} m
+      </span>
     </span>
     {item.ativa ? null : <span className={styles.badgeArquivada}>Arquivada</span>}
     <span className="material-symbols-outlined" aria-hidden>

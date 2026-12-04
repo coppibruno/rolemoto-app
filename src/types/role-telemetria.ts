@@ -1,5 +1,6 @@
 import type {
   AmostraConquista,
+  AmostraTrecho,
   ConquistaConcedida,
   MedalhaTelemetria,
 } from "./conquista";
@@ -61,6 +62,8 @@ export type RoleTelemetriaCreate = {
   fotosUrls?: string[];
   /** Recorte dos pinos cruzados, cortado no `stop()` nativo (SPEC 056). */
   amostras?: AmostraConquista[];
+  /** Trechos A→B (SPEC 077). */
+  amostrasTrecho?: AmostraTrecho[];
   /** SPEC 072: grava vinculado ao rolê ao vivo. */
   roleId?: string | null;
 };

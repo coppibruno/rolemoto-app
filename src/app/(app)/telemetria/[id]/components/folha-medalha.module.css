@@ -108,3 +108,10 @@
   outline: 2px solid var(--primary-container);
   outline-offset: 2px;
 }
+
+.media {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--on-surface-variant);
+}

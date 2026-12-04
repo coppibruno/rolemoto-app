@@ -1,5 +1,7 @@
 import {erroDe, log} from "./log";
 import {avaliarPassagens} from "./passagem-conquista";
+import {avaliarTrechos, type TrechoConquista} from "./passagem-trecho";
+import {DURACAO_PADRAO_S} from "./validar-conquista";
 import {cortarRoda, montarRanking} from "./ranking-conquista";
 import {decodificarPolyline} from "./tracado";
 import {
@@ -11,6 +13,8 @@ import {
 import {TETO_RODA_RANKING} from "../types/conquista";
 import type {
   AmostraConquista,
+  AmostraTrecho,
+  Conquista,
   ConquistaConcedida,
   ConquistaPerfil,
   ConquistaPublica,
@@ -33,20 +37,46 @@ const MAX_MEDALHAS = 6;
 const semConcessao = (): ResultadoConcessao => ({conquistas: [], medalhas: []});
 
 /**
- * Concessão depois do `POST /telemetria` (SPEC 056 §6) e as medalhas do mapa
- * (SPEC 058 §4). Nunca lança: o passeio já está gravado e uma falha aqui
- * devolve listas vazias.
+ * Concessão depois do `POST /telemetria`: pinos (SPEC 056 §6, SPEC 058 §4) e
+ * trechos (SPEC 077 §5.3), cada um no seu `try`. Nunca lança: o passeio já
+ * está gravado e uma falha aqui devolve listas vazias daquele tipo.
  */
 export const concederConquistas = async (
   passeio: PasseioParaConcessao,
   amostras: AmostraConquista[],
+  amostrasTrecho: AmostraTrecho[] = [],
+): Promise<ResultadoConcessao> => {
+  if (amostras.length === 0 && amostrasTrecho.length === 0) return semConcessao();
+  let catalogo: Conquista[];
+  try {
+    if (decodificarPolyline(passeio.tracado).length < 2) return semConcessao();
+    catalogo = await conquistaRepository.listar();
+  } catch (error) {
+    log.error("Conquista", "Falha na concessão", {
+      telemetriaId: passeio.telemetriaId,
+      ...erroDe(error),
+    });
+    return semConcessao();
+  }
+  const pinos = await concederPinos(passeio, amostras, catalogo);
+  const trechos = await concederTrechos(passeio, amostrasTrecho, catalogo);
+  return {
+    conquistas: [...pinos.conquistas, ...trechos.conquistas],
+    medalhas: [...pinos.medalhas, ...trechos.medalhas],
+  };
+};
+
+const concederPinos = async (
+  passeio: PasseioParaConcessao,
+  amostras: AmostraConquista[],
+  catalogo: Conquista[],
 ): Promise<ResultadoConcessao> => {
   if (amostras.length === 0) return semConcessao();
   try {
-    if (decodificarPolyline(passeio.tracado).length < 2) return semConcessao();
     const citadas = new Set(amostras.map((a) => a.conquistaId));
-    const ativas = (await conquistaRepository.listar())
-      .filter((c) => c.ativa && citadas.has(c.id));
+    // Amostra de pino que cita um trecho é descartada (SPEC 077 §5.1).
+    const ativas = catalogo
+      .filter((c) => c.ativa && c.tipo !== "trecho" && citadas.has(c.id));
     if (ativas.length === 0) return semConcessao();
 
     const passagens = avaliarPassagens({
@@ -103,6 +133,97 @@ export const concederConquistas = async (
   }
 };
 
+const paraTrechoDaRegra = (c: Conquista): TrechoConquista | null =>
+  c.latFim === undefined || c.lngFim === undefined ?
+    null :
+    {
+      id: c.id,
+      lat: c.lat,
+      lng: c.lng,
+      latFim: c.latFim,
+      lngFim: c.lngFim,
+      raioMetros: c.raioMetros,
+      duracaoMaxSegundos: c.duracaoMaxSegundos ?? DURACAO_PADRAO_S,
+    };
+
+const concederTrechos = async (
+  passeio: PasseioParaConcessao,
+  amostras: AmostraTrecho[],
+  catalogo: Conquista[],
+): Promise<ResultadoConcessao> => {
+  if (amostras.length === 0) return semConcessao();
+  try {
+    const citadas = new Set(amostras.map((a) => a.conquistaId));
+    const ativos = catalogo.filter(
+      (c) => c.ativa && c.tipo === "trecho" && citadas.has(c.id),
+    );
+    const trechos = ativos
+      .map(paraTrechoDaRegra)
+      .filter((t): t is TrechoConquista => t !== null);
+    if (trechos.length === 0) return semConcessao();
+
+    const passagens = avaliarTrechos({
+      tracado: passeio.tracado,
+      iniciadoEmMs: Date.parse(passeio.iniciadoEm),
+      encerradoEmMs: Date.parse(passeio.encerradoEm),
+      trechos,
+      amostras,
+    });
+    const porId = new Map(ativos.map((c) => [c.id, c]));
+    const concedidas: ConquistaConcedida[] = [];
+    const medalhas: MedalhaTelemetria[] = [];
+    for (const passagem of passagens) {
+      const trecho = porId.get(passagem.conquistaId);
+      if (!trecho) continue;
+      const novidade = await conquistaRepository.registrarPassagemTempo({
+        usuarioId: passeio.usuarioId,
+        conquistaId: trecho.id,
+        tempoSegundos: passagem.tempoSegundos,
+        velocidadeMediaKmh: passagem.velocidadeMediaKmh,
+        telemetriaId: passeio.telemetriaId,
+      });
+      if (medalhas.length < MAX_MEDALHAS) {
+        medalhas.push({
+          conquistaId: trecho.id,
+          nome: trecho.nome,
+          tipo: "trecho",
+          lat: trecho.lat,
+          lng: trecho.lng,
+          latFim: trecho.latFim,
+          lngFim: trecho.lngFim,
+          raioMetros: trecho.raioMetros,
+          tempoSegundos: passagem.tempoSegundos,
+          velocidadeMediaKmh: passagem.velocidadeMediaKmh,
+          novidade: novidade ?? "passagem",
+        });
+      }
+      if (!novidade) continue;
+      concedidas.push({
+        id: trecho.id,
+        nome: trecho.nome,
+        tipo: "trecho",
+        velocidadeMaxKmh: 0,
+        tempoSegundos: passagem.tempoSegundos,
+        novidade,
+      });
+    }
+    if (concedidas.length > 0) {
+      log.info("Trecho", "Carimbos gravados", {
+        uid: passeio.usuarioId,
+        telemetriaId: passeio.telemetriaId,
+        conquistas: concedidas.map((c) => `${c.id}:${c.novidade}`),
+      });
+    }
+    return {conquistas: concedidas, medalhas};
+  } catch (error) {
+    log.error("Trecho", "Falha na concessão", {
+      telemetriaId: passeio.telemetriaId,
+      ...erroDe(error),
+    });
+    return semConcessao();
+  }
+};
+
 /** Update das medalhas no doc já criado. Nunca lança: o 201 do passeio segue. */
 export const gravarMedalhas = async (
   telemetriaId: string,
@@ -129,6 +250,9 @@ export const medalhasParaLeitor = (
       lat: m.lat,
       lng: m.lng,
       novidade: m.novidade,
+      ...(m.tipo === "trecho" ?
+        {tipo: m.tipo, latFim: m.latFim, lngFim: m.lngFim, raioMetros: m.raioMetros} :
+        {}),
     }));
 
 /** `null` quando o pino não existe no catálogo; arquivado responde. */
@@ -148,9 +272,9 @@ export const rankingDaConquista = async (
     usuarioRepository.buscarPorIds(roda),
   ]);
   return {
-    conquista: {id: conquista.id, nome: conquista.nome},
+    conquista: {id: conquista.id, nome: conquista.nome, tipo: conquista.tipo},
     teto: TETO_RODA_RANKING,
-    itens: montarRanking({tokenUid, carimbos, pessoas: usuarios}),
+    itens: montarRanking({tokenUid, carimbos, pessoas: usuarios, tipo: conquista.tipo}),
   };
 };
 
@@ -161,20 +285,30 @@ export const conquistasDoPerfil = async (uid: string): Promise<ConquistaPerfil[]
   const catalogo = new Map(
     (await conquistaRepository.listar()).map((c) => [c.id, c]),
   );
-  return carimbos.flatMap((carimbo) => {
+  return carimbos.flatMap((carimbo): ConquistaPerfil[] => {
     const conquista = catalogo.get(carimbo.conquistaId);
     if (!conquista) return [];
+    if (conquista.tipo === "trecho") {
+      if (carimbo.tempoSegundos === undefined) return [];
+      return [{
+        id: conquista.id,
+        nome: conquista.nome,
+        tipo: "trecho" as const,
+        tempoSegundos: carimbo.tempoSegundos,
+      }];
+    }
     return [{
       id: conquista.id,
       nome: conquista.nome,
+      tipo: "pino" as const,
       velocidadeMaxKmh: carimbo.velocidadeMaxKmh,
     }];
   });
 };
 
-/** Mesma lista do perfil, sem a velocidade — vale também para o próprio uid. */
+/** Mesma lista do perfil, sem velocidade nem tempo — vale também para o próprio uid. */
 export const conquistasPublicas = async (uid: string): Promise<ConquistaPublica[]> =>
-  (await conquistasDoPerfil(uid)).map(({id, nome}) => ({id, nome}));
+  (await conquistasDoPerfil(uid)).map(({id, nome, tipo}) => ({id, nome, tipo}));
 
 /** Perfil não cai se a faixa falhar: segue com `[]`. */
 export const semFalhar = async <T>(

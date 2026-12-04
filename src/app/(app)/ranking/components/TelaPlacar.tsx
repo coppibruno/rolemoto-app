@@ -15,10 +15,19 @@ export const TelaPlacar = ({ conquistaId }: Props) => {
     usePlacarRanking(conquistaId);
   const comPosicao = placar?.itens.filter((i) => i.posicao !== null) ?? [];
   const semPosicao = placar?.itens.filter((i) => i.posicao === null) ?? [];
+  const trecho = placar?.conquista.tipo === "trecho";
 
   return (
     <div className={styles.tela}>
       <CabecalhoRanking titulo={placar?.conquista.nome ?? "Ranking"} hrefVoltar="/ranking" />
+      {placar && !carregando ? (
+        <p className={styles.subtituloPlacar}>
+          <span className="material-symbols-outlined" aria-hidden>
+            {trecho ? "flag" : "military_tech"}
+          </span>
+          {trecho ? "Trecho A → B · menor tempo vence" : "Pino · maior velocidade vence"}
+        </p>
+      ) : null}
       {carregando ? <p className={styles.aviso}>Carregando…</p> : null}
       {erro ? (
         <div className={styles.erro}>
@@ -40,12 +49,16 @@ export const TelaPlacar = ({ conquistaId }: Props) => {
             <ol className={styles.lista} aria-label={`Ranking de ${placar.conquista.nome}`}>
               {comPosicao.map((item) => (
                 <li key={item.uid}>
-                  <LinhaPlacar item={item} />
+                  <LinhaPlacar item={item} trecho={trecho} />
                 </li>
               ))}
             </ol>
           ) : (
-            <p className={styles.aviso}>Ninguém que você segue carimbou este ponto</p>
+            <p className={styles.aviso}>
+              {trecho
+                ? "Ninguém que você segue fez este trecho"
+                : "Ninguém que você segue carimbou este ponto"}
+            </p>
           )}
           {semPosicao.length > 0 ? (
             <>
@@ -55,7 +68,7 @@ export const TelaPlacar = ({ conquistaId }: Props) => {
               <ul className={styles.lista}>
                 {semPosicao.map((item) => (
                   <li key={item.uid}>
-                    <LinhaPlacar item={item} />
+                    <LinhaPlacar item={item} trecho={trecho} />
                   </li>
                 ))}
               </ul>

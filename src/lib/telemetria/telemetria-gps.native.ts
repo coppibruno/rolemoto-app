@@ -18,6 +18,7 @@ import {
 import { incorporarBuffer, mesclarComRemoto } from "./aplicar-buffer";
 import type { PontoGps } from "./calcular-metricas";
 import { montarAmostrasConquista } from "./amostras-conquista";
+import { montarAmostrasTrecho } from "./amostras-trecho";
 import { atualizarCacheConquistas, lerCacheConquistas } from "./cache-conquistas";
 import { telemetriaBuffer } from "./telemetria-buffer";
 import { gerarTracado } from "./tracado";
@@ -371,22 +372,36 @@ const pontoDe = (
   endereco: "",
 });
 
+type AmostrasDoPasseio = Pick<RoleTelemetriaCreate, "amostras" | "amostrasTrecho">;
+
 /** Sem cache ou com erro, o passeio salva sem amostras: não há segunda chance. */
-const amostrasDoBuffer = async (
-  pontos: PontoGps[],
-): Promise<NonNullable<RoleTelemetriaCreate["amostras"]>> => {
+const amostrasDoBuffer = async (pontos: PontoGps[]): Promise<AmostrasDoPasseio> => {
+  let catalogo: Awaited<ReturnType<typeof lerCacheConquistas>> = [];
   try {
-    return montarAmostrasConquista(pontos, await lerCacheConquistas());
+    catalogo = await lerCacheConquistas();
   } catch {
-    return [];
+    return { amostras: [] };
   }
+  let amostras: NonNullable<RoleTelemetriaCreate["amostras"]> = [];
+  let amostrasTrecho: NonNullable<RoleTelemetriaCreate["amostrasTrecho"]> = [];
+  try {
+    amostras = montarAmostrasConquista(pontos, catalogo);
+  } catch {
+    /* pino falhou: o trecho segue */
+  }
+  try {
+    amostrasTrecho = montarAmostrasTrecho(pontos, catalogo);
+  } catch {
+    /* trecho falhou: o pino segue */
+  }
+  return amostrasTrecho.length > 0 ? { amostras, amostrasTrecho } : { amostras };
 };
 
 const montarDados = (
   sessao: SessaoTelemetriaLocal,
   encerradoEm: string,
   tracado: { polyline: string; velocidades: string },
-  amostras: NonNullable<RoleTelemetriaCreate["amostras"]>,
+  amostras: AmostrasDoPasseio,
 ): RoleTelemetriaCreate => {
   const tempoSegundos = tempoParedeSegundos(sessao.iniciadoEm, encerradoEm);
   return {
@@ -408,7 +423,7 @@ const montarDados = (
     pontoFim: pontoDe(sessao.ultimo ?? sessao.primeiro),
     tracado: tracado.polyline,
     tracadoVelocidades: tracado.velocidades,
-    amostras,
+    ...amostras,
   };
 };
 

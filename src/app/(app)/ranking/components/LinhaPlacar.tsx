@@ -1,13 +1,18 @@
 import Link from "next/link";
-import { formatarVelocidadeConquista } from "@/lib/conquistas";
+import {
+  formatarMediaTrecho,
+  formatarTempoTrecho,
+  formatarVelocidadeConquista,
+} from "@/lib/conquistas";
 import type { ItemRanking } from "@/types/conquista";
 import styles from "../ranking.module.css";
 
 type Props = {
   item: ItemRanking;
+  trecho?: boolean;
 };
 
-export const LinhaPlacar = ({ item }: Props) => {
+export const LinhaPlacar = ({ item, trecho = false }: Props) => {
   const semPassagem = item.posicao === null;
 
   return (
@@ -27,10 +32,20 @@ export const LinhaPlacar = ({ item }: Props) => {
         <span className={styles.apelido}>{item.apelido}</span>
         {item.eu ? <span className={styles.voce}>Você</span> : null}
         {semPassagem ? (
-          <span className={styles.semPassagem}>Você ainda não passou aqui</span>
+          <span className={styles.semPassagem}>
+            {trecho ? "Você ainda não fez este trecho" : "Você ainda não passou aqui"}
+          </span>
         ) : null}
       </span>
-      {typeof item.velocidadeMaxKmh === "number" ? (
+      {trecho && typeof item.tempoSegundos === "number" ? (
+        <span className={styles.tempo}>
+          <span className={styles.velocidade}>{formatarTempoTrecho(item.tempoSegundos)}</span>
+          {typeof item.velocidadeMediaKmh === "number" ? (
+            <span className={styles.media}>{formatarMediaTrecho(item.velocidadeMediaKmh)}</span>
+          ) : null}
+        </span>
+      ) : null}
+      {!trecho && typeof item.velocidadeMaxKmh === "number" ? (
         <span className={styles.velocidade}>
           {formatarVelocidadeConquista(item.velocidadeMaxKmh)}
         </span>

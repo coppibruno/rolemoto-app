@@ -1,6 +1,6 @@
 export const TITULO_PAGINA = "Cadastrar Conquistas";
 export const INTRO_SUBTITULO =
-  "Pino e círculo: quem cruza gravando o rolê carimba o perfil.";
+  "Pino: ranking de quem passa mais rápido. Trecho: ranking de quem vai de A até B em menos tempo.";
 
 export const NOME_MIN = 3;
 export const NOME_MAX = 48;
@@ -16,3 +16,11 @@ export const CONFIRMAR_ARQUIVAR =
   "Este ponto deixa de carimbar. Quem já tem a conquista mantém.";
 export const TOAST_SALVO = "Conquista salva";
 export const TOAST_SALVO_MS = 2400;
+
+export const DURACAO_PADRAO_MIN = 120;
+export const DURACAO_MIN_MIN = 1;
+export const DURACAO_MAX_MIN = 360;
+export const HINT_TRECHO_A = "Toque no mapa para marcar o início (A)";
+export const HINT_TRECHO_B = "Agora toque no mapa para marcar o fim (B)";
+export const HINT_TRECHO_AJUSTE = "Arraste o alfinete; o outro ponto fica parado";
+export const ERRO_PERTO_DEMAIS = "A e B estão perto demais para este raio";

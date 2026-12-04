@@ -11,3 +11,8 @@ export const zoomDoPonto = (raioMetros?: number): number => {
   if (raioMetros <= 1200) return 13;
   return 12;
 };
+
+/** Outro ponto do trecho A→B (SPEC 077), só leitura no mapa de seleção. */
+export type PontoFixoMapa = { lat: number; lng: number; rotulo: string };
+
+export const COR_PONTO_FIXO = "#3b82f6";

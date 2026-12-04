@@ -20,6 +20,7 @@ export const MapaSelecaoGoogle = ({
   hintVazio = "Toque no mapa ou busque o endereço",
   hintAjuste = "Arraste o alfinete para ajustar o ponto",
   raioMetros,
+  pontoFixo,
 }: PropsMapaSelecaoLocal) => {
   const { containerRef, pronto, falhou } = useMapaSelecaoGoogle({
     lat,
@@ -28,6 +29,7 @@ export const MapaSelecaoGoogle = ({
     onMoverPonto,
     desabilitado,
     raioMetros,
+    pontoFixo,
   });
 
   if (falhou) {
@@ -42,6 +44,7 @@ export const MapaSelecaoGoogle = ({
         hintVazio={hintVazio}
         hintAjuste={hintAjuste}
         raioMetros={raioMetros}
+        pontoFixo={pontoFixo}
       />
     );
   }

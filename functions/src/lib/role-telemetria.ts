@@ -1,7 +1,7 @@
 import type {PontoGps} from "./calcular-metricas-telemetria";
 import {decodificarPolyline, decodificarVelocidades} from "./tracado";
 import {validarFotoStory} from "./validar-foto-storage";
-import type {AmostraConquista} from "../types/conquista";
+import type {AmostraConquista, AmostraTrecho} from "../types/conquista";
 import type {
   ItemHistoricoTelemetria,
   PontoTelemetria,
@@ -349,4 +349,38 @@ export const parseLimiteTelemetria = (raw: unknown): number => {
     return 50;
   }
   return Math.min(n, 100);
+};
+
+export const MAX_AMOSTRAS_TRECHO = 6;
+export const MAX_PONTOS_BORDA_TRECHO = 20;
+
+const pontosDe = (valor: unknown): PontoGps[] | null =>
+  Array.isArray(valor) ?
+    valor
+      .map(parsePontoAmostra)
+      .filter((p): p is PontoGps => p !== null)
+      .slice(0, MAX_PONTOS_BORDA_TRECHO) :
+    null;
+
+const parseAmostraTrecho = (valor: unknown): AmostraTrecho | null => {
+  if (!valor || typeof valor !== "object") return null;
+  const o = valor as Record<string, unknown>;
+  const conquistaId = typeof o.conquistaId === "string" ? o.conquistaId.trim() : "";
+  if (!conquistaId || conquistaId.length > CONQUISTA_ID_MAX) return null;
+  const pontosA = pontosDe(o.pontosA);
+  const pontosB = pontosDe(o.pontosB);
+  if (!pontosA || !pontosB) return null;
+  return {conquistaId, pontosA, pontosB};
+};
+
+/**
+ * `amostrasTrecho` opcional do `POST /telemetria` (SPEC 077 §4.1). Como as
+ * amostras de pino, nunca recusa o passeio.
+ */
+export const parseAmostrasTrecho = (valor: unknown): AmostraTrecho[] => {
+  if (!Array.isArray(valor)) return [];
+  return valor
+    .map(parseAmostraTrecho)
+    .filter((a): a is AmostraTrecho => a !== null)
+    .slice(0, MAX_AMOSTRAS_TRECHO);
 };

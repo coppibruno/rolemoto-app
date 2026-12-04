@@ -15,6 +15,7 @@ import {
 import type {MedalhaTelemetria} from "../types/conquista";
 import {
   parseAmostrasConquista,
+  parseAmostrasTrecho,
   parseLimiteTelemetria,
   validarBodyRoleTelemetria,
   validarPatchTelemetria,
@@ -216,6 +217,7 @@ telemetriaRouter.post("/", async (req: Request, res: Response) => {
         encerradoEm: validado.dados.encerradoEm,
       },
       parseAmostrasConquista((req.body as Record<string, unknown>)?.amostras),
+      parseAmostrasTrecho((req.body as Record<string, unknown>)?.amostrasTrecho),
     );
     await gravarMedalhas(criado.id, medalhas);
     if (criado.publica) {

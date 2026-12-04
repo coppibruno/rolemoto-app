@@ -5,6 +5,7 @@ import {
   Circle,
   MapContainer,
   Marker,
+  Polyline,
   TileLayer,
   useMap,
   useMapEvents,
@@ -17,7 +18,7 @@ import {
   ZOOM_SUL_GPS,
   ZOOM_SUL_REGIAO,
 } from "@/lib/regiao-sul";
-import { COR_CIRCULO, zoomDoPonto } from "./raio-mapa";
+import { COR_CIRCULO, COR_PONTO_FIXO, type PontoFixoMapa, zoomDoPonto } from "./raio-mapa";
 import styles from "./mapa-selecao-local.module.css";
 
 export type PropsMapaSelecaoLocal = {
@@ -32,7 +33,14 @@ export type PropsMapaSelecaoLocal = {
   hintAjuste?: string;
   /** Desenha o círculo em metros ao redor do pino (conquistas). */
   raioMetros?: number;
+  /**
+   * Outro ponto, só leitura, com rótulo (trecho A→B da SPEC 077). Ganha o
+   * mesmo círculo e uma linha tracejada até o ponto que se move.
+   */
+  pontoFixo?: PontoFixoMapa | null;
 };
+
+export type { PontoFixoMapa };
 
 const OPCOES_CIRCULO = {
   color: COR_CIRCULO,
@@ -54,6 +62,46 @@ const criarIconePin = () =>
     iconSize: [28, 40],
     iconAnchor: [14, 40],
   });
+
+const criarIconeRotulo = (rotulo: string) =>
+  L.divIcon({
+    className: styles.pin,
+    html: `<span style="display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:${COR_PONTO_FIXO};color:#fff;font:700 14px/1 system-ui;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)">${rotulo}</span>`,
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+  });
+
+const PontoFixo = ({
+  ponto,
+  raioMetros,
+  ate,
+}: {
+  ponto: PontoFixoMapa;
+  raioMetros?: number;
+  ate: [number, number] | null;
+}) => {
+  const icone = useMemo(() => criarIconeRotulo(ponto.rotulo), [ponto.rotulo]);
+  return (
+    <>
+      {raioMetros ? (
+        <Circle
+          center={[ponto.lat, ponto.lng]}
+          radius={raioMetros}
+          pathOptions={{ ...OPCOES_CIRCULO, color: COR_PONTO_FIXO, fillColor: COR_PONTO_FIXO }}
+          interactive={false}
+        />
+      ) : null}
+      {ate ? (
+        <Polyline
+          positions={[[ponto.lat, ponto.lng], ate]}
+          pathOptions={{ color: "#f97316", weight: 3, dashArray: "8 8" }}
+          interactive={false}
+        />
+      ) : null}
+      <Marker position={[ponto.lat, ponto.lng]} icon={icone} interactive={false} />
+    </>
+  );
+};
 
 const VooParaPonto = ({
   lat,
@@ -188,11 +236,16 @@ export const MapaSelecaoLocal = ({
   hintVazio = "Toque no mapa ou busque o endereço",
   hintAjuste = "Arraste o alfinete para ajustar o ponto",
   raioMetros,
+  pontoFixo,
 }: PropsMapaSelecaoLocal) => {
   const temPonto = lat != null && lng != null && Number.isFinite(lat) && Number.isFinite(lng);
-  const centro: [number, number] = temPonto ? [lat, lng] : CENTRO_SUL_DEFAULT;
+  const centro: [number, number] = temPonto
+    ? [lat, lng]
+    : pontoFixo
+      ? [pontoFixo.lat, pontoFixo.lng]
+      : CENTRO_SUL_DEFAULT;
   const zoomPonto = zoomDoPonto(raioMetros);
-  const zoomInicial = temPonto ? zoomPonto : ZOOM_SUL_REGIAO;
+  const zoomInicial = temPonto || pontoFixo ? zoomPonto : ZOOM_SUL_REGIAO;
   const onMoverPontoRef = useRef<MoverPonto>(onMoverPonto);
   const desabilitadoRef = useRef(Boolean(desabilitado));
   onMoverPontoRef.current = onMoverPonto;
@@ -219,7 +272,14 @@ export const MapaSelecaoLocal = ({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <AjustarTamanho />
-        <CentrarGpsSul ativo={!temPonto} />
+        <CentrarGpsSul ativo={!temPonto && !pontoFixo} />
+        {pontoFixo ? (
+          <PontoFixo
+            ponto={pontoFixo}
+            raioMetros={raioMetros}
+            ate={temPonto ? [lat, lng] : null}
+          />
+        ) : null}
         <CliqueNoMapa
           desabilitadoRef={desabilitadoRef}
           onMoverPontoRef={onMoverPontoRef}

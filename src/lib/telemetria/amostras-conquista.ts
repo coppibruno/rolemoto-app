@@ -28,11 +28,11 @@ const melhorQue = (a: Candidata, b: Candidata | null): boolean => {
   return a.distanciaKm > b.distanciaKm;
 };
 
-const dentroDoCirculo = (pino: ConquistaCatalogo, ponto: PontoGps): boolean =>
+export const dentroDoCirculo = (pino: ConquistaCatalogo, ponto: PontoGps): boolean =>
   haversineKm(pino.lat, pino.lng, ponto.lat, ponto.lng) * 1000 <= pino.raioMetros;
 
 /** Sequências contínuas dentro do círculo, sem buraco maior que 10 s. */
-const sequenciasDentro = (pino: ConquistaCatalogo, pontos: PontoGps[]): PontoGps[][] => {
+export const sequenciasDentro = (pino: ConquistaCatalogo, pontos: PontoGps[]): PontoGps[][] => {
   const sequencias: PontoGps[][] = [];
   let atual: PontoGps[] = [];
   const fechar = () => {
@@ -75,7 +75,7 @@ export const reduzirAmostra = (pontos: PontoGps[]): PontoGps[] => {
   return baldes.filter((p): p is PontoGps => p !== undefined);
 };
 
-const paraBody = (ponto: PontoGps): PontoGps => ({
+export const paraBody = (ponto: PontoGps): PontoGps => ({
   lat: ponto.lat,
   lng: ponto.lng,
   t: ponto.t,
@@ -97,10 +97,12 @@ export const montarAmostrasConquista = (
   const validos = pontos
     .filter((p) => p.accuracy != null && p.accuracy <= ACCURACY_MAX_M)
     .sort((a, b) => a.t - b.t);
-  if (validos.length < 2 || catalogo.length === 0) return [];
+  // Trecho tem a sua própria amostra (SPEC 077): aqui só pino.
+  const pinos = catalogo.filter((c) => c.tipo !== "trecho");
+  if (validos.length < 2 || pinos.length === 0) return [];
 
   const candidatas: Candidata[] = [];
-  for (const pino of catalogo) {
+  for (const pino of pinos) {
     let melhor: Candidata | null = null;
     for (const sequencia of sequenciasDentro(pino, validos)) {
       const { distanciaKm, velocidadeMaxKmh } = processarPontos(sequencia);

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useFocoModal } from "@/hooks/useFocoModal";
 import {
+  formatarMediaTrecho,
+  formatarTempoTrecho,
   formatarVelocidadeConquista,
   hrefRanking,
   LABEL_NOVIDADE_MEDALHA,
@@ -20,9 +22,18 @@ type Props = {
 
 export const FolhaMedalha = ({ medalha, mostrarVelocidade, onFechar }: Props) => {
   const cartaoRef = useFocoModal(onFechar);
+  const trecho = medalha.tipo === "trecho";
   const velocidade =
-    mostrarVelocidade && typeof medalha.velocidadeMaxKmh === "number"
+    !trecho && mostrarVelocidade && typeof medalha.velocidadeMaxKmh === "number"
       ? formatarVelocidadeConquista(medalha.velocidadeMaxKmh)
+      : null;
+  const tempo =
+    trecho && mostrarVelocidade && typeof medalha.tempoSegundos === "number"
+      ? formatarTempoTrecho(medalha.tempoSegundos)
+      : null;
+  const media =
+    tempo && typeof medalha.velocidadeMediaKmh === "number"
+      ? formatarMediaTrecho(medalha.velocidadeMediaKmh)
       : null;
 
   return (
@@ -41,13 +52,22 @@ export const FolhaMedalha = ({ medalha, mostrarVelocidade, onFechar }: Props) =>
           }`}
           aria-hidden
         >
-          military_tech
+          {trecho ? "flag" : "military_tech"}
         </span>
         <h2 id="titulo-folha-medalha" className={styles.titulo}>
           {medalha.nome}
         </h2>
-        <p className={styles.novidade}>{LABEL_NOVIDADE_MEDALHA[medalha.novidade]}</p>
+        <p className={styles.novidade}>
+          {trecho ? "Trecho A → B · " : ""}
+          {LABEL_NOVIDADE_MEDALHA[medalha.novidade]}
+        </p>
         {velocidade ? <p className={styles.velocidade}>{velocidade}</p> : null}
+        {tempo ? (
+          <p className={styles.velocidade}>
+            {tempo}
+            {media ? <span className={styles.media}> · {media}</span> : null}
+          </p>
+        ) : null}
         <div className={styles.acoes}>
           <Link
             href={hrefRanking(medalha.conquistaId)}

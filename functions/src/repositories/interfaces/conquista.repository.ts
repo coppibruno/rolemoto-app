@@ -4,6 +4,7 @@ import type {
   ConquistaUpdate,
   NovidadeConquista,
   PassagemNova,
+  PassagemTempoNova,
   UsuarioConquista,
 } from "../../types/conquista";
 
@@ -22,6 +23,8 @@ export interface ConquistaRepository {
 
   /** Cria o carimbo, sobe o recorde ou não escreve (`null`). */
   registrarPassagem(passagem: PassagemNova): Promise<NovidadeConquista | null>;
+  /** Trecho (SPEC 077): cria, baixa o tempo ou não escreve (`null`). */
+  registrarPassagemTempo(passagem: PassagemTempoNova): Promise<NovidadeConquista | null>;
   /** Carimbos do uid em `primeiraVezEm` crescente. */
   listarPorUsuario(usuarioId: string): Promise<UsuarioConquista[]>;
   /** Lê `{uid}_{conquistaId}` de cada uid; quem não tem carimbo não volta. */

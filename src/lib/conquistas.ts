@@ -23,7 +23,27 @@ export const formatarVelocidadeConquista = (kmh: number): string => {
   return `${texto} km/h`;
 };
 
-export const fraseConquista = (conquista: ConquistaConcedida): string =>
-  conquista.novidade === "primeira"
+/** Tempo do trecho (SPEC 077): `4:32` abaixo de 1 h, `1:04:32` a partir de 1 h. */
+export const formatarTempoTrecho = (segundos: number): string => {
+  const total = Math.max(0, Math.round(segundos));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const ss = String(s).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+};
+
+/** Média do trecho, sem casa decimal: `62 km/h média`. */
+export const formatarMediaTrecho = (kmh: number): string => `${Math.round(kmh)} km/h média`;
+
+export const fraseConquista = (conquista: ConquistaConcedida): string => {
+  if (conquista.tipo === "trecho" && typeof conquista.tempoSegundos === "number") {
+    const tempo = formatarTempoTrecho(conquista.tempoSegundos);
+    return conquista.novidade === "primeira"
+      ? `Primeira vez no trecho ${conquista.nome}: ${tempo}`
+      : `Novo recorde no trecho ${conquista.nome}: ${tempo}`;
+  }
+  return conquista.novidade === "primeira"
     ? `Você conquistou ${conquista.nome}`
     : `Recorde em ${conquista.nome}: ${formatarVelocidadeConquista(conquista.velocidadeMaxKmh)}`;
+};

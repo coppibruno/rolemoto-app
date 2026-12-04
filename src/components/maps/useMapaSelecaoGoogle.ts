@@ -12,6 +12,7 @@ import {
   type GoogleMarker,
   type LatLng,
   type ListenerMapa,
+  type OverlayMapa,
 } from "@/lib/google-maps";
 import {
   CENTRO_SUL_DEFAULT,
@@ -19,7 +20,7 @@ import {
   ZOOM_SUL_GPS,
   ZOOM_SUL_REGIAO,
 } from "@/lib/regiao-sul";
-import { COR_CIRCULO, zoomDoPonto } from "./raio-mapa";
+import { COR_CIRCULO, COR_PONTO_FIXO, type PontoFixoMapa, zoomDoPonto } from "./raio-mapa";
 
 type MoverPonto = (lat: number, lng: number) => boolean | void;
 
@@ -30,6 +31,7 @@ type Args = {
   onMoverPonto: MoverPonto;
   desabilitado?: boolean;
   raioMetros?: number;
+  pontoFixo?: PontoFixoMapa | null;
 };
 
 const pontoValido = (lat: number | null, lng: number | null): lat is number =>
@@ -51,6 +53,7 @@ export const useMapaSelecaoGoogle = ({
   onMoverPonto,
   desabilitado,
   raioMetros,
+  pontoFixo,
 }: Args) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<GoogleMap | null>(null);
@@ -64,6 +67,8 @@ export const useMapaSelecaoGoogle = ({
   const moverRef = useRef(onMoverPonto);
   const travadoRef = useRef(Boolean(desabilitado));
   const vooAplicado = useRef<number | null>(null);
+  const fixoRef = useRef<OverlayMapa[]>([]);
+  const fixoInicialRef = useRef(pontoFixo);
   const [pronto, setPronto] = useState(false);
   const [falhou, setFalhou] = useState(false);
 
@@ -89,13 +94,16 @@ export const useMapaSelecaoGoogle = ({
         if (cancelado) return;
         mapsRef.current = maps;
         const temPonto = pontoValido(latRef.current, lngRef.current);
+        const fixo = fixoInicialRef.current;
         const centro: LatLng = temPonto
           ? { lat: latRef.current as number, lng: lngRef.current as number }
-          : { lat: CENTRO_SUL_DEFAULT[0], lng: CENTRO_SUL_DEFAULT[1] };
+          : fixo
+            ? { lat: fixo.lat, lng: fixo.lng }
+            : { lat: CENTRO_SUL_DEFAULT[0], lng: CENTRO_SUL_DEFAULT[1] };
 
         const map = new maps.Map(el, {
           center: centro,
-          zoom: temPonto ? zoomDoPonto(raioRef.current) : ZOOM_SUL_REGIAO,
+          zoom: temPonto || fixo ? zoomDoPonto(raioRef.current) : ZOOM_SUL_REGIAO,
           styles: ESTILO_MAPA_SELECAO,
           backgroundColor: "#1a1c20",
           mapTypeControl: false,
@@ -120,7 +128,7 @@ export const useMapaSelecaoGoogle = ({
         observar.observe(el);
         ouvintes.push({ remove: () => observar.disconnect() });
 
-        if (!temPonto && navigator.geolocation) {
+        if (!temPonto && !fixo && navigator.geolocation) {
           navigator.geolocation.getCurrentPosition(
             (pos) => {
               if (cancelado || pontoValido(latRef.current, lngRef.current)) return;
@@ -149,9 +157,73 @@ export const useMapaSelecaoGoogle = ({
       markerRef.current = null;
       circleRef.current?.setMap(null);
       circleRef.current = null;
+      fixoRef.current.forEach((o) => o.setMap(null));
+      fixoRef.current = [];
       mapRef.current = null;
     };
   }, []);
+
+  // Outro ponto do trecho (SPEC 077): só leitura, com círculo e linha tracejada.
+  const fixoLat = pontoFixo?.lat;
+  const fixoLng = pontoFixo?.lng;
+  const fixoRotulo = pontoFixo?.rotulo;
+  useEffect(() => {
+    const map = mapRef.current;
+    const maps = mapsRef.current;
+    fixoRef.current.forEach((o) => o.setMap(null));
+    fixoRef.current = [];
+    if (!map || !maps || !pronto || fixoLat == null || fixoLng == null) return;
+    const centro = { lat: fixoLat, lng: fixoLng };
+    const overlays: OverlayMapa[] = [
+      new maps.Marker({
+        map,
+        position: centro,
+        clickable: false,
+        label: { text: fixoRotulo ?? "", color: "#fff", fontWeight: "700" },
+        icon: {
+          path: 0,
+          scale: 13,
+          fillColor: COR_PONTO_FIXO,
+          fillOpacity: 1,
+          strokeColor: "#fff",
+          strokeWeight: 2,
+        },
+      }),
+    ];
+    if (raioMetros && maps.Circle) {
+      overlays.push(
+        new maps.Circle({
+          map,
+          center: centro,
+          radius: raioMetros,
+          strokeColor: COR_PONTO_FIXO,
+          strokeWeight: 2,
+          fillColor: COR_PONTO_FIXO,
+          fillOpacity: 0.15,
+          clickable: false,
+        }),
+      );
+    }
+    if (pontoValido(lat, lng) && lng != null) {
+      overlays.push(
+        new maps.Polyline({
+          map,
+          path: [centro, { lat, lng }],
+          strokeColor: "#f97316",
+          strokeOpacity: 0,
+          clickable: false,
+          icons: [
+            {
+              icon: { path: "M 0,-1 0,1", strokeOpacity: 1, scale: 3 },
+              offset: "0",
+              repeat: "14px",
+            },
+          ],
+        }),
+      );
+    }
+    fixoRef.current = overlays;
+  }, [pronto, fixoLat, fixoLng, fixoRotulo, raioMetros, lat, lng]);
 
   useEffect(() => {
     mapRef.current?.setOptions(opcoesGestos(Boolean(desabilitado)));
