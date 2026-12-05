@@ -123,6 +123,24 @@ describe("avaliarTrechos", () => {
     expect(passagem.velocidadeMediaKmh).toBeNull();
   });
 
+  it("vai e volta pela mesma estrada: média só da subida A→B", () => {
+    // Sai de B, desce até 1 km depois de A, retorna e sobe até B. A descida
+    // fica exatamente sobre os pontos; a subida, 5 m a leste: o vértice mais
+    // próximo da saída de A no traçado inteiro é o da descida.
+    const lngSubida = lng + 5 / (METROS_POR_GRAU * Math.cos((lat0 * Math.PI) / 180));
+    const descida = [];
+    for (let m = 6000; m >= -1000; m -= 250) descida.push({lat: norte(m), lng});
+    const subida = [];
+    for (let m = -750; m <= 6000; m += 250) subida.push({lat: norte(m), lng: lngSubida});
+    const vaiEVolta = codificarPolyline([...descida, ...subida]);
+
+    const [passagem] = avaliar([amostra(t0, t0 + 272_000)], {tracado: vaiEVolta});
+    expect(passagem.tempoSegundos).toBe(272);
+    // 250 m (saída de A) → 4750 m (entrada em B) = 4,5 km em 272 s ≈ 59,6 km/h.
+    // Pela descida seriam +2,5 km (≈ 92 km/h).
+    expect(passagem.velocidadeMediaKmh).toBeCloseTo(59.6, 0);
+  });
+
   it("amostra de outro id é ignorada", () => {
     expect(avaliar([{...amostra(t0, t0 + 272_000), conquistaId: "outro"}])).toEqual([]);
   });

@@ -1,5 +1,5 @@
 import {haversineKm, type PontoGps} from "./calcular-metricas-telemetria";
-import {FOLGA_SESSAO_MS, tracadoPassaPelaArea} from "./passagem-conquista";
+import {FOLGA_SESSAO_MS, MARGEM_TRACADO_M, tracadoPassaPelaArea} from "./passagem-conquista";
 import {decodificarPolyline, type PontoLatLng} from "./tracado";
 import type {AmostraTrecho} from "../types/conquista";
 
@@ -36,37 +36,54 @@ const umaCasa = (n: number): number => Math.round(n * 10) / 10;
 const distanciaM = (a: PontoLatLng, b: PontoLatLng): number =>
   haversineKm(a.lat, a.lng, b.lat, b.lng) * 1000;
 
-const indiceMaisProximo = (vertices: PontoLatLng[], ponto: PontoLatLng): number => {
-  let melhor = 0;
-  let menor = Infinity;
-  vertices.forEach((v, i) => {
-    const d = distanciaM(v, ponto);
-    if (d < menor) {
-      menor = d;
-      melhor = i;
-    }
-  });
-  return melhor;
+/**
+ * Vértices onde o traçado passa mais perto do ponto: um por passagem (mínimos
+ * locais da distância). Ida e volta pela mesma estrada dá dois candidatos.
+ * Só os que ficam a até `limiteM` do ponto, ou o mais próximo de todos.
+ */
+const candidatosPerto = (
+  vertices: PontoLatLng[],
+  ponto: PontoLatLng,
+  limiteM: number,
+): number[] => {
+  const d = vertices.map((v) => distanciaM(v, ponto));
+  const menor = Math.min(...d);
+  const teto = Math.max(limiteM, menor);
+  const candidatos: number[] = [];
+  for (let i = 0; i < d.length; i += 1) {
+    const minimoLocal =
+      (i === 0 || d[i] <= d[i - 1]) && (i === d.length - 1 || d[i] < d[i + 1]);
+    if (minimoLocal && d[i] <= teto) candidatos.push(i);
+  }
+  return candidatos;
 };
 
 /**
- * Distância no traçado salvo entre o vértice mais perto da saída de A e o
- * mais perto da entrada em B. `null` se a ordem vier invertida ou der zero.
+ * Distância no traçado salvo da saída de A até a entrada em B: entre as
+ * passagens do traçado perto de cada ponto, o par A antes de B de menor
+ * caminho. O vértice mais próximo no traçado inteiro podia cair na ida de um
+ * vai e volta e somar o retorno à média. `null` se não houver A antes de B.
  */
 const velocidadeMediaNoTracado = (
   vertices: PontoLatLng[],
   saida: PontoLatLng,
   entrada: PontoLatLng,
   tempoSegundos: number,
+  limiteM: number,
 ): number | null => {
-  const ia = indiceMaisProximo(vertices, saida);
-  const ib = indiceMaisProximo(vertices, entrada);
-  if (ib <= ia) return null;
-  let km = 0;
-  for (let i = ia + 1; i <= ib; i += 1) {
-    km += distanciaM(vertices[i - 1], vertices[i]) / 1000;
+  const acumuladoKm = [0];
+  for (let i = 1; i < vertices.length; i += 1) {
+    acumuladoKm.push(acumuladoKm[i - 1] + distanciaM(vertices[i - 1], vertices[i]) / 1000);
   }
-  if (km <= 0) return null;
+  const candidatosA = candidatosPerto(vertices, saida, limiteM);
+  const candidatosB = candidatosPerto(vertices, entrada, limiteM);
+  let km = Infinity;
+  for (const ia of candidatosA) {
+    for (const ib of candidatosB) {
+      if (ib > ia) km = Math.min(km, acumuladoKm[ib] - acumuladoKm[ia]);
+    }
+  }
+  if (!Number.isFinite(km) || km <= 0) return null;
   return umaCasa(km / (tempoSegundos / 3600));
 };
 
@@ -110,7 +127,13 @@ const avaliarUma = (
   return {
     conquistaId: trecho.id,
     tempoSegundos,
-    velocidadeMediaKmh: velocidadeMediaNoTracado(vertices, saida, entrada, tempoSegundos),
+    velocidadeMediaKmh: velocidadeMediaNoTracado(
+      vertices,
+      saida,
+      entrada,
+      tempoSegundos,
+      trecho.raioMetros + MARGEM_TRACADO_M,
+    ),
   };
 };
 

@@ -36,14 +36,19 @@ const limpar = (itens: unknown): ConquistaCatalogo[] =>
     ];
   });
 
-/** Baixa o catálogo ativo se houver rede. Falha mantém o cache anterior. */
-export const atualizarCacheConquistas = async (): Promise<void> => {
-  if (typeof navigator !== "undefined" && !navigator.onLine) return;
+/**
+ * Baixa o catálogo ativo se houver rede. Falha mantém o cache anterior.
+ * `true` se o cache foi renovado.
+ */
+export const atualizarCacheConquistas = async (): Promise<boolean> => {
+  if (typeof navigator !== "undefined" && !navigator.onLine) return false;
   try {
     const { itens } = await api<{ itens: unknown }>("/conquistas?tipos=pino,trecho");
     await Preferences.set({ key: KEY_CATALOGO, value: JSON.stringify(limpar(itens)) });
+    return true;
   } catch {
     /* sem rede ou sem sessão: a serra usa o que já está salvo */
+    return false;
   }
 };
 

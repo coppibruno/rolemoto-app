@@ -59,7 +59,44 @@ type AgregadosRemotos = {
   ultimo: SessaoTelemetriaLocal["ultimo"];
 };
 
+/** Intervalo entre tentativas de baixar o catálogo durante a gravação. */
+const RETENTAR_CATALOGO_MS = 60_000;
+/** No "Parar", espera o catálogo no máximo isto antes de montar as amostras. */
+const TIMEOUT_CATALOGO_STOP_MS = 5_000;
+
 let memoria: SessaoPersistida | null = null;
+/**
+ * O catálogo baixado no play pode falhar com sinal ruim (serra) e o trecho
+ * criado depois do último download some do passeio. Até dar certo, cada ponto
+ * de GPS que o WebView recebe tenta de novo, no máximo a cada minuto.
+ */
+let catalogoRenovadoNaSessao = false;
+let ultimaTentativaCatalogoMs = 0;
+let tentandoCatalogo = false;
+
+const renovarCatalogo = async (): Promise<boolean> => {
+  tentandoCatalogo = true;
+  ultimaTentativaCatalogoMs = Date.now();
+  try {
+    const ok = await atualizarCacheConquistas();
+    if (ok) catalogoRenovadoNaSessao = true;
+    return ok;
+  } finally {
+    tentandoCatalogo = false;
+  }
+};
+
+const iniciarRenovacaoCatalogo = () => {
+  catalogoRenovadoNaSessao = false;
+  ultimaTentativaCatalogoMs = 0;
+  void renovarCatalogo();
+};
+
+const retentarCatalogoSePreciso = () => {
+  if (catalogoRenovadoNaSessao || tentandoCatalogo) return;
+  if (Date.now() - ultimaTentativaCatalogoMs < RETENTAR_CATALOGO_MS) return;
+  void renovarCatalogo();
+};
 let callbackAnexado = false;
 /** Pontos que o WebView recebeu. No iOS o buffer nativo pode chegar vazio. */
 const pontosDoCallback: PontoGps[] = [];
@@ -211,6 +248,7 @@ const aplicarLocalizacao = async (
   if (!sessao?.ativa) return;
   const ponto: PontoGps = { lat, lng, t, speed, accuracy };
   pontosDoCallback.push(ponto);
+  retentarCatalogoSePreciso();
   const proximo = aplicarPonto(estadoDe(sessao), ponto);
   await gravarSessao(aplicarEstado(sessao, proximo));
 };
@@ -374,8 +412,15 @@ const pontoDe = (
 
 type AmostrasDoPasseio = Pick<RoleTelemetriaCreate, "amostras" | "amostrasTrecho">;
 
-/** Sem cache ou com erro, o passeio salva sem amostras: não há segunda chance. */
+/**
+ * Sem cache ou com erro, o passeio salva sem amostras: não há segunda chance.
+ * Por isso, se o catálogo ainda não foi renovado nesta gravação, tenta uma
+ * última vez antes de montar (o fim do passeio costuma ter sinal melhor).
+ */
 const amostrasDoBuffer = async (pontos: PontoGps[]): Promise<AmostrasDoPasseio> => {
+  if (!catalogoRenovadoNaSessao) {
+    await comTimeout(renovarCatalogo(), TIMEOUT_CATALOGO_STOP_MS).catch(() => false);
+  }
   let catalogo: Awaited<ReturnType<typeof lerCacheConquistas>> = [];
   try {
     catalogo = await lerCacheConquistas();
@@ -585,7 +630,7 @@ export const nativeAdapter: TelemetriaGpsAdapter = {
 
     await exigirBackground();
     limparPontosCallback();
-    void atualizarCacheConquistas();
+    iniciarRenovacaoCatalogo();
 
     const iniciado: SessaoPersistida = {
       ...estadoCalculoInicial(),

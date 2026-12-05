@@ -1,4 +1,5 @@
 import { MenuInferior } from "@/components/menu-inferior/MenuInferior";
+import { IndicadorNavegacao } from "@/components/nav/IndicadorNavegacao";
 import { BannerInstalarApp } from "@/components/pwa/BannerInstalarApp";
 import { GuardaApp } from "./components/GuardaApp";
 import { PreservarRetorno } from "./components/PreservarRetorno";
@@ -25,6 +26,7 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
         <BannerRoleEmAndamento />
         <AvisoErroLocalizacao />
         <ToastPush />
+        <IndicadorNavegacao />
         <MenuInferior />
       </div>
       </CompartilhamentoAoVivoProvider>
