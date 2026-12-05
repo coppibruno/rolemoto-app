@@ -7,6 +7,7 @@ import { CabecalhoTelemetria } from "@/components/telemetria/CabecalhoTelemetria
 import styles from "@/components/telemetria/telemetria.module.css";
 import { useFotosVisita } from "@/app/(app)/avaliar/hooks/useFotosVisita";
 import { useAuth } from "@/hooks/useAuth";
+import { useEmAndamento } from "@/app/(app)/components/em-andamento/EmAndamentoProvider";
 import { uploadFotoTelemetria } from "@/lib/storage";
 import { useGravarRole } from "../hooks/useGravarRole";
 import { useVinculoRole } from "../hooks/useVinculoRole";
@@ -25,7 +26,13 @@ export const TelaGravarRole = () => {
   const hrefVoltar = roleIdUrl
     ? `/roles/${encodeURIComponent(roleIdUrl)}/ao-vivo`
     : "/";
-  const v = useVinculoRole(g.sessaoRoleId);
+  const { role: roleEmAndamento } = useEmAndamento();
+  // Antes do play: o rolê ao vivo do banner vira o vínculo padrão. Gravando,
+  // só vale o rolê da própria sessão (uma avulsa não ganha painel de rolê).
+  const antesDoPlay = g.fase === "idle" || g.fase === "web" || g.fase === "carregando";
+  const roleIdAoVivo =
+    antesDoPlay && roleEmAndamento?.status === "ao_vivo" ? roleEmAndamento.id : null;
+  const v = useVinculoRole(g.sessaoRoleId, roleIdAoVivo);
   const fotos = useFotosVisita();
   const { firebaseUser } = useAuth();
   const uid = firebaseUser?.uid;

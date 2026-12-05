@@ -25,8 +25,13 @@ type Contexto = (ctx: { roleId?: string | null; compartilhando?: boolean }) => P
  * SPEC 072 CB1/CB8 — `/gravar-role?roleId=`: com o rolê ao vivo e o usuário
  * participando, oferece "Gravar este rolê" e o interruptor do comboio.
  * `sessaoRoleId` vem da sessão em curso (tela reaberta durante a gravação).
+ * `roleIdAoVivo` é o rolê do banner "Ao vivo": quem abre a gravação pelo "+"
+ * também grava vinculado, senão o resumo do rolê dizia que ninguém gravou.
  */
-export const useVinculoRole = (sessaoRoleId: string | null) => {
+export const useVinculoRole = (
+  sessaoRoleId: string | null,
+  roleIdAoVivo: string | null = null,
+) => {
   const [vinculo, setVinculo] = useState<VinculoRole | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [gravarVinculado, setGravarVinculado] = useState(true);
@@ -34,7 +39,10 @@ export const useVinculoRole = (sessaoRoleId: string | null) => {
   const [alterando, setAlterando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
-  const roleId = sessaoRoleId ?? roleIdDaUrl();
+  const roleIdUrl = roleIdDaUrl();
+  const roleId = sessaoRoleId ?? roleIdUrl ?? roleIdAoVivo;
+  // Só avisa "fora do ao vivo" quando o piloto pediu esse rolê (sessão ou URL).
+  const pedidoExplicito = sessaoRoleId !== null || roleIdUrl !== null;
 
   useEffect(() => {
     if (!roleId) {
@@ -48,9 +56,10 @@ export const useVinculoRole = (sessaoRoleId: string | null) => {
         if (cancelado) return;
         if (dados.status !== "ao_vivo") {
           setVinculo(null);
-          setAviso(COPY_VINCULO_ROLE.foraDoAoVivo);
+          setAviso(pedidoExplicito ? COPY_VINCULO_ROLE.foraDoAoVivo : null);
           return;
         }
+        setAviso(null);
         setVinculo({ roleId, titulo: dados.role.titulo, comboio: dados.flags.comboio });
         if (dados.flags.comboio) {
           const comboio = await comboioService.buscar(roleId).catch(() => null);
@@ -67,7 +76,7 @@ export const useVinculoRole = (sessaoRoleId: string | null) => {
     return () => {
       cancelado = true;
     };
-  }, [roleId]);
+  }, [roleId, pedidoExplicito]);
 
   /** roleId a mandar no `start()` (null = avulsa). */
   const roleIdParaGravar = vinculo && gravarVinculado ? vinculo.roleId : null;
