@@ -1,0 +1,111 @@
+.aviso {
+  position: fixed;
+  left: 50%;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(calc(100% - 24px), 536px);
+  padding: 10px 8px 10px 14px;
+  border-radius: 16px;
+  background: var(--surface-container-highest);
+  color: var(--on-surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  transform: translateX(-50%);
+}
+
+.icone {
+  font-size: 22px;
+  color: var(--primary-container);
+}
+
+.textoAviso {
+  flex: 1;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.botaoAviso {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--primary-container);
+  color: #1a0b00;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.fechar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+}
+
+.bloqueio {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 420px);
+  padding: 28px 24px;
+  border-radius: 24px;
+  background: var(--surface-container);
+  color: var(--on-surface);
+  text-align: center;
+}
+
+.iconeGrande {
+  font-size: 48px;
+  color: var(--primary-container);
+}
+
+.titulo {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 30px;
+  text-transform: uppercase;
+}
+
+.texto {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--on-surface-variant);
+}
+
+.botao {
+  width: 100%;
+  margin-top: 8px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--primary-container);
+  color: #1a0b00;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  cursor: pointer;
+}

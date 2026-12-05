@@ -1,8 +1,4 @@
-export const URL_PLAY_STORE =
-  "https://play.google.com/store/apps/details?id=br.com.rolemoto.app";
-export const URL_APP_STORE =
-  process.env.NEXT_PUBLIC_URL_APP_STORE ??
-  "https://apps.apple.com/br/app/rol%C3%AA-moto/id6823710414";
+export { URL_APP_STORE, URL_PLAY_STORE } from "@/lib/versao-app/versao-app";
 
 export const COPY_LINK_INEXISTENTE = "Este link não existe.";
 
