@@ -23,6 +23,8 @@ const banco = vi.hoisted(() => ({
   roles: new Map<string, {id: string; criadorId: string; dataHoraSaida: string}>(),
   confirmados: new Map<string, number>(),
   telemetrias: new Map<string, {id: string; publica: boolean}>(),
+  bloqueios: new Map<string, Set<string>>(),
+  config: new Map<string, Record<string, unknown>>(),
   removidas: [] as string[],
   push: [] as Array<{tipo: string; para: string; url?: string; titulo?: string}>,
   seq: 0,
@@ -102,6 +104,24 @@ vi.mock("../repositories", () => {
             .slice(0, limite)),
       };
     },
+    paginaGlobal: async (cursor: string | null, limite: number) => {
+      const marco = cursor ? banco.atividades.get(cursor) : undefined;
+      if (cursor && !marco) return {ok: false as const};
+      const depois = (a: Atividade) => !marco ||
+        Date.parse(a.createdAt) < Date.parse(marco.createdAt) ||
+        (a.createdAt === marco.createdAt && a.id < marco.id);
+      return {
+        ok: true as const,
+        itens: desc([...banco.atividades.values()].filter(depois)).slice(0, limite),
+      };
+    },
+    contarNovidadesGlobal: async (desde: string, limite: number) => {
+      const marco = banco.atividades.get(desde);
+      if (!marco) return 0;
+      const n = [...banco.atividades.values()].filter((a) =>
+        Date.parse(a.createdAt) > Date.parse(marco.createdAt));
+      return Math.min(limite, n.length);
+    },
     contarNovidades: async (lotes: string[][], desde: string, limite: number) => {
       const marco = banco.atividades.get(desde);
       if (!marco) return 0;
@@ -161,6 +181,12 @@ vi.mock("../repositories", () => {
     atividadeRepository,
     seguirRepository: {
       listarSeguidosRecentes: async (uid: string) => banco.seguindo.get(uid) ?? [],
+    },
+    bloqueioRepository: {
+      setDoPar: async (uid: string) => banco.bloqueios.get(uid) ?? new Set<string>(),
+    },
+    configRepository: {
+      ler: async (doc: string) => banco.config.get(doc) ?? null,
     },
     usuarioRepository: {
       buscarPorId: async (uid: string) => usuario(uid),
@@ -236,6 +262,7 @@ vi.mock("../repositories", () => {
 });
 
 const {feedRouter} = await import("./feed");
+const {limparCacheFeedPublico} = await import("../lib/feed-publico");
 const {atividadesRouter} = await import("./atividades");
 const {registrarRolesRealizados} = await import("../lib/atividade-jobs");
 
@@ -266,6 +293,11 @@ beforeEach(() => {
   banco.roles.clear();
   banco.confirmados.clear();
   banco.telemetrias.clear();
+  banco.bloqueios.clear();
+  // Os testes de leitura (FA3) são do feed só de quem segue.
+  banco.config.clear();
+  banco.config.set("feedPublico", {ativo: false});
+  limparCacheFeedPublico();
   banco.removidas = [];
   banco.push = [];
 });
@@ -412,6 +444,80 @@ describe("FA3 — leitura", () => {
     expect((await chamar("GET", "/atividades/foto_p1", "beto")).json)
       .toMatchObject({id: "foto_p1", tipo: "foto", totalAutores: 1, podeCurtir: true});
     expect((await chamar("GET", "/atividades/nada", "beto")).status).toBe(404);
+  });
+});
+
+describe("Feed público (config/feedPublico)", () => {
+  const ligar = (doc: Record<string, unknown> | null) => {
+    banco.config.clear();
+    if (doc) banco.config.set("feedPublico", doc);
+    limparCacheFeedPublico();
+  };
+
+  it("sem o doc fica ligado e traz quem não segue", async () => {
+    ligar(null);
+    post("p1", "ana", 1);
+    post("p2", "beto", 2);
+    post("p3", "caio", 0);
+    const res = await chamar("GET", "/feed/amigos", "ana");
+    expect(itens(res.json).map((i) => i.id)).toEqual(["foto_p3", "foto_p1", "foto_p2"]);
+    expect(res.json.proximoCursor).toBeNull();
+  });
+
+  it("com ativo: false volta ao feed só de quem segue", async () => {
+    ligar({ativo: false});
+    post("p1", "ana", 1);
+    post("p3", "caio", 0);
+    const res = await chamar("GET", "/feed/amigos", "ana");
+    expect(itens(res.json).map((i) => i.id)).toEqual(["foto_p1"]);
+  });
+
+  it("esconde quem está bloqueado no par", async () => {
+    ligar(null);
+    banco.bloqueios.set("ana", new Set(["caio"]));
+    post("p1", "beto", 1);
+    post("p3", "caio", 0);
+    const res = await chamar("GET", "/feed/amigos", "ana");
+    expect(itens(res.json).map((i) => i.id)).toEqual(["foto_p1"]);
+  });
+
+  it("pagina 45 atividades sem repetir nem pular, mesmo com bloqueados no meio", async () => {
+    ligar(null);
+    banco.bloqueios.set("ana", new Set(["bloq"]));
+    const esperados: string[] = [];
+    for (let i = 0; i < 45; i += 1) {
+      post(`p${i}`, `u${i}`, i);
+      esperados.push(`foto_p${i}`);
+      // Um bloqueado entre cada par de visíveis.
+      post(`b${i}`, "bloq", i + 0.5);
+    }
+    const ids: string[] = [];
+    let cursor: unknown = null;
+    for (let volta = 0; volta < 10; volta += 1) {
+      const caminho = cursor ? `/feed/amigos?cursor=${cursor}` : "/feed/amigos";
+      const res = await chamar("GET", caminho, "ana");
+      ids.push(...itens(res.json).map((i) => i.id as string));
+      cursor = res.json.proximoCursor;
+      if (!cursor) break;
+    }
+    expect(ids).toEqual(esperados);
+  });
+
+  it("telemetria privada continua fora", async () => {
+    ligar(null);
+    telemetria("t1", "caio", false);
+    post("p1", "caio", 1);
+    const res = await chamar("GET", "/feed/amigos", "ana");
+    expect(itens(res.json).map((i) => i.id)).toEqual(["foto_p1"]);
+  });
+
+  it("novidades conta as de todos", async () => {
+    ligar(null);
+    post("p1", "ana", 5);
+    post("p2", "caio", 1);
+    post("p3", "dani", 0);
+    expect((await chamar("GET", "/feed/amigos/novidades?desde=foto_p1", "ana")).json)
+      .toEqual({total: 2});
   });
 });
 

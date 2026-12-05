@@ -37,6 +37,16 @@ export interface AtividadeRepository {
   ): Promise<PaginaAtividades>;
   /** Mais novas que `desdeId`, somadas por lote e cortadas em `limite`. 0 se o id não existe. */
   contarNovidades(lotes: string[][], desdeId: string, limite: number): Promise<number>;
+  /**
+   * Feed público: atividades de todos em `createdAt` desc, id desc, depois do
+   * cursor. `ok: false` quando o cursor não existe.
+   */
+  paginaGlobal(
+    cursor: string | null,
+    limite: number,
+  ): Promise<{ok: false} | {ok: true; itens: Atividade[]}>;
+  /** Feed público: quantas de todos são mais novas que `desdeId`, até `limite`. */
+  contarNovidadesGlobal(desdeId: string, limite: number): Promise<number>;
   /** Ids, entre `atividadeIds`, que `usuarioId` curtiu. */
   curtidasDe(usuarioId: string, atividadeIds: string[]): Promise<Set<string>>;
   /** Com `criarSeAusente`, a atividade nasce na mesma transação da curtida. */

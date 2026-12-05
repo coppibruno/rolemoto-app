@@ -197,6 +197,41 @@ export class FirestoreAtividadeRepository implements AtividadeRepository {
     return Math.min(limite, contagens.reduce((soma, n) => soma + n, 0));
   }
 
+  async paginaGlobal(
+    cursor: string | null,
+    limite: number,
+  ): Promise<{ok: false} | {ok: true; itens: Atividade[]}> {
+    let consulta: Query = firestore
+      .collection(COLECAO)
+      .orderBy("createdAt", "desc")
+      .orderBy(FieldPath.documentId(), "desc");
+    if (cursor) {
+      if (!idValido(cursor)) return {ok: false};
+      const cursorSnap = await firestore.collection(COLECAO).doc(cursor).get();
+      if (!cursorSnap.exists) return {ok: false};
+      consulta = consulta.startAfter(cursorSnap.get("createdAt"), cursorSnap.id);
+    }
+    const snap = await consulta.limit(limite).get();
+    return {
+      ok: true,
+      itens: snap.docs.map(toAtividade).filter((item): item is Atividade => item !== null),
+    };
+  }
+
+  async contarNovidadesGlobal(desdeId: string, limite: number): Promise<number> {
+    if (!idValido(desdeId)) return 0;
+    const ref = await firestore.collection(COLECAO).doc(desdeId).get();
+    if (!ref.exists) return 0;
+    const snap = await firestore
+      .collection(COLECAO)
+      .where("createdAt", ">", ref.get("createdAt"))
+      .orderBy("createdAt", "desc")
+      .limit(limite)
+      .count()
+      .get();
+    return Math.min(limite, snap.data().count);
+  }
+
   async curtidasDe(usuarioId: string, atividadeIds: string[]): Promise<Set<string>> {
     const ids = [...new Set(atividadeIds)].filter(idValido);
     const curtidas = new Set<string>();
