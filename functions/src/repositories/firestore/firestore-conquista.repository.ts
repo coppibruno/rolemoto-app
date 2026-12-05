@@ -237,6 +237,19 @@ export class FirestoreConquistaRepository implements ConquistaRepository {
     return encontrados;
   }
 
+  async listarCarimbosDaConquista(
+    conquistaId: string,
+    limite: number,
+  ): Promise<UsuarioConquista[]> {
+    if (!conquistaId || limite <= 0) return [];
+    const snap = await firestore
+      .collection(CARIMBOS)
+      .where("conquistaId", "==", conquistaId)
+      .limit(limite)
+      .get();
+    return snap.docs.map(toCarimbo);
+  }
+
   async limparPorUsuario(usuarioId: string): Promise<void> {
     if (!usuarioId) return;
     for (let rodada = 0; rodada < RODADAS_LIMPEZA; rodada += 1) {

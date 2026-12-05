@@ -159,6 +159,10 @@ vi.mock("../repositories", () => {
         const c = banco.carimbos.get(`${uid}_${conquistaId}`);
         return c ? [c] : [];
       }),
+    listarCarimbosDaConquista: async (conquistaId: string, limite: number) =>
+      [...banco.carimbos.values()]
+        .filter((c) => c.conquistaId === conquistaId)
+        .slice(0, limite),
     limparPorUsuario: async (uid: string) => {
       if (banco.falharLimpeza) throw new Error("forçada");
       for (const [id, c] of banco.carimbos) {

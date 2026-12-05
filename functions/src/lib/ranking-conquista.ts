@@ -15,9 +15,45 @@ export type EntradaRanking = {
   pessoas: PessoaRanking[];
   /** Ausente = pino (velocidade desc). Trecho ordena pelo menor tempo (SPEC 077). */
   tipo?: TipoConquista;
+  /**
+   * Trecho: distância única para a média de todos (`distanciaReferenciaKm`).
+   * Ausente ou `null`, cada um mostra a média do próprio traçado.
+   */
+  distanciaReferenciaKm?: number | null;
 };
 
 const umaCasa = (n: number): number => Math.round(n * 10) / 10;
+
+/**
+ * Distância do trecho para a média do placar: a mediana do que cada passagem
+ * mediu no próprio traçado (média × tempo). A medida individual varia algumas
+ * dezenas de metros (círculos de A/B e um ponto de GPS a cada ~2 s); com ela o
+ * 1º podia aparecer com média menor que o 2º. Com uma distância só, menor
+ * tempo é sempre maior média. `null` sem nenhuma passagem com média.
+ */
+export const distanciaReferenciaKm = (carimbos: UsuarioConquista[]): number | null => {
+  const km = carimbos
+    .map((c) => {
+      const media = c.velocidadeMediaKmh;
+      const tempo = c.tempoSegundos;
+      if (typeof media !== "number" || !Number.isFinite(media) || media <= 0) return null;
+      if (typeof tempo !== "number" || !Number.isFinite(tempo) || tempo <= 0) return null;
+      return media * (tempo / 3600);
+    })
+    .filter((v): v is number => v !== null)
+    .sort((a, b) => a - b);
+  if (km.length === 0) return null;
+  const meio = Math.floor(km.length / 2);
+  return km.length % 2 === 1 ? km[meio] : (km[meio - 1] + km[meio]) / 2;
+};
+
+const mediaDoPlacar = (c: UsuarioConquista, referenciaKm: number | null): number | null => {
+  const tempo = c.tempoSegundos ?? 0;
+  if (referenciaKm !== null && referenciaKm > 0 && tempo > 0) {
+    return umaCasa(referenciaKm / (tempo / 3600));
+  }
+  return c.velocidadeMediaKmh ?? null;
+};
 
 /** Seguidos já em `createdAt` desc; o próprio uid não ocupa vaga no teto. */
 export const cortarRoda = (tokenUid: string, seguidos: string[]): string[] => {
@@ -42,6 +78,7 @@ export const montarRanking = ({
   carimbos,
   pessoas,
   tipo = "pino",
+  distanciaReferenciaKm: referenciaKm = null,
 }: EntradaRanking): ItemRanking[] => {
   const trecho = tipo === "trecho";
   const porUid = new Map(pessoas.map((p) => [p.uid, p]));
@@ -79,7 +116,7 @@ export const montarRanking = ({
       {
         velocidadeMaxKmh: null,
         tempoSegundos: c.tempoSegundos ?? null,
-        velocidadeMediaKmh: c.velocidadeMediaKmh ?? null,
+        velocidadeMediaKmh: mediaDoPlacar(c, referenciaKm),
       } :
       {velocidadeMaxKmh: c.velocidadeMaxKmh}),
   }));

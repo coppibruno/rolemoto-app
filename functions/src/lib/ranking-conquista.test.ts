@@ -1,5 +1,10 @@
 import {describe, expect, it} from "vitest";
-import {cortarRoda, montarRanking, type PessoaRanking} from "./ranking-conquista";
+import {
+  cortarRoda,
+  distanciaReferenciaKm,
+  montarRanking,
+  type PessoaRanking,
+} from "./ranking-conquista";
 import type {UsuarioConquista} from "../types/conquista";
 
 const pessoa = (uid: string, apelido = ""): PessoaRanking => ({
@@ -90,5 +95,58 @@ describe("montarRanking", () => {
     expect(itens.map((i) => [i.uid, i.posicao, i.velocidadeMaxKmh])).toEqual([
       ["eu", 1, 50],
     ]);
+  });
+});
+
+const passagem = (usuarioId: string, tempoSegundos: number, velocidadeMediaKmh: number | null) => ({
+  ...carimbo(usuarioId, 0),
+  conquistaId: "serra",
+  tempoSegundos,
+  velocidadeMediaKmh,
+});
+
+/** Placar real do Container da Serra (05/12): médias do traçado de cada um. */
+const serra = [
+  passagem("kevin", 202, 102.8),
+  passagem("tiozao", 204, 103.1),
+  passagem("coppi", 222, 91.6),
+  passagem("kauan", 236, 86.6),
+];
+
+describe("distanciaReferenciaKm", () => {
+  it("mediana do que cada passagem mediu (média × tempo)", () => {
+    // 5,768 · 5,842 · 5,649 · 5,677 km → mediana (5,677 + 5,768) / 2
+    expect(distanciaReferenciaKm(serra)).toBeCloseTo(5.7225, 3);
+  });
+
+  it("ignora passagem sem média; sem nenhuma dá null", () => {
+    expect(distanciaReferenciaKm([passagem("a", 200, null), passagem("b", 200, 90)]))
+      .toBeCloseTo(5, 5);
+    expect(distanciaReferenciaKm([passagem("a", 200, null)])).toBeNull();
+  });
+});
+
+describe("montarRanking no trecho com distância de referência", () => {
+  const pessoas = serra.map((c) => pessoa(c.usuarioId));
+
+  it("menor tempo é sempre maior média", () => {
+    const itens = montarRanking({
+      tokenUid: "coppi",
+      pessoas,
+      carimbos: serra,
+      tipo: "trecho",
+      distanciaReferenciaKm: distanciaReferenciaKm(serra),
+    });
+    expect(itens.map((i) => [i.uid, i.tempoSegundos, i.velocidadeMediaKmh])).toEqual([
+      ["kevin", 202, 102],
+      ["tiozao", 204, 101],
+      ["coppi", 222, 92.8],
+      ["kauan", 236, 87.3],
+    ]);
+  });
+
+  it("sem referência mantém a média do próprio traçado", () => {
+    const itens = montarRanking({tokenUid: "coppi", pessoas, carimbos: serra, tipo: "trecho"});
+    expect(itens.map((i) => i.velocidadeMediaKmh)).toEqual([102.8, 103.1, 91.6, 86.6]);
   });
 });

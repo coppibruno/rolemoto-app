@@ -32,5 +32,7 @@ export interface ConquistaRepository {
     usuarioIds: string[],
     conquistaId: string,
   ): Promise<UsuarioConquista[]>;
+  /** Até `limite` carimbos da conquista, de qualquer piloto (média do trecho). */
+  listarCarimbosDaConquista(conquistaId: string, limite: number): Promise<UsuarioConquista[]>;
   limparPorUsuario(usuarioId: string): Promise<void>;
 }

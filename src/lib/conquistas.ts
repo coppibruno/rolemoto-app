@@ -33,8 +33,12 @@ export const formatarTempoTrecho = (segundos: number): string => {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 };
 
-/** Média do trecho, sem casa decimal: `62 km/h média`. */
-export const formatarMediaTrecho = (kmh: number): string => `${Math.round(kmh)} km/h média`;
+/**
+ * Média do trecho com uma casa: `102,8 km/h média`. Sem a casa, tempos
+ * diferentes com médias próximas pareciam empate (102,8 e 103,1 → 103).
+ */
+export const formatarMediaTrecho = (kmh: number): string =>
+  `${kmh.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km/h média`;
 
 export const fraseConquista = (conquista: ConquistaConcedida): string => {
   if (conquista.tipo === "trecho" && typeof conquista.tempoSegundos === "number") {

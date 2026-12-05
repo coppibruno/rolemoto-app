@@ -2,7 +2,7 @@ import {erroDe, log} from "./log";
 import {avaliarPassagens} from "./passagem-conquista";
 import {avaliarTrechos, type TrechoConquista} from "./passagem-trecho";
 import {DURACAO_PADRAO_S} from "./validar-conquista";
-import {cortarRoda, montarRanking} from "./ranking-conquista";
+import {cortarRoda, distanciaReferenciaKm, montarRanking} from "./ranking-conquista";
 import {decodificarPolyline} from "./tracado";
 import {
   conquistaRepository,
@@ -255,6 +255,9 @@ export const medalhasParaLeitor = (
         {}),
     }));
 
+/** Passagens lidas para a distância de referência do trecho. */
+const AMOSTRA_REFERENCIA_TRECHO = 200;
+
 /** `null` quando o pino não existe no catálogo; arquivado responde. */
 export const rankingDaConquista = async (
   tokenUid: string,
@@ -267,14 +270,25 @@ export const rankingDaConquista = async (
     TETO_RODA_RANKING,
   );
   const roda = cortarRoda(tokenUid, seguidos);
-  const [carimbos, usuarios] = await Promise.all([
+  const trecho = conquista.tipo === "trecho";
+  const [carimbos, usuarios, todosDoTrecho] = await Promise.all([
     conquistaRepository.buscarCarimbos(roda, conquista.id),
     usuarioRepository.buscarPorIds(roda),
+    // De todos os pilotos, não só da roda: a média de um piloto não muda com quem olha.
+    trecho ?
+      conquistaRepository.listarCarimbosDaConquista(conquista.id, AMOSTRA_REFERENCIA_TRECHO) :
+      Promise.resolve([]),
   ]);
   return {
     conquista: {id: conquista.id, nome: conquista.nome, tipo: conquista.tipo},
     teto: TETO_RODA_RANKING,
-    itens: montarRanking({tokenUid, carimbos, pessoas: usuarios, tipo: conquista.tipo}),
+    itens: montarRanking({
+      tokenUid,
+      carimbos,
+      pessoas: usuarios,
+      tipo: conquista.tipo,
+      ...(trecho ? {distanciaReferenciaKm: distanciaReferenciaKm(todosDoTrecho)} : {}),
+    }),
   };
 };
 
