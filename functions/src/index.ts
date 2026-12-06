@@ -78,6 +78,7 @@
  * - /posts/:id/comentarios → GET, POST
  * - /posts/:id/comentarios/:comentarioId → DELETE
  * - /posts/:id/story → POST
+ * - /admin/metricas → GET (admin)
  * - /usuarios/:uid/posts → GET
  * - /roles/:id/fixado → PATCH (só o criador)
  * - /roles/:id/encerrar → POST (só o líder; 409 fora do ao vivo)
@@ -157,6 +158,7 @@ import {notificacoesRouter} from "./routes/notificacoes";
 import {bloqueiosRouter, denunciasRouter} from "./routes/moderacao";
 import {mochilinhaRouter} from "./routes/mochilinha";
 import {adminUsuariosRouter} from "./routes/admin-usuarios";
+import {adminMetricasRouter} from "./routes/admin-metricas";
 import {sosRolesRouter, sosRouter} from "./routes/sos";
 import {corsOrigins} from "./lib/cors-origins";
 
@@ -323,6 +325,7 @@ app.use("/bloqueios", bloqueiosRouter);
 app.use("/denuncias", denunciasRouter);
 app.use("/mochilinha", mochilinhaRouter);
 app.use("/admin/usuarios", adminUsuariosRouter);
+app.use("/admin/metricas", adminMetricasRouter);
 
 export const api = onRequest({
   cors: corsOrigins(),

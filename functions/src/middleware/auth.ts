@@ -1,6 +1,7 @@
 import type {NextFunction, Request, Response} from "express";
 import {adminAuth} from "../lib/firebase-admin";
 import {log} from "../lib/log";
+import {registrarUsoApp} from "../lib/uso-app";
 
 /**
  * Exige `Authorization: Bearer <idToken>` do Firebase Auth.
@@ -28,6 +29,7 @@ export const autenticar = async (
       email: decoded.email,
       claims: decoded,
     };
+    registrarUsoApp(decoded.uid);
     next();
   } catch {
     log.warn("Auth", "Token inválido ou expirado", {

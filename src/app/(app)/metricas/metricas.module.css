@@ -1,0 +1,309 @@
+.tela {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.cabecalho {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: env(safe-area-inset-top, 0px) var(--gutter-md) 0;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+.botaoVoltar {
+  border: none;
+  background: none;
+  cursor: pointer;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  margin-left: -8px;
+  border-radius: 9999px;
+  color: var(--on-surface);
+}
+
+.titulo {
+  margin: 0;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--on-surface);
+}
+
+.conteudo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px var(--gutter-md) 24px;
+}
+
+.intro {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.erro p {
+  margin: 0;
+  color: var(--error);
+  font-size: 14px;
+}
+
+.erro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.erro button {
+  min-height: var(--touch-min);
+  padding: 0 16px;
+  border: none;
+  border-radius: 0.5rem;
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.periodos {
+  display: flex;
+  gap: 8px;
+}
+
+.periodo,
+.periodoAtivo {
+  flex: 1;
+  min-height: var(--touch-min);
+  border: 1px solid var(--outline-variant);
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.periodoAtivo {
+  border-color: var(--primary-container);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.atualizando {
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border-radius: 1rem;
+  background: var(--surface-container-low);
+}
+
+.kpi strong {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--on-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi span {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 12px;
+  color: var(--on-surface-variant);
+}
+
+.graficos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 1rem;
+  background: var(--surface-container-low);
+}
+
+.cartaoTopo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cartaoTitulo {
+  margin: 0;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+
+.escala,
+.eixo,
+.observacao {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 11px;
+  color: var(--outline);
+}
+
+.destaque {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+}
+
+.destaque strong {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--on-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.destaque span {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 13px;
+  color: var(--on-surface-variant);
+}
+
+.grafico {
+  display: block;
+  width: 100%;
+  height: 120px;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.base {
+  stroke: var(--outline-variant);
+  stroke-width: 1;
+}
+
+.barra {
+  fill: var(--primary-container);
+}
+
+.barraApagada {
+  fill: color-mix(in srgb, var(--primary-container) 35%, transparent);
+}
+
+.linha {
+  fill: none;
+  stroke: var(--primary-container);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.area {
+  fill: color-mix(in srgb, var(--primary-container) 18%, transparent);
+}
+
+.mira {
+  stroke: var(--on-surface);
+  stroke-width: 1;
+  opacity: 0.5;
+}
+
+.eixo {
+  display: flex;
+  justify-content: space-between;
+}
+
+.observacao {
+  margin: 0;
+}
+
+.tabelaBloco {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: 1rem;
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  font-family: "Plus Jakarta Sans", sans-serif;
+}
+
+.tabelaBloco summary {
+  min-height: 32px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tabelaRolagem {
+  overflow-x: auto;
+  margin-top: 8px;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabela th,
+.tabela td {
+  padding: 6px 8px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tabela th:first-child,
+.tabela td:first-child {
+  text-align: left;
+}
+
+.tabela th {
+  color: var(--on-surface-variant);
+  font-weight: 600;
+}
+
+.tabela tbody tr:nth-child(odd) {
+  background: var(--surface-container);
+}

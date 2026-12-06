@@ -1,5 +1,5 @@
 export type ItemMenuIncluirConfig = {
-  id: "role" | "evento" | "local" | "servico" | "conquista" | "telemetria";
+  id: "role" | "evento" | "local" | "servico" | "conquista" | "telemetria" | "metricas";
   href: string | null;
   icone: string;
   titulo: string;
@@ -53,6 +53,14 @@ export const ITENS_MENU_INCLUIR: ItemMenuIncluirConfig[] = [
     icone: "military_tech",
     titulo: "Cadastrar Conquistas",
     subtitulo: "Pontos que carimbam o perfil",
+    soAdmin: true,
+  },
+  {
+    id: "metricas",
+    href: "/metricas",
+    icone: "monitoring",
+    titulo: "Métricas do app",
+    subtitulo: "Usuários e uso ao longo do tempo",
     soAdmin: true,
   },
 ];
