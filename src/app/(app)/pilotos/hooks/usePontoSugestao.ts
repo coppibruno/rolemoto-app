@@ -26,6 +26,8 @@ const pedirUmaVez = (): Promise<PontoSugestao | null> => {
   const salvo = lerSalvo();
   if (salvo) return Promise.resolve(salvo);
   if (typeof window === "undefined") return Promise.resolve(null);
+  // Várias faixas do Início usam o mesmo pedido: quem chega depois espera o mesmo GPS.
+  if (pedido) return pedido;
   if (sessionStorage.getItem(FLAG)) return Promise.resolve(null);
   if (!pedido) {
     sessionStorage.setItem(FLAG, "1");
