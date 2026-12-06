@@ -14,3 +14,26 @@ export const TITULO_INFO = "Informações";
 export const TITULO_LOCAL = "Localização";
 export const TITULO_PRESENCAS = "Presenças";
 export const TITULO_AVALIACOES = "Avaliações";
+
+export const MODAL_COMPARTILHAR_EVENTO = {
+  titulo: "Compartilhar evento",
+  preparando: "Preparando imagem…",
+  altPreview: "Prévia da imagem do evento para story",
+  compartilhar: "Compartilhar imagem",
+  salvar: "Salvar no celular",
+  fechar: "Fechar",
+} as const;
+
+export const DICA_LINK_STORY =
+  "O link do evento é copiado junto. No story do Instagram, use o adesivo “Link” e cole.";
+export const ROTULO_COPIAR_LINK = "Copiar link";
+
+export const TOAST_COMPARTILHAR_EVENTO = {
+  linkCopiadoStory: "Link copiado — no story, use o adesivo “Link” e cole",
+  linkCopiado: "Link do evento copiado",
+  salvo: "Imagem salva na galeria",
+  salvoComLink: "Imagem salva e link copiado",
+  erroCopiar: "Não foi possível copiar o link",
+  desatualizado: "Atualize o app na loja para compartilhar",
+  erro: "Não foi possível compartilhar",
+} as const;

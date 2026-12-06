@@ -12,7 +12,8 @@ import { HREF_GRAVADOS } from "@/app/(app)/meus-roles/constants";
 import { BotaoCompartilharTelemetria } from "./BotaoCompartilharTelemetria";
 import { EditorFotosTelemetria } from "./EditorFotosTelemetria";
 import { FolhaMedalha } from "./FolhaMedalha";
-import { ModalCompartilharTelemetria } from "./ModalCompartilharTelemetria";
+import { MODAL_COMPARTILHAR_TELEMETRIA } from "../constants";
+import { ModalCompartilharImagem } from "@/components/compartilhar-imagem/ModalCompartilharImagem";
 import { useCompartilharTelemetria } from "../hooks/useCompartilharTelemetria";
 import { useTelemetriaDetalhe } from "../hooks/useTelemetriaDetalhe";
 
@@ -141,7 +142,8 @@ export const TelaTelemetriaDetalhe = ({ id }: Props) => {
               />
             ) : null}
             {share.aberto ? (
-              <ModalCompartilharTelemetria
+              <ModalCompartilharImagem
+                textos={MODAL_COMPARTILHAR_TELEMETRIA}
                 previewUrl={share.previewUrl}
                 ocupado={share.ocupado}
                 onCompartilhar={() => void share.compartilhar()}

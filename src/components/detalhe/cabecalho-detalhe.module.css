@@ -90,6 +90,9 @@
   bottom: calc(104px + env(safe-area-inset-bottom, 0px));
   z-index: 50;
   transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  text-align: center;
   padding: 10px 16px;
   border-radius: 9999px;
   background: var(--surface-container-high);

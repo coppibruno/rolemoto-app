@@ -1,23 +1,46 @@
 "use client";
 
 import { useFocoModal } from "@/hooks/useFocoModal";
-import { MODAL_COMPARTILHAR_TELEMETRIA as TEXTO } from "../constants";
-import styles from "./modal-compartilhar-telemetria.module.css";
+import styles from "./modal-compartilhar-imagem.module.css";
+
+export type TextosModalCompartilharImagem = {
+  titulo: string;
+  preparando: string;
+  altPreview: string;
+  compartilhar: string;
+  salvar: string;
+  fechar: string;
+};
+
+type AcaoExtra = {
+  rotulo: string;
+  icone: string;
+  onClick: () => void;
+};
 
 type Props = {
+  textos: TextosModalCompartilharImagem;
   previewUrl: string | null;
   ocupado: boolean;
   onCompartilhar: () => void;
   onSalvar: () => void;
   onFechar: () => void;
+  /** Ação além da imagem (ex.: mandar só o link do convite). */
+  acaoExtra?: AcaoExtra;
+  /** Linha curta abaixo da prévia (ex.: como pôr o link no story). */
+  dica?: string;
 };
 
-export const ModalCompartilharTelemetria = ({
+/** Prévia da imagem 9:16 com Compartilhar (menu nativo: Instagram, WhatsApp…) e Salvar. */
+export const ModalCompartilharImagem = ({
+  textos,
   previewUrl,
   ocupado,
   onCompartilhar,
   onSalvar,
   onFechar,
+  acaoExtra,
+  dica,
 }: Props) => {
   const cartaoRef = useFocoModal(onFechar);
   const bloqueado = ocupado || !previewUrl;
@@ -33,15 +56,16 @@ export const ModalCompartilharTelemetria = ({
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="titulo-modal-compartilhar" className={styles.titulo}>
-          {TEXTO.titulo}
+          {textos.titulo}
         </h2>
         <div className={styles.preview} aria-busy={!previewUrl}>
           {previewUrl ? (
-            <img src={previewUrl} alt={TEXTO.altPreview} className={styles.imagem} />
+            <img src={previewUrl} alt={textos.altPreview} className={styles.imagem} />
           ) : (
-            <span className={styles.preparando}>{TEXTO.preparando}</span>
+            <span className={styles.preparando}>{textos.preparando}</span>
           )}
         </div>
+        {dica ? <p className={styles.dica}>{dica}</p> : null}
         <div className={styles.acoes}>
           <button
             type="button"
@@ -53,7 +77,7 @@ export const ModalCompartilharTelemetria = ({
             <span className="material-symbols-outlined" aria-hidden>
               share
             </span>
-            {TEXTO.compartilhar}
+            {textos.compartilhar}
           </button>
           <button
             type="button"
@@ -64,10 +88,18 @@ export const ModalCompartilharTelemetria = ({
             <span className="material-symbols-outlined" aria-hidden>
               download
             </span>
-            {TEXTO.salvar}
+            {textos.salvar}
           </button>
+          {acaoExtra ? (
+            <button type="button" className={styles.botaoTexto} onClick={acaoExtra.onClick}>
+              <span className="material-symbols-outlined" aria-hidden>
+                {acaoExtra.icone}
+              </span>
+              {acaoExtra.rotulo}
+            </button>
+          ) : null}
           <button type="button" className={styles.botaoSecundario} onClick={onFechar}>
-            {TEXTO.fechar}
+            {textos.fechar}
           </button>
         </div>
       </div>

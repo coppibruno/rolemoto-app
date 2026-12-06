@@ -13,6 +13,13 @@ import {
   zoomParaEnquadrar,
   type PontoLatLng,
 } from "@/lib/mapa-tiles";
+import {
+  carregarLogo,
+  ellipsize,
+  fonte,
+  preencherCaixa,
+  quebrar,
+} from "@/lib/canvas-share";
 import { decodificarPolyline } from "@/lib/telemetria/tracado";
 import type { PontoTelemetria } from "@/types/role-telemetria";
 
@@ -58,89 +65,6 @@ export const nomeArquivoShareTelemetria = (titulo: string): string => {
     .slice(0, 48);
   return `${base || "telemetria"}.png`;
 };
-
-const fonte = (peso: number, tamanho: number, familia: "barlow" | "jakarta") => {
-  const nome = familia === "barlow" ? "Barlow Condensed" : "Plus Jakarta Sans";
-  return `${peso} ${tamanho}px "${nome}", sans-serif`;
-};
-
-const ellipsize = (
-  ctx: CanvasRenderingContext2D,
-  texto: string,
-  max: number,
-): string => {
-  if (ctx.measureText(texto).width <= max) return texto;
-  let corte = texto;
-  while (corte.length > 1 && ctx.measureText(`${corte}…`).width > max) {
-    corte = corte.slice(0, -1);
-  }
-  return `${corte}…`;
-};
-
-const quebrar = (
-  ctx: CanvasRenderingContext2D,
-  texto: string,
-  max: number,
-  maxLinhas: number,
-): string[] => {
-  const palavras = texto.split(/\s+/).filter(Boolean);
-  const linhas: string[] = [];
-  let atual = "";
-
-  for (const palavra of palavras) {
-    const teste = atual ? `${atual} ${palavra}` : palavra;
-    if (ctx.measureText(teste).width <= max) {
-      atual = teste;
-      continue;
-    }
-    if (atual) linhas.push(atual);
-    atual =
-      ctx.measureText(palavra).width <= max ? palavra : ellipsize(ctx, palavra, max);
-  }
-  if (atual) linhas.push(atual);
-  if (linhas.length <= maxLinhas) return linhas;
-  const cabeca = linhas.slice(0, maxLinhas - 1);
-  const resto = linhas.slice(maxLinhas - 1).join(" ");
-  return [...cabeca, ellipsize(ctx, resto, max)];
-};
-
-const preencherCaixa = (
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-) => {
-  const raio = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + raio, y);
-  ctx.arcTo(x + w, y, x + w, y + h, raio);
-  ctx.arcTo(x + w, y + h, x, y + h, raio);
-  ctx.arcTo(x, y + h, x, y, raio);
-  ctx.arcTo(x, y, x + w, y, raio);
-  ctx.closePath();
-  ctx.fill();
-};
-
-const carregarLogo = (): Promise<HTMLCanvasElement | null> =>
-  new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      const quadro = document.createElement("canvas");
-      quadro.width = img.naturalWidth;
-      quadro.height = img.naturalHeight;
-      const g = quadro.getContext("2d");
-      if (!g) {
-        resolve(null);
-        return;
-      }
-      g.drawImage(img, 0, 0);
-      resolve(quadro);
-    };
-    img.onerror = () => resolve(null);
-    img.src = "/logo-rolemoto.png";
-  });
 
 const carregarTile = (src: string): Promise<HTMLImageElement | null> =>
   new Promise((resolve) => {

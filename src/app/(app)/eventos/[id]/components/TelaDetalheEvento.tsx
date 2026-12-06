@@ -1,6 +1,9 @@
 "use client";
 
+import { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
+import { OPCOES_TIPO } from "@/app/(app)/criar-evento/constants";
+import type { DadosImagemEvento } from "@/lib/evento/imagem-share-evento";
 import { usePlayerDetalhe } from "@/app/(app)/stories/hooks/usePlayerDetalhe";
 import { PlayerStories } from "@/app/(app)/components/PlayerStories";
 import { BotaoApagarCatalogo } from "@/components/catalogo/BotaoApagarCatalogo";
@@ -36,6 +39,25 @@ export const TelaDetalheEvento = ({ id }: Props) => {
     `Apagar “${evento?.titulo ?? "este evento"}”? Some do feed, com inscrições e convites.`,
   );
 
+  const dadosShare = useMemo<DadosImagemEvento | null>(
+    () =>
+      evento
+        ? {
+            id: evento.id,
+            titulo: evento.titulo,
+            tipoLabel: OPCOES_TIPO.find((t) => t.valor === evento.tipo)?.label ?? "",
+            fotoCapaUrl: evento.fotoCapaUrl,
+            dataHoraAbertura: evento.dataHoraAbertura,
+            dataHoraEncerramento: evento.dataHoraEncerramento,
+            localNome: evento.local.nome,
+            localEndereco: evento.local.endereco,
+            acesso: evento.acesso,
+            cancelada: evento.cancelada,
+          }
+        : null,
+    [evento],
+  );
+
   if (carregando) return <EstadoCarregandoEvento />;
   if (erro || !evento) return <EstadoVazioEvento mensagem={erro} />;
 
@@ -45,16 +67,7 @@ export const TelaDetalheEvento = ({ id }: Props) => {
 
   return (
     <div className={styles.tela}>
-      <CabecalhoDetalheEvento
-        convite={{
-          id: evento.id,
-          titulo: evento.titulo,
-          dataHoraAbertura: evento.dataHoraAbertura,
-          dataHoraEncerramento: evento.dataHoraEncerramento,
-          localNome: evento.local.nome,
-          localEndereco: evento.local.endereco,
-        }}
-      />
+      {dadosShare ? <CabecalhoDetalheEvento dados={dadosShare} /> : null}
       <main className={styles.conteudo}>
         <HeroEvento
           evento={evento}

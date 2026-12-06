@@ -58,6 +58,14 @@
   color: var(--on-surface-variant);
 }
 
+.dica {
+  margin: -4px 0 14px;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--on-surface-variant);
+}
+
 .acoes {
   display: flex;
   flex-direction: column;
@@ -66,7 +74,8 @@
 
 .botaoPrimario,
 .botaoContorno,
-.botaoSecundario {
+.botaoSecundario,
+.botaoTexto {
   width: 100%;
   min-height: var(--touch-target);
   display: inline-flex;
@@ -104,4 +113,9 @@
 .botaoContorno:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+.botaoTexto {
+  background: var(--surface-container-highest, var(--surface-container));
+  color: var(--on-surface);
 }

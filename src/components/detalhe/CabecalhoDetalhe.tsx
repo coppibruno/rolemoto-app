@@ -11,48 +11,55 @@ type Props = {
   feedback: string | null;
 };
 
-export const CabecalhoDetalhe = ({ titulo, onCompartilhar, feedback }: Props) => {
+export const CabecalhoDetalhe = ({
+  titulo,
+  onCompartilhar,
+  feedback,
+}: Props) => {
   const router = useRouter();
   const { usuario } = useAuth();
   const nome = usuario?.nome ?? "Perfil";
   const fotoUrl = usuario?.fotoUrl ?? "";
 
   return (
-    <header className={styles.cabecalho}>
-      <div className={styles.inner}>
-        <button
-          type="button"
-          className={styles.botao}
-          aria-label="Voltar"
-          onClick={() => router.back()}
-        >
-          <span className="material-symbols-outlined">arrow_back</span>
-        </button>
-        <h1 className={styles.titulo}>{titulo}</h1>
-        <div className={styles.acoes}>
+    <>
+      <header className={styles.cabecalho}>
+        <div className={styles.inner}>
           <button
             type="button"
-            className={`${styles.botao} ${styles.botaoShare}`}
-            aria-label="Compartilhar"
-            onClick={onCompartilhar}
+            className={styles.botao}
+            aria-label="Voltar"
+            onClick={() => router.back()}
           >
-            <span className="material-symbols-outlined">share</span>
+            <span className="material-symbols-outlined">arrow_back</span>
           </button>
-          {usuario ? (
-            <AvatarStories
-              uid={usuario.uid}
-              fotoUrl={fotoUrl}
-              nome={nome}
-              tamanho="header"
-            />
-          ) : null}
+          <h1 className={styles.titulo}>{titulo}</h1>
+          <div className={styles.acoes}>
+            <button
+              type="button"
+              className={`${styles.botao} ${styles.botaoShare}`}
+              aria-label="Compartilhar"
+              onClick={onCompartilhar}
+            >
+              <span className="material-symbols-outlined">share</span>
+            </button>
+            {usuario ? (
+              <AvatarStories
+                uid={usuario.uid}
+                fotoUrl={fotoUrl}
+                nome={nome}
+                tamanho="header"
+              />
+            ) : null}
+          </div>
         </div>
-      </div>
+      </header>
+      {/* Fora do header: o backdrop-filter dele prenderia o position: fixed do toast. */}
       {feedback ? (
         <p className={styles.toast} role="status">
           {feedback}
         </p>
       ) : null}
-    </header>
+    </>
   );
 };
