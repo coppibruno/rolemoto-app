@@ -39,7 +39,7 @@ export interface PostFotoRepository {
   apagarComentario(comentario: ComentarioPost): Promise<void>;
   /**
    * Apaga posts e comentários do uid. Falha em um comentário vai para o log e segue.
-   * Devolve os `storagePath` dos posts apagados.
+   * Devolve os `storagePath` de todas as imagens dos posts apagados.
    */
   limparPorUsuario(usuarioId: string): Promise<string[]>;
 }

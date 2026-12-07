@@ -8,11 +8,20 @@ export interface MarcaPost {
   id: string;
 }
 
+/** Uma imagem do post. Posts com várias imagens viram carrossel. */
+export interface FotoPost {
+  fotoUrl: string;
+  storagePath: string;
+}
+
 export interface PostFoto {
   id: string;
   usuarioId: string;
+  /** Capa (= `fotos[0]`), mantida para leitores antigos. */
   fotoUrl: string;
   storagePath: string;
+  /** Todas as imagens, na ordem do carrossel. Sempre tem ao menos a capa. */
+  fotos: FotoPost[];
   legenda: string;
   marcaTipo: TipoMarcaPost | null;
   marcaId: string | null;
@@ -43,12 +52,16 @@ export interface AutorPost {
 export interface ItemGradePost {
   id: string;
   fotoUrl: string;
+  /** Quantidade de imagens (> 1 = carrossel). */
+  totalFotos: number;
   createdAt: string;
 }
 
 export interface DetalhePost {
   id: string;
   fotoUrl: string;
+  /** URLs do carrossel, na ordem; `fotosUrls[0] === fotoUrl`. */
+  fotosUrls: string[];
   legenda: string;
   marca: {tipo: TipoMarcaPost; id: string; nome: string} | null;
   totalComentarios: number;

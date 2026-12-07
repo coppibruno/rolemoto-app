@@ -92,6 +92,8 @@ export type AlvoAtividade =
     tipo: "post";
     id: string;
     fotoUrl: string;
+    /** Carrossel; `fotosUrls[0] === fotoUrl`. */
+    fotosUrls: string[];
     legenda: string;
     marca: {tipo: TipoMarcaPost; id: string; nome: string} | null;
   }

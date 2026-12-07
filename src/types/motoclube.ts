@@ -141,4 +141,11 @@ export type MotoclubeAdmin = {
   lider: PessoaMin | null;
 };
 
-export type ItemGradeFoto = { id: string; fotoUrl: string; createdAt: string; autorUid: string };
+export type ItemGradeFoto = {
+  id: string;
+  fotoUrl: string;
+  createdAt: string;
+  autorUid: string;
+  /** Quantidade de imagens (> 1 = carrossel). */
+  totalFotos?: number;
+};

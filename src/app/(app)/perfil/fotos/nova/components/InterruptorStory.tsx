@@ -6,9 +6,11 @@ type Props = {
   ligado: boolean;
   travado: boolean;
   onMudar: (ligado: boolean) => void;
+  /** Carrossel: o story leva só a capa. */
+  varias?: boolean;
 };
 
-export const InterruptorStory = ({ ligado, travado, onMudar }: Props) => (
+export const InterruptorStory = ({ ligado, travado, onMudar, varias = false }: Props) => (
   <button
     type="button"
     role="switch"
@@ -19,7 +21,11 @@ export const InterruptorStory = ({ ligado, travado, onMudar }: Props) => (
   >
     <span className={styles.interruptorTexto}>
       <span>Também no story</span>
-      <span className={styles.dica}>Uma cópia fica 24 h na sua bolinha</span>
+      <span className={styles.dica}>
+        {varias
+          ? "A capa vai para a sua bolinha por 24 h"
+          : "Uma cópia fica 24 h na sua bolinha"}
+      </span>
     </span>
     <span className={ligado ? styles.trilhoLigado : styles.trilho} aria-hidden>
       <span className={styles.bolinha} />

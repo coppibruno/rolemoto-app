@@ -46,13 +46,18 @@ export const usePostFoto = (postId: string) => {
     void carregar();
   }, [carregar]);
 
-  const encaminhar = async () => {
+  /** Carrossel: vai para o story a imagem que está na tela (`indice`). */
+  const encaminhar = async (indice = 0) => {
     if (!post || post.encaminhadoPorMim || ocupado) return;
-    if (!window.confirm("Compartilhar esta foto no seu story?")) return;
+    const varias = (post.fotosUrls?.length ?? 1) > 1;
+    const pergunta = varias
+      ? "Compartilhar a foto que está na tela no seu story?"
+      : "Compartilhar esta foto no seu story?";
+    if (!window.confirm(pergunta)) return;
     setOcupado(true);
     setErroAcao(null);
     try {
-      await postsService.encaminhar(post.id);
+      await postsService.encaminhar(post.id, indice);
       setPost({ ...post, encaminhadoPorMim: true });
       if (usuario) void recarregarTemStories(usuario.uid);
     } catch (e) {

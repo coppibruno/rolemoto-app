@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { hrefPost, type ItemGradePost } from "@/types/post-foto";
 import { formatarDataMeta } from "../formatar-data-historico";
+import { SeloCarrossel } from "@/app/(app)/components/SeloCarrossel";
 import styles from "../fotos-perfil.module.css";
 
 type Props = {
@@ -16,6 +17,7 @@ export const MiniaturaFoto = ({ autorUid, item }: Props) => (
       aria-label={`Foto de ${formatarDataMeta(item.createdAt)}`}
     >
       <img src={item.fotoUrl} alt="" loading="lazy" decoding="async" />
+      <SeloCarrossel total={item.totalFotos} />
     </Link>
   </li>
 );

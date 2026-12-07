@@ -5,17 +5,20 @@ import { CameraStory } from "./CameraStory";
 
 type Props = {
   captura: CapturaFoto;
+  /** Galeria com seleção de várias fotos (post em carrossel). */
+  multiplo?: boolean;
 };
 
-export const EntradaFotoStory = ({ captura }: Props) => (
+export const EntradaFotoStory = ({ captura, multiplo = false }: Props) => (
   <>
     <input
       ref={captura.inputGaleriaRef}
       hidden
       type="file"
       accept="image/jpeg,image/png"
+      multiple={multiplo}
       onChange={(evento) => {
-        captura.receber(evento.target.files?.[0]);
+        captura.receberVarios(Array.from(evento.target.files ?? []));
         evento.target.value = "";
       }}
     />

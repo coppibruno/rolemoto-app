@@ -38,6 +38,10 @@ export const postsService = {
       method: "DELETE",
     }),
 
-  encaminhar: (id: string) =>
-    api<{ storyId: string }>(`${doPost(id)}/story`, { method: "POST" }),
+  /** `indice`: imagem do carrossel que vai para o story (0 = capa). */
+  encaminhar: (id: string, indice = 0) =>
+    api<{ storyId: string }>(`${doPost(id)}/story`, {
+      method: "POST",
+      body: JSON.stringify({ indice }),
+    }),
 };

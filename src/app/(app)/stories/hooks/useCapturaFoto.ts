@@ -18,31 +18,41 @@ export const useCapturaFoto = (aoFoto: (arquivo: File) => void) => {
   const [pedidoInicial, setPedidoInicial] = useState<Promise<MediaStream> | null>(null);
   const [preparando, setPreparando] = useState(false);
 
+  /** Converte/valida; devolve o arquivo pronto ou a mensagem de erro. */
+  const preparar = async (arquivo: File): Promise<File | string> => {
+    try {
+      const pronta = await prepararFotoStory(arquivo);
+      if (!TIPOS_FOTO_ACEITOS.includes(pronta.type)) return "Use uma foto JPEG ou PNG.";
+      if (pronta.size > MAX_FOTO_BYTES) return ERRO_FOTO_GRANDE;
+      return pronta;
+    } catch {
+      return "Não foi possível preparar a foto.";
+    }
+  };
+
   const receber = (arquivo: File | undefined) => {
     if (!arquivo) return;
+    receberVarios([arquivo]);
+  };
+
+  /**
+   * Várias da galeria (post em carrossel): prepara uma a uma, na ordem escolhida.
+   * As que falham ficam de fora e a última mensagem de erro aparece.
+   */
+  const receberVarios = (arquivos: File[]) => {
+    if (arquivos.length === 0) return;
     setPreparando(true);
     setErro(null);
     void (async () => {
-      try {
-        const pronta = await prepararFotoStory(arquivo);
-        if (!TIPOS_FOTO_ACEITOS.includes(pronta.type)) {
-          setCameraAberta(false);
-          setErro("Use uma foto JPEG ou PNG.");
-          return;
-        }
-        if (pronta.size > MAX_FOTO_BYTES) {
-          setCameraAberta(false);
-          setErro(ERRO_FOTO_GRANDE);
-          return;
-        }
-        setCameraAberta(false);
-        aoFoto(pronta);
-      } catch {
-        setCameraAberta(false);
-        setErro("Não foi possível preparar a foto.");
-      } finally {
-        setPreparando(false);
+      let ultimoErro: string | null = null;
+      for (const arquivo of arquivos) {
+        const resultado = await preparar(arquivo);
+        if (typeof resultado === "string") ultimoErro = resultado;
+        else aoFoto(resultado);
       }
+      setCameraAberta(false);
+      setErro(ultimoErro);
+      setPreparando(false);
     })();
   };
 
@@ -78,6 +88,7 @@ export const useCapturaFoto = (aoFoto: (arquivo: File) => void) => {
     abrir,
     fecharCamera: () => setCameraAberta(false),
     receber,
+    receberVarios,
     abrirGaleria: () => inputGaleriaRef.current?.click(),
     abrirSistema,
   };

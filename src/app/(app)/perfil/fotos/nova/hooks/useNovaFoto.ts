@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
 import { uploadFotoPost } from "@/lib/storage";
-import { LIMITE_LEGENDA } from "@/types/post-foto";
+import { LIMITE_FOTOS_POST, LIMITE_LEGENDA } from "@/types/post-foto";
 import type { MencaoOpcao } from "@/app/(app)/stories/hooks/usePublicarStoryPerfil";
 import { useCapturaFoto } from "@/app/(app)/stories/hooks/useCapturaFoto";
 import { recarregarTemStories } from "@/app/(app)/stories/hooks/useTemStories";
@@ -15,8 +15,10 @@ import { postsService } from "../../../services/posts.service";
 export const useNovaFoto = () => {
   const router = useRouter();
   const { firebaseUser } = useAuth();
-  const [arquivo, setArquivo] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
+  /** Carrossel na ordem escolhida; a primeira é a capa. */
+  const [arquivos, setArquivos] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
+  const [avisoLimite, setAvisoLimite] = useState(false);
   const [legenda, setLegenda] = useState("");
   const [marca, setMarca] = useState<MencaoOpcao | null>(null);
   const [noStory, setNoStory] = useState(false);
@@ -26,7 +28,16 @@ export const useNovaFoto = () => {
   );
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const captura = useCapturaFoto(setArquivo);
+  const adicionar = useCallback((arquivo: File) => {
+    setArquivos((atual) => {
+      if (atual.length >= LIMITE_FOTOS_POST) {
+        setAvisoLimite(true);
+        return atual;
+      }
+      return [...atual, arquivo];
+    });
+  }, []);
+  const captura = useCapturaFoto(adicionar);
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -35,17 +46,27 @@ export const useNovaFoto = () => {
   }, []);
 
   useEffect(() => {
-    if (!arquivo) {
-      setPreview(null);
-      return;
-    }
-    const url = URL.createObjectURL(arquivo);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [arquivo]);
+    const urls = arquivos.map((arquivo) => URL.createObjectURL(arquivo));
+    setPreviews(urls);
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, [arquivos]);
+
+  const remover = (indice: number) => {
+    setAvisoLimite(false);
+    setArquivos((atual) => atual.filter((_, i) => i !== indice));
+  };
+
+  /** Leva a foto para o começo: vira a capa (grade, story ao publicar). */
+  const tornarCapa = (indice: number) => {
+    setArquivos((atual) =>
+      indice <= 0 || indice >= atual.length
+        ? atual
+        : [atual[indice], ...atual.filter((_, i) => i !== indice)],
+    );
+  };
 
   const publicar = async () => {
-    if (!arquivo || enviando) return;
+    if (arquivos.length === 0 || enviando) return;
     if (!firebaseUser) {
       setErro("Sessão expirada. Entre de novo para publicar.");
       return;
@@ -53,9 +74,10 @@ export const useNovaFoto = () => {
     setEnviando(true);
     setErro(null);
     try {
-      const fotoUrl = await uploadFotoPost(firebaseUser.uid, arquivo);
+      const uid = firebaseUser.uid;
+      const fotosUrls = await Promise.all(arquivos.map((arquivo) => uploadFotoPost(uid, arquivo)));
       const resposta = await postsService.publicar({
-        fotoUrl,
+        fotosUrls,
         legenda,
         marca: marcaClube
           ? { tipo: "motoclube", id: marcaClube.id }
@@ -65,20 +87,24 @@ export const useNovaFoto = () => {
         encaminharStory: noStory,
       });
       if (resposta.erroStory) {
-        guardarAvisoPublicacao(`A foto foi publicada. O story não foi: ${resposta.erroStory}`);
+        guardarAvisoPublicacao(`O post foi publicado. O story não foi: ${resposta.erroStory}`);
       }
       if (resposta.story) void recarregarTemStories(firebaseUser.uid);
       router.replace(marcaClube?.slug ? `/motoclubes/${marcaClube.slug}#fotos` : "/perfil");
     } catch (e) {
-      setErro(e instanceof ApiError ? e.message : "Não foi possível publicar a foto.");
+      const plural = arquivos.length > 1 ? "as fotos" : "a foto";
+      setErro(e instanceof ApiError ? e.message : `Não foi possível publicar ${plural}.`);
       setEnviando(false);
     }
   };
 
   return {
     captura,
-    arquivo,
-    preview,
+    arquivos,
+    previews,
+    podeAdicionar: arquivos.length < LIMITE_FOTOS_POST,
+    remover,
+    tornarCapa,
     legenda,
     setLegenda: (valor: string) => setLegenda(valor.slice(0, LIMITE_LEGENDA)),
     marca,
@@ -87,7 +113,10 @@ export const useNovaFoto = () => {
     noStory,
     setNoStory,
     enviando,
-    erro: erro ?? captura.erro,
+    erro:
+      erro ??
+      captura.erro ??
+      (avisoLimite ? `Máximo de ${LIMITE_FOTOS_POST} fotos por post.` : null),
     publicar,
   };
 };

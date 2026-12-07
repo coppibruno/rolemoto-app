@@ -98,6 +98,127 @@ span.icone {
   background: var(--surface-container-lowest);
 }
 
+.selecionadas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.previaCarrossel {
+  aspect-ratio: 4 / 5;
+  max-height: 52vh;
+  border-radius: 1rem;
+}
+
+.tiraCabecalho {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--on-surface-variant);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tira {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 6px 2px 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.tira::-webkit-scrollbar {
+  display: none;
+}
+
+.miniatura {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.miniaturaFoto,
+.adicionar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  cursor: pointer;
+}
+
+.miniaturaFoto {
+  border: 2px solid transparent;
+  background: var(--surface-container-high);
+}
+
+.miniaturaFoto:disabled {
+  cursor: default;
+}
+
+.miniatura:first-child .miniaturaFoto {
+  border-color: var(--primary-container);
+}
+
+.miniaturaFoto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.selo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 1px 0;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.tirarFoto {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--surface-container-highest, #333);
+  color: var(--on-surface);
+  cursor: pointer;
+}
+
+.tirarFoto .material-symbols-outlined {
+  font-size: 14px;
+}
+
+.adicionar {
+  border: 1.5px dashed var(--outline);
+  background: var(--surface-container-low);
+  color: var(--primary-container);
+}
+
+.adicionar:disabled,
+.tirarFoto:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .campoLegenda {
   display: flex;
   flex-direction: column;

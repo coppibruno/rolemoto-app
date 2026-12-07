@@ -3,11 +3,14 @@ import type {MarcaPost} from "../types/post-foto";
 export const LIMITE_LEGENDA = 500;
 export const LIMITE_COMENTARIO = 280;
 export const TETO_POSTS_DIA = 10;
+/** Imagens por post (carrossel), como no Instagram. */
+export const LIMITE_FOTOS_POST = 10;
 
 export const ERRO_LEGENDA = "legenda longa demais";
 export const ERRO_COMENTARIO_VAZIO = "escreva um comentário";
 export const ERRO_COMENTARIO_LONGO = "comentário longo demais";
 export const ERRO_MARCA = "marca inválida";
+export const ERRO_FOTOS = "fotos inválidas";
 
 type Validado<T> = {ok: true; valor: T} | {ok: false; erro: string};
 
@@ -60,6 +63,46 @@ export const marcaDe = (valor: unknown): Validado<MarcaPost | null> => {
     return {ok: false, erro: ERRO_MARCA};
   }
   return {ok: true, valor: {tipo, id: limpo}};
+};
+
+/**
+ * Lê `fotosUrls` (carrossel) ou, sem ele, a `fotoUrl` única dos clientes antigos.
+ * Cada URL é validada por `validar`; repetidas são recusadas.
+ */
+export const urlsDasFotos = (
+  fotosUrls: unknown,
+  fotoUrl: unknown,
+): Validado<string[]> => {
+  if (fotosUrls === undefined || fotosUrls === null) {
+    return typeof fotoUrl === "string" && fotoUrl.trim() ?
+      {ok: true, valor: [fotoUrl.trim()]} :
+      {ok: false, erro: ERRO_FOTOS};
+  }
+  if (!Array.isArray(fotosUrls) || fotosUrls.length === 0 ||
+    fotosUrls.length > LIMITE_FOTOS_POST) {
+    return {ok: false, erro: ERRO_FOTOS};
+  }
+  const urls: string[] = [];
+  for (const url of fotosUrls) {
+    if (typeof url !== "string" || !url.trim()) {
+      return {ok: false, erro: ERRO_FOTOS};
+    }
+    urls.push(url.trim());
+  }
+  if (new Set(urls).size !== urls.length) {
+    return {ok: false, erro: ERRO_FOTOS};
+  }
+  return {ok: true, valor: urls};
+};
+
+/** Índice da imagem do carrossel; ausente = capa. */
+export const indiceFotoDe = (valor: unknown, total: number): number | null => {
+  if (valor === undefined || valor === null) {
+    return 0;
+  }
+  return typeof valor === "number" && Number.isInteger(valor) && valor >= 0 && valor < total ?
+    valor :
+    null;
 };
 
 export const dentroDoTeto = (quantidadeNaJanela: number): boolean =>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { fotosDoPost } from "@/types/post-foto";
 import { useCamadaCheia } from "@/app/(app)/stories/camada-cheia";
 import { useComentariosPost } from "../hooks/useComentariosPost";
 import { usePostFoto } from "../hooks/usePostFoto";
@@ -23,6 +24,8 @@ export const TelaPostFoto = ({ autorUid, postId }: Props) => {
   const comentarios = useComentariosPost(postId, detalhe.mudarTotal);
   const post = detalhe.post;
   const [focoPedido, setFocoPedido] = useState(0);
+  /** Imagem do carrossel na tela: é ela que vai para o story. */
+  const [indiceFoto, setIndiceFoto] = useState(0);
 
   return (
     <div className={styles.tela}>
@@ -46,9 +49,10 @@ export const TelaPostFoto = ({ autorUid, postId }: Props) => {
         {post ? (
           <>
             <FotoComToqueDuplo
-              fotoUrl={post.fotoUrl}
+              fotos={fotosDoPost(post)}
               legenda={post.legenda}
               onCurtirDuplo={() => void detalhe.curtirSo()}
+              onIndice={setIndiceFoto}
             />
             <div className={styles.corpo}>
               {post.marca ? <ChipMarcaPost marca={post.marca} /> : null}
@@ -63,7 +67,7 @@ export const TelaPostFoto = ({ autorUid, postId }: Props) => {
                 totalCurtidas={post.totalCurtidas}
                 onCurtir={() => void detalhe.alternarCurtida()}
                 onComentar={() => setFocoPedido((n) => n + 1)}
-                onEncaminhar={() => void detalhe.encaminhar()}
+                onEncaminhar={() => void detalhe.encaminhar(indiceFoto)}
                 onApagar={() => void detalhe.apagar()}
               />
               <ListaComentarios

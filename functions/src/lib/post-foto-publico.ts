@@ -44,6 +44,7 @@ export const nomeDaMarca = async (marca: MarcaPost): Promise<string | null> => {
 export const paraItemGrade = (post: PostFoto): ItemGradePost => ({
   id: post.id,
   fotoUrl: post.fotoUrl,
+  totalFotos: post.fotos.length,
   createdAt: post.createdAt,
 });
 
@@ -82,6 +83,7 @@ export const paraDetalhe = async (
   return {
     id: post.id,
     fotoUrl: post.fotoUrl,
+    fotosUrls: post.fotos.map((foto) => foto.fotoUrl),
     legenda: post.legenda,
     marca: marca && nome ? {...marca, nome} : null,
     totalComentarios: post.totalComentarios,
@@ -126,6 +128,13 @@ export const apagarArquivoPost = async (storagePath: string): Promise<void> => {
     await adminStorage.bucket().file(storagePath).delete({ignoreNotFound: true});
   } catch (error) {
     log.warn("PostFoto", "Falha ao apagar arquivo", {storagePath, ...erroDe(error)});
+  }
+};
+
+/** Todas as imagens do carrossel. */
+export const apagarArquivosPost = async (post: PostFoto): Promise<void> => {
+  for (const foto of post.fotos) {
+    await apagarArquivoPost(foto.storagePath);
   }
 };
 

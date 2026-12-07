@@ -429,13 +429,16 @@ export const encaminhadoPor = async (uid: string, postId: string): Promise<boole
 export const encaminharPostParaStory = async (
   uid: string,
   post: PostFoto,
+  indice = 0,
 ): Promise<{ok: true; storyId: string; criada: boolean} | Falha> => {
   const agora = new Date();
   const ativas = await storyLocalRepository.listarCopiasAtivas(uid, post.id, agora);
   if (storyJaEncaminhada(ativas, post.id, agora)) {
     return {ok: true, storyId: ativas[0].id, criada: false};
   }
-  const copia = await copiarParaStoryPerfil(post.storagePath, uid);
+  // Carrossel: o story leva uma imagem só (a que estava na tela; capa por padrão).
+  const origem = post.fotos[indice]?.storagePath || post.storagePath;
+  const copia = await copiarParaStoryPerfil(origem, uid);
   let resultado: ResultadoEncaminhar;
   try {
     resultado = await storyLocalRepository.encaminharPost({

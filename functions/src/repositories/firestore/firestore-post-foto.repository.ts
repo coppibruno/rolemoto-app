@@ -4,6 +4,7 @@ import {firestore} from "../../lib/firebase-admin";
 import {erroDe, log} from "../../lib/log";
 import type {
   ComentarioPost,
+  FotoPost,
   ComentarioPostCreate,
   Pagina,
   PostFoto,
@@ -26,6 +27,22 @@ const textoOuNull = (valor: unknown): string | null =>
 const contador = (valor: unknown): number =>
   typeof valor === "number" && Number.isFinite(valor) && valor > 0 ? Math.floor(valor) : 0;
 
+/** `fotos` do carrossel; docs antigos só têm `fotoUrl` + `storagePath`. */
+const fotosDe = (data: Record<string, unknown>): FotoPost[] => {
+  const lista = Array.isArray(data.fotos) ?
+    data.fotos.flatMap((item): FotoPost[] => {
+      if (!item || typeof item !== "object") return [];
+      const {fotoUrl, storagePath} = item as Record<string, unknown>;
+      return typeof fotoUrl === "string" && fotoUrl ?
+        [{fotoUrl, storagePath: typeof storagePath === "string" ? storagePath : ""}] :
+        [];
+    }) :
+    [];
+  return lista.length > 0 ?
+    lista :
+    [{fotoUrl: String(data.fotoUrl ?? ""), storagePath: String(data.storagePath ?? "")}];
+};
+
 const toPost = (snap: DocumentSnapshot): PostFoto => {
   const data = snap.data() ?? {};
   const marcaTipo = data.marcaTipo === "local" || data.marcaTipo === "evento" ||
@@ -33,11 +50,13 @@ const toPost = (snap: DocumentSnapshot): PostFoto => {
     data.marcaTipo :
     null;
   const marcaId = textoOuNull(data.marcaId);
+  const fotos = fotosDe(data);
   return {
     id: snap.id,
     usuarioId: String(data.usuarioId ?? ""),
-    fotoUrl: String(data.fotoUrl ?? ""),
-    storagePath: String(data.storagePath ?? ""),
+    fotoUrl: fotos[0].fotoUrl,
+    storagePath: fotos[0].storagePath,
+    fotos,
     legenda: typeof data.legenda === "string" ? data.legenda : "",
     marcaTipo: marcaTipo && marcaId ? marcaTipo : null,
     marcaId: marcaTipo && marcaId ? marcaId : null,
@@ -103,6 +122,10 @@ export class FirestorePostFotoRepository implements PostFotoRepository {
         usuarioId: dados.usuarioId,
         fotoUrl: dados.fotoUrl,
         storagePath: dados.storagePath,
+        fotos: dados.fotos.map((foto) => ({
+          fotoUrl: foto.fotoUrl,
+          storagePath: foto.storagePath,
+        })),
         legenda: dados.legenda,
         marcaTipo: dados.marcaTipo,
         marcaId: dados.marcaId,
@@ -277,9 +300,10 @@ export class FirestorePostFotoRepository implements PostFotoRepository {
       }
       for (const doc of snap.docs) {
         await this.remover(doc.id);
-        const caminho = String(doc.get("storagePath") ?? "");
-        if (caminho) {
-          caminhos.push(caminho);
+        for (const foto of fotosDe(doc.data() ?? {})) {
+          if (foto.storagePath) {
+            caminhos.push(foto.storagePath);
+          }
         }
       }
       if (snap.size < LOTE) {

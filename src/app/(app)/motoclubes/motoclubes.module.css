@@ -569,6 +569,7 @@
 }
 
 .gradeFotos a {
+  position: relative;
   display: block;
   aspect-ratio: 1;
   background: var(--surface-container-high);

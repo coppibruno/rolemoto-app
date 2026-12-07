@@ -329,6 +329,7 @@ const post = (id: string, autor: string, horasAtras = 0) => {
     usuarioId: autor,
     fotoUrl: `https://f/${id}.jpg`,
     storagePath: "",
+    fotos: [{fotoUrl: `https://f/${id}.jpg`, storagePath: ""}],
     legenda: "",
     marcaTipo: null,
     marcaId: null,

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AlvoPost } from "@/types/atividade";
+import { fotosDoPost } from "@/types/post-foto";
+import { CarrosselFotos } from "@/app/(app)/components/CarrosselFotos";
 import { ChipMarcaPost } from "@/app/(app)/perfil/[uid]/fotos/[postId]/components/ChipMarcaPost";
 import { DURACAO_CORACAO_MS } from "../constants";
 import styles from "../inicio.module.css";
@@ -57,14 +59,25 @@ export const CorpoFoto = ({ alvo, hrefPost, onCurtirDuplo }: Props) => {
 
   return (
     <>
-      <button type="button" className={styles.fotoPost} aria-label="Abrir foto" onClick={aoToque}>
-        <img src={alvo.fotoUrl} alt={alvo.legenda || "Foto"} />
-        {flash ? (
-          <span className={styles.coracaoFlash} aria-hidden>
-            <span className="material-symbols-outlined">favorite</span>
-          </span>
-        ) : null}
-      </button>
+      {/* div (não button): o carrossel tem as setas, e button não aninha button. */}
+      <div
+        role="button"
+        tabIndex={0}
+        className={styles.fotoPost}
+        aria-label="Abrir foto"
+        onClick={aoToque}
+        onKeyDown={(evento) => {
+          if (evento.key === "Enter") router.push(hrefPost);
+        }}
+      >
+        <CarrosselFotos fotos={fotosDoPost(alvo)} alt={alvo.legenda || "Foto"} className={styles.carrosselPost}>
+          {flash ? (
+            <span className={styles.coracaoFlash} aria-hidden>
+              <span className="material-symbols-outlined">favorite</span>
+            </span>
+          ) : null}
+        </CarrosselFotos>
+      </div>
       <div className={styles.corpoCard}>
         {alvo.marca ? <ChipMarcaPost marca={alvo.marca} /> : null}
         {alvo.legenda ? (

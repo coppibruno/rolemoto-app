@@ -11,11 +11,13 @@ import {notificarComentarioFoto} from "../lib/notificacoes";
 import {
   comentarioDe,
   dentroDoTeto,
+  indiceFotoDe,
   legendaDe,
   marcaDe,
+  urlsDasFotos,
 } from "../lib/post-foto";
 import {
-  apagarArquivoPost,
+  apagarArquivosPost,
   nomeDaMarca,
   paraComentarios,
   paraDetalhe,
@@ -30,7 +32,7 @@ import {
   postFotoRepository,
   usuarioRepository,
 } from "../repositories";
-import type {PostFoto} from "../types/post-foto";
+import type {FotoPost, PostFoto} from "../types/post-foto";
 
 /**
  * Fotos permanentes do perfil.
@@ -101,11 +103,20 @@ postsRouter.post("/", async (req: Request, res: Response) => {
       res.status(401).json({erro: "Não autenticado"});
       return;
     }
-    const fotoUrl = campo(req.body, "fotoUrl");
-    const foto = validarFotoStory(fotoUrl, `posts/${uid}`);
-    if (!foto.ok) {
+    // Carrossel: `fotosUrls` (1 a 10); clientes antigos mandam só `fotoUrl`.
+    const urls = urlsDasFotos(campo(req.body, "fotosUrls"), campo(req.body, "fotoUrl"));
+    if (!urls.ok) {
       res.status(400).json({erro: ERRO_FOTO});
       return;
+    }
+    const fotos: FotoPost[] = [];
+    for (const url of urls.valor) {
+      const foto = validarFotoStory(url, `posts/${uid}`);
+      if (!foto.ok) {
+        res.status(400).json({erro: ERRO_FOTO});
+        return;
+      }
+      fotos.push({fotoUrl: url, storagePath: foto.storagePath});
     }
     const legenda = legendaDe(campo(req.body, "legenda"));
     if (!legenda.ok) {
@@ -134,8 +145,9 @@ postsRouter.post("/", async (req: Request, res: Response) => {
 
     const post = await postFotoRepository.criarDentroDoTeto({
       usuarioId: uid,
-      fotoUrl: (fotoUrl as string).trim(),
-      storagePath: foto.storagePath,
+      fotoUrl: fotos[0].fotoUrl,
+      storagePath: fotos[0].storagePath,
+      fotos,
       legenda: legenda.valor,
       marcaTipo: marca.valor?.tipo ?? null,
       marcaId: marca.valor?.id ?? null,
@@ -192,7 +204,7 @@ postsRouter.delete("/:id", async (req: Request, res: Response) => {
     }
     await postFotoRepository.remover(post.id);
     await removerAtividade("foto", [post.id]);
-    await apagarArquivoPost(post.storagePath);
+    await apagarArquivosPost(post);
     res.status(204).send();
   } catch (error) {
     responderErro(res, error);
@@ -308,7 +320,13 @@ postsRouter.post("/:id/story", async (req: Request, res: Response) => {
       res.status(403).json({erro: ERRO_NAO_MEMBRO});
       return;
     }
-    const resultado = await encaminharPostParaStory(uid, post);
+    // Imagem do carrossel que estava na tela; sem `indice` vai a capa.
+    const indice = indiceFotoDe(campo(req.body, "indice"), post.fotos.length);
+    if (indice === null) {
+      res.status(400).json({erro: ERRO_FOTO});
+      return;
+    }
+    const resultado = await encaminharPostParaStory(uid, post, indice);
     if (!resultado.ok) {
       res.status(resultado.status).json({erro: resultado.erro});
       return;

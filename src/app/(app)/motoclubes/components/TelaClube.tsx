@@ -1,5 +1,6 @@
 "use client";
 
+import { SeloCarrossel } from "@/app/(app)/components/SeloCarrossel";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -336,6 +337,7 @@ export const TelaClube = ({ slug }: Props) => {
               <li key={f.id}>
                 <Link href={`/perfil/${f.autorUid}/fotos/${f.id}`} aria-label="Ver foto">
                   <img src={f.fotoUrl} alt="" loading="lazy" />
+                  <SeloCarrossel total={f.totalFotos} />
                 </Link>
               </li>
             ))}

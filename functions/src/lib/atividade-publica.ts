@@ -238,6 +238,7 @@ const alvoDe = (atividade: Atividade, ctx: Contexto): AlvoAtividade | null => {
       tipo: "post",
       id: post.id,
       fotoUrl: post.fotoUrl,
+      fotosUrls: post.fotos.map((foto) => foto.fotoUrl),
       legenda: post.legenda,
       marca: marcaDoPost(post, ctx),
     };

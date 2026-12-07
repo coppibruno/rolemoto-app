@@ -396,7 +396,9 @@ describe("FP2 — post", () => {
     const grade = await chamar("GET", "/usuarios/ana/posts", "beto");
     expect(grade.status).toBe(200);
     expect(itens(grade.json)[0]?.id).toBe(idPost(res));
-    expect(Object.keys(itens(grade.json)[0] ?? {}).sort()).toEqual(["createdAt", "fotoUrl", "id"]);
+    expect(Object.keys(itens(grade.json)[0] ?? {}).sort())
+      .toEqual(["createdAt", "fotoUrl", "id", "totalFotos"]);
+    expect(itens(grade.json)[0]?.totalFotos).toBe(1);
     expect(grade.json.proximoCursor).toBeNull();
   });
 
@@ -490,6 +492,7 @@ const postFotoCriadoDireto = async (uid: string, i: number) => {
     usuarioId: uid,
     fotoUrl: urlDe(`posts/${uid}/v${i}.jpg`),
     storagePath: `posts/${uid}/v${i}.jpg`,
+    fotos: [{fotoUrl: urlDe(`posts/${uid}/v${i}.jpg`), storagePath: `posts/${uid}/v${i}.jpg`}],
     legenda: "",
     marcaTipo: null,
     marcaId: null,
@@ -565,6 +568,76 @@ describe("FP3 — comentário e push", () => {
     const c3 = (await chamar("POST", `/posts/${outro}/comentarios`, "beto", {texto: "x"})).json;
     expect(await chamar("DELETE", `/posts/${id}/comentarios/${c3.id}`, "beto"))
       .toEqual({status: 404, json: {erro: "Comentário não encontrado"}});
+  });
+});
+
+const subirPng = (uid: string): string => {
+  arquivoSeq += 1;
+  const caminho = `posts/${uid}/foto-${arquivoSeq}.png`;
+  banco.arquivos.set(caminho, "image/png");
+  return urlDe(caminho);
+};
+
+describe("Carrossel — várias imagens no post", () => {
+  it("fotosUrls cria o carrossel com a capa em fotoUrl e a grade conta as imagens", async () => {
+    const urls = [subir("ana"), subirPng("ana"), subir("ana")];
+    const res = await chamar("POST", "/posts", "ana", {fotosUrls: urls});
+    expect(res.status).toBe(201);
+    const post = res.json.post as Json;
+    expect(post.fotoUrl).toBe(urls[0]);
+    expect(post.fotosUrls).toEqual(urls);
+    const grade = await chamar("GET", "/usuarios/ana/posts", "beto");
+    expect(itens(grade.json)[0]?.totalFotos).toBe(3);
+  });
+
+  it("post de uma foto só (cliente antigo) devolve fotosUrls com a capa", async () => {
+    const res = await publicar("ana");
+    const post = res.json.post as Json;
+    expect(post.fotosUrls).toEqual([post.fotoUrl]);
+  });
+
+  it("lista vazia, mais de 10, repetida ou com uma de outro prefixo dão 400", async () => {
+    const umaUrl = subir("ana");
+    const casos: unknown[] = [
+      [],
+      Array.from({length: 11}, () => subir("ana")),
+      [umaUrl, umaUrl],
+      [subir("ana"), subir("beto")],
+      "nao-e-lista",
+    ];
+    for (const fotosUrls of casos) {
+      expect(await chamar("POST", "/posts", "ana", {fotosUrls}))
+        .toEqual({status: 400, json: {erro: "foto inválida"}});
+    }
+    expect(banco.posts.size).toBe(0);
+  });
+
+  it("apagar o post apaga todas as imagens do carrossel", async () => {
+    const id = idPost(await chamar("POST", "/posts", "ana", {fotosUrls: [subir("ana"), subir("ana")]}));
+    const caminhos = (banco.posts.get(id)?.fotos ?? []).map((f) => f.storagePath);
+    expect(caminhos).toHaveLength(2);
+    expect((await chamar("DELETE", `/posts/${id}`, "ana")).status).toBe(204);
+    caminhos.forEach((c) => expect(banco.arquivos.has(c)).toBe(false));
+  });
+
+  it("story leva a imagem do índice pedido; sem índice vai a capa; índice fora dá 400", async () => {
+    const id = idPost(await chamar("POST", "/posts", "ana", {fotosUrls: [subir("ana"), subirPng("ana")]}));
+    expect((await chamar("POST", `/posts/${id}/story`, "beto", {indice: 5})).status).toBe(400);
+    expect((await chamar("POST", `/posts/${id}/story`, "beto", {indice: 1.5})).status).toBe(400);
+    const segunda = await chamar("POST", `/posts/${id}/story`, "beto", {indice: 1});
+    expect(segunda.status).toBe(201);
+    expect(banco.stories.get(segunda.json.storyId as string)?.storagePath).toMatch(/\.png$/);
+    const capa = await chamar("POST", `/posts/${id}/story`, "caio");
+    expect(banco.stories.get(capa.json.storyId as string)?.storagePath).toMatch(/\.jpg$/);
+  });
+
+  it("publicar com encaminharStory leva a capa do carrossel", async () => {
+    const res = await chamar("POST", "/posts", "ana", {
+      fotosUrls: [subirPng("ana"), subir("ana")],
+      encaminharStory: true,
+    });
+    const story = banco.stories.get((res.json.story as Json).id as string);
+    expect(story?.storagePath).toMatch(/\.png$/);
   });
 });
 

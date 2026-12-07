@@ -105,10 +105,8 @@
   cursor: pointer;
 }
 
-.fotoPost img {
-  width: 100%;
+.carrosselPost {
   height: 100%;
-  object-fit: cover;
 }
 
 .coracaoFlash {

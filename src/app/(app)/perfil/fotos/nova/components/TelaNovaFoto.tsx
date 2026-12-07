@@ -8,6 +8,7 @@ import { useBuscaMarca } from "../hooks/useBuscaMarca";
 import { useNovaFoto } from "../hooks/useNovaFoto";
 import { CampoLegenda } from "./CampoLegenda";
 import { EscolhaFoto } from "./EscolhaFoto";
+import { FotosSelecionadas } from "./FotosSelecionadas";
 import { InterruptorStory } from "./InterruptorStory";
 import { MarcaNovaFoto } from "./MarcaNovaFoto";
 import styles from "../nova-foto.module.css";
@@ -41,9 +42,16 @@ export const TelaNovaFoto = () => {
         <span className={styles.icone} aria-hidden />
       </header>
       <div className={styles.corpo}>
-        <EntradaFotoStory captura={nova.captura} />
-        {nova.preview ? (
-          <img src={nova.preview} alt="Prévia da foto" className={styles.previa} />
+        <EntradaFotoStory captura={nova.captura} multiplo />
+        {nova.previews.length > 0 ? (
+          <FotosSelecionadas
+            previews={nova.previews}
+            captura={nova.captura}
+            podeAdicionar={nova.podeAdicionar}
+            travado={nova.enviando}
+            onRemover={nova.remover}
+            onTornarCapa={nova.tornarCapa}
+          />
         ) : (
           <EscolhaFoto captura={nova.captura} />
         )}
@@ -63,7 +71,12 @@ export const TelaNovaFoto = () => {
             onTirar={() => nova.setMarca(null)}
           />
         )}
-        <InterruptorStory ligado={nova.noStory} travado={nova.enviando} onMudar={nova.setNoStory} />
+        <InterruptorStory
+          ligado={nova.noStory}
+          travado={nova.enviando}
+          onMudar={nova.setNoStory}
+          varias={nova.arquivos.length > 1}
+        />
       </div>
       {busca.aberta ? (
         <>
@@ -88,7 +101,7 @@ export const TelaNovaFoto = () => {
           type="button"
           className={styles.publicar}
           onClick={() => void nova.publicar()}
-          disabled={!nova.arquivo || nova.enviando}
+          disabled={nova.arquivos.length === 0 || nova.enviando || nova.captura.preparando}
         >
           {nova.enviando ? "Publicando…" : "Publicar"}
         </button>

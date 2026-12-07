@@ -18,12 +18,16 @@ export type AutorPost = {
 export type ItemGradePost = {
   id: string;
   fotoUrl: string;
+  /** Quantidade de imagens (> 1 = carrossel). */
+  totalFotos?: number;
   createdAt: string;
 };
 
 export type DetalhePost = {
   id: string;
   fotoUrl: string;
+  /** Carrossel; `fotosUrls[0] === fotoUrl`. */
+  fotosUrls?: string[];
   legenda: string;
   marca: MarcaPost | null;
   totalComentarios: number;
@@ -53,7 +57,8 @@ export type PaginaPost<T> = {
 };
 
 export type NovoPost = {
-  fotoUrl: string;
+  /** Carrossel na ordem; a primeira é a capa. */
+  fotosUrls: string[];
   legenda?: string;
   marca?: { tipo: TipoMarcaPost; id: string } | null;
   encaminharStory?: boolean;
@@ -66,6 +71,12 @@ export type RespostaNovoPost = {
 };
 
 export const LIMITE_LEGENDA = 500;
+/** Imagens por post (carrossel). */
+export const LIMITE_FOTOS_POST = 10;
+
+/** Imagens do post; respostas antigas só trazem a `fotoUrl`. */
+export const fotosDoPost = (post: { fotoUrl: string; fotosUrls?: string[] }): string[] =>
+  post.fotosUrls && post.fotosUrls.length > 0 ? post.fotosUrls : [post.fotoUrl];
 export const LIMITE_COMENTARIO = 280;
 
 export const hrefPost = (autorUid: string, postId: string): string =>
