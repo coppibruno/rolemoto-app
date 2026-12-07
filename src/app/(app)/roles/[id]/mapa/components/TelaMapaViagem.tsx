@@ -4,9 +4,9 @@ import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MapaLeitura } from "@/components/maps/MapaLeitura";
 import { formatarDataMeta } from "@/app/(app)/perfil/formatar-data-historico";
-import { formatarHora } from "@/app/(app)/feed/formatar-horario";
+import { horaOuSigilo } from "@/app/(app)/feed/formatar-horario";
 import { urlViagemMaps } from "@/lib/maps";
-import { lugaresDoPacote, planoDaViagem } from "@/lib/mapa-viagem/lista-viagem";
+import { lugaresDoPacote, marcaDoPonto, planoDaViagem } from "@/lib/mapa-viagem/lista-viagem";
 import type { MetaPacote } from "@/lib/mapa-viagem/tipos";
 import { formatarDistanciaKm, formatarMegabytes } from "@/lib/mapa-viagem/viagem";
 import {
@@ -58,7 +58,8 @@ export const TelaMapaViagem = ({ roleId }: Props) => {
   const marcarFalha = useCallback(() => setPacoteQueFalhou(meta?.baixadoEm ?? null), [meta]);
   const pontos = viagem?.pontos ?? [];
   const rota = useRotaViagem(roleId, pontos);
-  const plano = planoDaViagem(pontos, posicao);
+  const semSaida = detalhe?.saidaOculta === true;
+  const plano = planoDaViagem(pontos, posicao, semSaida);
   const lugares = meta ? lugaresDoPacote(meta.postos, meta.cidades, posicao) : [];
 
   const voltar = () => {
@@ -94,7 +95,8 @@ export const TelaMapaViagem = ({ roleId }: Props) => {
           <div className={styles.resumo}>
             <h2 className={styles.tituloRole}>{detalhe.titulo}</h2>
             <p className={styles.data}>
-              {formatarDataMeta(detalhe.dataHoraSaida)} · {formatarHora(detalhe.dataHoraSaida)}
+              {formatarDataMeta(detalhe.dataHoraSaida)} ·{" "}
+              {horaOuSigilo(detalhe.dataHoraSaida, detalhe.saidaOculta)}
             </p>
           </div>
 
@@ -119,8 +121,13 @@ export const TelaMapaViagem = ({ roleId }: Props) => {
                   ...pontos.map((ponto, indice) => ({
                     lat: ponto.lat,
                     lng: ponto.lng,
-                    cor: indice === 0 ? COR_SAIDA : indice === pontos.length - 1 ? COR_DESTINO : COR_PARADA,
-                    rotulo: indice === 0 ? "S" : indice === pontos.length - 1 ? "D" : String(indice),
+                    cor:
+                      indice === pontos.length - 1
+                        ? COR_DESTINO
+                        : indice === 0 && !semSaida
+                          ? COR_SAIDA
+                          : COR_PARADA,
+                    rotulo: marcaDoPonto(indice, pontos.length, semSaida),
                     nomeAcessivel: ponto.nome || ponto.endereco,
                   })),
                   ...(posicao

@@ -10,7 +10,7 @@ import { COPY_LINK_COPIADO } from "../constants";
 
 export const useCompartilharConvite = (dados: DadosConvite) => {
   const [feedback, setFeedback] = useState<string | null>(null);
-  const { id, titulo, dataHoraSaida, localSaidaEndereco, localSaidaNome } = dados;
+  const { id, titulo, dataHoraSaida, localSaidaEndereco, localSaidaNome, saidaOculta } = dados;
 
   const compartilhar = useCallback(async () => {
     const payload = {
@@ -19,6 +19,7 @@ export const useCompartilharConvite = (dados: DadosConvite) => {
       dataHoraSaida,
       localSaidaEndereco,
       localSaidaNome,
+      saidaOculta,
     };
     const url = urlConvite(payload.id);
     const texto = textoConvite(payload);
@@ -44,7 +45,7 @@ export const useCompartilharConvite = (dados: DadosConvite) => {
       setFeedback("Não foi possível compartilhar");
       window.setTimeout(() => setFeedback(null), 2500);
     }
-  }, [id, titulo, dataHoraSaida, localSaidaEndereco, localSaidaNome]);
+  }, [id, titulo, dataHoraSaida, localSaidaEndereco, localSaidaNome, saidaOculta]);
 
   return { compartilhar, feedback };
 };

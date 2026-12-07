@@ -15,6 +15,12 @@ import {
 } from "../lib/acesso-role";
 import {distanciaViagemKm, parseParadas} from "../lib/mapa-viagem";
 import {
+  diaDaSaida,
+  ocultarSaida,
+  primeiroPontoVisivel,
+  saidaReservada,
+} from "../lib/sigilo-saida";
+import {
   ERRO_LOCALIZACAO_FORA_DO_SUL,
   pontoEstaNoSul,
 } from "../lib/regiao-sul";
@@ -175,8 +181,11 @@ const paraFeedItem = (
   agora: number,
   config: ConfigRoleAoVivo,
 ): RoleFeedItem => {
+  // Feed não lista rolê com vínculo nem do próprio criador: fechado vai sempre em sigilo.
+  const reservada = saidaReservada(role, null, false);
+  const partida = reservada ? primeiroPontoVisivel(role) : role.localSaida;
   const distanciaPartidaKm = Math.round(
-    haversineKm(origem.lat, origem.lng, role.localSaida.lat, role.localSaida.lng),
+    haversineKm(origem.lat, origem.lng, partida.lat, partida.lng),
   );
   const rotaKm = distanciaViagemKm(role);
   const criador = criadores.get(role.criadorId) ?? {
@@ -185,7 +194,7 @@ const paraFeedItem = (
     fotoUrl: "",
     seguidoPorMim: false,
   };
-  const {paradas, ...semParadas} = role;
+  const {paradas, ...semParadas} = reservada ? ocultarSaida(role) : role;
   return {
     ...semParadas,
     totalParadas: paradas.length,
@@ -217,6 +226,7 @@ const resumoCriador = async (
 const paraDetalhe = async (
   role: Role,
   uid: string,
+  admin = false,
 ): Promise<RoleDetalhe> => {
   const [criador, confirmados, minhaParticipacao, config] = await Promise.all([
     resumoCriador(role.criadorId, uid),
@@ -225,8 +235,10 @@ const paraDetalhe = async (
     carregarConfigRoleAoVivo(),
   ]);
   const distanciaKm = distanciaViagemKm(role);
+  const reservada = !admin &&
+    saidaReservada(role, uid, minhaParticipacao?.aceito === true);
   return {
-    ...role,
+    ...(reservada ? ocultarSaida(role) : role),
     criador,
     distanciaKm,
     participantes: {confirmados},
@@ -565,12 +577,19 @@ rolesRouter.get("/:id", async (req: Request, res: Response) => {
         id: role.id,
         titulo: role.titulo,
         fotoCapaUrl: role.fotoCapaUrl,
-        dataHoraSaida: role.dataHoraSaida,
+        dataHoraSaida: role.acesso === "fechado" ?
+          diaDaSaida(role.dataHoraSaida) :
+          role.dataHoraSaida,
+        saidaOculta: role.acesso === "fechado",
         exclusivoMotoclube: brasao ?? {slug: "", sigla: "clube", brasaoUrl: ""},
       });
       return;
     }
-    const detalhe = await paraDetalhe(role, uid);
+    const detalhe = await paraDetalhe(
+      role,
+      uid,
+      req.usuario ? isDonoOuAdmin(req.usuario, role.criadorId) : false,
+    );
     res.json({...detalhe, motoclube: brasao});
   } catch (error) {
     responderErro(res, error);

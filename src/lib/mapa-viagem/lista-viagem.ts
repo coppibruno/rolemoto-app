@@ -18,18 +18,34 @@ export const LIMITE_LUGARES = 30;
 const distanciaAte = (posicao: Coord | null, p: Coord): number | null =>
   posicao ? distanciaKm(posicao, p) : null;
 
-/** Saída, paradas e destino na ordem do plano; com GPS, cada um ganha a distância. */
-export const planoDaViagem = (pontos: Localizacao[], posicao: Coord | null): ItemViagem[] =>
+/** Marca do ponto no mapa: "S", número da parada ou "D". Sem saída, a contagem começa em 1. */
+export const marcaDoPonto = (indice: number, total: number, semSaida = false): string => {
+  if (indice === total - 1) return "D";
+  if (semSaida) return String(indice + 1);
+  return indice === 0 ? "S" : String(indice);
+};
+
+/**
+ * Saída, paradas e destino na ordem do plano; com GPS, cada um ganha a distância.
+ * `semSaida`: rolê fechado e piloto não aceito — os pontos já vêm sem a saída.
+ */
+export const planoDaViagem = (
+  pontos: Localizacao[],
+  posicao: Coord | null,
+  semSaida = false,
+): ItemViagem[] =>
   pontos.map((p, i) => {
     const ultimo = i === pontos.length - 1;
-    const tipo: TipoItemViagem = i === 0 ? "saida" : ultimo ? "destino" : "parada";
+    const tipo: TipoItemViagem =
+      ultimo ? "destino" : i === 0 && !semSaida ? "saida" : "parada";
+    const marca = marcaDoPonto(i, pontos.length, semSaida);
     const nome = p.nome.trim();
     return {
       chave: `plano-${i}`,
       tipo,
-      marca: tipo === "saida" ? "S" : tipo === "destino" ? "D" : String(i),
+      marca,
       titulo: nome || p.endereco,
-      subtitulo: nome ? p.endereco : tipo === "saida" ? "Saída" : tipo === "destino" ? "Destino" : `Parada ${i}`,
+      subtitulo: nome ? p.endereco : tipo === "saida" ? "Saída" : tipo === "destino" ? "Destino" : `Parada ${marca}`,
       distanciaKm: distanciaAte(posicao, p),
     };
   });

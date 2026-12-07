@@ -357,3 +357,57 @@ describe("seguidoPorMim no card — CG6", () => {
     expect(porCriador.has("ana")).toBe(false);
   });
 });
+
+describe("sigilo da saída no rolê fechado", () => {
+  const saida20h = "2026-12-08T23:00:00.000Z"; // 08/12 20:00 em SP
+
+  const criarFechado = async () => {
+    const criado = await chamar("POST", "/roles", corpo({acesso: "fechado"}));
+    expect(criado.status).toBe(201);
+    const role = banco.roles.get(criado.json.id);
+    if (role) role.dataHoraSaida = saida20h;
+    return criado.json.id as string;
+  };
+
+  it("quem não foi aceito vê o dia, sem hora e sem ponto de encontro", async () => {
+    const id = await criarFechado();
+    const lido = await chamar("GET", `/roles/${id}`, undefined, "bia");
+    expect(lido.status).toBe(200);
+    expect(lido.json.saidaOculta).toBe(true);
+    expect(lido.json.dataHoraSaida).toBe("2026-12-08T15:00:00.000Z");
+    expect(lido.json.localSaida.endereco).not.toContain("Blumenau");
+    expect(lido.json.localSaida.lat).toBe(JOINVILLE.lat);
+    expect(JSON.stringify(lido.json)).not.toContain(String(BLUMENAU.lat));
+  });
+
+  it("pedido pendente continua em sigilo; aceito e líder veem tudo", async () => {
+    const id = await criarFechado();
+    await chamar("POST", `/roles/${id}/participacao`, undefined, "bia");
+    const pendente = await chamar("GET", `/roles/${id}`, undefined, "bia");
+    expect(pendente.json.saidaOculta).toBe(true);
+
+    const vinculo = banco.vinculos.get(`bia_${id}`);
+    if (vinculo) vinculo.aceito = true;
+    const aceito = await chamar("GET", `/roles/${id}`, undefined, "bia");
+    expect(aceito.json.saidaOculta).toBeUndefined();
+    expect(aceito.json.dataHoraSaida).toBe(saida20h);
+    expect(aceito.json.localSaida).toEqual(BLUMENAU);
+
+    const lider = await chamar("GET", `/roles/${id}`, undefined, "ana");
+    expect(lider.json.localSaida).toEqual(BLUMENAU);
+  });
+
+  it("no feed o fechado vem em sigilo e o aberto não", async () => {
+    const fechado = await criarFechado();
+    const aberto = await chamar("POST", "/roles", corpo());
+    const feed = await chamar("GET", "/roles?lat=-26.9&lng=-49.06", undefined, "bia");
+    expect(feed.status).toBe(200);
+    const porId = new Map(feed.json.map((r: {id: string}) => [r.id, r]));
+    const itemFechado = porId.get(fechado) as {saidaOculta?: boolean; localSaida: unknown};
+    const itemAberto = porId.get(aberto.json.id) as {saidaOculta?: boolean; localSaida: unknown};
+    expect(itemFechado.saidaOculta).toBe(true);
+    expect(itemFechado.localSaida).not.toEqual(BLUMENAU);
+    expect(itemAberto.saidaOculta).toBeUndefined();
+    expect(itemAberto.localSaida).toEqual(BLUMENAU);
+  });
+});

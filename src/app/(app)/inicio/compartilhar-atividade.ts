@@ -60,6 +60,7 @@ export const payloadCompartilharAtividade = (
       dataHoraSaida: alvo.dataHoraSaida,
       localSaidaEndereco: alvo.saidaNome,
       localSaidaNome: alvo.saidaNome,
+      saidaOculta: alvo.saidaOculta,
     };
     return {
       title: dados.titulo,

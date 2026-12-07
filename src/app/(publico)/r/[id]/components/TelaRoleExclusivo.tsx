@@ -46,7 +46,7 @@ export const TelaRoleExclusivo = ({ resumo }: { resumo: RoleExclusivoPublico }) 
             Rolê exclusivo do {clube.sigla}
           </span>
           <h1 className={styles.nomeClube}>{detalhe ? detalhe.titulo : resumo.titulo}</h1>
-          <span className={styles.roleData}>{dataRole(resumo.dataHoraSaida)}</span>
+          <span className={styles.roleData}>{dataRole(resumo.dataHoraSaida, resumo.saidaOculta)}</span>
         </div>
       </section>
       {!verificado ? <div className={styles.esqueleto} style={{ height: 80 }} /> : null}

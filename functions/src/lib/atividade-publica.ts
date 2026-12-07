@@ -3,6 +3,7 @@ import {agruparCompactos, ehCompacto, resumirTracado} from "./atividade";
 import {eventoEncerrouParaAvaliacao} from "./avaliacao-experiencia";
 import {erroDe, log} from "./log";
 import {brasaoDe, roleVisivelPara} from "./motoclube";
+import {TEXTO_LOCAL_OCULTO, diaDaSaida, saidaReservada} from "./sigilo-saida";
 import type {Motoclube} from "../types/motoclube";
 import {
   atividadeRepository,
@@ -185,6 +186,8 @@ const minhaParticipacao = (role: Role, ctx: Contexto): MinhaParticipacaoRole => 
 const alvoRole = (atividade: Atividade, ctx: Contexto): AlvoRoleAtividade | null => {
   const role = ctx.roles.get(atividade.alvoId);
   if (!role) return null;
+  const participacao = minhaParticipacao(role, ctx);
+  const reservada = saidaReservada(role, ctx.tokenUid, participacao === "confirmado");
   const alvo: AlvoRoleAtividade = {
     tipo: "role",
     id: role.id,
@@ -192,13 +195,14 @@ const alvoRole = (atividade: Atividade, ctx: Contexto): AlvoRoleAtividade | null
     fotoCapaUrl: role.fotoCapaUrl,
     ritmo: role.ritmo,
     acesso: role.acesso,
-    dataHoraSaida: role.dataHoraSaida,
-    saidaNome: nomeDoPonto(role.localSaida),
+    dataHoraSaida: reservada ? diaDaSaida(role.dataHoraSaida) : role.dataHoraSaida,
+    saidaNome: reservada ? TEXTO_LOCAL_OCULTO : nomeDoPonto(role.localSaida),
     destinoNome: nomeDoPonto(role.destinoFinal),
     confirmados: ctx.confirmados.get(role.id) ?? 0,
     jaSaiu: Date.parse(role.dataHoraSaida) <= Date.now(),
-    minhaParticipacao: minhaParticipacao(role, ctx),
+    minhaParticipacao: participacao,
   };
+  if (reservada) alvo.saidaOculta = true;
   const clube = role.motoclubeId ? ctx.motoclubes.get(role.motoclubeId) : undefined;
   if (clube && clube.status === "ativo") {
     alvo.motoclube = {slug: clube.slug, sigla: clube.sigla, brasaoUrl: clube.brasaoUrl};

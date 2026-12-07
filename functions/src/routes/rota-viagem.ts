@@ -8,6 +8,9 @@ import {param} from "../lib/params";
 import {autenticar} from "../middleware/auth";
 import {responderErro} from "../middleware/errors";
 import {rateLimitAutenticado} from "../middleware/rate-limit";
+import {ehParticipanteAceito} from "../lib/participante-role";
+import {saidaReservada} from "../lib/sigilo-saida";
+import {isAdmin} from "../middleware/authorize";
 import {roleRepository} from "../repositories";
 
 /**
@@ -30,9 +33,24 @@ rotaViagemRouter.get(
         res.status(404).json({erro: "Rolê não encontrado"});
         return;
       }
-      const cadeia = cadeiaViagem(role.localSaida, role.paradas ?? [], role.destinoFinal);
+      const usuario = req.usuario;
+      const liberado = usuario ?
+        isAdmin(usuario) || await ehParticipanteAceito(role, usuario.uid) :
+        false;
+      // Rolê fechado: quem não foi aceito recebe a rota a partir da 1ª parada.
+      const reservada = saidaReservada(role, usuario?.uid, liberado);
+      const paradas = role.paradas ?? [];
+      const cadeia = reservada ?
+        [...paradas, role.destinoFinal] :
+        cadeiaViagem(role.localSaida, paradas, role.destinoFinal);
       const hash = hashPontosViagem(cadeia);
-      const ref = firestore.collection("rolesrota").doc(roleId);
+      if (cadeia.length < 2) {
+        res.json({hash, pontos: []});
+        return;
+      }
+      const ref = firestore
+        .collection("rolesrota")
+        .doc(reservada ? `${roleId}_sem_saida` : roleId);
       const snap = await ref.get();
       const guardado = snap.data();
       if (guardado?.hash === hash && typeof guardado.polyline === "string") {

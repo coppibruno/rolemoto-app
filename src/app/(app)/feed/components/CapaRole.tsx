@@ -13,6 +13,8 @@ type Props = {
   distanciaRotaKm: number;
   dataHoraSaida: string;
   status?: StatusRole;
+  /** Rolê fechado e piloto não aceito: só o dia, sem a hora. */
+  saidaOculta?: boolean;
 };
 
 const classeBolinha = (ritmo: RitmoRole) => {
@@ -57,6 +59,7 @@ export const CapaRole = ({
   distanciaRotaKm,
   dataHoraSaida,
   status,
+  saidaOculta = false,
 }: Props) => {
   const animacao =
     ritmo === "agressiva" ? styles.bolinhaPing : styles.bolinhaPulse;
@@ -81,7 +84,11 @@ export const CapaRole = ({
         <BadgeKm
           icone="near_me"
           km={distanciaPartidaKm}
-          label={`${distanciaPartidaKm} quilômetros até a partida`}
+          label={
+            saidaOculta
+              ? `${distanciaPartidaKm} quilômetros até a rota`
+              : `${distanciaPartidaKm} quilômetros até a partida`
+          }
         />
         <BadgeKm
           icone="route"
@@ -94,7 +101,7 @@ export const CapaRole = ({
         <span className={styles.capaTitulo}>{titulo}</span>
         <span className={styles.capaHorario}>
           <span className="material-symbols-outlined">schedule</span>
-          {formatarHorarioSaida(dataHoraSaida)}
+          {formatarHorarioSaida(dataHoraSaida, saidaOculta)}
         </span>
       </div>
     </div>

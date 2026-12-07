@@ -1,3 +1,5 @@
+import { HORA_OCULTA, LOCAL_OCULTO } from "@/lib/sigilo-saida";
+
 const TZ = "America/Sao_Paulo";
 
 const ymdSaoPaulo = (data: Date): string =>
@@ -40,16 +42,23 @@ const nomeDiaSemana = (data: Date): string =>
     }).format(data),
   );
 
+export { HORA_OCULTA, LOCAL_OCULTO };
+
+/** Hora da saída, ou o aviso de sigilo no rolê fechado. */
+export const horaOuSigilo = (iso: string, oculta?: boolean): string =>
+  oculta ? HORA_OCULTA : formatarHora(iso);
+
 /** Faixa do hero do convite: "Quarta-feira, 18/11 • Encontro às 06:30h". */
-export const formatarFaixaHero = (iso: string): string => {
+export const formatarFaixaHero = (iso: string, oculta?: boolean): string => {
   const data = new Date(iso);
-  return `${nomeDiaSemana(data)}, ${formatarDiaMes(data)} • Encontro às ${formatarHora(iso)}h`;
+  const encontro = oculta ? `Encontro: ${HORA_OCULTA}` : `Encontro às ${formatarHora(iso)}h`;
+  return `${nomeDiaSemana(data)}, ${formatarDiaMes(data)} • ${encontro}`;
 };
 
 /** "Quarta-feira, 18/11 · 14:30". Hoje e amanhã também levam o dia/mês. */
-export const formatarHorarioSaida = (iso: string): string => {
+export const formatarHorarioSaida = (iso: string, oculta?: boolean): string => {
   const data = new Date(iso);
-  const hora = formatarHora(iso);
+  const hora = horaOuSigilo(iso, oculta);
   const diaMes = formatarDiaMes(data);
   const ymd = ymdSaoPaulo(data);
   const hoje = ymdSaoPaulo(new Date());

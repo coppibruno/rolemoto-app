@@ -20,7 +20,7 @@ export const generateMetadata = async ({ params }: Props): Promise<Metadata> => 
     nome: role.localSaidaNome,
     endereco: role.localSaidaEndereco,
   });
-  const descricao = `${formatarFaixaHero(role.dataHoraSaida)} · ${local}`;
+  const descricao = `${formatarFaixaHero(role.dataHoraSaida, role.saidaOculta)} · ${local}`;
 
   return {
     title: `${role.titulo} · Rolê Moto`,

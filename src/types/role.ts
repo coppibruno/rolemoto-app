@@ -77,6 +77,8 @@ export type RoleFeedItem = Omit<Role, "paradas"> & {
   status: StatusRole;
   /** SPEC 078 — brasão do clube ativo. */
   motoclube?: BrasaoMotoclube | null;
+  /** Rolê fechado e piloto não aceito: hora e local de saída escondidos. */
+  saidaOculta?: boolean;
 };
 
 export type RoleDetalhe = Role & {
@@ -88,6 +90,8 @@ export type RoleDetalhe = Role & {
   status: StatusRole;
   /** SPEC 078 */
   motoclube?: BrasaoMotoclube | null;
+  /** Rolê fechado e piloto não aceito: hora e local de saída escondidos. */
+  saidaOculta?: boolean;
 };
 
 export type RolePublicacao = Omit<

@@ -6,6 +6,7 @@ import {param} from "../lib/params";
 import {distanciaViagemKm} from "../lib/mapa-viagem";
 import {carregarConfigRoleAoVivo} from "../lib/config-role-ao-vivo";
 import {statusRole} from "../lib/status-role";
+import {diaDaSaida, ocultarSaida} from "../lib/sigilo-saida";
 import {
   roleRepository,
   usuarioRepository,
@@ -88,7 +89,10 @@ rolesPublicoRouter.get("/:id", async (req: Request, res: Response) => {
         id: role.id,
         titulo: role.titulo,
         fotoCapaUrl: role.fotoCapaUrl,
-        dataHoraSaida: role.dataHoraSaida,
+        dataHoraSaida: role.acesso === "fechado" ?
+          diaDaSaida(role.dataHoraSaida) :
+          role.dataHoraSaida,
+        saidaOculta: role.acesso === "fechado",
         exclusivoMotoclube: clube && clube.status === "ativo" ?
           {slug: clube.slug, sigla: clube.sigla, brasaoUrl: clube.brasaoUrl} :
           {slug: "", sigla: "motoclube", brasaoUrl: ""},
@@ -107,6 +111,8 @@ rolesPublicoRouter.get("/:id", async (req: Request, res: Response) => {
       vinculos.map((v) => v.usuarioId),
     );
 
+    // Convite é sem login: rolê fechado vai sempre sem hora e sem ponto de encontro.
+    const visivel = role.acesso === "fechado" ? ocultarSaida(role) : role;
     const dto: RolePublico = {
       id: role.id,
       titulo: role.titulo,
@@ -114,15 +120,15 @@ rolesPublicoRouter.get("/:id", async (req: Request, res: Response) => {
       fotoCapaUrl: role.fotoCapaUrl,
       ritmo: role.ritmo,
       acesso: role.acesso,
-      dataHoraSaida: role.dataHoraSaida,
+      dataHoraSaida: visivel.dataHoraSaida,
       localizacaoAoVivo: role.localizacaoAoVivo,
       status: statusRole(role, Date.now(), config),
-      localSaidaEndereco: role.localSaida.endereco,
+      localSaidaEndereco: visivel.localSaida.endereco,
       destinoFinalEndereco: role.destinoFinal.endereco,
-      localSaidaNome: role.localSaida.nome ?? "",
+      localSaidaNome: visivel.localSaida.nome ?? "",
       destinoFinalNome: role.destinoFinal.nome ?? "",
-      localSaidaLat: role.localSaida.lat,
-      localSaidaLng: role.localSaida.lng,
+      localSaidaLat: visivel.localSaida.lat,
+      localSaidaLng: visivel.localSaida.lng,
       destinoFinalLat: role.destinoFinal.lat,
       destinoFinalLng: role.destinoFinal.lng,
       paradas: role.paradas.map(({nome, endereco, lat, lng}) => ({
@@ -132,6 +138,7 @@ rolesPublicoRouter.get("/:id", async (req: Request, res: Response) => {
         lng,
       })),
       distanciaKm: distanciaViagemKm(role),
+      ...(role.acesso === "fechado" ? {saidaOculta: true as const} : {}),
       criador: criadorPublico(role.criadorId, criadorDoc),
       participantes: {
         confirmados,

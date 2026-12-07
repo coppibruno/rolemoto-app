@@ -4,7 +4,7 @@ import type { RoleDetalhe, RitmoRole } from "@/types/role";
 import { BotaoAbrirMaps } from "@/components/maps/BotaoAbrirMaps";
 import { BlocoParadasRole } from "@/components/roles/BlocoParadasRole";
 import { tituloLocal } from "@/lib/localizacao";
-import { formatarHorarioSaida } from "@/app/(app)/feed/formatar-horario";
+import { LOCAL_OCULTO, formatarHorarioSaida } from "@/app/(app)/feed/formatar-horario";
 import { LABELS_RITMO_BADGE } from "../constants";
 import styles from "../confirmacao-role.module.css";
 
@@ -20,7 +20,8 @@ const classeBadge = (ritmo: RitmoRole) => {
 
 export const MiniCardRole = ({ detalhe }: Props) => {
   const confirmados = detalhe.participantes.confirmados;
-  const ponto = tituloLocal(detalhe.localSaida);
+  const oculta = detalhe.saidaOculta === true;
+  const ponto = oculta ? LOCAL_OCULTO : tituloLocal(detalhe.localSaida);
 
   return (
     <div className={styles.miniCard}>
@@ -40,7 +41,7 @@ export const MiniCardRole = ({ detalhe }: Props) => {
         <div className={styles.miniLinha}>
           <span className="material-symbols-outlined">schedule</span>
           <span className={styles.miniTexto}>
-            {formatarHorarioSaida(detalhe.dataHoraSaida)}
+            {formatarHorarioSaida(detalhe.dataHoraSaida, oculta)}
           </span>
         </div>
         <div className={`${styles.miniLinha} ${styles.miniLinhaFim}`}>
@@ -54,11 +55,13 @@ export const MiniCardRole = ({ detalhe }: Props) => {
           <span className={styles.miniPontoTexto}>
             Ponto: <strong className={styles.pontoForte}>{ponto}</strong>
           </span>
-          <BotaoAbrirMaps
-            ponto={detalhe.localSaida}
-            variante="icone"
-            label="Abrir ponto no Maps"
-          />
+          {oculta ? null : (
+            <BotaoAbrirMaps
+              ponto={detalhe.localSaida}
+              variante="icone"
+              label="Abrir ponto no Maps"
+            />
+          )}
         </div>
       </div>
 

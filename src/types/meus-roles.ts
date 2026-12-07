@@ -37,6 +37,8 @@ export type MeuRoleItem = {
   acesso: AcessoRole;
   fixado: boolean;
   dataHoraSaida: string;
+  /** Rolê fechado com pedido pendente/recusado: hora e saída escondidas. */
+  saidaOculta?: boolean;
   localSaidaEndereco: string;
   localSaidaNome: string;
   destinoFinalEndereco: string;

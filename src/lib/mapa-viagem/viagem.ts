@@ -31,11 +31,16 @@ export const cadeiaViagem = <T extends Coord>(saida: T, paradas: T[], destino: T
   destino,
 ];
 
+/** Rolê fechado e piloto não aceito (`saidaOculta`): a rota começa na 1ª parada. */
 export const pontosDoRole = (role: {
   localSaida: Localizacao;
   paradas?: Localizacao[];
   destinoFinal: Localizacao;
-}): Localizacao[] => cadeiaViagem(role.localSaida, role.paradas ?? [], role.destinoFinal);
+  saidaOculta?: boolean;
+}): Localizacao[] =>
+  role.saidaOculta
+    ? [...(role.paradas ?? []), role.destinoFinal]
+    : cadeiaViagem(role.localSaida, role.paradas ?? [], role.destinoFinal);
 
 export const distanciaKm = (a: Coord, b: Coord): number => {
   const rad = (g: number) => (g * Math.PI) / 180;

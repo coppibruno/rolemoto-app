@@ -13,7 +13,7 @@ export const CardRoleClube = ({ role, sigla }: { role: RoleMotoclubeResumo; sigl
       </span>
     )}
     <span className={styles.roleTextos}>
-      <span className={styles.roleData}>{dataRole(role.dataHoraSaida)}</span>
+      <span className={styles.roleData}>{dataRole(role.dataHoraSaida, role.saidaOculta)}</span>
       <span className={styles.roleTitulo}>{role.titulo}</span>
       <span className={styles.roleMeta}>
         {role.saidaNome} → {role.destinoNome}

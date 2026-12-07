@@ -80,6 +80,7 @@ export const dadosConviteDe = (item: MeuRoleItem): DadosConvite => ({
   dataHoraSaida: item.dataHoraSaida,
   localSaidaEndereco: item.localSaidaEndereco,
   localSaidaNome: item.localSaidaNome,
+  saidaOculta: item.saidaOculta,
 });
 
 export const tituloSaidaMeuRole = (item: MeuRoleItem): string =>

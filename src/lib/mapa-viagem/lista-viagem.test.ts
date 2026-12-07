@@ -18,6 +18,14 @@ describe("lista da viagem", () => {
     expect(itens[1].subtitulo).toBe("Parada 1");
   });
 
+  it("sem a saída (rolê fechado em sigilo) a 1ª parada não vira S", () => {
+    const itens = planoDaViagem(pontos.slice(1), null, true);
+    expect(itens.map((i) => [i.tipo, i.marca, i.subtitulo])).toEqual([
+      ["parada", "1", "Parada 1"],
+      ["destino", "D", "Joinville"],
+    ]);
+  });
+
   it("com GPS cada ponto ganha a distância em linha reta e a ordem do plano fica", () => {
     const itens = planoDaViagem(pontos, { lat: -26.3, lng: -48.84 });
     expect(itens.map((i) => i.tipo)).toEqual(["saida", "parada", "destino"]);

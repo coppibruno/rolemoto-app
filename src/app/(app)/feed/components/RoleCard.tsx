@@ -35,6 +35,7 @@ export const RoleCard = ({ role }: Props) => {
         distanciaRotaKm={role.distanciaRotaKm}
         dataHoraSaida={role.dataHoraSaida}
         status={role.status}
+        saidaOculta={role.saidaOculta}
       />
       <div className={styles.cardCorpo}>
         <RotaRole
@@ -42,6 +43,7 @@ export const RoleCard = ({ role }: Props) => {
           destinoFinal={role.destinoFinal}
           dataHoraSaida={role.dataHoraSaida}
           totalParadas={role.totalParadas ?? 0}
+          saidaOculta={role.saidaOculta}
         />
         {role.motoclube ? (
           <span className={styles.chipLocalizacaoAoVivo}>

@@ -47,6 +47,8 @@ export type AlvoRole = {
   ritmo: RitmoRole;
   acesso: AcessoRole;
   dataHoraSaida: string;
+  /** Rolê fechado e leitor não aceito: hora e local de saída escondidos. */
+  saidaOculta?: boolean;
   saidaNome: string;
   destinoNome: string;
   confirmados: number;

@@ -40,7 +40,7 @@ export const CorpoRole = ({ alvo, href, realizado = false }: Props) => (
         </h3>
         <div className={styles.metasRole}>
           <p className={styles.metaRole}>
-            {dataHoraCurta(alvo.dataHoraSaida)} · {alvo.saidaNome}
+            {dataHoraCurta(alvo.dataHoraSaida, alvo.saidaOculta)} · {alvo.saidaNome}
           </p>
           <p className={styles.metaRole}>→ {alvo.destinoNome}</p>
         </div>

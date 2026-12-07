@@ -5,7 +5,7 @@ import type { MeuRoleItem } from "@/types/meus-roles";
 import { BlocoParticipantes } from "@/components/participantes/BlocoParticipantes";
 import { SeloAoVivo } from "@/components/roles/SeloAoVivo";
 import { BotaoCompartilharRole } from "@/app/(app)/feed/components/BotaoCompartilharRole";
-import { formatarHora, formatarHorarioSaida } from "@/app/(app)/feed/formatar-horario";
+import { formatarHorarioSaida, horaOuSigilo } from "@/app/(app)/feed/formatar-horario";
 import { hrefMeuRole, saidaFutura } from "../constants";
 import { dadosConviteDe, tituloSaidaMeuRole } from "../formatar-meus-roles";
 import { AcoesOrganizadorRole } from "./AcoesOrganizadorRole";
@@ -31,12 +31,12 @@ export const CardConfirmadoRole = ({ item, cancelando, onCancelarRole }: Props) 
           </span>
           <SeloAoVivo status={item.statusAoVivo} mostrarEncerrado={false} />
         </div>
-        <span className={styles.cardData}>{formatarHorarioSaida(item.dataHoraSaida)}</span>
+        <span className={styles.cardData}>{formatarHorarioSaida(item.dataHoraSaida, item.saidaOculta)}</span>
       </div>
       <Link href={destino} className={styles.cardTituloLink}>
         <h2 className={styles.cardTitulo}>{item.titulo}</h2>
         <p className={styles.cardMeta}>
-          {tituloSaidaMeuRole(item)} · {formatarHora(item.dataHoraSaida)}
+          {tituloSaidaMeuRole(item)} · {horaOuSigilo(item.dataHoraSaida, item.saidaOculta)}
         </p>
       </Link>
       <div className={styles.cardRodape}>

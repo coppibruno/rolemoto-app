@@ -28,13 +28,18 @@ const jaNoRole = (vinculo: Vinculo) =>
   vinculo === "carregando" || vinculo === "pendente" || vinculo === "confirmado";
 
 export const useCtaConvite = (
-  role: Pick<RolePublico, "id" | "dataHoraSaida" | "criador" | "acesso">,
+  role: Pick<
+    RolePublico,
+    "id" | "dataHoraSaida" | "criador" | "acesso" | "status" | "saidaOculta"
+  >,
 ) => {
   const aberto = role.acesso === "aberto";
   const { firebaseUser, usuario, loading } = useAuth();
   const router = useRouter();
   const [vinculo, setVinculo] = useState<Vinculo>("carregando");
-  const encerrado = Date.parse(role.dataHoraSaida) < Date.now();
+  const encerrado = role.saidaOculta
+    ? role.status === "encerrado"
+    : Date.parse(role.dataHoraSaida) < Date.now();
   const autenticado = Boolean(firebaseUser) && Boolean(usuario);
   const souCriador = autenticado && firebaseUser?.uid === role.criador.uid;
   const destinoParticipar = `/roles/${role.id}/participar`;

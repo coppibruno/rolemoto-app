@@ -50,3 +50,15 @@ export const iniciaisDe = (nome: string, apelido: string): string => {
 
 /** SPEC 071 — janela ao vivo aberta. */
 export const COPY_AO_VIVO = "Rolê acontecendo agora";
+
+/** Faixa de números do convite. */
+export const LABELS_NUMEROS_RITMO: Record<RitmoRole, { nome: string; faixa: string }> = {
+  tranquila: { nome: "Tranquilo", faixa: "até 90 km/h" },
+  moderada: { nome: "Moderado", faixa: "90 a 120 km/h" },
+  agressiva: { nome: "Forte", faixa: "ritmo esportivo" },
+};
+
+export const LABELS_NUMEROS_ACESSO: Record<AcessoRole, { nome: string; regra: string }> = {
+  aberto: { nome: "Aberta", regra: "entra na hora" },
+  fechado: { nome: "Aprovação", regra: "o líder aceita" },
+};

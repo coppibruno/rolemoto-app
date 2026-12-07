@@ -165,6 +165,8 @@ export type RoleMotoclubeResumo = {
   destinoNome: string;
   soMembros: boolean;
   confirmados: number;
+  /** Rolê fechado e leitor não aceito: hora e local de saída escondidos. */
+  saidaOculta?: true;
 };
 
 /** `GET /motoclubes/:slug`. */

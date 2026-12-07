@@ -26,12 +26,14 @@ export const bateBuscaLocal = (local: Local, q: string): boolean => {
 
 export const bateBuscaRole = (role: Role, q: string): boolean => {
   const termo = q.toLowerCase();
+  // Rolê fechado: a busca não pode entregar o ponto de encontro em sigilo.
+  const saidaVisivel = role.acesso !== "fechado";
   return (
     textoContem(role.titulo, termo) ||
     textoContem(role.descricao, termo) ||
-    textoContem(role.localSaida.endereco, termo) ||
+    (saidaVisivel && textoContem(role.localSaida.endereco, termo)) ||
     textoContem(role.destinoFinal.endereco, termo) ||
-    textoContem(role.localSaida.nome, termo) ||
+    (saidaVisivel && textoContem(role.localSaida.nome, termo)) ||
     textoContem(role.destinoFinal.nome, termo)
   );
 };

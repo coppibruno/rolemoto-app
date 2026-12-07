@@ -51,7 +51,7 @@ export const CardDestaqueRole = ({
             className={styles.seloHero}
           />
           <h2 className={styles.heroTitulo}>{item.titulo}</h2>
-          <p className={styles.heroData}>{formatarHorarioSaida(item.dataHoraSaida)}</p>
+          <p className={styles.heroData}>{formatarHorarioSaida(item.dataHoraSaida, item.saidaOculta)}</p>
         </div>
       </Link>
       <div className={styles.heroCorpo}>

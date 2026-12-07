@@ -18,6 +18,7 @@ export const CabecalhoConviteRole = ({ role }: Props) => {
     dataHoraSaida: role.dataHoraSaida,
     localSaidaEndereco: role.localSaidaEndereco,
     localSaidaNome: role.localSaidaNome,
+    saidaOculta: role.saidaOculta,
   };
   const { compartilhar, feedback } = useCompartilharConvite(dados);
   const logado = Boolean(firebaseUser);

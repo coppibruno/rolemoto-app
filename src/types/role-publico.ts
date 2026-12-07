@@ -20,6 +20,8 @@ export type RoleExclusivoPublico = {
   titulo: string;
   fotoCapaUrl: string;
   dataHoraSaida: string;
+  /** Rolê fechado: só o dia, sem a hora. */
+  saidaOculta?: boolean;
   exclusivoMotoclube: { slug: string; sigla: string; brasaoUrl: string };
 };
 
@@ -45,6 +47,8 @@ export type RolePublico = {
   destinoFinalLng: number;
   paradas: Localizacao[];
   distanciaKm: number;
+  /** Rolê fechado: hora e local de saída só depois da aprovação. */
+  saidaOculta?: boolean;
   criador: CriadorPublico;
   participantes: {
     confirmados: number;

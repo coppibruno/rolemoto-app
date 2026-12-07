@@ -8,6 +8,8 @@ export type DadosConvite = {
   dataHoraSaida: string;
   localSaidaEndereco: string;
   localSaidaNome?: string;
+  /** Rolê fechado: o texto não leva hora nem ponto de encontro. */
+  saidaOculta?: boolean;
 };
 
 export const urlConvite = (id: string): string => `${origemConvite()}/r/${id}`;
@@ -20,7 +22,7 @@ export const textoConvite = (dados: DadosConvite): string => {
   });
   return [
     `🏍️ ${dados.titulo}`,
-    `📅 ${formatarFaixaHero(dados.dataHoraSaida)}`,
+    `📅 ${formatarFaixaHero(dados.dataHoraSaida, dados.saidaOculta)}`,
     `📍 ${local}`,
     "",
     "Abre o convite:",

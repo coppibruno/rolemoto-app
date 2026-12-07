@@ -1,5 +1,6 @@
 import type { ItemAtividade } from "@/types/atividade";
 import { LIMITE_NOVIDADES_EXIBIDO } from "./constants";
+import { HORA_OCULTA } from "@/lib/sigilo-saida";
 
 const TZ = "America/Sao_Paulo";
 const MIN = 60 * 1000;
@@ -24,8 +25,18 @@ export const tempoRelativo = (iso: string, agora = new Date()): string => {
     .replace(".", "");
 };
 
-export const dataHoraCurta = (iso: string): string =>
-  new Intl.DateTimeFormat("pt-BR", {
+/** Com `oculta` (rolê fechado, leitor não aceito) sai só o dia. */
+export const dataHoraCurta = (iso: string, oculta = false): string =>
+  oculta
+    ? `${new Intl.DateTimeFormat("pt-BR", {
+        timeZone: TZ,
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+      })
+        .format(new Date(iso))
+        .replace(/\./g, "")} · ${HORA_OCULTA}`
+    : new Intl.DateTimeFormat("pt-BR", {
     timeZone: TZ,
     weekday: "short",
     day: "numeric",
@@ -163,7 +174,7 @@ export const tituloLinha = (item: ItemAtividade): string => {
 
 export const dataDoAlvo = (item: ItemAtividade): string | null => {
   const alvo = item.alvo;
-  if (alvo.tipo === "role") return dataHoraCurta(alvo.dataHoraSaida);
+  if (alvo.tipo === "role") return dataHoraCurta(alvo.dataHoraSaida, alvo.saidaOculta);
   if (alvo.tipo === "evento") return dataHoraCurta(alvo.dataHoraAbertura);
   return null;
 };

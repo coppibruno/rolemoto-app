@@ -1,4 +1,5 @@
 import type { PapelMotoclube } from "@/types/motoclube";
+import { HORA_OCULTA } from "./sigilo-saida";
 
 /** SPEC 078 — textos e formatos do motoclube. */
 
@@ -23,10 +24,12 @@ export const formatarDistancia = (km: number | null): string | null =>
 export const urlClube = (slug: string): string => `/motoclubes/${encodeURIComponent(slug)}`;
 
 /** Data curta do rolê: "sáb, 13/12 · 08:00". */
-export const dataRole = (iso: string): string => {
+export const dataRole = (iso: string, oculta = false): string => {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   const dia = d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" });
-  const hora = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const hora = oculta
+    ? HORA_OCULTA
+    : d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   return `${dia.replace(".", "")} · ${hora}`;
 };

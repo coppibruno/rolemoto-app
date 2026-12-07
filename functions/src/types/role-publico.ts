@@ -37,6 +37,8 @@ export type RolePublico = {
   destinoFinalLng: number;
   paradas: Localizacao[];
   distanciaKm: number;
+  /** Rolê fechado: hora e local de saída só depois da aprovação. */
+  saidaOculta?: true;
   criador: CriadorPublico;
   participantes: {
     confirmados: number;

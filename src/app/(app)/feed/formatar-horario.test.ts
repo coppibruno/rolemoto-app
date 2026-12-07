@@ -35,4 +35,13 @@ describe("data com dia da semana", () => {
       /^Hoje, \d{2}\/\d{2} às \d{2}:\d{2}$/,
     );
   });
+
+  it("rolê fechado em sigilo mostra o dia e esconde a hora", () => {
+    expect(formatarHorarioSaida(QUARTA, true)).toBe(
+      "Quarta-feira, 18/11 · horário após aprovação",
+    );
+    expect(formatarFaixaHero(QUARTA, true)).toBe(
+      "Quarta-feira, 18/11 • Encontro: horário após aprovação",
+    );
+  });
 });

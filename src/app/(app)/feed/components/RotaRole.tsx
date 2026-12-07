@@ -4,7 +4,7 @@ import type { Localizacao } from "@/types/role";
 import { BotaoAbrirMaps } from "@/components/maps/BotaoAbrirMaps";
 import { tituloLocal } from "@/lib/localizacao";
 import { rotuloParadas } from "@/lib/mapa-viagem/viagem";
-import { formatarHora } from "../formatar-horario";
+import { LOCAL_OCULTO, formatarHora } from "../formatar-horario";
 import styles from "../feed.module.css";
 
 type Props = {
@@ -12,6 +12,8 @@ type Props = {
   destinoFinal: Localizacao;
   dataHoraSaida: string;
   totalParadas: number;
+  /** Rolê fechado e piloto não aceito: sem hora e sem ponto de encontro. */
+  saidaOculta?: boolean;
 };
 
 export const RotaRole = ({
@@ -19,6 +21,7 @@ export const RotaRole = ({
   destinoFinal,
   dataHoraSaida,
   totalParadas,
+  saidaOculta = false,
 }: Props) => {
   const hora = formatarHora(dataHoraSaida);
 
@@ -31,15 +34,17 @@ export const RotaRole = ({
         <div className={styles.rotaTextos}>
           <span className={styles.rotaLabel}>Partida</span>
           <span className={styles.rotaValor}>
-            {tituloLocal(localSaida)} ({hora})
+            {saidaOculta ? LOCAL_OCULTO : `${tituloLocal(localSaida)} (${hora})`}
           </span>
         </div>
-        <BotaoAbrirMaps
-          ponto={localSaida}
-          variante="icone"
-          label="Ver partida"
-          className={styles.cardDetalheAcao}
-        />
+        {saidaOculta ? null : (
+          <BotaoAbrirMaps
+            ponto={localSaida}
+            variante="icone"
+            label="Ver partida"
+            className={styles.cardDetalheAcao}
+          />
+        )}
       </div>
       <div className={styles.rotaTraco} aria-hidden />
       {totalParadas > 0 ? (

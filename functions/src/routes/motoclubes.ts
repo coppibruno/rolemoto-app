@@ -39,6 +39,8 @@ import {
   registrarEntrada,
 } from "../lib/motoclube-servico";
 import {paraItemGrade} from "../lib/post-foto-publico";
+import {ehParticipanteAceito} from "../lib/participante-role";
+import {TEXTO_LOCAL_OCULTO, diaDaSaida, saidaReservada} from "../lib/sigilo-saida";
 import {tipoContaDe} from "../lib/vinculo-mochilinha";
 import {
   bloqueioRepository,
@@ -189,16 +191,24 @@ const hidratarMembros = async (
     .map((m) => paraMembroPublico(m, porUid.get(m.usuarioId), seguidos));
 };
 
-const resumoRole = async (role: Role): Promise<RoleMotoclubeResumo> => ({
-  id: role.id,
-  titulo: role.titulo,
-  fotoCapaUrl: role.fotoCapaUrl,
-  dataHoraSaida: role.dataHoraSaida,
-  saidaNome: role.localSaida.nome || role.localSaida.endereco,
-  destinoNome: role.destinoFinal.nome || role.destinoFinal.endereco,
-  soMembros: role.soMembros === true,
-  confirmados: (await usuarioRoleRepository.contarConfirmados(role.id)) + 1,
-});
+/** Rolê fechado: quem lê e não foi aceito vê só o dia, sem hora nem saída. */
+const resumoRole = (uid: string) => async (role: Role): Promise<RoleMotoclubeResumo> => {
+  const reservada = role.acesso === "fechado" &&
+    saidaReservada(role, uid, await ehParticipanteAceito(role, uid));
+  return {
+    id: role.id,
+    titulo: role.titulo,
+    fotoCapaUrl: role.fotoCapaUrl,
+    dataHoraSaida: reservada ? diaDaSaida(role.dataHoraSaida) : role.dataHoraSaida,
+    saidaNome: reservada ?
+      TEXTO_LOCAL_OCULTO :
+      role.localSaida.nome || role.localSaida.endereco,
+    destinoNome: role.destinoFinal.nome || role.destinoFinal.endereco,
+    soMembros: role.soMembros === true,
+    confirmados: (await usuarioRoleRepository.contarConfirmados(role.id)) + 1,
+    ...(reservada ? {saidaOculta: true as const} : {}),
+  };
+};
 
 const ehProximo = (role: Role, agora: number): boolean =>
   !role.encerradoEm && Date.parse(role.dataHoraSaida) > agora;
@@ -284,7 +294,7 @@ motoclubesRouter.get("/:slug", async (req: Request, res: Response) => {
       membrosAmostra: hidratados
         .filter((m) => m.uid !== liderPublico?.uid)
         .slice(0, AMOSTRA_MEMBROS),
-      proximosRoles: await Promise.all(proximos.map(resumoRole)),
+      proximosRoles: await Promise.all(proximos.map(resumoRole(uid))),
       meuPapel,
       tenhoClube: Boolean(eu?.motoclube),
       admin: eu?.admin === true,
@@ -339,7 +349,7 @@ motoclubesRouter.get("/:slug/roles", async (req: Request, res: Response) => {
     const filtrados = tipo === "realizados" ?
       roles.filter((r) => !ehProximo(r, agora)).reverse() :
       roles.filter((r) => ehProximo(r, agora));
-    res.json({itens: await Promise.all(filtrados.slice(0, 30).map(resumoRole))});
+    res.json({itens: await Promise.all(filtrados.slice(0, 30).map(resumoRole(c.uid)))});
   } catch (error) {
     responderErro(res, error);
   }

@@ -75,6 +75,8 @@ export type RoleFeedItem = Omit<Role, "paradas"> & {
   participantes: ParticipantesBloco;
   /** SPEC 071 */
   status: StatusRole;
+  /** Rolê fechado e leitor não aceito: hora e local de saída escondidos. */
+  saidaOculta?: true;
 };
 
 /** Detalhe do rolê — GET /roles/:id. */
@@ -85,6 +87,8 @@ export type RoleDetalhe = Role & {
   minhaParticipacao: UsuarioRole | null;
   /** SPEC 071 */
   status: StatusRole;
+  /** Rolê fechado e leitor não aceito: hora e local de saída escondidos. */
+  saidaOculta?: true;
 };
 
 /** Campos que o PUT pode trocar — `acesso` e `fixado` ficam de fora. */

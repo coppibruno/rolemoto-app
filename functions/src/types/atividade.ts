@@ -79,6 +79,8 @@ export type AlvoRoleAtividade = {
   confirmados: number;
   jaSaiu: boolean;
   minhaParticipacao: MinhaParticipacaoRole;
+  /** Rolê fechado e leitor não aceito: hora e local de saída escondidos. */
+  saidaOculta?: true;
   /** Só em `role_realizado`, até 5. */
   participantes?: {uid: string; fotoUrl: string}[];
   /** SPEC 078 — brasão do clube (rolê do clube ativo). */

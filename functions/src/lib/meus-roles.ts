@@ -24,6 +24,7 @@ import type {
   StatusMeuRole,
   TelemetriaMeusRoles,
 } from "../types/meus-roles";
+import {TEXTO_LOCAL_OCULTO, diaDaSaida} from "./sigilo-saida";
 
 export const TETO_MEUS_ROLES = 80;
 
@@ -215,7 +216,11 @@ export const paraMeuRoleItem = (
   agora: number = Date.now(),
 ): MeuRoleItem => {
   const {role} = item;
+  // Rolê fechado: pedido pendente ou recusado ainda não vê hora nem saída.
+  const reservada = role.acesso === "fechado" &&
+    (item.status === "pendente" || item.status === "recusado");
   return {
+    ...(reservada ? {saidaOculta: true as const} : {}),
     roleId: role.id,
     titulo: role.titulo,
     descricao: role.descricao,
@@ -223,9 +228,9 @@ export const paraMeuRoleItem = (
     ritmo: role.ritmo,
     acesso: role.acesso,
     fixado: role.fixado,
-    dataHoraSaida: role.dataHoraSaida,
-    localSaidaEndereco: role.localSaida.endereco,
-    localSaidaNome: role.localSaida.nome ?? "",
+    dataHoraSaida: reservada ? diaDaSaida(role.dataHoraSaida) : role.dataHoraSaida,
+    localSaidaEndereco: reservada ? TEXTO_LOCAL_OCULTO : role.localSaida.endereco,
+    localSaidaNome: reservada ? "" : role.localSaida.nome ?? "",
     destinoFinalEndereco: role.destinoFinal.endereco,
     destinoFinalNome: role.destinoFinal.nome ?? "",
     distanciaRotaKm: distanciaViagemKm(role),

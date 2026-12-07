@@ -47,7 +47,7 @@ export const FundoDetalheRole = ({ detalhe }: Props) => {
         <div>
           <div className={styles.tileLabel}>Data</div>
           <div className={styles.tileValor}>
-            {formatarHorarioSaida(detalhe.dataHoraSaida)}
+            {formatarHorarioSaida(detalhe.dataHoraSaida, detalhe.saidaOculta)}
           </div>
         </div>
       </div>
