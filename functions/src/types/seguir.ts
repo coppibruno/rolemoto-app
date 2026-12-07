@@ -1,3 +1,5 @@
+import type {BrasaoMotoclube} from "./motoclube";
+
 export const LIMITE_BUSCA_PILOTOS = 20;
 export const LIMITE_PAGINA_SEGUIR = 30;
 
@@ -25,6 +27,8 @@ export type PessoaBusca = CamposBusca & {
   cidade: string;
   /** SPEC 070 — ausente no doc = `piloto`. */
   tipoConta?: "piloto" | "mochilinha";
+  /** SPEC 078 — brasão do clube. */
+  motoclube?: BrasaoMotoclube | null;
 };
 
 export type VinculoSeguir = {
@@ -42,6 +46,8 @@ export type LinhaPiloto = {
   cidade: string;
   seguidoPorMim: boolean;
   segueVoce: boolean;
+  /** SPEC 078 — brasão pequeno ao lado do nome. */
+  motoclube?: BrasaoMotoclube | null;
 };
 
 export type PaginaLinhasPiloto = {

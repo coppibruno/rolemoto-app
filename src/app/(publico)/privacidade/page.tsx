@@ -129,6 +129,11 @@ const PrivacidadePage = () => {
             outros usuários logados;
           </li>
           <li>
+            Se você entra em um motoclube, o nome e o brasão do clube e o seu cargo
+            aparecem no seu perfil e nas listas do app, e você aparece na lista de
+            membros da página do clube, para outros usuários logados;
+          </li>
+          <li>
             Rolês que você cria, incluindo pontos de saída e destino, ficam
             visíveis no feed. O link de convite de um rolê pode ser aberto por
             qualquer pessoa, mesmo sem conta, e mostra os pilotos participantes;

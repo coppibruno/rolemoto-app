@@ -117,6 +117,16 @@ export const useFormularioCriarRole = (
   const [dataSaida, setDataSaida] = useState("");
   const [horaSaida, setHoraSaida] = useState(HORA_PADRAO);
   const [localizacaoAoVivo, setLocalizacaoAoVivo] = useState(false);
+  /** SPEC 078 — só o líder do clube marca "Rolê do {sigla}". */
+  const clubeLider = usuario?.motoclube?.papel === "lider" ? usuario.motoclube : null;
+  const [doClube, setDoClube] = useState(false);
+  const [soMembros, setSoMembros] = useState(false);
+
+  useEffect(() => {
+    if (modo !== "criar" || !clubeLider) return;
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("motoclube") === clubeLider.id) setDoClube(true);
+  }, [modo, clubeLider]);
   const [ritmo, setRitmo] = useState<RitmoRole>(RITMO_PADRAO);
   const [acesso, setAcesso] = useState<AcessoRole>("aberto");
   const [descricao, setDescricao] = useState("");
@@ -147,6 +157,8 @@ export const useFormularioCriarRole = (
       modo === "editar" ? ymdSaoPauloDeIso(modelo.dataHoraSaida) : "",
     );
     setLocalizacaoAoVivo(modelo.localizacaoAoVivo === true);
+    setDoClube(Boolean(modelo.motoclubeId));
+    setSoMembros(modelo.soMembros === true);
     partida.preencher(modelo.localSaida);
     destino.preencher(modelo.destinoFinal);
     paradas.preencher(modelo.paradas ?? []);
@@ -193,6 +205,12 @@ export const useFormularioCriarRole = (
         ritmo,
         dataHoraSaida: montarIsoSaida(dataSaida, horaSaida),
         localizacaoAoVivo: verificado && localizacaoAoVivo,
+        ...(clubeLider
+          ? {
+              motoclubeId: doClube ? clubeLider.id : null,
+              soMembros: doClube && soMembros,
+            }
+          : {}),
         localSaida: {
           lat: partidaResolvida.lat as number,
           lng: partidaResolvida.lng as number,
@@ -242,6 +260,11 @@ export const useFormularioCriarRole = (
     localizacaoAoVivo,
     setLocalizacaoAoVivo,
     verificado,
+    clubeLider,
+    doClube,
+    setDoClube,
+    soMembros,
+    setSoMembros,
     ritmo,
     setRitmo,
     acesso,

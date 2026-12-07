@@ -31,6 +31,7 @@ const TIPOS_COM_COMENTARIO: ReadonlySet<string> = new Set<TipoConteudo>([
 const TIPOS_AGRUPAVEIS: ReadonlySet<string> = new Set<TipoCompacto>([
   "entrada_role",
   "inscricao_evento",
+  "entrada_motoclube",
 ]);
 
 const JANELA_GRUPO_MS = 24 * 60 * 60 * 1000;

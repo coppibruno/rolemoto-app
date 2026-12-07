@@ -1,3 +1,5 @@
+import {brasaoDe} from "./motoclube";
+import {ehLiderDaMarca, podeInteragirComPost} from "./motoclube-servico";
 import {apelidoExibicao} from "./apelido";
 import {idAtividade} from "./atividade";
 import {adminStorage} from "./firebase-admin";
@@ -9,6 +11,7 @@ import {
   localRepository,
   postFotoRepository,
   usuarioRepository,
+  motoclubeRepository,
 } from "../repositories";
 import type {
   AutorPost,
@@ -30,6 +33,10 @@ const autorDe = (uid: string, usuario: Usuario | null | undefined): AutorPost =>
 export const nomeDaMarca = async (marca: MarcaPost): Promise<string | null> => {
   if (marca.tipo === "local") {
     return (await localRepository.buscarPorId(marca.id))?.nome ?? null;
+  }
+  if (marca.tipo === "motoclube") {
+    const clube = await motoclubeRepository.buscarPorId(marca.id);
+    return clube && clube.status === "ativo" ? clube.nome : null;
   }
   return (await eventoRepository.buscarPorId(marca.id))?.titulo ?? null;
 };
@@ -82,7 +89,14 @@ export const paraDetalhe = async (
     encaminhadoPorMim,
     curtidoPorMim: curtida.curtidoPorMim,
     totalCurtidas: curtida.totalCurtidas,
-    autor: autorDe(post.usuarioId, usuario),
+    autor: {
+      ...autorDe(post.usuarioId, usuario),
+      motoclube: brasaoDe(usuario?.motoclube),
+    },
+    podeInteragir: post.marcaTipo !== "motoclube" ||
+      (tokenUid === post.usuarioId && usuario?.motoclube?.id === post.marcaId) ||
+      (await podeInteragirComPost(post, tokenUid)),
+    podeApagar: tokenUid === post.usuarioId || (await ehLiderDaMarca(post, tokenUid)),
   };
 };
 

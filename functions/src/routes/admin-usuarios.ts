@@ -4,6 +4,7 @@ import {responderErro} from "../middleware/errors";
 import {rateLimitAutenticado} from "../middleware/rate-limit";
 import {log} from "../lib/log";
 import {param} from "../lib/params";
+import {termoBusca} from "../lib/busca-piloto";
 import {usuarioRepository} from "../repositories";
 import type {Usuario} from "../types/usuario";
 
@@ -60,12 +61,14 @@ adminUsuariosRouter.get(
 adminUsuariosRouter.get("/buscar", async (req: Request, res: Response) => {
   try {
     if (!(await exigirAdmin(req, res))) return;
-    const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
-    if (q.length < 2) {
+    const q = typeof req.query.q === "string" ? req.query.q : "";
+    // Mesmo termo normalizado da busca de pilotos (minúsculas, sem acento).
+    const termo = termoBusca(q);
+    if (!termo) {
       res.json({itens: []});
       return;
     }
-    const pessoas = await usuarioRepository.buscarPorPrefixo(q);
+    const pessoas = await usuarioRepository.buscarPorPrefixo(termo);
     const completos = await usuarioRepository.buscarPorIds(
       pessoas.map((p) => p.uid),
     );

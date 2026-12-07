@@ -24,6 +24,7 @@ import type {
 import type {UsuarioRepository} from "../interfaces/usuario.repository";
 import {toIso, toIsoOrNull} from "./mapper";
 import {tipoContaDe} from "../../lib/vinculo-mochilinha";
+import {brasaoDe, lerResumoUsuario} from "../../lib/motoclube";
 
 const COLECAO = "users";
 const CAMPOS_PREFIXO: (keyof CamposBusca)[] = [
@@ -112,6 +113,7 @@ const toPessoaBusca = (snap: DocumentSnapshot): PessoaBusca => {
     fotoUrl: String(data.fotoUrl ?? ""),
     cidade: String(data.cidade ?? ""),
     tipoConta: tipoContaDe(data.tipoConta),
+    motoclube: brasaoDe(lerResumoUsuario(data.motoclube)),
     nomeBusca: textoBusca(data, "nomeBusca"),
     apelidoBusca: textoBusca(data, "apelidoBusca"),
     primeiroNomeBusca: textoBusca(data, "primeiroNomeBusca"),
@@ -138,6 +140,7 @@ const toUsuario = (snap: DocumentSnapshot): Usuario => {
     verificadoLocalizacaoAoVivoEm: toIsoOrNull(data.verificadoLocalizacaoAoVivoEm),
     verificadoLocalizacaoAoVivoPor: typeof data.verificadoLocalizacaoAoVivoPor === "string" ?
       data.verificadoLocalizacaoAoVivoPor : null,
+    motoclube: lerResumoUsuario(data.motoclube),
     locaisVisitadosUnicos: agregado.locaisVisitadosUnicos,
     selos: agregado.selos,
     seguindo: contador(data.seguindo),

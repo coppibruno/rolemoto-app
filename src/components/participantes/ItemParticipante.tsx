@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { ParticipanteResumo } from "@/types/participante";
+import { BrasaoMotoclube } from "@/components/motoclube/BrasaoMotoclube";
 import styles from "./participantes.module.css";
 
 type Props = {
@@ -31,7 +32,15 @@ export const ItemParticipante = ({ participante, onNavegar }: Props) => {
         </span>
       )}
       <span className={styles.itemTextos}>
-        <span className={styles.itemApelido}>@{apelido}</span>
+        <span className={styles.itemApelido}>
+          @{apelido}
+          {participante.motoclube ? (
+            <>
+              {" "}
+              <BrasaoMotoclube motoclube={participante.motoclube} />
+            </>
+          ) : null}
+        </span>
         {participante.moto ? (
           <span className={styles.itemMoto}>{participante.moto}</span>
         ) : null}

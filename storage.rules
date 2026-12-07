@@ -74,6 +74,14 @@ service firebase.storage {
         && imagemValida();
     }
 
+    // SPEC 078 — brasão e capa do motoclube (admin ou líder envia; a API valida a URL).
+    match /motoclubes/{uid}/{arquivo} {
+      allow read: if autenticado();
+      allow write: if autenticado()
+        && request.auth.uid == uid
+        && imagemValida();
+    }
+
     match /posts/{uid}/{arquivo} {
       allow read: if autenticado();
       allow write: if autenticado()

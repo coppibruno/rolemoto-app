@@ -1,3 +1,4 @@
+import type { BrasaoMotoclube } from "./motoclube";
 /** Resumo de piloto para pilha de avatares / lista completa. */
 export type ParticipanteResumo = {
   uid: string;
@@ -5,6 +6,8 @@ export type ParticipanteResumo = {
   fotoUrl: string;
   iniciais: string;
   moto: string;
+  /** SPEC 078 */
+  motoclube?: BrasaoMotoclube | null;
 };
 
 export type ParticipantesBloco = {

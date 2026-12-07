@@ -17,6 +17,8 @@ export interface RoleRepository {
   buscarPorIds(ids: string[]): Promise<Role[]>;
   criar(dados: RoleCreate): Promise<Role>;
   atualizar(id: string, dados: RoleUpdate): Promise<Role | null>;
+  /** SPEC 078 — rolês do clube, `dataHoraSaida` asc. */
+  listarPorMotoclube(motoclubeId: string): Promise<Role[]>;
   /** Faixa Rotas: `dataHoraSaida` desc. */
   listarFixadosPorCriador(criadorId: string, limite: number): Promise<Role[]>;
   /** Fixar conta os outros fixados do criador na mesma transação. Desfixar não tem teto. */

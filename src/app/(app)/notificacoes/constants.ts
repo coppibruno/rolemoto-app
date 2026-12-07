@@ -31,6 +31,10 @@ export const iconeDoTipo = (tipo: TipoNotificacaoInbox): string => {
       return "chat_bubble";
     case "vinculo_mochilinha":
       return "favorite";
+    case "convite_motoclube":
+      return "shield";
+    case "role_motoclube":
+      return "two_wheeler";
     case "sos":
       return "sos";
     case "sos_resposta":

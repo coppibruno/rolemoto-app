@@ -1,3 +1,4 @@
+import type { MotoclubeUsuario } from "./motoclube";
 import type { ItemHistoricoPista, ItemHistoricoRole } from "./historico-pistas";
 import type { ConquistaPerfil } from "./conquista";
 import type { RoleFixadoResumo } from "./role";
@@ -31,6 +32,8 @@ export type PerfilPublico = {
   tipoConta?: TipoConta;
   /** SPEC 070 — só vínculos `ativo`. */
   vinculos?: VinculoPublico[];
+  /** SPEC 078 — clube ativo (sempre visível). */
+  motoclube?: MotoclubeUsuario | null;
 };
 
 export type AbaHistoricoPublico = "concluidos" | "comoLider";

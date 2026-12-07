@@ -1,0 +1,97 @@
+/* SPEC 078 — brasão pequeno e selo do motoclube. */
+
+.brasaoLink {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.brasao {
+  flex-shrink: 0;
+  display: inline-block;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--surface-container-high);
+  vertical-align: middle;
+}
+
+.brasao_p {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+}
+
+.brasao_m {
+  width: 28px;
+  height: 28px;
+}
+
+.brasao_g {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+
+.selo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--primary-container) 40%, transparent);
+  background: color-mix(in srgb, var(--primary-container) 10%, var(--surface-container));
+  color: var(--on-surface);
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.seloBrasao {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--surface-container-high);
+}
+
+.seloBrasaoVazio {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--surface-container-high);
+  color: var(--primary-container);
+}
+
+.seloTextos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+}
+
+.seloNome {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  line-height: 22px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seloPapel {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--primary-container);
+}
+
+.seloSeta {
+  color: var(--on-surface-variant);
+}

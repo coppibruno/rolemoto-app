@@ -448,8 +448,9 @@ export const encaminharPostParaStory = async (
       ...camposMarca(null, null),
       ...camposLocalizacao(null),
       postId: post.id,
-      marcaTipo: post.marcaTipo,
-      marcaId: post.marcaId,
+      // SPEC 078: a marca de clube não vai para o story.
+      marcaTipo: post.marcaTipo === "motoclube" ? null : post.marcaTipo,
+      marcaId: post.marcaTipo === "motoclube" ? null : post.marcaId,
     }, TETO_FOTOS);
   } catch (error) {
     await apagarObjetoStory(copia.storagePath);

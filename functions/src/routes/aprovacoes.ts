@@ -1,3 +1,4 @@
+import {recalcularEstatisticas} from "../lib/motoclube-servico";
 import {Router, Request, Response} from "express";
 import {autenticar} from "../middleware/auth";
 import {isDonoOuAdmin} from "../middleware/authorize";
@@ -120,6 +121,8 @@ aprovacoesRouter.patch("/:id", async (req: Request, res: Response) => {
       res.status(409).json({erro: "solicitação já decidida"});
       return;
     }
+
+    if (decisao === "aceitar") await recalcularEstatisticas(role.motoclubeId);
 
     const item = await montarSolicitacaoLider(atualizado);
     if (!item) {

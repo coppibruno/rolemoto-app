@@ -20,6 +20,7 @@ export const ALVOS_DENUNCIA = [
   "story",
   "atividade",
   "comentario_atividade",
+  "motoclube",
 ] as const;
 
 export type AlvoDenuncia = (typeof ALVOS_DENUNCIA)[number];

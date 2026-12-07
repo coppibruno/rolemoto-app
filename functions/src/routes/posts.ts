@@ -1,3 +1,5 @@
+import {ERRO_NAO_MEMBRO} from "../lib/motoclube";
+import {ehLiderDaMarca, podeInteragirComPost} from "../lib/motoclube-servico";
 import {Router, Request, Response} from "express";
 import {autenticar} from "../middleware/auth";
 import {responderErro} from "../middleware/errors";
@@ -124,6 +126,11 @@ postsRouter.post("/", async (req: Request, res: Response) => {
       res.status(404).json({erro: "marca não encontrada"});
       return;
     }
+    if (marca.valor?.tipo === "motoclube" &&
+      !(await podeInteragirComPost({marcaTipo: "motoclube", marcaId: marca.valor.id}, uid))) {
+      res.status(403).json({erro: ERRO_NAO_MEMBRO});
+      return;
+    }
 
     const post = await postFotoRepository.criarDentroDoTeto({
       usuarioId: uid,
@@ -179,7 +186,7 @@ postsRouter.delete("/:id", async (req: Request, res: Response) => {
     if (!post) {
       return;
     }
-    if (post.usuarioId !== uid) {
+    if (post.usuarioId !== uid && !(await ehLiderDaMarca(post, uid as string))) {
       res.status(403).json({erro: "só o autor apaga"});
       return;
     }
@@ -218,6 +225,10 @@ postsRouter.post("/:id/comentarios", async (req: Request, res: Response) => {
     const uid = req.usuario?.uid as string;
     const post = await postOu404(req, res);
     if (!post) {
+      return;
+    }
+    if (!(await podeInteragirComPost(post, uid))) {
+      res.status(403).json({erro: ERRO_NAO_MEMBRO});
       return;
     }
     const texto = comentarioDe(campo(req.body, "texto"));
@@ -291,6 +302,10 @@ postsRouter.post("/:id/story", async (req: Request, res: Response) => {
     const uid = req.usuario?.uid as string;
     const post = await postOu404(req, res);
     if (!post) {
+      return;
+    }
+    if (!(await podeInteragirComPost(post, uid))) {
+      res.status(403).json({erro: ERRO_NAO_MEMBRO});
       return;
     }
     const resultado = await encaminharPostParaStory(uid, post);

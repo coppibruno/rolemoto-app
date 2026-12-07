@@ -19,11 +19,11 @@ export type TipoConteudo =
   | "avaliacao_evento"
   | "album_evento";
 
-export type TipoCompacto = "entrada_role" | "inscricao_evento" | "selo";
+export type TipoCompacto = "entrada_role" | "inscricao_evento" | "selo" | "entrada_motoclube";
 
 export type TipoAtividade = TipoConteudo | TipoCompacto;
 
-export type AlvoTipoAtividade = "post" | "telemetria" | "role" | "evento" | "local";
+export type AlvoTipoAtividade = "post" | "telemetria" | "role" | "evento" | "local" | "motoclube";
 
 /** Doc de `atividades`. Só ids: título, capa e data vêm da origem na leitura. */
 export interface Atividade {
@@ -81,6 +81,8 @@ export type AlvoRoleAtividade = {
   minhaParticipacao: MinhaParticipacaoRole;
   /** Só em `role_realizado`, até 5. */
   participantes?: {uid: string; fotoUrl: string}[];
+  /** SPEC 078 — brasão do clube (rolê do clube ativo). */
+  motoclube?: {slug: string; sigla: string; brasaoUrl: string} | null;
 };
 
 export type AlvoAtividade =
@@ -104,6 +106,16 @@ export type AlvoAtividade =
     medalhas: {conquistaId: string; nome: string; novidade: NovidadeMedalha}[];
   }
   | AlvoRoleAtividade
+  | {
+    tipo: "motoclube";
+    id: string;
+    slug: string;
+    nome: string;
+    sigla: string;
+    brasaoUrl: string;
+    cidade: string;
+    uf: string;
+  }
   | {
     tipo: "evento";
     id: string;
@@ -145,6 +157,8 @@ export interface ItemAtividade {
   /** `null` nos compactos. */
   totalComentarios: number | null;
   alvo: AlvoAtividade;
+  /** SPEC 078 — foto do clube vista por quem não é membro: sem curtir nem comentar. */
+  podeInteragir?: boolean;
 }
 
 export type PaginaFeedAmigos = {

@@ -1,3 +1,5 @@
+import {brasaoDe} from "./motoclube";
+import type {MotoclubeUsuario} from "../types/motoclube";
 import {erroDe, log} from "./log";
 import {apelidoExibicao} from "./apelido";
 import {haversineKm} from "./geo";
@@ -339,6 +341,8 @@ export const carregarSugestoes = async (
       seguidoPorMim: false,
       segueVoce: vinculos.get(item.uid)?.segueVoce ?? false,
       motivo: {tipo: item.tipo, texto: item.texto},
+      // SPEC 078 — brasão ao lado do nome em /pilotos.
+      motoclube: brasaoDe((pessoa as {motoclube?: MotoclubeUsuario | null}).motoclube),
     });
   }
   return itens;

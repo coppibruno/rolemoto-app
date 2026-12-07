@@ -38,8 +38,9 @@ const TIPOS = new Set<string>([
   "entrada_role",
   "inscricao_evento",
   "selo",
+  "entrada_motoclube",
 ]);
-const ALVOS = new Set<string>(["post", "telemetria", "role", "evento", "local"]);
+const ALVOS = new Set<string>(["post", "telemetria", "role", "evento", "local", "motoclube"]);
 
 const contador = (valor: unknown): number =>
   typeof valor === "number" && Number.isFinite(valor) && valor > 0 ? Math.floor(valor) : 0;

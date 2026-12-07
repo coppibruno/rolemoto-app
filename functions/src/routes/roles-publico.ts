@@ -10,6 +10,7 @@ import {
   roleRepository,
   usuarioRepository,
   usuarioRoleRepository,
+  motoclubeRepository,
 } from "../repositories";
 import type {
   CriadorPublico,
@@ -77,6 +78,21 @@ rolesPublicoRouter.get("/:id", async (req: Request, res: Response) => {
     const role = await roleRepository.buscarPorId(id);
     if (!role) {
       res.status(404).json({erro: "Rolê não encontrado"});
+      return;
+    }
+    // SPEC 078 (MC18): rolê exclusivo do clube não abre sem login.
+    if (role.soMembros === true && role.motoclubeId) {
+      // Resumo mínimo: o app logado decide se é membro (GET /roles/:id).
+      const clube = await motoclubeRepository.buscarPorId(role.motoclubeId);
+      res.json({
+        id: role.id,
+        titulo: role.titulo,
+        fotoCapaUrl: role.fotoCapaUrl,
+        dataHoraSaida: role.dataHoraSaida,
+        exclusivoMotoclube: clube && clube.status === "ativo" ?
+          {slug: clube.slug, sigla: clube.sigla, brasaoUrl: clube.brasaoUrl} :
+          {slug: "", sigla: "motoclube", brasaoUrl: ""},
+      });
       return;
     }
 

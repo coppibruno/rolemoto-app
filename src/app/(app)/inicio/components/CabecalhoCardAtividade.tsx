@@ -1,5 +1,6 @@
 import { MenuModeracao } from "@/app/(app)/moderacao/components/MenuModeracao";
 import type { AutorPost } from "@/types/post-foto";
+import { BrasaoMotoclube } from "@/components/motoclube/BrasaoMotoclube";
 import { hrefPerfil, tempoRelativo } from "../atividade-texto";
 import { AvatarAtividade } from "./AvatarAtividade";
 import styles from "../inicio.module.css";
@@ -28,7 +29,13 @@ export const CabecalhoCardAtividade = ({
     />
     <div className={styles.cabecalhoTextos}>
       <p className={styles.linhaNome}>
-        {autor.apelido} <span className={styles.verbo}>{verbo}</span>
+        {autor.apelido}{" "}
+        {autor.motoclube ? (
+          <>
+            <BrasaoMotoclube motoclube={autor.motoclube} />{" "}
+          </>
+        ) : null}
+        <span className={styles.verbo}>{verbo}</span>
       </p>
       <p className={styles.tempo}>{tempoRelativo(createdAt)}</p>
     </div>

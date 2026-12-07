@@ -31,6 +31,8 @@ export type TipoPush =
   | "comentario_foto"
   | "comentario_atividade"
   | "vinculo_mochilinha"
+  | "convite_motoclube"
+  | "role_motoclube"
   | "sos"
   | "sos_resposta"
   | "mensagem";
@@ -753,5 +755,49 @@ export const notificarSosResposta = async (
     localId: "",
     eventoId: "",
     atorUid: dados.atorUid,
+  });
+};
+
+/**
+ * SPEC 078 — `convite_motoclube` (convite, aceito, liderança) e
+ * `role_motoclube` (novo rolê do clube). Push + inbox, mesmo sem token.
+ */
+export const notificarMotoclube = async (
+  destinatarioId: string,
+  dados: {
+    tipo: "convite_motoclube" | "role_motoclube";
+    title: string;
+    body: string;
+    url: string;
+    atorUid: string | null;
+    roleId?: string;
+  },
+): Promise<ResultadoPush> => {
+  return enviar(destinatarioId, {
+    tipo: dados.tipo,
+    title: dados.title,
+    body: dados.body,
+    url: dados.url,
+    roleId: dados.roleId ?? "",
+    localId: "",
+    eventoId: "",
+    atorUid: dados.atorUid,
+  });
+};
+
+/** SPEC 078 — "novo rolê do clube" para os membros (menos o líder). */
+export const notificarRoleMotoclube = async (
+  destinatarios: string[],
+  dados: {roleId: string; title: string; body: string; atorUid: string},
+): Promise<void> => {
+  await emLote(destinatarios, LOTE_PUSH_LARGO, async (uid) => {
+    await notificarMotoclube(uid, {
+      tipo: "role_motoclube",
+      title: dados.title,
+      body: dados.body,
+      url: `/r/${dados.roleId}`,
+      atorUid: dados.atorUid,
+      roleId: dados.roleId,
+    });
   });
 };

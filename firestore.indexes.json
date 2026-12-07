@@ -1,6 +1,55 @@
 {
   "indexes": [
     {
+      "collectionGroup": "membrosmotoclube",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "motoclubeId", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "membrosmotoclube",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "usuarioId", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "convitesmotoclube",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "convidadoId", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "convitesmotoclube",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "convidadoPor", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "convitesmotoclube",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "motoclubeId", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "userspostfoto",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "marcaTipo", "order": "ASCENDING" },
+        { "fieldPath": "marcaId", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "rolessos",
       "queryScope": "COLLECTION",
       "fields": [

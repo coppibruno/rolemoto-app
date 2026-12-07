@@ -1,5 +1,6 @@
 import {erroDe, log} from "./log";
-import {presencaComboioRepository, sosRepository} from "../repositories";
+import {presencaComboioRepository, roleRepository, sosRepository} from "../repositories";
+import {recalcularEstatisticas} from "./motoclube-servico";
 
 /**
  * SPEC 071 — ponto de extensão do fim do rolê ao vivo.
@@ -29,6 +30,12 @@ const PASSOS: PassoEncerramento[] = [
   // SPEC 073: SOS abertos viram resolvido; coordenadas dos SOS do rolê são apagadas.
   {nome: "sos", executar: (roleId) => sosRepository.resolverAbertosDoRole(roleId)},
   {nome: "sos_coordenadas", executar: (roleId) => sosRepository.apagarCoordenadasDoRole(roleId)},
+  // SPEC 078 (MC19): rolê do clube realizado entra em rolês e km juntos.
+  {
+    nome: "motoclube_estatisticas",
+    executar: async (roleId) =>
+      recalcularEstatisticas((await roleRepository.buscarPorId(roleId))?.motoclubeId),
+  },
 ];
 
 export const aoEncerrarRole = async (

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { ItemAtividade } from "@/types/atividade";
+import { BrasaoMotoclube } from "@/components/motoclube/BrasaoMotoclube";
 import {
   abrirHrefAtividade,
   ctaDoItem,
@@ -76,7 +77,19 @@ export const LinhaAtividade = ({ item, onCurtidaMudou }: Props) => {
       >
         <p className={styles.linhaTexto}>
           <strong>{nomes}</strong>
-          {extra} {verboLinha(item)} <strong>{tituloLinha(item)}</strong>
+          {item.autor.motoclube && item.totalAutores === 1 ? (
+            <>
+              {" "}
+              <BrasaoMotoclube motoclube={item.autor.motoclube} />
+            </>
+          ) : null}
+          {extra} {verboLinha(item)}{" "}
+          {item.alvo.tipo === "motoclube" ? (
+            <>
+              <BrasaoMotoclube motoclube={item.alvo} />{" "}
+            </>
+          ) : null}
+          <strong>{tituloLinha(item)}</strong>
         </p>
         <p className={styles.linhaMeta}>
           {tempoRelativo(item.createdAt)}

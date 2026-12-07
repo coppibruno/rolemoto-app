@@ -111,6 +111,12 @@ vi.mock("../repositories", () => ({
       return "ok";
     },
   },
+  motoclubeRepository: {
+    buscarPorId: async () => null,
+    buscarPorIds: async () => [],
+    listarMembrosAtivos: async () => [],
+    uidsQueJaForamMembros: async () => [],
+  },
   usuarioRepository: {
     buscarPorId: async (uid: string) => ({uid, nome: "Ana Lima", apelido: "ana", fotoUrl: ""}),
     buscarPorIds: async () => [],

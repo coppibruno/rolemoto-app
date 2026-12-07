@@ -44,6 +44,13 @@ export const useConfirmacaoParticipacao = (roleId: string) => {
         const obtido = await participacaoService.buscarDetalhe(roleId);
         if (cancelado) return;
 
+        // SPEC 078: rolê exclusivo do clube visto por quem é de fora.
+        const exclusivo = (obtido as { exclusivoMotoclube?: { sigla: string } }).exclusivoMotoclube;
+        if (exclusivo) {
+          setErro(`Rolê exclusivo do ${exclusivo.sigla}. Só membros do clube participam.`);
+          return;
+        }
+
         if (obtido.criadorId === uid) {
           router.replace(`/roles/${roleId}/gerenciar`);
           return;

@@ -55,7 +55,8 @@ export const TelaPostFoto = ({ autorUid, postId }: Props) => {
               {post.legenda ? <p className={styles.legenda}>{post.legenda}</p> : null}
               <AcoesPost
                 encaminhado={post.encaminhadoPorMim}
-                meu={detalhe.meu}
+                meu={detalhe.meu || post.podeApagar === true}
+                podeInteragir={post.podeInteragir !== false}
                 ocupado={detalhe.ocupado}
                 erro={detalhe.erroAcao}
                 curtido={post.curtidoPorMim}
@@ -80,7 +81,7 @@ export const TelaPostFoto = ({ autorUid, postId }: Props) => {
           </>
         ) : null}
       </div>
-      {post ? (
+      {post && post.podeInteragir !== false ? (
         <CampoComentario
           enviando={comentarios.enviando}
           erro={comentarios.erroEnvio}

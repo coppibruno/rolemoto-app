@@ -4,6 +4,7 @@ import type {
   Pagina,
   PostFoto,
   PostFotoCreate,
+  TipoMarcaPost,
   ResultadoComentar,
 } from "../../types/post-foto";
 
@@ -22,6 +23,13 @@ export interface PostFotoRepository {
   buscarPorIds(ids: string[]): Promise<PostFoto[]>;
   listarPorUsuario(usuarioId: string, cursor: string | null): Promise<Pagina<PostFoto>>;
   /** Quantidade de docs em `userspostfoto` daquele uid. */
+  /** SPEC 078 — galeria do clube (`marcaTipo + marcaId + createdAt desc`). */
+  listarPorMarca(
+    marcaTipo: TipoMarcaPost,
+    marcaId: string,
+    cursor: string | null,
+    limite: number,
+  ): Promise<Pagina<PostFoto>>;
   contarPorUsuario(usuarioId: string): Promise<number>;
   /** Comentários em lotes de 100, depois o doc. O arquivo fica com quem chama. */
   remover(id: string): Promise<void>;

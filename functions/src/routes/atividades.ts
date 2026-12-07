@@ -1,3 +1,5 @@
+import {ERRO_NAO_MEMBRO} from "../lib/motoclube";
+import {podeInteragirComPost} from "../lib/motoclube-servico";
 import {Router, Request, Response} from "express";
 import {autenticar} from "../middleware/auth";
 import {responderErro} from "../middleware/errors";
@@ -118,6 +120,14 @@ atividadesRouter.post("/:id/curtida", async (req: Request, res: Response) => {
     if (!existe && !criar) {
       res.status(404).json({erro: ERRO_ATIVIDADE});
       return;
+    }
+    // SPEC 078 (MC15): foto do clube só recebe curtida de membro.
+    if (id.startsWith(PREFIXO_FOTO)) {
+      const post = await postFotoRepository.buscarPorId(id.slice(PREFIXO_FOTO.length));
+      if (post && !(await podeInteragirComPost(post, uid))) {
+        res.status(403).json({erro: ERRO_NAO_MEMBRO});
+        return;
+      }
     }
     const resultado = await atividadeRepository.curtir(uid, id, criar);
     if (resultado.tipo === "ausente") {

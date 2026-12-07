@@ -1,3 +1,4 @@
+import type { BrasaoMotoclube } from "./motoclube";
 export type LinhaPiloto = {
   uid: string;
   nome: string;
@@ -6,6 +7,8 @@ export type LinhaPiloto = {
   cidade: string;
   seguidoPorMim: boolean;
   segueVoce: boolean;
+  /** SPEC 078 — brasão pequeno ao lado do nome. */
+  motoclube?: BrasaoMotoclube | null;
 };
 
 export type PaginaPilotos = {

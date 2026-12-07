@@ -8,6 +8,7 @@ import type {
   Pagina,
   PostFoto,
   PostFotoCreate,
+  TipoMarcaPost,
   ResultadoComentar,
 } from "../../types/post-foto";
 import {LIMITE_PAGINA_COMENTARIOS, LIMITE_PAGINA_POSTS} from "../../types/post-foto";
@@ -27,7 +28,8 @@ const contador = (valor: unknown): number =>
 
 const toPost = (snap: DocumentSnapshot): PostFoto => {
   const data = snap.data() ?? {};
-  const marcaTipo = data.marcaTipo === "local" || data.marcaTipo === "evento" ?
+  const marcaTipo = data.marcaTipo === "local" || data.marcaTipo === "evento" ||
+    data.marcaTipo === "motoclube" ?
     data.marcaTipo :
     null;
   const marcaId = textoOuNull(data.marcaId);
@@ -148,6 +150,28 @@ export class FirestorePostFotoRepository implements PostFotoRepository {
       cursor ? firestore.collection(COLECAO).doc(cursor) : null,
       (snap) => snap.get("usuarioId") === usuarioId,
       LIMITE_PAGINA_POSTS,
+      toPost,
+    );
+  }
+
+  async listarPorMarca(
+    marcaTipo: TipoMarcaPost,
+    marcaId: string,
+    cursor: string | null,
+    limite: number,
+  ): Promise<Pagina<PostFoto>> {
+    if (cursor?.includes("/") || !marcaId || marcaId.includes("/")) {
+      return {ok: false};
+    }
+    return paginar(
+      firestore
+        .collection(COLECAO)
+        .where("marcaTipo", "==", marcaTipo)
+        .where("marcaId", "==", marcaId)
+        .orderBy("createdAt", "desc"),
+      cursor ? firestore.collection(COLECAO).doc(cursor) : null,
+      (snap) => snap.get("marcaId") === marcaId,
+      limite,
       toPost,
     );
   }

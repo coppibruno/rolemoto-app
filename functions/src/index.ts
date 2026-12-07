@@ -111,6 +111,9 @@
  * - /notificacoes/:id/lida → POST
  * - /interno/feed/roles-realizados → POST (Scheduler, sem Bearer)
  * - /interno/feed/carga → POST (uma vez no deploy, sem Bearer)
+ * - /motoclubes, /motoclubes/:slug/... → SPEC 078 (página, membros, convites)
+ * - /motoclube/convites → GET, PATCH (meus convites de motoclube)
+ * - /admin/motoclubes → GET, POST, PATCH, arquivar (admin)
  *
  * Local:  http://127.0.0.1:5001/rolemoto-bc47f/us-central1/api
  * Prod:   https://us-central1-rolemoto-bc47f.cloudfunctions.net/api
@@ -159,6 +162,8 @@ import {bloqueiosRouter, denunciasRouter} from "./routes/moderacao";
 import {mochilinhaRouter} from "./routes/mochilinha";
 import {adminUsuariosRouter} from "./routes/admin-usuarios";
 import {adminMetricasRouter} from "./routes/admin-metricas";
+import {meuMotoclubeRouter, motoclubesRouter} from "./routes/motoclubes";
+import {adminMotoclubesRouter} from "./routes/admin-motoclubes";
 import {sosRolesRouter, sosRouter} from "./routes/sos";
 import {corsOrigins} from "./lib/cors-origins";
 
@@ -279,6 +284,10 @@ app.get("/", (_req: Request, res: Response) => {
       "/notificacoes/:id/lida",
       "/interno/feed/roles-realizados",
       "/interno/feed/carga",
+      "/motoclubes",
+      "/motoclubes/:slug",
+      "/motoclube/convites",
+      "/admin/motoclubes",
     ],
   });
 });
@@ -326,6 +335,9 @@ app.use("/denuncias", denunciasRouter);
 app.use("/mochilinha", mochilinhaRouter);
 app.use("/admin/usuarios", adminUsuariosRouter);
 app.use("/admin/metricas", adminMetricasRouter);
+app.use("/motoclubes", motoclubesRouter);
+app.use("/motoclube", meuMotoclubeRouter);
+app.use("/admin/motoclubes", adminMotoclubesRouter);
 
 export const api = onRequest({
   cors: corsOrigins(),

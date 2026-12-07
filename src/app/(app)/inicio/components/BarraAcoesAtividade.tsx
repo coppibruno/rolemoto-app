@@ -8,6 +8,8 @@ type Props = {
   totalComentarios: number | null;
   podeComentar: boolean;
   podeCompartilhar: boolean;
+  /** SPEC 078 — `false` mostra só a contagem (foto do clube para quem é de fora). */
+  podeCurtir?: boolean;
   cta: CtaAtividade | null;
   onCurtir: () => void;
   onComentar: () => void;
@@ -20,6 +22,7 @@ export const BarraAcoesAtividade = ({
   totalComentarios,
   podeComentar,
   podeCompartilhar,
+  podeCurtir = true,
   cta,
   onCurtir,
   onComentar,
@@ -27,18 +30,27 @@ export const BarraAcoesAtividade = ({
 }: Props) => (
   <>
     <div className={styles.barraAcoes}>
-      <button
-        type="button"
-        className={`${styles.acao} ${styles.acaoCurtida} ${curtido ? styles.acaoCurtidaAtiva : ""}`}
-        aria-label={curtido ? "Descurtir" : "Curtir"}
-        aria-pressed={curtido}
-        onClick={onCurtir}
-      >
-        <span className="material-symbols-outlined" aria-hidden>
-          favorite
+      {podeCurtir ? (
+        <button
+          type="button"
+          className={`${styles.acao} ${styles.acaoCurtida} ${curtido ? styles.acaoCurtidaAtiva : ""}`}
+          aria-label={curtido ? "Descurtir" : "Curtir"}
+          aria-pressed={curtido}
+          onClick={onCurtir}
+        >
+          <span className="material-symbols-outlined" aria-hidden>
+            favorite
+          </span>
+          {totalCurtidas > 0 ? totalCurtidas : null}
+        </button>
+      ) : (
+        <span className={styles.acao} aria-label={`${totalCurtidas} curtidas · só membros do clube`}>
+          <span className="material-symbols-outlined" aria-hidden>
+            favorite
+          </span>
+          {totalCurtidas > 0 ? totalCurtidas : null}
         </span>
-        {totalCurtidas > 0 ? totalCurtidas : null}
-      </button>
+      )}
       {podeComentar ? (
         <button
           type="button"

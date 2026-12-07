@@ -76,7 +76,8 @@ export const CardConteudoAtividade = ({
         curtido={curtida.curtido}
         totalCurtidas={curtida.total}
         totalComentarios={item.totalComentarios}
-        podeComentar={item.tipo !== "album_evento"}
+        podeComentar={item.tipo !== "album_evento" && item.podeInteragir !== false}
+        podeCurtir={item.podeInteragir !== false}
         podeCompartilhar={share.podeCompartilhar}
         cta={cta}
         onCurtir={() => void curtida.alternar()}

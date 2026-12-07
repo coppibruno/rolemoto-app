@@ -7,6 +7,7 @@ import { BotaoParticipar } from "./BotaoParticipar";
 import { CapaRole } from "./CapaRole";
 import { OrganizadorRole } from "./OrganizadorRole";
 import { RotaRole } from "./RotaRole";
+import { BrasaoMotoclube } from "@/components/motoclube/BrasaoMotoclube";
 import styles from "../feed.module.css";
 
 type Props = {
@@ -42,6 +43,12 @@ export const RoleCard = ({ role }: Props) => {
           dataHoraSaida={role.dataHoraSaida}
           totalParadas={role.totalParadas ?? 0}
         />
+        {role.motoclube ? (
+          <span className={styles.chipLocalizacaoAoVivo}>
+            <BrasaoMotoclube motoclube={role.motoclube} />
+            {role.soMembros ? `Rolê exclusivo do ${role.motoclube.sigla}` : `Rolê do ${role.motoclube.sigla}`}
+          </span>
+        ) : null}
         {role.localizacaoAoVivo ? (
           <span className={styles.chipLocalizacaoAoVivo}>
             <span className="material-symbols-outlined" aria-hidden>

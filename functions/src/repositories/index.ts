@@ -126,6 +126,8 @@ import {
   FirestoreSosRepository,
   FirestoreSosRespostaRepository,
 } from "./firestore/firestore-sos.repository";
+import type {MotoclubeRepository} from "./interfaces/motoclube.repository";
+import {FirestoreMotoclubeRepository} from "./firestore/firestore-motoclube.repository";
 import type {PresencaComboioRepository} from "./interfaces/presenca-comboio.repository";
 import {
   FirestorePresencaComboioRepository,
@@ -247,5 +249,9 @@ export const sosRespostaRepository: SosRespostaRepository =
   new FirestoreSosRespostaRepository();
 
 /** SPEC 072 — `rolespresenca` e `rolesavaliacao` (comboio). */
+/** SPEC 078 — `motoclubes`, `membrosmotoclube`, `convitesmotoclube`. */
+export const motoclubeRepository: MotoclubeRepository =
+  new FirestoreMotoclubeRepository();
+
 export const presencaComboioRepository: PresencaComboioRepository =
   new FirestorePresencaComboioRepository();

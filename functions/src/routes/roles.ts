@@ -55,6 +55,8 @@ import {
   listarParticipantesRole,
 } from "../lib/participantes";
 import {omitirBloqueados} from "../lib/moderacao";
+import {roleVisivelPara, validarCamposRoleClube} from "../lib/motoclube";
+import {avisarNovoRoleDoClube, recalcularEstatisticas} from "../lib/motoclube-servico";
 import {
   bloqueioRepository,
   presencaComboioRepository,
@@ -64,6 +66,7 @@ import {
   usuarioRepository,
   usuarioRoleFeedbackRepository,
   usuarioRoleRepository,
+  motoclubeRepository,
 } from "../repositories";
 import {participacaoRouter} from "./participacao";
 import {feedbackRoleRouter} from "./feedback-role";
@@ -105,6 +108,42 @@ const RITMOS: RitmoRole[] = ["tranquila", "moderada", "agressiva"];
 
 const isRitmo = (valor: unknown): valor is RitmoRole =>
   typeof valor === "string" && (RITMOS as string[]).includes(valor);
+
+type BrasaoClube = {slug: string; sigla: string; brasaoUrl: string};
+
+/** SPEC 078 — brasão dos clubes ativos citados pelos rolês. */
+const brasoesDosClubes = async (roles: Role[]): Promise<Map<string, BrasaoClube>> => {
+  const ids = [...new Set(roles.map((r) => r.motoclubeId ?? "").filter(Boolean))];
+  const clubes = await motoclubeRepository.buscarPorIds(ids);
+  return new Map(clubes
+    .filter((c) => c.status === "ativo")
+    .map((c) => [c.id, {slug: c.slug, sigla: c.sigla, brasaoUrl: c.brasaoUrl}]));
+};
+
+/** Clube ativo do uid (id), para rolê `soMembros`. */
+const clubeDoUsuario = async (uid: string): Promise<string | null> =>
+  (await usuarioRepository.buscarPorId(uid))?.motoclube?.id ?? null;
+
+/**
+ * SPEC 078 (MC18) — `motoclubeId`/`soMembros` no criar e editar.
+ * Só o líder ativo marca o próprio clube.
+ */
+const camposClubeDoBody = async (
+  body: Record<string, unknown>,
+  uid: string,
+  atual: Role | null,
+): Promise<
+  {ok: true; campos: {motoclubeId: string | null; soMembros: boolean} | null} |
+  {ok: false; status: number; erro: string}
+> => {
+  const eu = await usuarioRepository.buscarPorId(uid);
+  const resumo = eu?.motoclube ?? null;
+  return validarCamposRoleClube(
+    body,
+    resumo ? {id: resumo.id, papel: resumo.papel} : null,
+    atual ? {motoclubeId: atual.motoclubeId ?? null, soMembros: atual.soMembros === true} : null,
+  );
+};
 
 const enriquecerCriadores = async (
   roles: Role[],
@@ -356,16 +395,22 @@ rolesRouter.get("/", async (req: Request, res: Response) => {
       (role) => role.criadorId,
     );
 
+    // SPEC 078: rolê `soMembros` some do feed e da busca para quem é de fora.
+    const meuClube = await clubeDoUsuario(uid);
+    const visiveis = filtrados.filter((r) => roleVisivelPara(r, meuClube));
+    filtrados.length = 0;
+    filtrados.push(...visiveis);
     filtrados.sort((a, b) => a.dataHoraSaida.localeCompare(b.dataHoraSaida));
 
-    const [criadores, participantesPorRole, config] = await Promise.all([
+    const [criadores, participantesPorRole, config, brasoes] = await Promise.all([
       enriquecerCriadores(filtrados, uid),
       enriquecerParticipantesRoles(filtrados.map((r) => r.id)),
       carregarConfigRoleAoVivo(),
+      brasoesDosClubes(filtrados),
     ]);
     const agora = Date.now();
-    const itens = filtrados.map((role) =>
-      paraFeedItem(
+    const itens = filtrados.map((role) => ({
+      ...paraFeedItem(
         role,
         criadores,
         query,
@@ -373,7 +418,8 @@ rolesRouter.get("/", async (req: Request, res: Response) => {
         agora,
         config,
       ),
-    );
+      motoclube: role.motoclubeId ? brasoes.get(role.motoclubeId) ?? null : null,
+    }));
     res.json(itens);
   } catch (error) {
     responderErro(res, error);
@@ -413,6 +459,8 @@ rolesRouter.get("/:id/modelo", async (req: Request, res: Response) => {
       horaSaida: horaSaoPaulo(role.dataHoraSaida),
       dataHoraSaida: role.dataHoraSaida,
       localizacaoAoVivo: role.localizacaoAoVivo,
+      motoclubeId: role.motoclubeId ?? null,
+      soMembros: role.soMembros === true,
     };
     res.json(modelo);
   } catch (error) {
@@ -509,8 +557,21 @@ rolesRouter.get("/:id", async (req: Request, res: Response) => {
       res.status(404).json({erro: "Rolê não encontrado"});
       return;
     }
+    const brasoes = await brasoesDosClubes([role]);
+    const brasao = role.motoclubeId ? brasoes.get(role.motoclubeId) ?? null : null;
+    // SPEC 078 (MC18): quem é de fora vê só "Rolê exclusivo do {sigla}".
+    if (!roleVisivelPara(role, await clubeDoUsuario(uid)) && role.criadorId !== uid) {
+      res.json({
+        id: role.id,
+        titulo: role.titulo,
+        fotoCapaUrl: role.fotoCapaUrl,
+        dataHoraSaida: role.dataHoraSaida,
+        exclusivoMotoclube: brasao ?? {slug: "", sigla: "clube", brasaoUrl: ""},
+      });
+      return;
+    }
     const detalhe = await paraDetalhe(role, uid);
-    res.json(detalhe);
+    res.json({...detalhe, motoclube: brasao});
   } catch (error) {
     responderErro(res, error);
   }
@@ -548,11 +609,21 @@ rolesRouter.post("/", async (req: Request, res: Response) => {
       return;
     }
 
+    const clube = await camposClubeDoBody(body, uid, null);
+    if (!clube.ok) {
+      res.status(clube.status).json({erro: clube.erro});
+      return;
+    }
+
     const criado = await roleRepository.criar({
       ...validado.dados,
+      ...(clube.campos ?? {}),
       acesso,
       criadorId: uid,
     });
+    if (criado.motoclubeId) {
+      await avisarNovoRoleDoClube(criado);
+    }
     await agendarLembrete(
       {roleId: criado.id, userId: uid, titulo: criado.titulo},
       criado.dataHoraSaida,
@@ -628,14 +699,25 @@ rolesRouter.put("/:id", async (req: Request, res: Response) => {
       }
     }
 
+    const clube = await camposClubeDoBody(
+      (req.body ?? {}) as Record<string, unknown>,
+      usuario.uid,
+      existente,
+    );
+    if (!clube.ok) {
+      res.status(clube.status).json({erro: clube.erro});
+      return;
+    }
+    const dadosComClube = {...validado.dados, ...(clube.campos ?? {})};
+
     const saidaMudou =
       validado.dados.dataHoraSaida !== existente.dataHoraSaida;
     // Remarcar a saída reabre um rolê encerrado antes da hora (SPEC 071).
     const atualizado = await roleRepository.atualizar(
       id,
       saidaMudou && existente.encerradoEm ?
-        {...validado.dados, encerradoEm: null} :
-        validado.dados,
+        {...dadosComClube, encerradoEm: null} :
+        dadosComClube,
     );
     if (!atualizado) {
       res.status(404).json({erro: "Rolê não encontrado"});
@@ -668,6 +750,15 @@ rolesRouter.put("/:id", async (req: Request, res: Response) => {
         participantes: userIds.length + 1,
         novaDataHoraSaida: atualizado.dataHoraSaida,
       });
+    }
+
+    // SPEC 078 (MC19): estatística idempotente dos clubes envolvidos.
+    if (existente.motoclubeId || atualizado.motoclubeId) {
+      await recalcularEstatisticas(existente.motoclubeId);
+      if (atualizado.motoclubeId !== existente.motoclubeId) {
+        await recalcularEstatisticas(atualizado.motoclubeId);
+        await avisarNovoRoleDoClube(atualizado);
+      }
     }
 
     log.info("Role", "Rolê atualizado", {roleId: id, criadorId: existente.criadorId});
@@ -970,6 +1061,7 @@ rolesRouter.delete("/:id", async (req: Request, res: Response) => {
     const feedbacksRemovidos =
       await usuarioRoleFeedbackRepository.removerPorRole(id);
     await roleRepository.remover(id);
+    await recalcularEstatisticas(existente.motoclubeId);
     await removerAtividadesDoAlvo("role", id, ["role_criado", "role_realizado", "entrada_role"]);
     // SPEC 072: rolê apagado não deixa posição do comboio para trás.
     try {

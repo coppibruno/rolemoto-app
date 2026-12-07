@@ -42,6 +42,10 @@ export interface Role {
   /** SPEC 071 — gravado por `POST /roles/:id/encerrar`. */
   encerradoEm: string | null;
   criadorId: string;
+  /** SPEC 078 — rolê do clube. Ausente/`null` = rolê comum. */
+  motoclubeId?: string | null;
+  /** SPEC 078 — só membros do clube veem e participam. */
+  soMembros?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -113,6 +117,9 @@ export type RoleModelo = {
   dataHoraSaida: string;
   /** SPEC 076 — o clone leva a marca; o PUT só aceita se o criador for verificado. */
   localizacaoAoVivo: boolean;
+  /** SPEC 078 */
+  motoclubeId?: string | null;
+  soMembros?: boolean;
 };
 
 export type RoleCreate = RolePublicacao & {criadorId: string; acesso: AcessoRole};

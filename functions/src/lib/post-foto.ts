@@ -52,7 +52,7 @@ export const marcaDe = (valor: unknown): Validado<MarcaPost | null> => {
     return {ok: false, erro: ERRO_MARCA};
   }
   const {tipo, id} = bruto;
-  if (tipo !== "local" && tipo !== "evento") {
+  if (tipo !== "local" && tipo !== "evento" && tipo !== "motoclube") {
     return {ok: false, erro: ERRO_MARCA};
   }
   const limpo = typeof id === "string" ? id.trim() : "";

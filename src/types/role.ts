@@ -1,3 +1,4 @@
+import type { BrasaoMotoclube } from "./motoclube";
 import type { ParticipantesBloco } from "./participante";
 import type { Pilotagem } from "./user";
 import type { UsuarioRole } from "./usuario-role";
@@ -42,6 +43,9 @@ export interface Role {
   /** SPEC 071 — gravado por "Encerrar agora". */
   encerradoEm: string | null;
   criadorId: string;
+  /** SPEC 078 — rolê do clube. */
+  motoclubeId?: string | null;
+  soMembros?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -71,6 +75,8 @@ export type RoleFeedItem = Omit<Role, "paradas"> & {
   participantes: ParticipantesBloco;
   /** SPEC 071 */
   status: StatusRole;
+  /** SPEC 078 — brasão do clube ativo. */
+  motoclube?: BrasaoMotoclube | null;
 };
 
 export type RoleDetalhe = Role & {
@@ -80,6 +86,8 @@ export type RoleDetalhe = Role & {
   minhaParticipacao: UsuarioRole | null;
   /** SPEC 071 */
   status: StatusRole;
+  /** SPEC 078 */
+  motoclube?: BrasaoMotoclube | null;
 };
 
 export type RolePublicacao = Omit<
@@ -110,6 +118,9 @@ export type RoleModelo = {
   dataHoraSaida: string;
   /** SPEC 076 */
   localizacaoAoVivo?: boolean;
+  /** SPEC 078 */
+  motoclubeId?: string | null;
+  soMembros?: boolean;
 };
 
 /** SPEC 071 — derivado do horário no servidor. */

@@ -11,6 +11,8 @@ type Props = {
   onComentar: () => void;
   onEncaminhar: () => void;
   onApagar: () => void;
+  /** SPEC 078 — foto do clube vista por quem não é membro: sem curtir/comentar/story. */
+  podeInteragir?: boolean;
 };
 
 export const AcoesPost = ({
@@ -24,42 +26,51 @@ export const AcoesPost = ({
   onComentar,
   onEncaminhar,
   onApagar,
+  podeInteragir = true,
 }: Props) => (
   <div className={styles.acoes}>
     <div className={styles.linhaIcones}>
-      <button
-        type="button"
-        className={`${styles.iconeAcao} ${curtido ? styles.curtido : ""}`}
-        onClick={onCurtir}
-        disabled={ocupado}
-        aria-pressed={curtido}
-        aria-label={curtido ? "Descurtir" : "Curtir"}
-      >
-        <span className="material-symbols-outlined" aria-hidden>
-          favorite
-        </span>
-      </button>
-      <button
-        type="button"
-        className={styles.iconeAcao}
-        onClick={onComentar}
-        aria-label="Comentar"
-      >
-        <span className="material-symbols-outlined" aria-hidden>
-          chat_bubble
-        </span>
-      </button>
-      <button
-        type="button"
-        className={styles.iconeAcao}
-        onClick={onEncaminhar}
-        disabled={encaminhado || ocupado}
-        aria-label={encaminhado ? "Já no seu story" : "Enviar para o story"}
-      >
-        <span className="material-symbols-outlined" aria-hidden>
-          {encaminhado ? "check_circle" : "send"}
-        </span>
-      </button>
+      {podeInteragir ? (
+        <>
+          <button
+            type="button"
+            className={`${styles.iconeAcao} ${curtido ? styles.curtido : ""}`}
+            onClick={onCurtir}
+            disabled={ocupado}
+            aria-pressed={curtido}
+            aria-label={curtido ? "Descurtir" : "Curtir"}
+          >
+            <span className="material-symbols-outlined" aria-hidden>
+              favorite
+            </span>
+          </button>
+          <button
+            type="button"
+            className={styles.iconeAcao}
+            onClick={onComentar}
+            aria-label="Comentar"
+          >
+            <span className="material-symbols-outlined" aria-hidden>
+              chat_bubble
+            </span>
+          </button>
+          <button
+            type="button"
+            className={styles.iconeAcao}
+            onClick={onEncaminhar}
+            disabled={encaminhado || ocupado}
+            aria-label={encaminhado ? "Já no seu story" : "Enviar para o story"}
+          >
+            <span className="material-symbols-outlined" aria-hidden>
+              {encaminhado ? "check_circle" : "send"}
+            </span>
+          </button>
+        </>
+      ) : (
+        <p className={styles.totalCurtidas}>
+          Só membros do clube curtem e comentam.
+        </p>
+      )}
       {meu ? (
         <button
           type="button"

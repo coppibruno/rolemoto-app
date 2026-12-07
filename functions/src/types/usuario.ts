@@ -2,6 +2,7 @@ import type {ConquistaPerfil, ConquistaPublica} from "./conquista";
 import type {RoleFixadoResumo} from "./role";
 import type {SeloPublico} from "./selo";
 import type {TipoConta, VinculoPublico} from "./vinculo-mochilinha";
+import type {MotoclubeUsuario} from "./motoclube";
 
 export type {TipoConta} from "./vinculo-mochilinha";
 
@@ -28,6 +29,8 @@ export interface Usuario {
   verificadoLocalizacaoAoVivo?: boolean;
   verificadoLocalizacaoAoVivoEm?: string | null;
   verificadoLocalizacaoAoVivoPor?: string | null;
+  /** SPEC 078 — resumo denormalizado do clube ativo. */
+  motoclube?: MotoclubeUsuario | null;
   locaisVisitadosUnicos: number;
   selos: SeloPublico[];
   /** Pessoas que este uid segue. Doc antigo sem o campo vale 0. */
@@ -74,6 +77,8 @@ export type PerfilPublico = {
   tipoConta: TipoConta;
   /** SPEC 070 — só vínculos `ativo`. */
   vinculos: VinculoPublico[];
+  /** SPEC 078 — clube ativo (sempre visível). */
+  motoclube: MotoclubeUsuario | null;
 };
 
 export type UsuarioCreate = Omit<
@@ -87,6 +92,7 @@ export type UsuarioCreate = Omit<
   | "verificadoLocalizacaoAoVivo"
   | "verificadoLocalizacaoAoVivoEm"
   | "verificadoLocalizacaoAoVivoPor"
+  | "motoclube"
 >;
 
 export type UsuarioUpdate = Partial<Omit<UsuarioCreate, "admin">>;

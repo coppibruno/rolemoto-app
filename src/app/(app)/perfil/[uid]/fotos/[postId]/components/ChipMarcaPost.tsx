@@ -6,13 +6,22 @@ type Props = {
   marca: MarcaPost;
 };
 
+const hrefMarca = (marca: MarcaPost): string => {
+  if (marca.tipo === "local") return `/locais/${marca.id}`;
+  if (marca.tipo === "evento") return `/eventos/${marca.id}`;
+  return `/motoclubes/id/${marca.id}`;
+};
+
+const ICONE: Record<MarcaPost["tipo"], string> = {
+  local: "location_on",
+  evento: "event",
+  motoclube: "shield",
+};
+
 export const ChipMarcaPost = ({ marca }: Props) => (
-  <Link
-    href={marca.tipo === "local" ? `/locais/${marca.id}` : `/eventos/${marca.id}`}
-    className={styles.chip}
-  >
+  <Link href={hrefMarca(marca)} className={styles.chip}>
     <span className="material-symbols-outlined" aria-hidden>
-      {marca.tipo === "local" ? "location_on" : "event"}
+      {ICONE[marca.tipo]}
     </span>
     <span className={styles.chipNome}>@{marca.nome}</span>
   </Link>

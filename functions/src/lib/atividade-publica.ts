@@ -2,9 +2,12 @@ import {apelidoExibicao} from "./apelido";
 import {agruparCompactos, ehCompacto, resumirTracado} from "./atividade";
 import {eventoEncerrouParaAvaliacao} from "./avaliacao-experiencia";
 import {erroDe, log} from "./log";
+import {brasaoDe, roleVisivelPara} from "./motoclube";
+import type {Motoclube} from "../types/motoclube";
 import {
   atividadeRepository,
   eventoRepository,
+  motoclubeRepository,
   localRepository,
   postFotoRepository,
   roleRepository,
@@ -52,6 +55,10 @@ type Contexto = {
   avaliacoesLocal: Map<string, UsuarioLocalFeedbackDoc>;
   avaliacoesEvento: Map<string, UsuarioEventoFeedbackDoc>;
   curtidas: Set<string>;
+  /** SPEC 078 — clubes citados (marca de foto, entrada, rolê do clube). */
+  motoclubes: Map<string, Motoclube>;
+  /** Clube ativo do leitor, para rolê `soMembros`. */
+  meuClubeId: string | null;
 };
 
 const porId = <T extends {id: string}>(itens: T[]): Map<string, T> =>
@@ -69,6 +76,12 @@ export const autorPublico = (uid: string, usuario: Usuario | undefined): AutorPo
   uid,
   apelido: apelidoExibicao(usuario),
   fotoUrl: usuario?.fotoUrl ?? "",
+});
+
+/** Autor com o brasão do clube (feed e stories). */
+export const autorComBrasao = (uid: string, usuario: Usuario | undefined): AutorPost => ({
+  ...autorPublico(uid, usuario),
+  motoclube: brasaoDe(usuario?.motoclube),
 });
 
 const porChave = async <V>(
@@ -118,11 +131,21 @@ const carregarContexto = async (atividades: Atividade[], tokenUid: string): Prom
         .map((vinculo) => vinculo.usuarioId)),
   ]);
 
+  const clubeIds = unicos([
+    ...idsDo(atividades, "motoclube"),
+    ...marcas.filter((p) => p.marcaTipo === "motoclube").map((p) => p.marcaId as string),
+    ...roles.map((r) => r.motoclubeId ?? ""),
+  ]);
   const uids = unicos([
+    tokenUid,
     ...atividades.map((a) => a.autorId),
     ...[...participantes.values()].flat(),
   ]);
-  const usuarios = await usuarioRepository.buscarPorIds(uids);
+  const [usuarios, clubes] = await Promise.all([
+    usuarioRepository.buscarPorIds(uids),
+    motoclubeRepository.buscarPorIds(clubeIds),
+  ]);
+  const eu = usuarios.find((u) => u.uid === tokenUid);
 
   const telemetriasValidas = new Map<string, RoleTelemetria>();
   telemetrias.forEach((valor, chave) => {
@@ -144,6 +167,8 @@ const carregarContexto = async (atividades: Atividade[], tokenUid: string): Prom
     avaliacoesLocal: porId(avalLocal),
     avaliacoesEvento: porId(avalEvento),
     curtidas,
+    motoclubes: porId(clubes),
+    meuClubeId: eu?.motoclube?.id ?? null,
   };
 };
 
@@ -174,6 +199,10 @@ const alvoRole = (atividade: Atividade, ctx: Contexto): AlvoRoleAtividade | null
     jaSaiu: Date.parse(role.dataHoraSaida) <= Date.now(),
     minhaParticipacao: minhaParticipacao(role, ctx),
   };
+  const clube = role.motoclubeId ? ctx.motoclubes.get(role.motoclubeId) : undefined;
+  if (clube && clube.status === "ativo") {
+    alvo.motoclube = {slug: clube.slug, sigla: clube.sigla, brasaoUrl: clube.brasaoUrl};
+  }
   if (atividade.tipo === "role_realizado") {
     alvo.participantes = (ctx.participantes.get(role.id) ?? []).map((uid) => ({
       uid,
@@ -185,9 +214,13 @@ const alvoRole = (atividade: Atividade, ctx: Contexto): AlvoRoleAtividade | null
 
 const marcaDoPost = (post: PostFoto, ctx: Contexto) => {
   if (!post.marcaTipo || !post.marcaId) return null;
-  const nome = post.marcaTipo === "local" ?
-    ctx.locais.get(post.marcaId)?.nome :
-    ctx.eventos.get(post.marcaId)?.titulo;
+  let nome: string | undefined;
+  if (post.marcaTipo === "local") nome = ctx.locais.get(post.marcaId)?.nome;
+  else if (post.marcaTipo === "evento") nome = ctx.eventos.get(post.marcaId)?.titulo;
+  else {
+    const clube = ctx.motoclubes.get(post.marcaId);
+    nome = clube && clube.status === "ativo" ? clube.nome : undefined;
+  }
   return nome ? {tipo: post.marcaTipo, id: post.marcaId, nome} : null;
 };
 
@@ -283,6 +316,20 @@ const alvoDe = (atividade: Atividade, ctx: Contexto): AlvoAtividade | null => {
       recomendaComboio: doc.recomendaComboio,
     };
   }
+  case "entrada_motoclube": {
+    const clube = ctx.motoclubes.get(atividade.alvoId);
+    if (!clube || clube.status !== "ativo") return null;
+    return {
+      tipo: "motoclube",
+      id: clube.id,
+      slug: clube.slug,
+      nome: clube.nome,
+      sigla: clube.sigla,
+      brasaoUrl: clube.brasaoUrl,
+      cidade: clube.cidade,
+      uf: clube.uf,
+    };
+  }
   case "selo": {
     const local = ctx.locais.get(atividade.alvoId);
     if (!local) return null;
@@ -307,18 +354,22 @@ const montarItem = (
 ): ItemAtividade => {
   const grupo = autores.length > 1;
   const exibidos = autores.slice(0, MAX_AUTORES_EXIBIDOS);
+  const post = atividade.tipo === "foto" ? ctx.posts.get(atividade.alvoId) : undefined;
+  const podeInteragir = !post || post.marcaTipo !== "motoclube" ||
+    post.marcaId === ctx.meuClubeId;
   return {
     id: atividade.id,
     tipo: atividade.tipo,
     createdAt: atividade.createdAt,
-    autor: autorPublico(exibidos[0], ctx.usuarios.get(exibidos[0])),
-    outrosAutores: exibidos.slice(1).map((uid) => autorPublico(uid, ctx.usuarios.get(uid))),
+    autor: autorComBrasao(exibidos[0], ctx.usuarios.get(exibidos[0])),
+    outrosAutores: exibidos.slice(1).map((uid) => autorComBrasao(uid, ctx.usuarios.get(uid))),
     totalAutores: autores.length,
-    podeCurtir: !grupo,
+    podeCurtir: !grupo && podeInteragir,
     curtidoPorMim: !grupo && ctx.curtidas.has(atividade.id),
     totalCurtidas: grupo ? 0 : atividade.totalCurtidas,
     totalComentarios: totalComentarios(atividade, ctx),
     alvo,
+    podeInteragir,
   };
 };
 
@@ -363,11 +414,15 @@ export const montarItens = async (
   const alvos = new Map<string, AlvoAtividade>();
   const sumidas: string[] = [];
   for (const atividade of atividades) {
+    // SPEC 078: rolê `soMembros` some para quem é de fora (sem apagar a atividade).
+    const role = atividade.alvoTipo === "role" ? ctx.roles.get(atividade.alvoId) : undefined;
+    if (role && !roleVisivelPara(role, ctx.meuClubeId)) continue;
     const alvo = alvoDe(atividade, ctx);
     if (alvo) alvos.set(atividade.id, alvo);
     else sumidas.push(atividade.id);
   }
   const validas = atividades.filter((a) => alvos.has(a.id));
+
   const grupos = agrupar ?
     agruparCompactos(validas) :
     validas.map((principal) => ({principal, autores: [principal.autorId]}));

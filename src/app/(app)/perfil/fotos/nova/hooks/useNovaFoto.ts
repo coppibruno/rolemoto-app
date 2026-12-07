@@ -20,9 +20,19 @@ export const useNovaFoto = () => {
   const [legenda, setLegenda] = useState("");
   const [marca, setMarca] = useState<MencaoOpcao | null>(null);
   const [noStory, setNoStory] = useState(false);
+  /** SPEC 078 — "Publicar foto no clube": a marca do clube já vem preenchida. */
+  const [marcaClube, setMarcaClube] = useState<{ id: string; nome: string; slug: string } | null>(
+    null,
+  );
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const captura = useCapturaFoto(setArquivo);
+
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const id = q.get("motoclube");
+    if (id) setMarcaClube({ id, nome: q.get("nome") ?? "motoclube", slug: q.get("slug") ?? "" });
+  }, []);
 
   useEffect(() => {
     if (!arquivo) {
@@ -47,14 +57,18 @@ export const useNovaFoto = () => {
       const resposta = await postsService.publicar({
         fotoUrl,
         legenda,
-        marca: marca ? { tipo: marca.tipo, id: marca.id } : null,
+        marca: marcaClube
+          ? { tipo: "motoclube", id: marcaClube.id }
+          : marca
+            ? { tipo: marca.tipo, id: marca.id }
+            : null,
         encaminharStory: noStory,
       });
       if (resposta.erroStory) {
         guardarAvisoPublicacao(`A foto foi publicada. O story não foi: ${resposta.erroStory}`);
       }
       if (resposta.story) void recarregarTemStories(firebaseUser.uid);
-      router.replace("/perfil");
+      router.replace(marcaClube?.slug ? `/motoclubes/${marcaClube.slug}#fotos` : "/perfil");
     } catch (e) {
       setErro(e instanceof ApiError ? e.message : "Não foi possível publicar a foto.");
       setEnviando(false);
@@ -69,6 +83,7 @@ export const useNovaFoto = () => {
     setLegenda: (valor: string) => setLegenda(valor.slice(0, LIMITE_LEGENDA)),
     marca,
     setMarca,
+    marcaClube,
     noStory,
     setNoStory,
     enviando,

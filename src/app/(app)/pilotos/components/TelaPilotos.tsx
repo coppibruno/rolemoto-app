@@ -9,6 +9,8 @@ import { useSugestoesPilotos } from "../hooks/useSugestoesPilotos";
 import { BlocoConhecer } from "./BlocoConhecer";
 import { BlocoSeguindo } from "./BlocoSeguindo";
 import styles from "../pilotos.module.css";
+import Link from "next/link";
+import estilosClube from "@/app/(app)/motoclubes/motoclubes.module.css";
 
 export const TelaPilotos = () => {
   const router = useRouter();
@@ -55,6 +57,21 @@ export const TelaPilotos = () => {
           onChange={(evento) => busca.setTexto(evento.target.value)}
         />
       </label>
+
+      {modo === "vazio" ? (
+        <Link href="/motoclubes" className={estilosClube.cardEntrada}>
+          <span className="material-symbols-outlined" aria-hidden>
+            shield
+          </span>
+          <span className={estilosClube.pessoaTextos}>
+            <span className={estilosClube.pessoaNome}>Motoclubes perto de você</span>
+            <span className={estilosClube.pessoaMeta}>Veja os clubes da região, membros e rolês</span>
+          </span>
+          <span className="material-symbols-outlined" aria-hidden>
+            chevron_right
+          </span>
+        </Link>
+      ) : null}
 
       {modo === "busca" ? (
         <>

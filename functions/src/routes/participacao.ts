@@ -7,11 +7,14 @@ import {
   presencaComboioRepository,
   roleRepository,
   usuarioRoleRepository,
+  usuarioRepository,
 } from "../repositories";
 import {agendarLembrete, cancelarLembrete} from "../lib/lembretes";
 import {notificarEntradaRole, notificarPedidoVaga} from "../lib/notificacoes";
 import {carregarConfigRoleAoVivo} from "../lib/config-role-ao-vivo";
 import {statusRole} from "../lib/status-role";
+import {ERRO_NAO_MEMBRO, roleVisivelPara} from "../lib/motoclube";
+import {recalcularEstatisticas} from "../lib/motoclube-servico";
 import type {UsuarioRole} from "../types/usuario-role";
 
 /**
@@ -85,6 +88,14 @@ participacaoRouter.post(
         });
         return;
       }
+      // SPEC 078 (MC18): rolê exclusivo do clube só aceita membro.
+      if (role.soMembros === true && role.motoclubeId) {
+        const eu = await usuarioRepository.buscarPorId(uid);
+        if (!roleVisivelPara(role, eu?.motoclube?.id ?? null)) {
+          res.status(403).json({erro: ERRO_NAO_MEMBRO});
+          return;
+        }
+      }
       // SPEC 076 — quem chega atrasado ainda entra; só o rolê encerrado fecha.
       if (
         statusRole(role, Date.now(), await carregarConfigRoleAoVivo()) ===
@@ -144,6 +155,7 @@ participacaoRouter.post(
       } else {
         await notificarPedidoVaga(role.criadorId, role.id, role.titulo, uid);
       }
+      if (aberto) await recalcularEstatisticas(role.motoclubeId);
       res.status(201).json(criado);
     } catch (error) {
       responderErro(res, error);
@@ -266,6 +278,7 @@ participacaoRouter.delete(
       await usuarioRoleRepository.remover(idPedido(uid, roleId));
       await removerAtividade("entrada_role", [uid, roleId]);
       await cancelarLembrete(roleId, uid, role?.dataHoraSaida ?? "");
+      await recalcularEstatisticas(role?.motoclubeId);
       // SPEC 072: quem sai do rolê para de compartilhar a posição com o comboio.
       try {
         await presencaComboioRepository.apagar(roleId, uid);

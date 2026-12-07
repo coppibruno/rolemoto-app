@@ -1,5 +1,13 @@
 export type ItemMenuIncluirConfig = {
-  id: "role" | "evento" | "local" | "servico" | "conquista" | "telemetria" | "metricas";
+  id:
+    | "role"
+    | "evento"
+    | "local"
+    | "servico"
+    | "conquista"
+    | "telemetria"
+    | "metricas"
+    | "motoclube";
   href: string | null;
   icone: string;
   titulo: string;
@@ -61,6 +69,14 @@ export const ITENS_MENU_INCLUIR: ItemMenuIncluirConfig[] = [
     icone: "monitoring",
     titulo: "Métricas do app",
     subtitulo: "Usuários e uso ao longo do tempo",
+    soAdmin: true,
+  },
+  {
+    id: "motoclube",
+    href: "/admin/motoclubes",
+    icone: "shield",
+    titulo: "Motoclubes",
+    subtitulo: "Cadastrar clube e definir o líder",
     soAdmin: true,
   },
 ];

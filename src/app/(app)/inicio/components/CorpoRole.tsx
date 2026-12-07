@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { AlvoRole } from "@/types/atividade";
+import { BrasaoMotoclube } from "@/components/motoclube/BrasaoMotoclube";
 import { dataHoraCurta } from "../atividade-texto";
 import styles from "../inicio.module.css";
 
@@ -29,7 +30,14 @@ export const CorpoRole = ({ alvo, href, realizado = false }: Props) => (
         {realizado ? <span className={styles.seloRealizado}>Realizado</span> : null}
       </div>
       <div className={styles.blocoConteudo}>
-        <h3 className={styles.tituloRole}>{alvo.titulo}</h3>
+        <h3 className={styles.tituloRole}>
+          {alvo.motoclube ? (
+            <>
+              <BrasaoMotoclube motoclube={alvo.motoclube} tamanho="m" />{" "}
+            </>
+          ) : null}
+          {alvo.titulo}
+        </h3>
         <div className={styles.metasRole}>
           <p className={styles.metaRole}>
             {dataHoraCurta(alvo.dataHoraSaida)} · {alvo.saidaNome}

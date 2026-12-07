@@ -92,6 +92,8 @@ export const hrefAlvo = (item: ItemAtividade): string => {
         : `/eventos/${encodeURIComponent(alvo.alvoId)}`;
     case "local":
       return `/locais/${encodeURIComponent(alvo.id)}`;
+    case "motoclube":
+      return `/motoclubes/${encodeURIComponent(alvo.slug)}`;
   }
 };
 
@@ -126,6 +128,8 @@ export const ctaDoItem = (item: ItemAtividade): CtaAtividade | null => {
         return null;
       }
       return { rotulo: "Quero ir", href };
+    case "entrada_motoclube":
+      return { rotulo: "Ver clube", href };
     case "inscricao_evento":
       if (alvo.tipo !== "evento" || alvo.encerrado || alvo.inscrito) return null;
       return { rotulo: "Eu também vou", href };
@@ -145,6 +149,7 @@ export const verboLinha = (item: ItemAtividade): string => {
   const grupo = item.totalAutores > 1;
   if (item.tipo === "entrada_role") return grupo ? "vão no rolê" : "vai no rolê";
   if (item.tipo === "inscricao_evento") return grupo ? "se inscreveram em" : "se inscreveu em";
+  if (item.tipo === "entrada_motoclube") return grupo ? "entraram no" : "entrou no";
   return "ganhou o selo";
 };
 
@@ -152,6 +157,7 @@ export const tituloLinha = (item: ItemAtividade): string => {
   const alvo = item.alvo;
   if (alvo.tipo === "role" || alvo.tipo === "evento") return alvo.titulo;
   if (alvo.tipo === "local") return alvo.nome;
+  if (alvo.tipo === "motoclube") return alvo.nome;
   return "";
 };
 

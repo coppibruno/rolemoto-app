@@ -11,6 +11,7 @@ import {
 import {param} from "../lib/params";
 import {
   atividadeRepository,
+  motoclubeRepository,
   bloqueioRepository,
   denunciaRepository,
   postFotoRepository,
@@ -72,6 +73,12 @@ export const resolverAcusadoId = async (
   case "comentario_atividade": {
     const comentario = await atividadeRepository.buscarComentario(alvoId);
     return comentario?.usuarioId ?? null;
+  }
+  case "motoclube": {
+    // SPEC 078 (MC17): acusado é o líder; clube sem líder fica com o admin que criou.
+    const clube = await motoclubeRepository.buscarPorId(alvoId);
+    if (!clube || clube.status !== "ativo") return null;
+    return clube.liderId ?? clube.criadoPor ?? null;
   }
   default:
     return null;

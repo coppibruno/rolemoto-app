@@ -14,6 +14,7 @@ import {
   LIMITE_LISTA_PARTICIPANTES,
 } from "../types/participante";
 import {apelidoExibicao} from "./apelido";
+import {brasaoDe} from "./motoclube";
 import {iniciaisDe} from "./meus-roles";
 
 const resumoDe = (usuario: Usuario): ParticipanteResumo => ({
@@ -21,6 +22,7 @@ const resumoDe = (usuario: Usuario): ParticipanteResumo => ({
   apelido: apelidoExibicao(usuario),
   fotoUrl: usuario.fotoUrl || "",
   iniciais: iniciaisDe(usuario.nome, usuario.apelido),
+  motoclube: brasaoDe(usuario.motoclube),
   moto: usuario.moto || "",
 });
 

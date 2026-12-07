@@ -1,7 +1,7 @@
 export const LIMITE_PAGINA_POSTS = 30;
 export const LIMITE_PAGINA_COMENTARIOS = 30;
 
-export type TipoMarcaPost = "local" | "evento";
+export type TipoMarcaPost = "local" | "evento" | "motoclube";
 
 export interface MarcaPost {
   tipo: TipoMarcaPost;
@@ -36,6 +36,8 @@ export interface AutorPost {
   uid: string;
   apelido: string;
   fotoUrl: string;
+  /** SPEC 078 — brasão do clube no feed e stories (não em comentários). */
+  motoclube?: {slug: string; sigla: string; brasaoUrl: string} | null;
 }
 
 export interface ItemGradePost {
@@ -56,6 +58,10 @@ export interface DetalhePost {
   curtidoPorMim: boolean;
   totalCurtidas: number;
   autor: AutorPost;
+  /** SPEC 078 — foto do clube: curtir, comentar e story só para membros. */
+  podeInteragir?: boolean;
+  /** Autor, ou o líder do clube quando a foto tem a marca do clube. */
+  podeApagar?: boolean;
 }
 
 export interface ComentarioPublico {

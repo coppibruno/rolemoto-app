@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { LinhaPiloto as Linha } from "@/types/seguir";
 import { BotaoSeguir } from "./BotaoSeguir";
+import { BrasaoMotoclube } from "@/components/motoclube/BrasaoMotoclube";
 import styles from "../seguir.module.css";
 
 type Props = {
@@ -39,7 +40,15 @@ export const LinhaPiloto = ({ pessoa, motivo, onAgoraNao, onSeguiu }: Props) => 
           </span>
         )}
         <span className={styles.textos}>
-          <span className={styles.nomeLinha}>{pessoa.nome}</span>
+          <span className={styles.nomeLinha}>
+            {pessoa.nome}
+            {pessoa.motoclube ? (
+              <>
+                {" "}
+                <BrasaoMotoclube motoclube={pessoa.motoclube} />
+              </>
+            ) : null}
+          </span>
           {apelido ? <span className={styles.marca}>@{apelido}</span> : null}
           {cidade ? <span className={styles.cidade}>{cidade}</span> : null}
           {pessoa.segueVoce ? <span className={styles.segueVoce}>Segue você</span> : null}

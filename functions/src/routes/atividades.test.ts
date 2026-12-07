@@ -188,6 +188,12 @@ vi.mock("../repositories", () => {
     configRepository: {
       ler: async (doc: string) => banco.config.get(doc) ?? null,
     },
+    motoclubeRepository: {
+      buscarPorId: async () => null,
+      buscarPorIds: async () => [],
+      listarMembrosAtivos: async () => [],
+      uidsQueJaForamMembros: async () => [],
+    },
     usuarioRepository: {
       buscarPorId: async (uid: string) => usuario(uid),
       buscarPorIds: async (uids: string[]) => uids.map(usuario),

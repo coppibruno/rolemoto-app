@@ -8,6 +8,7 @@ import { BotaoCancelar } from "./BotaoCancelar";
 import { BotaoPublicar } from "./BotaoPublicar";
 import { CampoDataHora } from "./CampoDataHora";
 import { CampoDescricao } from "./CampoDescricao";
+import { CampoRoleClube } from "./CampoRoleClube";
 import { CampoLocalizacaoAoVivo } from "./CampoLocalizacaoAoVivo";
 import { CampoLocalizacao } from "./CampoLocalizacao";
 import { CampoTitulo } from "./CampoTitulo";
@@ -148,6 +149,18 @@ export const FormularioCriarRole = ({
             desabilitado={form.publicando}
           />
         )}
+
+        {form.clubeLider ? (
+          <CampoRoleClube
+            sigla={form.clubeLider.sigla}
+            brasaoUrl={form.clubeLider.brasaoUrl}
+            doClube={form.doClube}
+            soMembros={form.soMembros}
+            onDoClube={form.setDoClube}
+            onSoMembros={form.setSoMembros}
+            desabilitado={form.publicando}
+          />
+        ) : null}
 
         {form.verificado ? (
           <CampoLocalizacaoAoVivo

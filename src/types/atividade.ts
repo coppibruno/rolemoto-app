@@ -1,3 +1,4 @@
+import type { BrasaoMotoclube } from "./motoclube";
 import type { AutorPost, ComentarioPost, PaginaPost, TipoMarcaPost } from "./post-foto";
 import type { AcessoRole, RitmoRole } from "./role";
 import type { CategoriaCatalogo } from "./local";
@@ -11,7 +12,7 @@ export type TipoConteudo =
   | "avaliacao_evento"
   | "album_evento";
 
-export type TipoCompacto = "entrada_role" | "inscricao_evento" | "selo";
+export type TipoCompacto = "entrada_role" | "inscricao_evento" | "selo" | "entrada_motoclube";
 
 export type TipoAtividade = TipoConteudo | TipoCompacto;
 
@@ -52,6 +53,19 @@ export type AlvoRole = {
   jaSaiu: boolean;
   minhaParticipacao: MinhaParticipacaoRole;
   participantes?: { uid: string; fotoUrl: string }[];
+  /** SPEC 078 — brasão do rolê do clube. */
+  motoclube?: BrasaoMotoclube | null;
+};
+
+export type AlvoMotoclube = {
+  tipo: "motoclube";
+  id: string;
+  slug: string;
+  nome: string;
+  sigla: string;
+  brasaoUrl: string;
+  cidade: string;
+  uf: string;
 };
 
 export type AlvoEvento = {
@@ -91,7 +105,8 @@ export type AlvoAtividade =
   | AlvoRole
   | AlvoEvento
   | AlvoAvaliacao
-  | AlvoLocal;
+  | AlvoLocal
+  | AlvoMotoclube;
 
 export type ItemAtividade = {
   id: string;
@@ -105,6 +120,8 @@ export type ItemAtividade = {
   totalCurtidas: number;
   totalComentarios: number | null;
   alvo: AlvoAtividade;
+  /** SPEC 078 — foto do clube vista por quem não é membro. */
+  podeInteragir?: boolean;
 };
 
 export type PaginaFeedAmigos = {

@@ -100,3 +100,12 @@ export const uploadFotoStory = async (
   await uploadBytes(storageRef, file);
   return getDownloadURL(storageRef);
 };
+
+/** SPEC 078 — brasão e capa do motoclube (redimensionados como o avatar). */
+export const uploadImagemMotoclube = async (uid: string, file: File): Promise<string> => {
+  const id = crypto.randomUUID();
+  const storageRef = ref(storage, `motoclubes/${uid}/${id}.jpg`);
+  const jpeg = await prepararFotoPerfil(file);
+  await uploadBytes(storageRef, jpeg, { contentType: "image/jpeg" });
+  return getDownloadURL(storageRef);
+};

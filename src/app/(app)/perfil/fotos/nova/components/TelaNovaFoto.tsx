@@ -37,7 +37,7 @@ export const TelaNovaFoto = () => {
             close
           </span>
         </button>
-        <h1 className={styles.titulo}>Nova foto</h1>
+        <h1 className={styles.titulo}>{nova.marcaClube ? "Foto no clube" : "Nova foto"}</h1>
         <span className={styles.icone} aria-hidden />
       </header>
       <div className={styles.corpo}>
@@ -48,12 +48,21 @@ export const TelaNovaFoto = () => {
           <EscolhaFoto captura={nova.captura} />
         )}
         <CampoLegenda valor={nova.legenda} onMudar={nova.setLegenda} travado={nova.enviando} />
-        <MarcaNovaFoto
-          marca={nova.marca}
-          travado={nova.enviando}
-          onMarcar={busca.abrir}
-          onTirar={() => nova.setMarca(null)}
-        />
+        {nova.marcaClube ? (
+          <div className={styles.chip}>
+            <span className="material-symbols-outlined" aria-hidden>
+              shield
+            </span>
+            <span className={styles.chipNome}>{nova.marcaClube.nome}</span>
+          </div>
+        ) : (
+          <MarcaNovaFoto
+            marca={nova.marca}
+            travado={nova.enviando}
+            onMarcar={busca.abrir}
+            onTirar={() => nova.setMarca(null)}
+          />
+        )}
         <InterruptorStory ligado={nova.noStory} travado={nova.enviando} onMudar={nova.setNoStory} />
       </div>
       {busca.aberta ? (

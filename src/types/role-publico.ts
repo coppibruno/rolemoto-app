@@ -14,6 +14,15 @@ export type ParticipanteDestaque = {
   moto: string;
 };
 
+/** SPEC 078 — rolê `soMembros`: o link público só traz o resumo. */
+export type RoleExclusivoPublico = {
+  id: string;
+  titulo: string;
+  fotoCapaUrl: string;
+  dataHoraSaida: string;
+  exclusivoMotoclube: { slug: string; sigla: string; brasaoUrl: string };
+};
+
 export type RolePublico = {
   id: string;
   titulo: string;

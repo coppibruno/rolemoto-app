@@ -18,6 +18,8 @@ const NA_INBOX = new Set<string>([
   "comentario_foto",
   "comentario_atividade",
   "vinculo_mochilinha",
+  "convite_motoclube",
+  "role_motoclube",
   "sos",
   "sos_resposta",
 ]);

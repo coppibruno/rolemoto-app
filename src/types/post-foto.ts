@@ -1,4 +1,5 @@
-export type TipoMarcaPost = "local" | "evento";
+import type { BrasaoMotoclube } from "./motoclube";
+export type TipoMarcaPost = "local" | "evento" | "motoclube";
 
 export type MarcaPost = {
   tipo: TipoMarcaPost;
@@ -10,6 +11,8 @@ export type AutorPost = {
   uid: string;
   apelido: string;
   fotoUrl: string;
+  /** SPEC 078 — brasão no feed e stories (não vem em comentários). */
+  motoclube?: BrasaoMotoclube | null;
 };
 
 export type ItemGradePost = {
@@ -30,6 +33,10 @@ export type DetalhePost = {
   curtidoPorMim: boolean;
   totalCurtidas: number;
   autor: AutorPost;
+  /** SPEC 078 — foto do clube: curtir, comentar e story só para membros. */
+  podeInteragir?: boolean;
+  /** Autor ou líder do clube (foto com a marca do clube). */
+  podeApagar?: boolean;
 };
 
 export type ComentarioPost = {

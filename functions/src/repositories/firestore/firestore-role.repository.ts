@@ -56,6 +56,9 @@ const toRole = (snap: DocumentSnapshot): Role => {
     localizacaoAoVivo: data.localizacaoAoVivo === true,
     encerradoEm: toIsoOrNull(data.encerradoEm),
     criadorId: String(data.criadorId ?? ""),
+    motoclubeId: typeof data.motoclubeId === "string" && data.motoclubeId ?
+      data.motoclubeId : null,
+    soMembros: data.soMembros === true,
     createdAt: toIso(data.createdAt),
     updatedAt: toIso(data.updatedAt),
   };
@@ -139,6 +142,8 @@ export class FirestoreRoleRepository implements RoleRepository {
       iniciadoPor: null,
       encerradoEm: null,
       criadorId: dados.criadorId,
+      motoclubeId: dados.motoclubeId ?? null,
+      soMembros: dados.motoclubeId ? dados.soMembros === true : false,
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
@@ -176,6 +181,16 @@ export class FirestoreRoleRepository implements RoleRepository {
     payload.updatedAt = FieldValue.serverTimestamp();
     await ref.update(payload);
     return this.buscarPorId(id);
+  }
+
+  async listarPorMotoclube(motoclubeId: string): Promise<Role[]> {
+    if (!motoclubeId) return [];
+    const snap = await firestore
+      .collection(COLECAO)
+      .where("motoclubeId", "==", motoclubeId)
+      .get();
+    return snap.docs.map(toRole)
+      .sort((a, b) => a.dataHoraSaida.localeCompare(b.dataHoraSaida));
   }
 
   async listarFixadosPorCriador(criadorId: string, limite: number): Promise<Role[]> {

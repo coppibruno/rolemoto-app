@@ -1,3 +1,4 @@
+import type { MotoclubeUsuario } from "./motoclube";
 import type { ConquistaPerfil } from "./conquista";
 import type { RoleFixadoResumo } from "./role";
 import type { SeloPublico } from "./selo";
@@ -24,6 +25,8 @@ export interface Usuario {
   tipoConta?: TipoConta;
   /** SPEC 070 — `GET /perfil`: vínculos `ativo` desta conta. */
   vinculos?: VinculoPublico[];
+  /** SPEC 078 — clube ativo (sempre visível). */
+  motoclube?: MotoclubeUsuario | null;
   admin: boolean;
   /** SPEC 076 — só o admin liga. Libera criar rolê com localização ao vivo. */
   verificadoLocalizacaoAoVivo?: boolean;
@@ -54,6 +57,7 @@ export type UsuarioForm = Omit<
   | "rolesFixados"
   | "tipoConta"
   | "vinculos"
+  | "motoclube"
 >;
 
 export type ErrosPrimeiroAcesso = {

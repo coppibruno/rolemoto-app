@@ -68,6 +68,7 @@ type IdentidadeLinha = {
   apelido: string;
   fotoUrl: string;
   cidade: string;
+  motoclube?: {slug: string; sigla: string; brasaoUrl: string} | null;
 };
 
 const paraLinha = (
@@ -81,6 +82,13 @@ const paraLinha = (
   cidade: pessoa.cidade,
   seguidoPorMim: flags.seguidoPorMim,
   segueVoce: flags.segueVoce,
+  motoclube: pessoa.motoclube ?
+    {
+      slug: pessoa.motoclube.slug,
+      sigla: pessoa.motoclube.sigla,
+      brasaoUrl: pessoa.motoclube.brasaoUrl,
+    } :
+    null,
 });
 
 const flagsDe = (
@@ -164,6 +172,7 @@ const paraPerfilPublico = async (
     totalFotos,
     tipoConta: tipoContaDe(usuario.tipoConta),
     vinculos: await vinculosVisiveis(usuario.uid, tokenUid),
+    motoclube: usuario.motoclube ?? null,
   };
 };
 

@@ -13,6 +13,8 @@ import { BotaoMensagem } from "./BotaoMensagem";
 import { FaixaConquistas } from "./FaixaConquistas";
 import { FaixaSelos } from "./FaixaSelos";
 import { SelosVinculo } from "./SelosVinculo";
+import { SeloMotoclube } from "@/components/motoclube/SeloMotoclube";
+import { BotaoConvidarClube } from "@/app/(app)/motoclubes/components/BotaoConvidarClube";
 import styles from "../perfil-publico.module.css";
 
 type Props = {
@@ -53,6 +55,7 @@ export const CartaoPiloto = ({ perfil, proprio = false }: Props) => {
           )}
         </div>
       </div>
+      {perfil.motoclube ? <SeloMotoclube motoclube={perfil.motoclube} /> : null}
       {vinculos.length > 0 ? <SelosVinculo vinculos={vinculos} /> : null}
 
       <div className={styles.contadores}>
@@ -90,6 +93,7 @@ export const CartaoPiloto = ({ perfil, proprio = false }: Props) => {
             />
             <BotaoMensagem uid={perfil.uid} />
           </div>
+          <BotaoConvidarClube uid={perfil.uid} temClube={Boolean(perfil.motoclube)} />
         </div>
       ) : null}
 

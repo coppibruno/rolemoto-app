@@ -5,6 +5,8 @@ export type ParticipanteResumo = {
   fotoUrl: string;
   iniciais: string;
   moto: string;
+  /** SPEC 078 — brasão do clube ao lado do nome. */
+  motoclube?: {slug: string; sigla: string; brasaoUrl: string} | null;
 };
 
 export type ParticipantesBloco = {

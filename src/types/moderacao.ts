@@ -15,7 +15,8 @@ export type AlvoDenuncia =
   | "comentario_post"
   | "story"
   | "atividade"
-  | "comentario_atividade";
+  | "comentario_atividade"
+  | "motoclube";
 
 export const ROTULOS_MOTIVO: Record<MotivoDenuncia, string> = {
   spam: "Spam ou golpe",

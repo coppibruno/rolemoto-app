@@ -1,3 +1,4 @@
+import {encerrarMotoclubeDoUsuario} from "../lib/motoclube-servico";
 import {Router, Request, Response} from "express";
 import {adminAuth} from "../lib/firebase-admin";
 import {erroDe, log} from "../lib/log";
@@ -88,6 +89,7 @@ const paraPerfilCliente = async (usuario: Usuario): Promise<PerfilCliente> => ({
   totalFotos: await totalFotosDe(usuario.uid),
   tipoConta: tipoContaDe(usuario.tipoConta),
   vinculos: (await vinculosPublicosDe([usuario.uid])).get(usuario.uid) ?? [],
+  motoclube: usuario.motoclube ?? null,
 });
 
 /** Código desconhecido ou falha aqui não impedem o perfil. */
@@ -549,6 +551,13 @@ perfilRouter.delete("/", async (req: Request, res: Response) => {
         uid,
         ...erroDe(error),
       });
+    }
+
+    // SPEC 078 (MC11): encerra o vínculo com o motoclube e os convites.
+    try {
+      await encerrarMotoclubeDoUsuario(uid);
+    } catch (error) {
+      log.warn("Perfil", "Falha ao encerrar vínculo de motoclube", {uid, ...erroDe(error)});
     }
 
     try {
