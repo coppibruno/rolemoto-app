@@ -1,20 +1,25 @@
 import type { EventoPublico } from "@/types/evento-publico";
 import { BannerAbrirAppIos } from "@/components/nativo/BannerAbrirAppIos";
 import { BannerInstalarApp } from "@/components/pwa/BannerInstalarApp";
-import { CardOrganizador } from "@/app/(publico)/r/[id]/components/CardOrganizador";
-import { GradePilotos } from "@/app/(publico)/r/[id]/components/GradePilotos";
-import {
-  COPY_GRADE_COUNT,
-  COPY_GRADE_LABEL,
-  COPY_PRIMEIRO_PILOTO,
-} from "../constants";
+import { BotaoFotoAmpliavel } from "@/components/fotos/BotaoFotoAmpliavel";
+import { BotaoAbrirMaps } from "@/components/maps/BotaoAbrirMaps";
 import { FaixaDataCancelada } from "@/components/evento/FaixaDataCancelada";
+import { subtituloLocal, tituloLocal } from "@/lib/localizacao";
+import { QuemVaiRole } from "@/app/(publico)/r/[id]/components/QuemVaiRole";
+import { bilheteDaData, horaDaSaida } from "@/app/(publico)/r/[id]/formatar-convite";
+import {
+  COPY_ABERTO_CURTO,
+  COPY_ENCERRADO,
+  COPY_GRADE_COUNT,
+  COPY_INFORMACOES_MAX,
+  COPY_PRIMEIRO_PILOTO,
+  LABELS_ENTRADA_CURTA,
+  LABELS_TIPO_EVENTO,
+  duracaoEvento,
+} from "../constants";
 import { CabecalhoConviteEvento } from "./CabecalhoConviteEvento";
-import { FichaEvento } from "./FichaEvento";
-import { HeroCapaEvento } from "./HeroCapaEvento";
 import { RodapeConversaoEvento } from "./RodapeConversaoEvento";
-import { TituloConviteEvento } from "./TituloConviteEvento";
-import styles from "../../../r/[id]/convite-role.module.css";
+import styles from "../../../r/[id]/convite-rota.module.css";
 
 type Props = {
   evento: EventoPublico;
@@ -25,30 +30,114 @@ const eventoEncerrou = (evento: EventoPublico): boolean => {
   return Date.parse(limite) <= Date.now();
 };
 
+const recorte = (texto: string): string =>
+  texto.length <= COPY_INFORMACOES_MAX
+    ? texto
+    : `${texto.slice(0, COPY_INFORMACOES_MAX).trimEnd()}…`;
+
+/** Convite público do evento: mesma linguagem do convite de rolê. */
 export const TelaConviteEvento = ({ evento }: Props) => {
   const encerrado = eventoEncerrou(evento);
+  const dia = bilheteDaData(evento.dataHoraAbertura);
+  const fimIso = evento.dataHoraEncerramento;
+  const fim = fimIso ? bilheteDaData(fimIso) : null;
+  const outroDia = Boolean(fim && fim.dia + fim.mes !== dia.dia + dia.mes);
+  const texto = recorte(evento.informacoes.trim());
+  const local = { nome: evento.localNome, endereco: evento.localEndereco };
+  const sub = subtituloLocal(local);
+  const duracao = duracaoEvento(evento.dataHoraAbertura, fimIso);
 
   return (
     <div className={styles.tela}>
       <CabecalhoConviteEvento evento={evento} />
       <BannerInstalarApp variante="fluxo" />
       <BannerAbrirAppIos />
-      <HeroCapaEvento evento={evento} />
+      {evento.fotoCapaUrl ? (
+        <section className={`${styles.capa} ${encerrado ? styles.capaEncerrada : ""}`}>
+          <BotaoFotoAmpliavel
+            src={evento.fotoCapaUrl}
+            rotulo={evento.titulo}
+            className={styles.capaBotao}
+            imgClassName={styles.capaFoto}
+          />
+        </section>
+      ) : null}
       <div className={styles.corpo}>
         {evento.cancelada ? <FaixaDataCancelada /> : null}
-        <TituloConviteEvento
-          titulo={evento.titulo}
-          informacoes={evento.informacoes}
-          encerrado={encerrado}
-        />
-        <CardOrganizador criador={evento.criador} />
-        <FichaEvento evento={evento} />
-        <GradePilotos
+        <section className={styles.abertura}>
+          <p className={styles.kicker}>
+            {LABELS_TIPO_EVENTO[evento.tipo] ?? "Evento"}
+            <span className={styles.kickerSep} aria-hidden>
+              /
+            </span>
+            <span className={styles.kickerLider}>
+              convite de @{evento.criador.apelido || "piloto"}
+            </span>
+          </p>
+          <h1 className={styles.titulo}>{evento.titulo}</h1>
+          {texto ? <p className={styles.descricao}>{texto}</p> : null}
+
+          <div className={styles.bilhete}>
+            <div className={styles.bilheteData} aria-label={`${dia.semanaLonga}, ${dia.dia} de ${dia.mes}`}>
+              <span className={styles.bilheteSemana}>{dia.relativo ?? dia.semana}</span>
+              <span className={styles.bilheteDia}>{dia.dia}</span>
+              <span className={styles.bilheteMes}>{dia.mes}</span>
+            </div>
+            <div className={styles.bilheteSaida}>
+              <span className={styles.rotulo}>Abertura</span>
+              <span className={styles.bilheteHora}>{horaDaSaida(evento.dataHoraAbertura)}</span>
+              {fimIso ? (
+                <span className={styles.passoSub}>
+                  até {outroDia && fim ? `${fim.semana.toLowerCase()} ${fim.dia} ${fim.mes.toLowerCase()} · ` : ""}
+                  {horaDaSaida(fimIso)}
+                </span>
+              ) : null}
+              <span className={encerrado ? styles.estadoEncerrado : styles.estado}>
+                {encerrado ? COPY_ENCERRADO : COPY_ABERTO_CURTO}
+              </span>
+            </div>
+          </div>
+
+          <dl className={`${styles.numeros} ${styles.numerosDois}`}>
+            <div>
+              <dt>Entrada</dt>
+              <dd>
+                <strong>{LABELS_ENTRADA_CURTA[evento.acesso]}</strong>
+              </dd>
+            </div>
+            {duracao ? (
+              <div>
+                <dt>Duração</dt>
+                <dd>
+                  <strong>{duracao}</strong>
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        </section>
+
+        <section className={styles.secao}>
+          <h2 className={styles.secaoTitulo}>Onde</h2>
+          <div className={styles.lider}>
+            <div className={styles.passoTexto}>
+              <span className={styles.passoNome}>{tituloLocal(local)}</span>
+              {sub ? <span className={styles.passoSub}>{sub}</span> : null}
+            </div>
+            <BotaoAbrirMaps
+              ponto={local}
+              variante="icone"
+              className={styles.passoMaps}
+            />
+          </div>
+        </section>
+
+        <QuemVaiRole
+          criador={evento.criador}
           confirmados={evento.participantes.confirmados}
           destaques={evento.participantes.destaques}
-          label={COPY_GRADE_LABEL}
-          countLabel={COPY_GRADE_COUNT}
+          conta={COPY_GRADE_COUNT}
           vazio={COPY_PRIMEIRO_PILOTO}
+          papelCriador="Organiza"
         />
       </div>
       <RodapeConversaoEvento evento={evento} />

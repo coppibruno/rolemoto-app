@@ -6,6 +6,10 @@ type Props = {
   criador: CriadorPublico;
   confirmados: number;
   destaques: ParticipanteDestaque[];
+  /** "piloto confirmado" no rolê, "inscrito" no evento. */
+  conta?: (n: number) => string;
+  vazio?: string;
+  papelCriador?: string;
 };
 
 const Avatar = ({ fotoUrl, iniciais, grande }: { fotoUrl: string; iniciais: string; grande?: boolean }) =>
@@ -22,8 +26,17 @@ const Avatar = ({ fotoUrl, iniciais, grande }: { fotoUrl: string; iniciais: stri
     </span>
   );
 
-/** O líder e quem já está confirmado no comboio. */
-export const QuemVaiRole = ({ criador, confirmados, destaques }: Props) => {
+const contaPadrao = (n: number) => (n === 1 ? "1 piloto confirmado" : `${n} pilotos confirmados`);
+
+/** Quem organiza e quem já está confirmado. */
+export const QuemVaiRole = ({
+  criador,
+  confirmados,
+  destaques,
+  conta = contaPadrao,
+  vazio = "Ninguém confirmado ainda. A primeira vaga é sua.",
+  papelCriador = "Líder",
+}: Props) => {
   const nome = criador.nome.trim() || criador.apelido || "Piloto";
   const extra = Math.max(0, confirmados - destaques.length);
   const motos = [...new Set(destaques.map((d) => d.moto.trim()).filter(Boolean))].join(" · ");
@@ -36,7 +49,7 @@ export const QuemVaiRole = ({ criador, confirmados, destaques }: Props) => {
         <div className={styles.liderTexto}>
           <span className={styles.liderNome}>{nome}</span>
           <span className={styles.liderMeta}>
-            <span className={styles.liderPapel}>Líder</span>
+            <span className={styles.liderPapel}>{papelCriador}</span>
             {criador.apelido ? ` · @${criador.apelido}` : ""}
             {criador.moto ? ` · ${criador.moto}` : ""}
           </span>
@@ -52,14 +65,12 @@ export const QuemVaiRole = ({ criador, confirmados, destaques }: Props) => {
               {extra > 0 ? <span className={styles.avatar}>+{extra}</span> : null}
             </div>
             <div className={styles.comboioTexto}>
-              <span className={styles.comboioConta}>
-                {confirmados} {confirmados === 1 ? "piloto confirmado" : "pilotos confirmados"}
-              </span>
+              <span className={styles.comboioConta}>{conta(confirmados)}</span>
               {motos ? <span className={styles.passoSub}>{motos}</span> : null}
             </div>
           </>
         ) : (
-          <span className={styles.passoSub}>Ninguém confirmado ainda. A primeira vaga é sua.</span>
+          <span className={styles.passoSub}>{vazio}</span>
         )}
       </div>
     </section>

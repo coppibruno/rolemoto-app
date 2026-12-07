@@ -303,6 +303,15 @@
   margin: 0;
 }
 
+.numerosDois {
+  grid-template-columns: 1fr 1fr;
+}
+
+.numeros.numerosDois > div strong,
+.numeros.numerosDois > div:first-child strong {
+  font-size: 26px;
+}
+
 .numeros > div {
   padding: 16px 12px 4px;
   border-left: 1px solid var(--linha);
@@ -479,6 +488,10 @@
 
 .comboio {
   border-top: 1px solid var(--linha);
+}
+
+.lider > .passoTexto {
+  flex: 1;
 }
 
 .liderTexto,

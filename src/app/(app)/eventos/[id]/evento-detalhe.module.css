@@ -1,4 +1,9 @@
+/*
+ * Detalhe do evento: capa de ponta a ponta, bilhete da data e blocos
+ * separados por linhas finas (sem cartões). Mesma linguagem do convite de rolê.
+ */
 .tela {
+  --linha: color-mix(in srgb, var(--on-surface) 12%, transparent);
   display: flex;
   flex-direction: column;
   min-height: 100%;
@@ -7,26 +12,25 @@
 .conteudo {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 32px;
   width: 100%;
   max-width: 560px;
   margin: 0 auto;
-  padding: 16px var(--gutter-md) 24px;
+  padding: 0 var(--gutter-md) 40px;
 }
 
 .hero {
-  overflow: hidden;
-  border-radius: 0.75rem;
-  background: var(--surface-container-low);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  margin: 0 calc(var(--gutter-md) * -1);
 }
 
 .heroCapa,
 .heroCapaVazia {
   position: relative;
   width: 100%;
-  height: 288px;
-  background: var(--surface-container-highest);
+  aspect-ratio: 4 / 3;
+  max-height: 420px;
+  overflow: hidden;
+  background: var(--surface-container-low);
 }
 
 .botaoCapa {
@@ -52,74 +56,51 @@
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: transform 0.5s ease;
+}
+
+.botaoCapa:hover .heroCapaImg {
+  transform: scale(1.025);
 }
 
 .heroCapaVazia {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--on-surface-variant);
-}
-
-.heroCapaVazia .material-symbols-outlined {
-  font-size: 48px;
-}
-
-.heroGradiente {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(
-    to top,
-    var(--surface-container-low) 0%,
-    color-mix(in srgb, var(--surface-container-low) 60%, transparent) 45%,
-    transparent 100%
+  aspect-ratio: auto;
+  height: 96px;
+  background-color: var(--surface-container-low);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--on-surface) 14%, transparent) 1px,
+    transparent 1.2px
   );
+  background-size: 18px 18px;
 }
 
-.heroBadges {
-  position: absolute;
-  z-index: 2;
-  top: 16px;
-  left: 16px;
-  right: 16px;
+.kicker {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
+  align-items: baseline;
   gap: 8px;
-}
-
-.badgeTipo,
-.pillCountdown {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 24px;
-  padding: 4px 10px;
-  border-radius: 0.25rem;
+  margin: 0;
   font-family: "Barlow Condensed", sans-serif;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
+  color: var(--primary-container);
 }
 
-.badgeTipo {
-  background: color-mix(in srgb, var(--surface-container-lowest) 80%, transparent);
+.kickerSep {
+  color: var(--linha);
+}
+
+.kickerCountdown {
   color: var(--on-surface-variant);
-}
-
-.pillCountdown {
-  background: color-mix(in srgb, var(--surface-container-lowest) 90%, transparent);
-  color: var(--primary);
 }
 
 .heroCorpo {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
+  gap: 10px;
+  padding: 24px var(--gutter-md) 0;
 }
 
 .anelHero {
@@ -132,22 +113,20 @@
 .tituloHero {
   margin: 0;
   font-family: "Barlow Condensed", sans-serif;
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 36px;
-  letter-spacing: 0.01em;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: 0.005em;
   text-transform: uppercase;
+  text-wrap: balance;
   color: var(--on-surface);
 }
 
+/* bloco: título sobre uma linha fina, sem cartão */
 .card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 0.75rem;
-  background: var(--surface-container);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+  gap: 14px;
 }
 
 .cardTitulo {
@@ -155,33 +134,155 @@
   align-items: center;
   gap: 8px;
   margin: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--linha);
   font-family: "Barlow Condensed", sans-serif;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 24px;
-  letter-spacing: 0.02em;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--on-surface);
 }
 
 .cardTitulo .material-symbols-outlined {
-  color: var(--primary-container);
-  font-size: 22px;
+  display: none;
 }
 
 .cardCabecalho {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
+  border-bottom: 1px solid var(--linha);
+}
+
+.cardCabecalho .cardTitulo {
+  border-bottom: none;
 }
 
 .contagem {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+}
+
+/* bilhete da data */
+.bilhete {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  border-top: 1px solid var(--linha);
+  border-bottom: 1px solid var(--linha);
+  margin-top: -8px;
+}
+
+.bilheteData {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 92px;
+  padding: 14px 20px 14px 0;
+  border-right: 1px dashed var(--linha);
   font-family: "Barlow Condensed", sans-serif;
-  font-size: 28px;
+  text-transform: uppercase;
+}
+
+.bilheteSemana {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--primary-container);
+}
+
+.bilheteDia {
+  font-size: 52px;
   font-weight: 800;
-  letter-spacing: 0.03em;
-  color: var(--primary);
+  line-height: 0.9;
+  color: var(--on-surface);
+}
+
+.bilheteMes {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--on-surface-variant);
+}
+
+.bilheteHorario {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 14px 0 14px 20px;
+}
+
+.rotulo {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+
+.bilheteHora {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface);
+}
+
+.bilheteFim {
+  font-size: 14px;
+  color: var(--on-surface-variant);
+}
+
+.fatos {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--linha);
+}
+
+.fatos dt {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+
+.fatos dd {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--on-surface);
+}
+
+.fatoLink {
+  flex-basis: 100%;
+}
+
+.fatoLink a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--touch-min);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--primary-container);
+  text-decoration: none;
+}
+
+.fatoLink .material-symbols-outlined {
+  font-size: 18px;
 }
 
 .dataLinha {
@@ -215,11 +316,12 @@
 
 .informacoes {
   margin: 0;
+  max-width: 60ch;
   white-space: pre-wrap;
-  color: var(--on-surface);
+  color: var(--on-surface-variant);
   font-family: "Plus Jakarta Sans", sans-serif;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 15px;
+  line-height: 1.55;
 }
 
 .badgesLinha {
@@ -243,8 +345,8 @@
 
 .lista {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 12px 24px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -267,30 +369,22 @@
 
 .enderecoBox {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px;
-  border-radius: 0.5rem;
-  background: var(--surface-container-high);
-}
-
-.enderecoBox .material-symbols-outlined {
-  color: var(--secondary);
-  font-size: 20px;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .enderecoNome {
   display: block;
   font-family: "Plus Jakarta Sans", sans-serif;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   color: var(--on-surface);
 }
 
 .mapa {
   width: 100%;
-  height: 176px;
-  border-radius: 0.75rem;
+  height: 200px;
+  border-radius: 12px;
   overflow: hidden;
   background: var(--surface-container-low);
 }
@@ -315,7 +409,6 @@
 .ctaExterno {
   background: var(--primary-container);
   color: var(--on-primary-container);
-  box-shadow: 0 4px 14px rgba(255, 107, 0, 0.35);
   border: none;
   cursor: pointer;
 }
@@ -505,4 +598,10 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroCapaImg {
+    transition: none;
+  }
 }

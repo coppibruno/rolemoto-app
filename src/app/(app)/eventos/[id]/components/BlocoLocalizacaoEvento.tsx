@@ -14,19 +14,11 @@ export const BlocoLocalizacaoEvento = ({ local }: Props) => {
   return (
     <section className={styles.card}>
       <h3 className={styles.cardTitulo}>
-        <span className="material-symbols-outlined" aria-hidden>
-          pin_drop
-        </span>
         {TITULO_LOCAL}
       </h3>
       <div className={styles.enderecoBox}>
-        <span className="material-symbols-outlined" aria-hidden>
-          store
-        </span>
-        <div>
-          <span className={styles.enderecoNome}>{nome}</span>
-          <p className={styles.texto}>{local.endereco}</p>
-        </div>
+        <span className={styles.enderecoNome}>{nome}</span>
+        <p className={styles.texto}>{local.endereco}</p>
       </div>
       <div className={styles.mapa}>
         <MapaLeitura

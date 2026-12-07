@@ -16,7 +16,11 @@ type Props = {
   onStoryCriada: (story: StoryPublica) => void;
 };
 
-export const HeroEvento = ({ evento, onAbrirStories, onStoryCriada }: Props) => {
+export const HeroEvento = ({
+  evento,
+  onAbrirStories,
+  onStoryCriada,
+}: Props) => {
   const tipo = OPCOES_TIPO.find((item) => item.valor === evento.tipo);
   const countdown = labelCountdownEvento(
     evento.dataHoraAbertura,
@@ -29,43 +33,47 @@ export const HeroEvento = ({ evento, onAbrirStories, onStoryCriada }: Props) => 
 
   return (
     <section className={styles.hero}>
-      <div className={evento.fotoCapaUrl ? styles.heroCapa : styles.heroCapaVazia}>
-        {evento.fotoCapaUrl ? (
-          <button
-            type="button"
-            className={styles.botaoCapa}
-            aria-label={`Ver foto de ${evento.titulo} inteira`}
-            onClick={() => setFotoAberta(true)}
-          >
-            <img src={evento.fotoCapaUrl} alt="" className={styles.heroCapaImg} />
-          </button>
-        ) : (
-          <span className="material-symbols-outlined" aria-hidden>
-            local_activity
-          </span>
-        )}
-        <div className={styles.heroGradiente} />
-        {evento.storiesAtivas > 0 ? (
-          <div className={styles.anelHero}>
-            <AnelCapaStory
-              alvo={alvoAlbum}
-              nome={evento.titulo}
-              contagem={evento.storiesAtivas}
-              onAbrir={onAbrirStories}
-            />
-          </div>
-        ) : null}
-        <div className={styles.heroBadges}>
-          <span className={styles.badgeTipo}>
-            <span className="material-symbols-outlined" aria-hidden>
-              {tipo?.icone ?? "sports_motorsports"}
-            </span>
-            {tipo?.label ?? evento.tipo}
-          </span>
-          <span className={styles.pillCountdown}>{countdown}</span>
+      {/* Sem foto não há capa; só uma faixa baixa quando há stories para abrir. */}
+      {evento.fotoCapaUrl || evento.storiesAtivas > 0 ? (
+        <div
+          className={
+            evento.fotoCapaUrl ? styles.heroCapa : styles.heroCapaVazia
+          }
+        >
+          {evento.fotoCapaUrl ? (
+            <button
+              type="button"
+              className={styles.botaoCapa}
+              aria-label={`Ver foto de ${evento.titulo} inteira`}
+              onClick={() => setFotoAberta(true)}
+            >
+              <img
+                src={evento.fotoCapaUrl}
+                alt=""
+                className={styles.heroCapaImg}
+              />
+            </button>
+          ) : null}
+          {evento.storiesAtivas > 0 ? (
+            <div className={styles.anelHero}>
+              <AnelCapaStory
+                alvo={alvoAlbum}
+                nome={evento.titulo}
+                contagem={evento.storiesAtivas}
+                onAbrir={onAbrirStories}
+              />
+            </div>
+          ) : null}
         </div>
-      </div>
+      ) : null}
       <div className={styles.heroCorpo}>
+        <p className={styles.kicker}>
+          {tipo?.label ?? evento.tipo}
+          <span className={styles.kickerSep} aria-hidden>
+            /
+          </span>
+          <span className={styles.kickerCountdown}>{countdown}</span>
+        </p>
         <h2 className={styles.tituloHero}>{evento.titulo}</h2>
         {evento.podePostarStory ? (
           <BotaoPostarStory

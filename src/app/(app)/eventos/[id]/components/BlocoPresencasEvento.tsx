@@ -19,12 +19,11 @@ export const BlocoPresencasEvento = ({ evento }: Props) => {
     <section className={styles.card}>
       <div className={styles.cardCabecalho}>
         <h3 className={styles.cardTitulo}>
-          <span className="material-symbols-outlined" aria-hidden>
-            group
-          </span>
           {TITULO_PRESENCAS}
         </h3>
-        <span className={styles.contagem}>{total}</span>
+        <span className={styles.contagem}>
+          {total} {total === 1 ? "inscrito" : "inscritos"}
+        </span>
       </div>
       {evento.participantes?.total > 0 ? (
         <BlocoParticipantes

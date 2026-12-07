@@ -1,64 +1,60 @@
-import { LABELS_ACESSO_EVENTO } from "@/app/(app)/feed/constants";
 import type { EventoDetalhe } from "@/types/evento";
-import { TITULO_DATA } from "../constants";
-import {
-  formatarDataExtenso,
-  formatarHoraEvento,
-} from "../formatar-data-evento";
+import { CTA_INGRESSO, LABELS_ENTRADA } from "../constants";
+import { bilheteEvento, formatarHoraEvento } from "../formatar-data-evento";
 import styles from "../evento-detalhe.module.css";
 
 type Props = {
   evento: EventoDetalhe;
 };
 
-const mesmoDia = (a: string, b: string): boolean => {
-  const dia = (iso: string) =>
-    new Intl.DateTimeFormat("en-CA", {
-      timeZone: "America/Sao_Paulo",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date(iso));
-  return dia(a) === dia(b);
-};
-
+/** Bilhete do evento: o dia em destaque, o horário e como se entra. */
 export const BlocoDataEvento = ({ evento }: Props) => {
+  const dia = bilheteEvento(evento.dataHoraAbertura);
   const abertura = formatarHoraEvento(evento.dataHoraAbertura);
-  const encerramentoIso = evento.dataHoraEncerramento;
-  const encerramento = encerramentoIso
-    ? formatarHoraEvento(encerramentoIso)
-    : null;
-  const diasDiferentes = Boolean(
-    encerramentoIso && !mesmoDia(evento.dataHoraAbertura, encerramentoIso),
-  );
+  const fimIso = evento.dataHoraEncerramento;
+  const fim = fimIso ? bilheteEvento(fimIso) : null;
+  const outroDia = Boolean(fim && fim.ymd !== dia.ymd);
+  const ingresso = evento.acesso === "ingresso" && evento.linkIngresso?.trim();
 
   return (
-    <section className={styles.card}>
-      <h3 className={styles.cardTitulo}>{TITULO_DATA}</h3>
-      <div className={styles.dataLinha}>
-        <span className="material-symbols-outlined" aria-hidden>
-          calendar_today
-        </span>
-        <p className={styles.dataTexto}>
-          {diasDiferentes && encerramentoIso
-            ? `${formatarDataExtenso(evento.dataHoraAbertura)} ${abertura} até ${formatarDataExtenso(encerramentoIso)} ${encerramento}`
-            : formatarDataExtenso(evento.dataHoraAbertura)}
-        </p>
+    <section className={styles.bilhete} aria-label="Quando">
+      <div className={styles.bilheteData} aria-label={dia.extenso}>
+        <span className={styles.bilheteSemana}>{dia.relativo ?? dia.semana}</span>
+        <span className={styles.bilheteDia}>{dia.dia}</span>
+        <span className={styles.bilheteMes}>{dia.mes}</span>
       </div>
-      {diasDiferentes ? null : (
-        <p className={styles.horaTexto}>
-          Abertura {abertura}
-          {encerramento ? ` · até ${encerramento}` : null}
-        </p>
-      )}
-      <div className={styles.badgesLinha}>
-        <span className={styles.badgeAcesso}>
-          {LABELS_ACESSO_EVENTO[evento.acesso]}
-        </span>
-        {evento.recorrencia ? (
-          <span className={styles.badgeAcesso}>{evento.recorrencia.rotulo}</span>
+      <div className={styles.bilheteHorario}>
+        <span className={styles.rotulo}>Abertura</span>
+        <span className={styles.bilheteHora}>{abertura}</span>
+        {fimIso ? (
+          <span className={styles.bilheteFim}>
+            até {outroDia && fim ? `${fim.semana.toLowerCase()} ${fim.dia}/${fim.mesNumero} · ` : ""}
+            {formatarHoraEvento(fimIso)}
+          </span>
         ) : null}
       </div>
+      <dl className={styles.fatos}>
+        <div>
+          <dt>Entrada</dt>
+          <dd>{LABELS_ENTRADA[evento.acesso]}</dd>
+        </div>
+        {evento.recorrencia ? (
+          <div>
+            <dt>Acontece</dt>
+            <dd>{evento.recorrencia.rotulo}</dd>
+          </div>
+        ) : null}
+        {ingresso ? (
+          <div className={styles.fatoLink}>
+            <a href={evento.linkIngresso ?? "#"} target="_blank" rel="noopener noreferrer">
+              {CTA_INGRESSO}
+              <span className="material-symbols-outlined" aria-hidden>
+                arrow_outward
+              </span>
+            </a>
+          </div>
+        ) : null}
+      </dl>
     </section>
   );
 };

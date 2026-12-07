@@ -10,10 +10,16 @@ export const CTA_VOLTAR_FEED = "Voltar ao Feed";
 export const CTA_INGRESSO = "Comprar ingresso (site oficial)";
 export const TITULO_DATA = "Quando";
 export const TITULO_ATRACOES = "Atrações";
-export const TITULO_INFO = "Informações";
-export const TITULO_LOCAL = "Localização";
-export const TITULO_PRESENCAS = "Presenças";
+export const TITULO_INFO = "Sobre o evento";
+export const TITULO_LOCAL = "Onde";
+export const TITULO_PRESENCAS = "Quem vai";
 export const TITULO_AVALIACOES = "Avaliações";
+
+/** Bilhete do evento: como se entra. */
+export const LABELS_ENTRADA = {
+  gratis: "Franca",
+  ingresso: "Com ingresso",
+} as const;
 
 export const MODAL_COMPARTILHAR_EVENTO = {
   titulo: "Compartilhar evento",

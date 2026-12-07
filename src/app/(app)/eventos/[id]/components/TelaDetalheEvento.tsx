@@ -16,7 +16,6 @@ import { BlocoAdminSerie } from "./BlocoAdminSerie";
 import { BlocoAvaliacaoEvento } from "./BlocoAvaliacaoEvento";
 import { BlocoDataEvento } from "./BlocoDataEvento";
 import { BlocoInformacoesEvento } from "./BlocoInformacoesEvento";
-import { BlocoIngressoEvento } from "./BlocoIngressoEvento";
 import { BlocoLocalizacaoEvento } from "./BlocoLocalizacaoEvento";
 import { BlocoPresencasEvento } from "./BlocoPresencasEvento";
 import { CabecalhoDetalheEvento } from "./CabecalhoDetalheEvento";
@@ -75,11 +74,10 @@ export const TelaDetalheEvento = ({ id }: Props) => {
           onStoryCriada={(story) => player.abrir(story.id, story)}
         />
         <BlocoDataEvento evento={evento} />
-        <BlocoIngressoEvento evento={evento} />
+        <BlocoPresencasEvento evento={evento} />
         <BlocoAtracoesEvento atracoes={evento.atracoes} />
         <BlocoInformacoesEvento texto={evento.informacoes} />
         <BlocoLocalizacaoEvento local={evento.local} />
-        <BlocoPresencasEvento evento={evento} />
         <BlocoAlbumEvento
           evento={evento}
           destacar={destacarAlbum}
