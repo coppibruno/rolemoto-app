@@ -12,6 +12,8 @@ import { useListaLocais } from "../hooks/useListaLocais";
 import { useListaServicos } from "../hooks/useListaServicos";
 import { useListaRoles } from "../hooks/useListaRoles";
 import { useLocalizacaoFeed } from "../hooks/useLocalizacaoFeed";
+import { useRolesParticipando } from "../hooks/useRolesParticipando";
+import { AvisoRolesParticipando } from "./AvisoRolesParticipando";
 import { AbasFeed } from "./AbasFeed";
 import { LinksAdminEventos } from "./LinksAdminEventos";
 import { BarraBuscaRaio } from "./BarraBuscaRaio";
@@ -88,6 +90,8 @@ export const TelaFeed = () => {
     ativo: retornoPronto && aba === "servicos",
   });
 
+  const rolesParticipando = useRolesParticipando(Boolean(usuario) && aba === "roles");
+
   const semPonto = !localizacao.ponto;
   const mostrarQuando = aba === "roles" || aba === "eventos";
   const mostrarRitmo = aba === "roles";
@@ -140,6 +144,8 @@ export const TelaFeed = () => {
         ) : (
           <div id="filtros-feed" className={styles.filtrosAncora} />
         )}
+
+        {aba === "roles" ? <AvisoRolesParticipando total={rolesParticipando} /> : null}
 
         {aba === "roles" ? (
           <ListaRoles
