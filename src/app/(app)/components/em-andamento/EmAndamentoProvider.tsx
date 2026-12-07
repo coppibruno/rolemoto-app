@@ -19,10 +19,16 @@ const INTERVALO_MS = 60_000;
 
 type Valor = {
   role: RoleEmAndamento | null;
+  /** Momento da última resposta do servidor (0 = ainda não respondeu). */
+  sincronizadoEm: number;
   recarregar: () => void;
 };
 
-const Contexto = createContext<Valor>({ role: null, recarregar: () => undefined });
+const Contexto = createContext<Valor>({
+  role: null,
+  sincronizadoEm: 0,
+  recarregar: () => undefined,
+});
 
 export const useEmAndamento = () => useContext(Contexto);
 
@@ -34,6 +40,7 @@ export const EmAndamentoProvider = ({ children }: { children: ReactNode }) => {
   const { firebaseUser } = useAuth();
   const uid = firebaseUser?.uid ?? null;
   const [role, setRole] = useState<RoleEmAndamento | null>(null);
+  const [sincronizadoEm, setSincronizadoEm] = useState(0);
   const [ticket, setTicket] = useState(0);
   const recarregar = useCallback(() => setTicket((n) => n + 1), []);
 
@@ -43,7 +50,9 @@ export const EmAndamentoProvider = ({ children }: { children: ReactNode }) => {
     roleAoVivoService
       .emAndamento()
       .then((resposta) => {
-        if (!cancelado) setRole(resposta.role);
+        if (cancelado) return;
+        setRole(resposta.role);
+        setSincronizadoEm(Date.now());
       })
       .catch(() => {
         /* mantém o último estado: é só um aviso */
@@ -70,6 +79,9 @@ export const EmAndamentoProvider = ({ children }: { children: ReactNode }) => {
     };
   }, [uid, recarregar]);
 
-  const valor = useMemo(() => ({ role, recarregar }), [role, recarregar]);
+  const valor = useMemo(
+    () => ({ role, sincronizadoEm, recarregar }),
+    [role, sincronizadoEm, recarregar],
+  );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 };

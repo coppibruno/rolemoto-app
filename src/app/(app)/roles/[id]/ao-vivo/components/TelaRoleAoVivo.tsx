@@ -5,6 +5,7 @@ import { FaixaSos } from "@/components/sos/FaixaSos";
 import { useSosAbertos } from "@/components/sos/useSosAbertos";
 import { useEmAndamento } from "@/app/(app)/components/em-andamento/EmAndamentoProvider";
 import { useCompartilhamentoAoVivo } from "@/app/(app)/components/em-andamento/CompartilhamentoAoVivoProvider";
+import { CONFIRMAR_FINALIZAR } from "@/app/(app)/components/em-andamento/constants";
 import { useRoleAoVivo } from "../hooks/useRoleAoVivo";
 import { BotaoEncerrar } from "./BotaoEncerrar";
 import { BotaoLocalizacao } from "./BotaoLocalizacao";
@@ -21,16 +22,27 @@ export const TelaRoleAoVivo = ({ roleId }: Props) => {
   const central = useRoleAoVivo(roleId);
   const { dados } = central;
   const { recarregar: recarregarEmAndamento } = useEmAndamento();
-  const { parar: pararLocalizacao, role: roleEmAndamento } = useCompartilhamentoAoVivo();
+  const {
+    finalizar,
+    finalizou,
+    parando,
+    role: roleEmAndamento,
+  } = useCompartilhamentoAoVivo();
+  const minhaParticipacao = roleEmAndamento?.id === roleId;
 
-  // Ao encerrar, para a localização/gravação e tira o banner "ao vivo" na hora.
+  // Ao encerrar, fecha a localização e a gravação do líder e mostra o que gravou.
   const encerrar = async () => {
     const ok = await central.encerrar();
     if (!ok) return;
-    if (roleEmAndamento?.id === roleId && roleEmAndamento.compartilhando) {
-      await pararLocalizacao();
-    }
+    if (minhaParticipacao) await finalizar();
     recarregarEmAndamento();
+  };
+
+  const finalizarParticipacao = () => {
+    if (!dados || parando) return;
+    const gravando = Boolean(roleEmAndamento?.compartilhando);
+    if (!window.confirm(CONFIRMAR_FINALIZAR(dados.role.titulo, gravando))) return;
+    void finalizar();
   };
   // SPEC 073 — botão e faixa só com rolê ao vivo e `config/sos.ativo`.
   const sosDisponivel = Boolean(dados && dados.status === "ao_vivo" && dados.flags.sos);
@@ -82,6 +94,19 @@ export const TelaRoleAoVivo = ({ roleId }: Props) => {
                   play_arrow
                 </span>
                 {central.iniciando ? "Iniciando…" : "Iniciar rolê"}
+              </button>
+            ) : null}
+            {!dados.souLider && dados.status === "ao_vivo" && minhaParticipacao && !finalizou ? (
+              <button
+                type="button"
+                className={styles.botaoEncerrar}
+                onClick={finalizarParticipacao}
+                disabled={parando}
+              >
+                <span className="material-symbols-outlined" aria-hidden>
+                  sports_score
+                </span>
+                {parando ? "Finalizando…" : "Finalizar meu rolê"}
               </button>
             ) : null}
             {dados.souLider && dados.status === "ao_vivo" ? (

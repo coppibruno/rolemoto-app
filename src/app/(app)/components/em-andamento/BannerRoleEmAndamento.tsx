@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/api";
 import { roleAoVivoService } from "@/lib/role-ao-vivo/role-ao-vivo.service";
 import { useEmAndamento } from "./EmAndamentoProvider";
 import { useCompartilhamentoAoVivo } from "./CompartilhamentoAoVivoProvider";
+import { CONFIRMAR_FINALIZAR } from "./constants";
 import styles from "./em-andamento.module.css";
 
 const ANTES_DA_SAIDA_MS = 60 * 60 * 1000;
@@ -19,7 +20,8 @@ const ANTES_DA_SAIDA_MS = 60 * 60 * 1000;
 export const BannerRoleEmAndamento = () => {
   const pathname = usePathname();
   const { recarregar } = useEmAndamento();
-  const { role, compartilhar, parar, parando, nativo } = useCompartilhamentoAoVivo();
+  const { role, compartilhar, parar, finalizar, finalizou, parando, nativo } =
+    useCompartilhamentoAoVivo();
   const [recolhido, setRecolhido] = useState(false);
   const [iniciando, setIniciando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -28,7 +30,7 @@ export const BannerRoleEmAndamento = () => {
   const assinatura = role ? `${role.id}:${role.status}:${role.sosAbertos > 0}` : "";
   useEffect(() => setRecolhido(false), [assinatura]);
 
-  if (!role || pathname?.startsWith(`/roles/${role.id}/ao-vivo`)) return null;
+  if (!role || finalizou || pathname?.startsWith(`/roles/${role.id}/ao-vivo`)) return null;
 
   const aoVivo = role.status === "ao_vivo";
   const faltaMs = Date.parse(role.saida) - Date.now();
@@ -67,6 +69,12 @@ export const BannerRoleEmAndamento = () => {
     );
   }
 
+  const finalizarParticipacao = () => {
+    if (parando) return;
+    if (!window.confirm(CONFIRMAR_FINALIZAR(role.titulo, role.compartilhando))) return;
+    void finalizar();
+  };
+
   const estadoLocalizacao = !role.localizacaoAoVivo
     ? null
     : role.compartilhando
@@ -101,9 +109,14 @@ export const BannerRoleEmAndamento = () => {
             {iniciando ? "Iniciando…" : "Iniciar rolê"}
           </button>
         ) : null}
-        {aoVivo && role.localizacaoAoVivo && role.compartilhando ? (
+        {aoVivo && role.souLider && role.localizacaoAoVivo && role.compartilhando ? (
           <button type="button" className={styles.acao} onClick={() => void parar()} disabled={parando}>
             Parar
+          </button>
+        ) : null}
+        {aoVivo && !role.souLider ? (
+          <button type="button" className={styles.acao} onClick={finalizarParticipacao} disabled={parando}>
+            {parando ? "Finalizando…" : "Finalizar"}
           </button>
         ) : null}
         {aoVivo && role.localizacaoAoVivo && !role.compartilhando ? (

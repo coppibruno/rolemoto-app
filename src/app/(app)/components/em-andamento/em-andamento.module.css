@@ -179,3 +179,39 @@
   font-size: 13px;
   line-height: 18px;
 }
+
+.avisoGravado {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(80px + env(safe-area-inset-bottom, 0px) + 8px);
+  z-index: 46;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 var(--gutter-md, 16px);
+  padding: 12px;
+  border-radius: 0.75rem;
+  background: var(--surface-container-high);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 0 0 1px var(--primary-container);
+}
+
+.avisoGravadoIcone {
+  flex-shrink: 0;
+  color: var(--primary-container);
+  font-size: 28px;
+}
+
+.metricas {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 22px;
+}
+
+.acoesColuna {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 6px;
+}

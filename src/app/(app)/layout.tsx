@@ -8,6 +8,7 @@ import { ToastPush } from "./components/ToastPush";
 import { AvisoSessaoTelemetria } from "@/app/(app)/gravar-role/components/AvisoSessaoTelemetria";
 import { BannerRoleEmAndamento } from "./components/em-andamento/BannerRoleEmAndamento";
 import { AvisoErroLocalizacao } from "./components/em-andamento/AvisoErroLocalizacao";
+import { AvisoRoleGravado } from "./components/em-andamento/AvisoRoleGravado";
 import { CompartilhamentoAoVivoProvider } from "./components/em-andamento/CompartilhamentoAoVivoProvider";
 import { EmAndamentoProvider } from "./components/em-andamento/EmAndamentoProvider";
 import styles from "./app.module.css";
@@ -26,6 +27,7 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
         <AvisoSessaoTelemetria />
         <BannerRoleEmAndamento />
         <AvisoErroLocalizacao />
+        <AvisoRoleGravado />
         <ToastPush />
         <IndicadorNavegacao />
         <AvisoAtualizarApp />

@@ -6,9 +6,14 @@ import { comboioService } from "@/lib/comboio/comboio.service";
 import { roleAoVivoService } from "@/lib/role-ao-vivo/role-ao-vivo.service";
 import { obterAdapterGps, TelemetriaGpsErro } from "@/lib/telemetria/telemetria-gps.adapter";
 import { useEnvioPosicaoWeb } from "@/app/(app)/roles/[id]/ao-vivo/comboio/hooks/useEnvioPosicaoWeb";
+import { aoVivoService } from "@/app/(app)/roles/[id]/ao-vivo/services/ao-vivo.service";
+import { onSyncResumo } from "@/app/(app)/gravar-role/services/sync-resumo-pendente";
 import { useEmAndamento } from "./EmAndamentoProvider";
+import { finalizarGravacaoDoRole, type RoleGravado } from "./finalizar-gravacao-role";
 
 const chaveParou = (roleId: string) => `rolemoto.loc.parou.${roleId}`;
+/** O piloto finalizou a participação: o banner desse rolê some. */
+const chaveFinalizou = (roleId: string) => `rolemoto.role.finalizou.${roleId}`;
 const INTERVALO_ENVIO_WEB_MS = 12_000;
 
 const lerFlag = (chave: string): boolean => {
@@ -36,14 +41,19 @@ const gravarFlag = (chave: string, valor: boolean) => {
 export type ErroLocalizacao = { codigo: string | null; mensagem: string };
 
 export const useLogicaCompartilhamento = () => {
-  const { role, recarregar } = useEmAndamento();
+  const { role, sincronizadoEm, recarregar } = useEmAndamento();
   const pathname = usePathname();
   const [nativo, setNativo] = useState(false);
   const [parando, setParando] = useState(false);
   const [erro, setErro] = useState<ErroLocalizacao | null>(null);
   const tentando = useRef<string | null>(null);
+  const [finalizadoId, setFinalizadoId] = useState<string | null>(null);
+  const [gravado, setGravado] = useState<RoleGravado | null>(null);
+  const verificandoFim = useRef(false);
 
   const roleId = role?.id ?? null;
+  const finalizou =
+    role !== null && (finalizadoId === role.id || lerFlag(chaveFinalizou(role.id)));
   const devido =
     role !== null &&
     role.status === "ao_vivo" &&
@@ -119,6 +129,8 @@ export const useLogicaCompartilhamento = () => {
   const compartilhar = useCallback(async () => {
     if (!role) return;
     gravarFlag(chaveParou(role.id), false);
+    gravarFlag(chaveFinalizou(role.id), false);
+    setFinalizadoId(null);
     tentando.current = null;
     setErro(null);
     const adapter = await obterAdapterGps();
@@ -171,6 +183,76 @@ export const useLogicaCompartilhamento = () => {
     }
   }, [role, parando, recarregar]);
 
+  /**
+   * Finalizar a participação (piloto) ou fechar a do líder ao encerrar: sai do
+   * comboio, para a gravação do rolê, envia na hora e avisa com o resultado.
+   */
+  const finalizar = useCallback(async () => {
+    if (!role || parando) return;
+    const id = role.id;
+    setParando(true);
+    gravarFlag(chaveParou(id), true);
+    gravarFlag(chaveFinalizou(id), true);
+    setFinalizadoId(id);
+    try {
+      await comboioService.compartilhar(id, false).catch(() => undefined);
+      if (!role.souLider) {
+        await roleAoVivoService.consentirLocalizacao(id, false).catch(() => undefined);
+      }
+      const adapter = await obterAdapterGps();
+      if (adapter.isNative()) {
+        const resultado = await finalizarGravacaoDoRole(adapter, id, "finalizou");
+        if (resultado) setGravado(resultado);
+      }
+    } catch {
+      /* a sessão local fecha na próxima abertura */
+    } finally {
+      setParando(false);
+      recarregar();
+    }
+  }, [role, parando, recarregar]);
+
+  // O rolê saiu do ar (líder encerrou ou o horário fechou) com a gravação
+  // dele ainda ligada neste celular: encerra, envia e avisa.
+  useEffect(() => {
+    if (!sincronizadoEm || verificandoFim.current) return;
+    verificandoFim.current = true;
+    void (async () => {
+      try {
+        const adapter = await obterAdapterGps();
+        if (!adapter.isNative()) return;
+        const sessao = await adapter.getSession();
+        const id = sessao?.roleId;
+        if (!id) return;
+        if (role?.id === id && role.status === "ao_vivo") return;
+        const central = await aoVivoService.buscar(id);
+        if (central.status !== "encerrado") return;
+        const resultado = await finalizarGravacaoDoRole(adapter, id, "encerrado");
+        if (resultado) setGravado({ ...resultado, titulo: central.role.titulo });
+      } catch {
+        /* tenta de novo no próximo ciclo */
+      } finally {
+        verificandoFim.current = false;
+      }
+    })();
+  }, [sincronizadoEm, role]);
+
+  // Resumo que ficou no celular e subiu depois: o aviso passa a abrir a telemetria.
+  useEffect(
+    () =>
+      onSyncResumo((resultado) => {
+        if (resultado.tipo !== "ok") return;
+        setGravado((atual) =>
+          atual?.tipo === "pendente" && resultado.criado.roleId === atual.roleId
+            ? { ...atual, tipo: "enviado", telemetriaId: resultado.criado.id }
+            : atual,
+        );
+      }),
+    [],
+  );
+
+  const fecharGravado = useCallback(() => setGravado(null), []);
+
   const limparErro = useCallback(() => setErro(null), []);
 
   const abrirAjustesEconomia = useCallback(async () => {
@@ -189,6 +271,10 @@ export const useLogicaCompartilhamento = () => {
     role,
     compartilhar,
     parar,
+    finalizar,
+    finalizou,
+    gravado,
+    fecharGravado,
     parando,
     nativo,
     erro,
