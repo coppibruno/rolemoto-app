@@ -72,6 +72,9 @@ const toComentario = (snap: DocumentSnapshot): ComentarioPost => {
     postId: String(data.postId ?? ""),
     usuarioId: String(data.usuarioId ?? ""),
     texto: String(data.texto ?? ""),
+    totalCurtidas: contador(data.totalCurtidas),
+    respostaA: textoOuNull(data.respostaA),
+    respostaAUid: textoOuNull(data.respostaAUid),
     createdAt: toIso(data.createdAt),
   };
 };
@@ -255,6 +258,9 @@ export class FirestorePostFotoRepository implements PostFotoRepository {
         postId: dados.postId,
         usuarioId: dados.usuarioId,
         texto: dados.texto,
+        totalCurtidas: 0,
+        respostaA: dados.respostaA,
+        respostaAUid: dados.respostaAUid,
         createdAt: FieldValue.serverTimestamp(),
       });
       tx.update(postRef, {totalComentarios: contador(post.get("totalComentarios")) + 1});

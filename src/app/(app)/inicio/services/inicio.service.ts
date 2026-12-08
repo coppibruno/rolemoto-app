@@ -6,6 +6,7 @@ import type {
   PaginaFeedAmigos,
   RespostaCurtida,
 } from "@/types/atividade";
+import type { RespostaCurtidaComentario } from "@/types/post-foto";
 
 const comQuery = (caminho: string, chave: string, valor: string | null) =>
   valor ? `${caminho}?${chave}=${encodeURIComponent(valor)}` : caminho;
@@ -30,11 +31,17 @@ export const inicioService = {
   comentarios: (id: string, cursor: string | null) =>
     api<PaginaComentariosAtividade>(comQuery(`${daAtividade(id)}/comentarios`, "cursor", cursor)),
 
-  comentar: (id: string, texto: string) =>
+  comentar: (id: string, texto: string, respostaA: string | null = null) =>
     api<ComentarioAtividade>(`${daAtividade(id)}/comentarios`, {
       method: "POST",
-      body: JSON.stringify({ texto }),
+      body: JSON.stringify(respostaA ? { texto, respostaA } : { texto }),
     }),
+
+  curtirComentario: (id: string, comentarioId: string, curtir: boolean) =>
+    api<RespostaCurtidaComentario>(
+      `${daAtividade(id)}/comentarios/${encodeURIComponent(comentarioId)}/curtida`,
+      { method: curtir ? "POST" : "DELETE" },
+    ),
 
   apagarComentario: (id: string, comentarioId: string) =>
     api<void>(`${daAtividade(id)}/comentarios/${encodeURIComponent(comentarioId)}`, {

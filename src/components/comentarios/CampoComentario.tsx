@@ -11,6 +11,9 @@ type Props = {
   autoFoco?: boolean;
   /** Incrementa para focar o campo (ex.: ícone 💬 no detalhe). */
   focoPedido?: number;
+  /** Comentário sendo respondido; mostra o aviso acima do campo. */
+  respondendo?: { apelido: string } | null;
+  onCancelarResposta?: () => void;
 };
 
 export const CampoComentario = ({
@@ -19,6 +22,8 @@ export const CampoComentario = ({
   onEnviar,
   autoFoco = false,
   focoPedido = 0,
+  respondendo = null,
+  onCancelarResposta,
 }: Props) => {
   const [texto, setTexto] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -44,14 +49,33 @@ export const CampoComentario = ({
           {erro}
         </p>
       ) : null}
+      {respondendo ? (
+        <div className={styles.respondendo} role="status">
+          <span>
+            Respondendo a <strong>@{respondendo.apelido}</strong>
+          </span>
+          {onCancelarResposta ? (
+            <button
+              type="button"
+              className={styles.cancelarResposta}
+              aria-label="Cancelar resposta"
+              onClick={onCancelarResposta}
+            >
+              <span className="material-symbols-outlined" aria-hidden>
+                close
+              </span>
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       <div className={styles.campoLinha}>
         <input
           ref={inputRef}
           className={styles.campo}
           value={texto}
           maxLength={LIMITE_COMENTARIO}
-          placeholder="Comente"
-          aria-label="Comentário"
+          placeholder={respondendo ? `Responder @${respondendo.apelido}` : "Comente"}
+          aria-label={respondendo ? "Resposta" : "Comentário"}
           onChange={(evento) => setTexto(evento.target.value)}
           disabled={enviando}
         />

@@ -31,15 +31,25 @@ export interface PostFoto {
 
 export type PostFotoCreate = Omit<PostFoto, "id" | "createdAt" | "totalComentarios">;
 
-export interface ComentarioPost {
+export interface ComentarioPost extends RespostaDeComentario {
   id: string;
   postId: string;
   usuarioId: string;
   texto: string;
+  totalCurtidas: number;
   createdAt: string;
 }
 
-export type ComentarioPostCreate = Omit<ComentarioPost, "id" | "createdAt">;
+/**
+ * Resposta a um comentário. `respostaA` é sempre o comentário raiz da conversa
+ * (resposta de resposta sobe para a raiz); `respostaAUid` é quem foi respondido.
+ */
+export interface RespostaDeComentario {
+  respostaA: string | null;
+  respostaAUid: string | null;
+}
+
+export type ComentarioPostCreate = Omit<ComentarioPost, "id" | "createdAt" | "totalCurtidas">;
 
 export interface AutorPost {
   uid: string;
@@ -83,6 +93,10 @@ export interface ComentarioPublico {
   createdAt: string;
   podeApagar: boolean;
   autor: AutorPost;
+  curtidoPorMim: boolean;
+  totalCurtidas: number;
+  /** Raiz da conversa e quem foi respondido; `null` = comentário de primeiro nível. */
+  respostaA: {id: string; uid: string; apelido: string} | null;
 }
 
 export type Pagina<T> =

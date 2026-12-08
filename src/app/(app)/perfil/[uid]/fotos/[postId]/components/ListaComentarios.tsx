@@ -1,5 +1,5 @@
 import type { ComentarioPost } from "@/types/post-foto";
-import { ItemComentario } from "./ItemComentario";
+import { ThreadComentarios } from "@/components/comentarios/ThreadComentarios";
 import styles from "../post-foto.module.css";
 
 type Props = {
@@ -12,6 +12,8 @@ type Props = {
   onAnteriores: () => void;
   onTentar: () => void;
   onApagar: (id: string) => void;
+  onCurtir?: (id: string) => void;
+  onResponder?: (comentario: ComentarioPost) => void;
 };
 
 export const ListaComentarios = ({
@@ -24,6 +26,8 @@ export const ListaComentarios = ({
   onAnteriores,
   onTentar,
   onApagar,
+  onCurtir,
+  onResponder,
 }: Props) => (
   <section className={styles.comentarios} aria-label="Comentários">
     <h2 className={styles.subtitulo}>Comentários{total > 0 ? ` · ${total}` : ""}</h2>
@@ -44,10 +48,12 @@ export const ListaComentarios = ({
     {!carregando && !erro && itens.length === 0 ? (
       <p className={styles.vazio}>Nenhum comentário ainda</p>
     ) : null}
-    <ul className={styles.lista}>
-      {[...itens].reverse().map((item) => (
-        <ItemComentario key={item.id} comentario={item} onApagar={onApagar} />
-      ))}
-    </ul>
+    <ThreadComentarios
+      className={styles.lista}
+      itens={itens}
+      onApagar={onApagar}
+      onCurtir={onCurtir}
+      onResponder={onResponder}
+    />
   </section>
 );

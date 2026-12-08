@@ -1,6 +1,7 @@
 import {brasaoDe} from "./motoclube";
 import {ehLiderDaMarca, podeInteragirComPost} from "./motoclube-servico";
 import {apelidoExibicao} from "./apelido";
+import {paraComentariosPublicos} from "./comentario-interacao";
 import {idAtividade} from "./atividade";
 import {adminStorage} from "./firebase-admin";
 import {erroDe, log} from "./log";
@@ -102,23 +103,12 @@ export const paraDetalhe = async (
   };
 };
 
-export const paraComentarios = async (
+export const paraComentarios = (
   comentarios: ComentarioPost[],
   post: PostFoto,
   tokenUid: string,
-): Promise<ComentarioPublico[]> => {
-  const usuarios = await usuarioRepository.buscarPorIds(
-    [...new Set(comentarios.map((item) => item.usuarioId))],
-  );
-  const porUid = new Map(usuarios.map((usuario) => [usuario.uid, usuario]));
-  return comentarios.map((item) => ({
-    id: item.id,
-    texto: item.texto,
-    createdAt: item.createdAt,
-    podeApagar: tokenUid === item.usuarioId || tokenUid === post.usuarioId,
-    autor: autorDe(item.usuarioId, porUid.get(item.usuarioId)),
-  }));
-};
+): Promise<ComentarioPublico[]> =>
+  paraComentariosPublicos(comentarios, "post", post.usuarioId, tokenUid);
 
 export const apagarArquivoPost = async (storagePath: string): Promise<void> => {
   if (!storagePath) {

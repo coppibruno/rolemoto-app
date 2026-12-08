@@ -13,6 +13,8 @@ export type TipoNotificacaoInbox =
   | "album_evento"
   | "comentario_foto"
   | "comentario_atividade"
+  | "resposta_comentario"
+  | "curtida_comentario"
   | "vinculo_mochilinha"
   | "convite_motoclube"
   | "role_motoclube"

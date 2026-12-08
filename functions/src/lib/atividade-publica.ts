@@ -32,7 +32,7 @@ import type {
 } from "../types/avaliacao-experiencia";
 import type {Evento} from "../types/evento";
 import type {Local} from "../types/local";
-import type {AutorPost, ComentarioPublico, PostFoto} from "../types/post-foto";
+import type {AutorPost, PostFoto} from "../types/post-foto";
 import type {Role} from "../types/role";
 import type {RoleTelemetria} from "../types/role-telemetria";
 import type {Usuario} from "../types/usuario";
@@ -376,24 +376,6 @@ const montarItem = (
     alvo,
     podeInteragir,
   };
-};
-
-/** Mesmo formato do post (SPEC 057). Apaga quem escreveu ou o dono do item. */
-export const paraComentariosPublicos = async (
-  comentarios: {id: string; usuarioId: string; texto: string; createdAt: string}[],
-  donoUid: string,
-  tokenUid: string,
-): Promise<ComentarioPublico[]> => {
-  const uids = unicos(comentarios.map((c) => c.usuarioId));
-  const usuarios = await usuarioRepository.buscarPorIds(uids);
-  const porUid = new Map(usuarios.map((u) => [u.uid, u]));
-  return comentarios.map((c) => ({
-    id: c.id,
-    texto: c.texto,
-    createdAt: c.createdAt,
-    podeApagar: tokenUid === c.usuarioId || tokenUid === donoUid,
-    autor: autorPublico(c.usuarioId, porUid.get(c.usuarioId)),
-  }));
 };
 
 /** Some com a origem: remove sem segurar a resposta. */

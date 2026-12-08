@@ -33,6 +33,10 @@ import {
   FirestoreTelemetriaSessaoRepository,
 } from "./firestore/firestore-telemetria-sessao.repository";
 import type {UsuarioRepository} from "./interfaces/usuario.repository";
+import type {ComentarioCurtidaRepository} from "./interfaces/comentario-curtida.repository";
+import {
+  FirestoreComentarioCurtidaRepository,
+} from "./firestore/firestore-comentario-curtida.repository";
 import type {RoleRepository} from "./interfaces/role.repository";
 import type {UsuarioRoleRepository} from "./interfaces/usuario-role.repository";
 import type {
@@ -255,3 +259,7 @@ export const motoclubeRepository: MotoclubeRepository =
 
 export const presencaComboioRepository: PresencaComboioRepository =
   new FirestorePresencaComboioRepository();
+
+/** Curtidas de comentário (`comentariocurtida`), de foto e de item do Início. */
+export const comentarioCurtidaRepository: ComentarioCurtidaRepository =
+  new FirestoreComentarioCurtidaRepository();

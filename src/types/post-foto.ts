@@ -43,12 +43,29 @@ export type DetalhePost = {
   podeApagar?: boolean;
 };
 
+export type RespostaComentario = {
+  /** Comentário raiz da conversa. */
+  id: string;
+  /** Quem foi respondido. */
+  uid: string;
+  apelido: string;
+};
+
 export type ComentarioPost = {
   id: string;
   texto: string;
   createdAt: string;
   podeApagar: boolean;
   autor: AutorPost;
+  /** Respostas antigas da API podem não trazer. */
+  curtidoPorMim?: boolean;
+  totalCurtidas?: number;
+  respostaA?: RespostaComentario | null;
+};
+
+export type RespostaCurtidaComentario = {
+  curtido: boolean;
+  totalCurtidas: number;
 };
 
 export type PaginaPost<T> = {

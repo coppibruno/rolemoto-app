@@ -27,6 +27,7 @@ import {
   afiliadoRepository,
   atividadeRepository,
   bloqueioRepository,
+  comentarioCurtidaRepository,
   conquistaRepository,
   conversaRepository,
   conviteEventoRepository,
@@ -570,6 +571,12 @@ perfilRouter.delete("/", async (req: Request, res: Response) => {
       await apagarStoriesDoUsuario(uid);
     } catch (error) {
       log.warn("Perfil", "Falha ao remover stories", {uid, ...erroDe(error)});
+    }
+
+    try {
+      await comentarioCurtidaRepository.limparPorUsuario(uid);
+    } catch (error) {
+      log.warn("Perfil", "Falha ao remover curtidas de comentário", {uid, ...erroDe(error)});
     }
 
     try {

@@ -1,4 +1,10 @@
-import type {AutorPost, ComentarioPublico, Pagina, TipoMarcaPost} from "./post-foto";
+import type {
+  AutorPost,
+  ComentarioPublico,
+  Pagina,
+  RespostaDeComentario,
+  TipoMarcaPost,
+} from "./post-foto";
 import type {NovidadeMedalha} from "./conquista";
 import type {AcessoRole, RitmoRole} from "./role";
 import type {CategoriaCatalogo} from "./local";
@@ -42,15 +48,17 @@ export interface Atividade {
 
 export type AtividadeCreate = Omit<Atividade, "totalCurtidas" | "totalComentarios">;
 
-export interface ComentarioAtividade {
+export interface ComentarioAtividade extends RespostaDeComentario {
   id: string;
   atividadeId: string;
   usuarioId: string;
   texto: string;
+  totalCurtidas: number;
   createdAt: string;
 }
 
-export type ComentarioAtividadeCreate = Omit<ComentarioAtividade, "id" | "createdAt">;
+export type ComentarioAtividadeCreate =
+  Omit<ComentarioAtividade, "id" | "createdAt" | "totalCurtidas">;
 
 export type ResultadoComentarAtividade =
   | {tipo: "criado"; comentario: ComentarioAtividade}

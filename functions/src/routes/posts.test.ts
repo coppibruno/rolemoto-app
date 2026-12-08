@@ -25,6 +25,8 @@ const banco = vi.hoisted(() => ({
   relogio: 0,
   falharLimpezaPosts: false,
   push: [] as Array<{autor: string; postId: string; nome: string}>,
+  avisos: [] as Array<{tipo: string; para: string; url: string; nome: string; texto: string}>,
+  bloqueios: new Map<string, Set<string>>(),
   pushStory: 0,
   falharPush: false,
 }));
@@ -90,6 +92,12 @@ vi.mock("../lib/notificacoes", () => ({
     banco.pushStory += 1;
   },
   notificarNovoSeguidor: async () => undefined,
+  notificarRespostaComentario: async (para: string, url: string, nome: string, texto: string) => {
+    banco.avisos.push({tipo: "resposta_comentario", para, url, nome, texto});
+  },
+  notificarCurtidaComentario: async (para: string, url: string, nome: string, texto: string) => {
+    banco.avisos.push({tipo: "curtida_comentario", para, url, nome, texto});
+  },
 }));
 
 vi.mock("../lib/checkin-local", () => ({
@@ -105,6 +113,45 @@ vi.mock("../lib/conquistas", () => ({
 }));
 
 vi.mock("../repositories", () => {
+  /** Curtidas de comentário em memória; o total fica no próprio comentário. */
+  const curtidasComentario = (
+    achar: (origem: string, id: string) => {totalCurtidas?: number} | undefined,
+  ) => {
+    const curtidas = new Set<string>();
+    const chave = (o: string, c: string, u: string) => `${o}_${c}_${u}`;
+    return {
+      curtidas,
+      curtir: async (origem: string, id: string, uid: string) => {
+        const c = achar(origem, id);
+        if (!c) return {tipo: "ausente" as const};
+        const total = c.totalCurtidas ?? 0;
+        if (curtidas.has(chave(origem, id, uid))) {
+          return {tipo: "ok" as const, mudou: false, totalCurtidas: total};
+        }
+        curtidas.add(chave(origem, id, uid));
+        c.totalCurtidas = total + 1;
+        return {tipo: "ok" as const, mudou: true, totalCurtidas: total + 1};
+      },
+      descurtir: async (origem: string, id: string, uid: string) => {
+        const c = achar(origem, id);
+        if (!c) return {tipo: "ausente" as const};
+        const total = c.totalCurtidas ?? 0;
+        if (!curtidas.delete(chave(origem, id, uid))) {
+          return {tipo: "ok" as const, mudou: false, totalCurtidas: total};
+        }
+        c.totalCurtidas = Math.max(0, total - 1);
+        return {tipo: "ok" as const, mudou: true, totalCurtidas: c.totalCurtidas};
+      },
+      curtidasDe: async (origem: string, uid: string, ids: string[]) =>
+        new Set(ids.filter((id) => curtidas.has(chave(origem, id, uid)))),
+      apagarDoComentario: async (origem: string, id: string) => {
+        for (const k of [...curtidas]) if (k.startsWith(`${origem}_${id}_`)) curtidas.delete(k);
+      },
+      limparPorUsuario: async (uid: string) => {
+        for (const k of [...curtidas]) if (k.endsWith(`_${uid}`)) curtidas.delete(k);
+      },
+    };
+  };
   const ordenarDesc = <T extends {createdAt: string; id: string}>(itens: T[]) =>
     [...itens].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
 
@@ -185,7 +232,7 @@ vi.mock("../repositories", () => {
     comentar: async (dados: ComentarioPostCreate) => {
       const post = banco.posts.get(dados.postId);
       if (!post) return {tipo: "post_ausente" as const};
-      const comentario = {id: proximoId("com"), ...dados, createdAt: agoraIso()};
+      const comentario = {id: proximoId("com"), ...dados, totalCurtidas: 0, createdAt: agoraIso()};
       banco.comentarios.set(comentario.id, comentario);
       post.totalComentarios += 1;
       return {tipo: "criado" as const, comentario};
@@ -274,6 +321,11 @@ vi.mock("../repositories", () => {
   return {
     postFotoRepository,
     storyLocalRepository,
+    comentarioCurtidaRepository: curtidasComentario((_o, id) => banco.comentarios.get(id)),
+    bloqueioRepository: {
+      setDoPar: async (uid: string) => banco.bloqueios.get(uid) ?? new Set<string>(),
+      limparPorUsuario: async () => undefined,
+    },
     usuarioRepository: {
       buscarPorId: async (uid: string) => banco.usuarios.has(uid) ? usuario(uid) : null,
       buscarPorIds: async (uids: string[]) =>
@@ -335,6 +387,8 @@ beforeEach(() => {
   banco.locais.clear();
   banco.eventos.clear();
   banco.push = [];
+  banco.avisos = [];
+  banco.bloqueios.clear();
   banco.pushStory = 0;
   banco.falharPush = false;
   banco.falharLimpezaPosts = false;
@@ -759,5 +813,98 @@ describe("FP5 — conta", () => {
     await publicar("ana");
     banco.falharLimpezaPosts = true;
     expect((await chamar("DELETE", "/perfil", "ana")).status).toBe(204);
+  });
+});
+
+describe("FP7 — curtir e responder comentário", () => {
+  const comentar = (id: string, uid: string, body: Json) =>
+    chamar("POST", `/posts/${id}/comentarios`, uid, body);
+
+  it("curtir é idempotente, devolve o total e avisa o autor do comentário uma vez", async () => {
+    const id = idPost(await publicar("ana"));
+    const c = (await comentar(id, "beto", {texto: "que estrada"})).json;
+    expect(c).toMatchObject({curtidoPorMim: false, totalCurtidas: 0, respostaA: null});
+
+    const url = `/posts/${id}/comentarios/${c.id}/curtida`;
+    expect(await chamar("POST", url, "caio"))
+      .toEqual({status: 201, json: {curtido: true, totalCurtidas: 1}});
+    expect(await chamar("POST", url, "caio"))
+      .toEqual({status: 200, json: {curtido: true, totalCurtidas: 1}});
+    expect(banco.avisos).toEqual([{
+      tipo: "curtida_comentario",
+      para: "beto",
+      url: `/perfil/ana/fotos/${id}`,
+      nome: "caio",
+      texto: "que estrada",
+    }]);
+
+    const vistoPeloCaio = itens((await chamar("GET", `/posts/${id}/comentarios`, "caio")).json)[0];
+    expect(vistoPeloCaio).toMatchObject({curtidoPorMim: true, totalCurtidas: 1});
+    const vistoPelaAna = itens((await chamar("GET", `/posts/${id}/comentarios`, "ana")).json)[0];
+    expect(vistoPelaAna).toMatchObject({curtidoPorMim: false, totalCurtidas: 1});
+
+    expect(await chamar("DELETE", url, "caio"))
+      .toEqual({status: 200, json: {curtido: false, totalCurtidas: 0}});
+    expect(banco.avisos).toHaveLength(1);
+  });
+
+  it("curtir o próprio comentário não avisa; comentário de outro post é 404", async () => {
+    const id = idPost(await publicar("ana"));
+    const outro = idPost(await publicar("ana"));
+    const c = (await comentar(id, "beto", {texto: "oi"})).json;
+    expect((await chamar("POST", `/posts/${id}/comentarios/${c.id}/curtida`, "beto")).status)
+      .toBe(201);
+    expect(banco.avisos).toEqual([]);
+    expect((await chamar("POST", `/posts/${outro}/comentarios/${c.id}/curtida`, "beto")).status)
+      .toBe(404);
+  });
+
+  it("resposta liga à raiz, avisa o respondido e o dono da foto", async () => {
+    const id = idPost(await publicar("ana"));
+    const raiz = (await comentar(id, "beto", {texto: "que estrada"})).json;
+    banco.push = [];
+
+    const r1 = await comentar(id, "caio", {texto: "fui semana passada", respostaA: raiz.id});
+    expect(r1.status).toBe(201);
+    expect(r1.json.respostaA).toEqual({id: raiz.id, uid: "beto", apelido: "beto"});
+    expect(banco.avisos.map((a) => [a.tipo, a.para])).toEqual([["resposta_comentario", "beto"]]);
+    expect(banco.push).toEqual([{autor: "ana", postId: id, nome: "caio"}]);
+
+    // Resposta de resposta sobe para a raiz, mas avisa quem foi tocado.
+    const r2 = await comentar(id, "beto", {texto: "bora junto", respostaA: r1.json.id});
+    expect(r2.json.respostaA).toEqual({id: raiz.id, uid: "caio", apelido: "caio"});
+    expect(banco.avisos.at(-1)).toMatchObject({tipo: "resposta_comentario", para: "caio"});
+    expect(banco.posts.get(id)?.totalComentarios).toBe(3);
+  });
+
+  it("dono da foto respondido recebe só o aviso de resposta", async () => {
+    const id = idPost(await publicar("ana"));
+    const daAna = (await comentar(id, "ana", {texto: "rolê bom"})).json;
+    await comentar(id, "beto", {texto: "demais", respostaA: daAna.id});
+    expect(banco.push).toEqual([]);
+    expect(banco.avisos.map((a) => [a.tipo, a.para])).toEqual([["resposta_comentario", "ana"]]);
+  });
+
+  it("resposta a comentário inexistente ou de outro post é 404; bloqueado é 403", async () => {
+    const id = idPost(await publicar("ana"));
+    const outro = idPost(await publicar("ana"));
+    const deOutro = (await comentar(outro, "beto", {texto: "oi"})).json;
+    expect((await comentar(id, "caio", {texto: "x", respostaA: "nada"})).status).toBe(404);
+    expect((await comentar(id, "caio", {texto: "x", respostaA: deOutro.id})).status).toBe(404);
+
+    const doBeto = (await comentar(id, "beto", {texto: "oi"})).json;
+    banco.bloqueios.set("caio", new Set(["beto"]));
+    expect((await comentar(id, "caio", {texto: "x", respostaA: doBeto.id})).status).toBe(403);
+    expect((await chamar("POST", `/posts/${id}/comentarios/${doBeto.id}/curtida`, "caio")).status)
+      .toBe(403);
+  });
+
+  it("apagar o comentário some com as curtidas dele", async () => {
+    const id = idPost(await publicar("ana"));
+    const c = (await comentar(id, "beto", {texto: "oi"})).json;
+    await chamar("POST", `/posts/${id}/comentarios/${c.id}/curtida`, "caio");
+    expect((await chamar("DELETE", `/posts/${id}/comentarios/${c.id}`, "beto")).status).toBe(204);
+    expect((await chamar("POST", `/posts/${id}/comentarios/${c.id}/curtida`, "caio")).status)
+      .toBe(404);
   });
 });

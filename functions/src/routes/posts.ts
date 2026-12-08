@@ -4,10 +4,8 @@ import {Router, Request, Response} from "express";
 import {autenticar} from "../middleware/auth";
 import {responderErro} from "../middleware/errors";
 import {rateLimitAutenticado} from "../middleware/rate-limit";
-import {apelidoExibicao} from "../lib/apelido";
 import {registrarAtividade, removerAtividade} from "../lib/atividade-gancho";
 import {erroDe, log} from "../lib/log";
-import {notificarComentarioFoto} from "../lib/notificacoes";
 import {
   comentarioDe,
   dentroDoTeto,
@@ -22,15 +20,16 @@ import {
   paraComentarios,
   paraDetalhe,
 } from "../lib/post-foto-publico";
+import {respostaDoCorpo} from "../lib/comentario-interacao";
 import {
-  ERRO_COMENTAR_BLOQUEADO,
-  estaNoParBloqueado,
-} from "../lib/moderacao";
+  ERRO_COMENTARIO,
+  apagarComentarioDoPost,
+  comentarNoPost,
+  curtirComentarioDoPost,
+} from "../lib/comentario-post";
 import {encaminharPostParaStory, validarFotoStory} from "../lib/story-local";
 import {
-  bloqueioRepository,
   postFotoRepository,
-  usuarioRepository,
 } from "../repositories";
 import type {FotoPost, PostFoto} from "../types/post-foto";
 
@@ -43,6 +42,8 @@ import type {FotoPost, PostFoto} from "../types/post-foto";
  * GET    /posts/:id/comentarios
  * POST   /posts/:id/comentarios
  * DELETE /posts/:id/comentarios/:comentarioId
+ * POST   /posts/:id/comentarios/:comentarioId/curtida
+ * DELETE /posts/:id/comentarios/:comentarioId/curtida
  * POST   /posts/:id/story
  */
 export const postsRouter = Router();
@@ -53,7 +54,6 @@ postsRouter.use(rateLimitAutenticado);
 const JANELA_MS = 24 * 60 * 60 * 1000;
 const ERRO_FOTO = "foto inválida";
 const ERRO_POST = "Foto não encontrada";
-const ERRO_COMENTARIO = "Comentário não encontrado";
 const ERRO_STORY_GENERICO = "Não foi possível adicionar ao story";
 
 const campo = (body: unknown, nome: string): unknown =>
@@ -239,45 +239,17 @@ postsRouter.post("/:id/comentarios", async (req: Request, res: Response) => {
     if (!post) {
       return;
     }
-    if (!(await podeInteragirComPost(post, uid))) {
-      res.status(403).json({erro: ERRO_NAO_MEMBRO});
-      return;
-    }
     const texto = comentarioDe(campo(req.body, "texto"));
     if (!texto.ok) {
       res.status(400).json({erro: texto.erro});
       return;
     }
-    if (uid !== post.usuarioId) {
-      const bloqueados = await bloqueioRepository.setDoPar(uid);
-      if (estaNoParBloqueado(bloqueados, post.usuarioId)) {
-        res.status(403).json({erro: ERRO_COMENTAR_BLOQUEADO});
-        return;
-      }
-    }
-    const resultado = await postFotoRepository.comentar({
-      postId: post.id,
-      usuarioId: uid,
-      texto: texto.valor,
-    });
-    if (resultado.tipo === "post_ausente") {
-      res.status(404).json({erro: ERRO_POST});
+    const resultado = await comentarNoPost(post, uid, texto.valor, respostaDoCorpo(req.body));
+    if (!resultado.ok) {
+      res.status(resultado.status).json({erro: resultado.erro});
       return;
     }
-    if (uid !== post.usuarioId) {
-      try {
-        const eu = await usuarioRepository.buscarPorId(uid);
-        await notificarComentarioFoto(post.usuarioId, post.id, apelidoExibicao(eu), uid);
-      } catch (error) {
-        log.warn("PostFoto", "Falha no push de comentário", {
-          uid,
-          postId: post.id,
-          ...erroDe(error),
-        });
-      }
-    }
-    const [publico] = await paraComentarios([resultado.comentario], post, uid);
-    res.status(201).json(publico);
+    res.status(201).json(resultado.comentario);
   } catch (error) {
     responderErro(res, error);
   }
@@ -287,27 +259,51 @@ postsRouter.delete(
   "/:id/comentarios/:comentarioId",
   async (req: Request, res: Response) => {
     try {
-      const uid = req.usuario?.uid;
-      const postId = lerParam(req.params.id);
-      const [post, comentario] = await Promise.all([
-        postFotoRepository.buscarPorId(postId),
-        postFotoRepository.buscarComentario(lerParam(req.params.comentarioId)),
-      ]);
-      if (!post || !comentario || comentario.postId !== postId) {
+      const uid = req.usuario?.uid as string;
+      const post = await postFotoRepository.buscarPorId(lerParam(req.params.id));
+      if (!post) {
         res.status(404).json({erro: ERRO_COMENTARIO});
         return;
       }
-      if (uid !== comentario.usuarioId && uid !== post.usuarioId) {
-        res.status(403).json({erro: "não dá para apagar"});
+      const resultado = await apagarComentarioDoPost(post, uid, lerParam(req.params.comentarioId));
+      if (!resultado.ok) {
+        res.status(resultado.status).json({erro: resultado.erro});
         return;
       }
-      await postFotoRepository.apagarComentario(comentario);
       res.status(204).send();
     } catch (error) {
       responderErro(res, error);
     }
   },
 );
+
+const curtidaDeComentario = (curtir: boolean) => async (req: Request, res: Response) => {
+  try {
+    const uid = req.usuario?.uid as string;
+    const post = await postOu404(req, res);
+    if (!post) {
+      return;
+    }
+    const resultado = await curtirComentarioDoPost(
+      post,
+      uid,
+      lerParam(req.params.comentarioId),
+      curtir,
+    );
+    if (!resultado.ok) {
+      res.status(resultado.status).json({erro: resultado.erro});
+      return;
+    }
+    res
+      .status(curtir && resultado.mudou ? 201 : 200)
+      .json({curtido: resultado.curtido, totalCurtidas: resultado.totalCurtidas});
+  } catch (error) {
+    responderErro(res, error);
+  }
+};
+
+postsRouter.post("/:id/comentarios/:comentarioId/curtida", curtidaDeComentario(true));
+postsRouter.delete("/:id/comentarios/:comentarioId/curtida", curtidaDeComentario(false));
 
 postsRouter.post("/:id/story", async (req: Request, res: Response) => {
   try {

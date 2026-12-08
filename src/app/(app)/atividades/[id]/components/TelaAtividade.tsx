@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CampoComentario } from "@/components/comentarios/CampoComentario";
-import { ItemComentario } from "@/components/comentarios/ItemComentario";
+import { ThreadComentarios } from "@/components/comentarios/ThreadComentarios";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
 import type { ItemAtividade } from "@/types/atividade";
@@ -128,23 +128,25 @@ export const TelaAtividade = ({ atividadeId }: Props) => {
             {!comentarios.carregando && comentarios.itens.length === 0 ? (
               <p className={styles.folhaVazio}>Nenhum comentário ainda</p>
             ) : null}
-            <ul>
-              {[...comentarios.itens].reverse().map((c) => (
-                <ItemComentario
-                  key={c.id}
-                  comentario={c}
-                  onApagar={(id) => void comentarios.apagar(id)}
-                  alvoDenuncia={
-                    item.tipo === "foto" ? "comentario_post" : "comentario_atividade"
-                  }
-                />
-              ))}
-            </ul>
+            <ThreadComentarios
+              itens={comentarios.itens}
+              onApagar={(id) => void comentarios.apagar(id)}
+              onCurtir={
+                item.podeInteragir !== false
+                  ? (id) => void comentarios.alternarCurtida(id)
+                  : undefined
+              }
+              onResponder={item.podeInteragir !== false ? comentarios.responder : undefined}
+              alvoDenuncia={item.tipo === "foto" ? "comentario_post" : "comentario_atividade"}
+            />
             <CampoComentario
               enviando={comentarios.enviando}
               erro={comentarios.erroEnvio}
               onEnviar={comentarios.enviar}
               autoFoco
+              focoPedido={comentarios.focoPedido}
+              respondendo={comentarios.respondendo}
+              onCancelarResposta={comentarios.cancelarResposta}
             />
           </section>
         ) : null}

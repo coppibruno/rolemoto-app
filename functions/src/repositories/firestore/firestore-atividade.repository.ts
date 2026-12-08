@@ -42,6 +42,9 @@ const TIPOS = new Set<string>([
 ]);
 const ALVOS = new Set<string>(["post", "telemetria", "role", "evento", "local", "motoclube"]);
 
+const textoOuNull = (valor: unknown): string | null =>
+  typeof valor === "string" && valor.trim() ? valor : null;
+
 const contador = (valor: unknown): number =>
   typeof valor === "number" && Number.isFinite(valor) && valor > 0 ? Math.floor(valor) : 0;
 
@@ -77,6 +80,9 @@ const toComentario = (snap: DocumentSnapshot): ComentarioAtividade => {
     atividadeId: String(data.atividadeId ?? ""),
     usuarioId: String(data.usuarioId ?? ""),
     texto: String(data.texto ?? ""),
+    totalCurtidas: contador(data.totalCurtidas),
+    respostaA: textoOuNull(data.respostaA),
+    respostaAUid: textoOuNull(data.respostaAUid),
     createdAt: toIso(data.createdAt),
   };
 };
@@ -343,6 +349,9 @@ export class FirestoreAtividadeRepository implements AtividadeRepository {
         atividadeId: dados.atividadeId,
         usuarioId: dados.usuarioId,
         texto: dados.texto,
+        totalCurtidas: 0,
+        respostaA: dados.respostaA,
+        respostaAUid: dados.respostaAUid,
         createdAt: FieldValue.serverTimestamp(),
       });
       tx.update(atividadeRef, {

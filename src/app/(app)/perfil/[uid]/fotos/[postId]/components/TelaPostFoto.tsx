@@ -80,6 +80,12 @@ export const TelaPostFoto = ({ autorUid, postId }: Props) => {
                 onAnteriores={() => void comentarios.carregarAnteriores()}
                 onTentar={() => void comentarios.recarregar()}
                 onApagar={(id) => void comentarios.apagar(id)}
+                onCurtir={
+                  post.podeInteragir !== false
+                    ? (id) => void comentarios.alternarCurtida(id)
+                    : undefined
+                }
+                onResponder={post.podeInteragir !== false ? comentarios.responder : undefined}
               />
             </div>
           </>
@@ -90,7 +96,9 @@ export const TelaPostFoto = ({ autorUid, postId }: Props) => {
           enviando={comentarios.enviando}
           erro={comentarios.erroEnvio}
           onEnviar={comentarios.enviar}
-          focoPedido={focoPedido}
+          focoPedido={focoPedido + comentarios.focoPedido}
+          respondendo={comentarios.respondendo}
+          onCancelarResposta={comentarios.cancelarResposta}
         />
       ) : null}
     </div>

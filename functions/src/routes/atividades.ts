@@ -6,16 +6,31 @@ import {responderErro} from "../middleware/errors";
 import {rateLimitAutenticado} from "../middleware/rate-limit";
 import {apelidoExibicao} from "../lib/apelido";
 import {aceitaComentario, idAtividade, textoDoComentario} from "../lib/atividade";
-import {montarItens, paraComentariosPublicos, removerSumidas} from "../lib/atividade-publica";
+import {montarItens, removerSumidas} from "../lib/atividade-publica";
+import {
+  ERRO_RESPOSTA,
+  avisarCurtida,
+  avisarResposta,
+  paraComentariosPublicos,
+  resolverResposta,
+  respostaBloqueada,
+  respostaDoCorpo,
+} from "../lib/comentario-interacao";
+import {
+  apagarComentarioDoPost,
+  comentarNoPost,
+  curtirComentarioDoPost,
+} from "../lib/comentario-post";
 import {erroDe, log} from "../lib/log";
 import {
   ERRO_COMENTAR_BLOQUEADO,
   estaNoParBloqueado,
 } from "../lib/moderacao";
-import {notificarComentarioAtividade, notificarComentarioFoto} from "../lib/notificacoes";
+import {notificarComentarioAtividade} from "../lib/notificacoes";
 import {
   atividadeRepository,
   bloqueioRepository,
+  comentarioCurtidaRepository,
   postFotoRepository,
   usuarioRepository,
 } from "../repositories";
@@ -31,6 +46,8 @@ import type {PostFoto} from "../types/post-foto";
  * GET    /atividades/:id/comentarios
  * POST   /atividades/:id/comentarios
  * DELETE /atividades/:id/comentarios/:comentarioId
+ * POST   /atividades/:id/comentarios/:comentarioId/curtida
+ * DELETE /atividades/:id/comentarios/:comentarioId/curtida
  *
  * O tipo `foto` usa a conversa do post (`userspostcomentario`).
  */
@@ -156,6 +173,8 @@ atividadesRouter.delete("/:id/curtida", async (req: Request, res: Response) => {
   }
 });
 
+const urlDaAtividade = (atividade: Atividade): string => `/atividades/${atividade.id}`;
+
 atividadesRouter.get("/:id/comentarios", async (req: Request, res: Response) => {
   try {
     const uid = req.usuario?.uid as string;
@@ -172,7 +191,7 @@ atividadesRouter.get("/:id/comentarios", async (req: Request, res: Response) => 
         return;
       }
       res.json({
-        itens: await paraComentariosPublicos(pagina.itens, post.usuarioId, uid),
+        itens: await paraComentariosPublicos(pagina.itens, "post", post.usuarioId, uid),
         proximoCursor: pagina.proximoCursor,
       });
       return;
@@ -188,7 +207,7 @@ atividadesRouter.get("/:id/comentarios", async (req: Request, res: Response) => 
       return;
     }
     res.json({
-      itens: await paraComentariosPublicos(pagina.itens, atividade.autorId, uid),
+      itens: await paraComentariosPublicos(pagina.itens, "atividade", atividade.autorId, uid),
       proximoCursor: pagina.proximoCursor,
     });
   } catch (error) {
@@ -213,6 +232,19 @@ atividadesRouter.post("/:id/comentarios", async (req: Request, res: Response) =>
       res.status(400).json({erro: texto.erro});
       return;
     }
+    const idResposta = respostaDoCorpo(corpo);
+
+    if (atividade.tipo === "foto") {
+      const post = await postDaFoto(atividade, res);
+      if (!post) return;
+      const resultado = await comentarNoPost(post, uid, texto.valor, idResposta);
+      if (!resultado.ok) {
+        res.status(resultado.status).json({erro: resultado.erro});
+        return;
+      }
+      res.status(201).json(resultado.comentario);
+      return;
+    }
 
     if (uid !== atividade.autorId) {
       const bloqueados = await bloqueioRepository.setDoPar(uid);
@@ -221,27 +253,14 @@ atividadesRouter.post("/:id/comentarios", async (req: Request, res: Response) =>
         return;
       }
     }
-
-    if (atividade.tipo === "foto") {
-      const post = await postDaFoto(atividade, res);
-      if (!post) return;
-      const resultado = await postFotoRepository.comentar({
-        postId: post.id,
-        usuarioId: uid,
-        texto: texto.valor,
-      });
-      if (resultado.tipo === "post_ausente") {
-        res.status(404).json({erro: ERRO_ATIVIDADE});
-        return;
-      }
-      if (uid !== post.usuarioId) {
-        await pushSemDerrubar({uid, postId: post.id}, async () => {
-          const eu = await usuarioRepository.buscarPorId(uid);
-          await notificarComentarioFoto(post.usuarioId, post.id, apelidoExibicao(eu), uid);
-        });
-      }
-      const [publico] = await paraComentariosPublicos([resultado.comentario], post.usuarioId, uid);
-      res.status(201).json(publico);
+    const alvo = idResposta ? await atividadeRepository.buscarComentario(idResposta) : null;
+    if (idResposta && (!alvo || alvo.atividadeId !== atividade.id)) {
+      res.status(404).json({erro: ERRO_RESPOSTA});
+      return;
+    }
+    const resposta = resolverResposta(alvo);
+    if (resposta?.respostaAUid && await respostaBloqueada(uid, resposta.respostaAUid)) {
+      res.status(403).json({erro: ERRO_COMENTAR_BLOQUEADO});
       return;
     }
 
@@ -249,12 +268,15 @@ atividadesRouter.post("/:id/comentarios", async (req: Request, res: Response) =>
       atividadeId: atividade.id,
       usuarioId: uid,
       texto: texto.valor,
+      respostaA: resposta?.respostaA ?? null,
+      respostaAUid: resposta?.respostaAUid ?? null,
     });
     if (resultado.tipo === "ausente") {
       res.status(404).json({erro: ERRO_ATIVIDADE});
       return;
     }
-    if (uid !== atividade.autorId) {
+    // O dono do item respondido recebe só o aviso de resposta.
+    if (uid !== atividade.autorId && resposta?.respostaAUid !== atividade.autorId) {
       await pushSemDerrubar({uid, atividadeId: atividade.id}, async () => {
         const eu = await usuarioRepository.buscarPorId(uid);
         await notificarComentarioAtividade(
@@ -267,8 +289,12 @@ atividadesRouter.post("/:id/comentarios", async (req: Request, res: Response) =>
         );
       });
     }
+    if (resposta?.respostaAUid) {
+      await avisarResposta(resposta.respostaAUid, uid, urlDaAtividade(atividade), texto.valor);
+    }
     const [publico] = await paraComentariosPublicos(
       [resultado.comentario],
+      "atividade",
       atividade.autorId,
       uid,
     );
@@ -291,19 +317,16 @@ atividadesRouter.delete(
       }
 
       if (atividade.tipo === "foto") {
-        const [post, comentario] = await Promise.all([
-          postFotoRepository.buscarPorId(atividade.alvoId),
-          postFotoRepository.buscarComentario(comentarioId),
-        ]);
-        if (!post || !comentario || comentario.postId !== post.id) {
+        const post = await postFotoRepository.buscarPorId(atividade.alvoId);
+        if (!post) {
           res.status(404).json({erro: ERRO_COMENTARIO});
           return;
         }
-        if (uid !== comentario.usuarioId && uid !== post.usuarioId) {
-          res.status(403).json({erro: "não dá para apagar"});
+        const resultado = await apagarComentarioDoPost(post, uid, comentarioId);
+        if (!resultado.ok) {
+          res.status(resultado.status).json({erro: resultado.erro});
           return;
         }
-        await postFotoRepository.apagarComentario(comentario);
         res.status(204).send();
         return;
       }
@@ -318,9 +341,68 @@ atividadesRouter.delete(
         return;
       }
       await atividadeRepository.apagarComentario(comentario);
+      await comentarioCurtidaRepository
+        .apagarDoComentario("atividade", comentario.id)
+        .catch((error) => {
+          log.warn("Atividade", "Falha ao apagar curtidas do comentário", {
+            comentarioId: comentario.id,
+            ...erroDe(error),
+          });
+        });
       res.status(204).send();
     } catch (error) {
       responderErro(res, error);
     }
   },
 );
+
+const curtidaDeComentario = (curtir: boolean) => async (req: Request, res: Response) => {
+  try {
+    const uid = req.usuario?.uid as string;
+    const atividade = await atividadeOu404(req, res);
+    if (!atividade) return;
+    const comentarioId = lerParam(req.params.comentarioId);
+
+    if (atividade.tipo === "foto") {
+      const post = await postDaFoto(atividade, res);
+      if (!post) return;
+      const resultado = await curtirComentarioDoPost(post, uid, comentarioId, curtir);
+      if (!resultado.ok) {
+        res.status(resultado.status).json({erro: resultado.erro});
+        return;
+      }
+      res
+        .status(curtir && resultado.mudou ? 201 : 200)
+        .json({curtido: resultado.curtido, totalCurtidas: resultado.totalCurtidas});
+      return;
+    }
+
+    const comentario = await atividadeRepository.buscarComentario(comentarioId);
+    if (!comentario || comentario.atividadeId !== atividade.id) {
+      res.status(404).json({erro: ERRO_COMENTARIO});
+      return;
+    }
+    if (curtir && await respostaBloqueada(uid, comentario.usuarioId)) {
+      res.status(403).json({erro: ERRO_COMENTAR_BLOQUEADO});
+      return;
+    }
+    const resultado = curtir ?
+      await comentarioCurtidaRepository.curtir("atividade", comentario.id, uid) :
+      await comentarioCurtidaRepository.descurtir("atividade", comentario.id, uid);
+    if (resultado.tipo === "ausente") {
+      res.status(404).json({erro: ERRO_COMENTARIO});
+      return;
+    }
+    if (curtir && resultado.mudou) {
+      await avisarCurtida(comentario.usuarioId, uid, urlDaAtividade(atividade), comentario.texto);
+    }
+    res
+      .status(curtir && resultado.mudou ? 201 : 200)
+      .json({curtido: curtir, totalCurtidas: resultado.totalCurtidas});
+  } catch (error) {
+    responderErro(res, error);
+  }
+};
+
+atividadesRouter.post("/:id/comentarios/:comentarioId/curtida", curtidaDeComentario(true));
+atividadesRouter.delete("/:id/comentarios/:comentarioId/curtida", curtidaDeComentario(false));

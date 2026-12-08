@@ -30,6 +30,8 @@ export type TipoPush =
   | "album_evento"
   | "comentario_foto"
   | "comentario_atividade"
+  | "resposta_comentario"
+  | "curtida_comentario"
   | "vinculo_mochilinha"
   | "convite_motoclube"
   | "role_motoclube"
@@ -556,6 +558,48 @@ export const notificarComentarioAtividade = async (
     atorUid: atorUid ?? null,
   });
 };
+
+const TRECHO_MAX = 80;
+const trecho = (texto: string): string =>
+  texto.length > TRECHO_MAX ? `${texto.slice(0, TRECHO_MAX - 1)}…` : texto;
+
+/** Alguém respondeu ao comentário do destinatário. Toque abre a conversa da foto/item. */
+export const notificarRespostaComentario = async (
+  destinatarioUid: string,
+  url: string,
+  nome: string,
+  texto: string,
+  atorUid: string,
+): Promise<ResultadoPush> =>
+  enviar(destinatarioUid, {
+    tipo: "resposta_comentario",
+    title: `${nome} respondeu ao seu comentário`,
+    body: trecho(texto),
+    url,
+    roleId: "",
+    localId: "",
+    eventoId: "",
+    atorUid,
+  });
+
+/** Alguém curtiu o comentário do destinatário. */
+export const notificarCurtidaComentario = async (
+  destinatarioUid: string,
+  url: string,
+  nome: string,
+  texto: string,
+  atorUid: string,
+): Promise<ResultadoPush> =>
+  enviar(destinatarioUid, {
+    tipo: "curtida_comentario",
+    title: `${nome} curtiu seu comentário`,
+    body: trecho(texto),
+    url,
+    roleId: "",
+    localId: "",
+    eventoId: "",
+    atorUid,
+  });
 
 /** Título com quem mandou; o corpo leva o trecho. Toque abre a conversa. */
 export const notificarMensagem = async (

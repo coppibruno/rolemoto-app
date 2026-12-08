@@ -1,6 +1,7 @@
 import { api } from "@/lib/api";
 import type {
   ComentarioPost,
+  RespostaCurtidaComentario,
   DetalhePost,
   ItemGradePost,
   NovoPost,
@@ -27,11 +28,17 @@ export const postsService = {
   comentarios: (id: string, cursor: string | null) =>
     api<PaginaPost<ComentarioPost>>(comCursor(`${doPost(id)}/comentarios`, cursor)),
 
-  comentar: (id: string, texto: string) =>
+  comentar: (id: string, texto: string, respostaA: string | null = null) =>
     api<ComentarioPost>(`${doPost(id)}/comentarios`, {
       method: "POST",
-      body: JSON.stringify({ texto }),
+      body: JSON.stringify(respostaA ? { texto, respostaA } : { texto }),
     }),
+
+  curtirComentario: (id: string, comentarioId: string, curtir: boolean) =>
+    api<RespostaCurtidaComentario>(
+      `${doPost(id)}/comentarios/${encodeURIComponent(comentarioId)}/curtida`,
+      { method: curtir ? "POST" : "DELETE" },
+    ),
 
   apagarComentario: (id: string, comentarioId: string) =>
     api<void>(`${doPost(id)}/comentarios/${encodeURIComponent(comentarioId)}`, {

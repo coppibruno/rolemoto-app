@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { CampoComentario } from "@/components/comentarios/CampoComentario";
-import { ItemComentario } from "@/components/comentarios/ItemComentario";
+import { ThreadComentarios } from "@/components/comentarios/ThreadComentarios";
 import type { ItemAtividade } from "@/types/atividade";
 import { useCamadaCheia } from "@/app/(app)/stories/camada-cheia";
 import { useComentariosAtividade } from "../hooks/useComentariosAtividade";
@@ -40,6 +40,7 @@ export const FolhaComentarios = ({ item, onFechar, onTotalMudou }: Props) => {
   }, [onFechar]);
 
   if (!montado) return null;
+  const podeInteragir = item.podeInteragir !== false;
 
   return createPortal(
     <>
@@ -74,23 +75,22 @@ export const FolhaComentarios = ({ item, onFechar, onTotalMudou }: Props) => {
         {!comentarios.carregando && comentarios.itens.length === 0 ? (
           <p className={styles.folhaVazio}>Nenhum comentário ainda</p>
         ) : null}
-        <ul className={styles.folhaLista}>
-          {[...comentarios.itens].reverse().map((c) => (
-            <ItemComentario
-              key={c.id}
-              comentario={c}
-              onApagar={(id) => void comentarios.apagar(id)}
-              alvoDenuncia={
-                item.tipo === "foto" ? "comentario_post" : "comentario_atividade"
-              }
-            />
-          ))}
-        </ul>
+        <ThreadComentarios
+          className={styles.folhaLista}
+          itens={comentarios.itens}
+          onApagar={(id) => void comentarios.apagar(id)}
+          onCurtir={podeInteragir ? (id) => void comentarios.alternarCurtida(id) : undefined}
+          onResponder={podeInteragir ? comentarios.responder : undefined}
+          alvoDenuncia={item.tipo === "foto" ? "comentario_post" : "comentario_atividade"}
+        />
         <CampoComentario
           enviando={comentarios.enviando}
           erro={comentarios.erroEnvio}
           onEnviar={comentarios.enviar}
           autoFoco={comentarios.itens.length === 0 && !comentarios.carregando}
+          focoPedido={comentarios.focoPedido}
+          respondendo={comentarios.respondendo}
+          onCancelarResposta={comentarios.cancelarResposta}
         />
       </div>
     </>,
