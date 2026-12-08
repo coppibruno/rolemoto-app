@@ -104,10 +104,49 @@ span.icone {
   gap: 10px;
 }
 
+/* Altura explícita: o trilho do carrossel usa height: 100% e não pode depender
+   de aspect-ratio + max-height (WebView antiga deixava a prévia com 0 px). */
 .previaCarrossel {
-  aspect-ratio: 4 / 5;
-  max-height: 52vh;
+  height: min(52vh, 125vw, 600px);
   border-radius: 1rem;
+}
+
+.previaCarregando {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.girando {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--surface-container-highest, #444);
+  border-top-color: var(--primary-container);
+  border-radius: 999px;
+  animation: girar 0.8s linear infinite;
+}
+
+.miniaturaPendente {
+  cursor: default;
+}
+
+.miniaturaPendente .girando {
+  width: 20px;
+  height: 20px;
+  border-width: 2px;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .tiraCabecalho {

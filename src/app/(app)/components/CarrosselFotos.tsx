@@ -11,6 +11,8 @@ type Props = {
   ajuste?: "cover" | "contain";
   /** Imagem visível mudou (arrastando ou pelas setas). */
   onIndice?: (indice: number) => void;
+  /** false para prévias locais (blob): carrega todas de uma vez. */
+  preguicoso?: boolean;
   /** Sobreposições (coração do toque duplo etc.). */
   children?: ReactNode;
 };
@@ -22,6 +24,7 @@ export const CarrosselFotos = ({
   className,
   ajuste = "cover",
   onIndice,
+  preguicoso = true,
   children,
 }: Props) => {
   const trilhoRef = useRef<HTMLDivElement>(null);
@@ -31,6 +34,11 @@ export const CarrosselFotos = ({
   useEffect(() => {
     onIndice?.(indice);
   }, [indice, onIndice]);
+
+  // Fotos saíram (prévia do post): não deixa o contador apontar para além do fim.
+  useEffect(() => {
+    if (total > 0 && indice > total - 1) setIndice(total - 1);
+  }, [total, indice]);
 
   const aoRolar = () => {
     const trilho = trilhoRef.current;
@@ -70,8 +78,7 @@ export const CarrosselFotos = ({
               src={url}
               alt={total > 1 ? `${alt} (${i + 1} de ${total})` : alt}
               className={ajuste === "contain" ? styles.contain : styles.cover}
-              loading={i === 0 ? "eager" : "lazy"}
-              decoding="async"
+              loading={i === 0 || !preguicoso ? "eager" : "lazy"}
               draggable={false}
             />
           </div>

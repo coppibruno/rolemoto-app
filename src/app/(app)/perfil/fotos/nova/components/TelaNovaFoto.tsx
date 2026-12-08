@@ -43,7 +43,7 @@ export const TelaNovaFoto = () => {
       </header>
       <div className={styles.corpo}>
         <EntradaFotoStory captura={nova.captura} multiplo />
-        {nova.previews.length > 0 ? (
+        {nova.previews.length > 0 || nova.captura.pendentes > 0 ? (
           <FotosSelecionadas
             previews={nova.previews}
             captura={nova.captura}

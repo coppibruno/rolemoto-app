@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
@@ -12,12 +12,22 @@ import { recarregarTemStories } from "@/app/(app)/stories/hooks/useTemStories";
 import { guardarAvisoPublicacao } from "../../../aviso-publicacao";
 import { postsService } from "../../../services/posts.service";
 
+type FotoEscolhida = { arquivo: File; url: string };
+
 export const useNovaFoto = () => {
   const router = useRouter();
   const { firebaseUser } = useAuth();
-  /** Carrossel na ordem escolhida; a primeira é a capa. */
-  const [arquivos, setArquivos] = useState<File[]>([]);
-  const [previews, setPreviews] = useState<string[]>([]);
+  /**
+   * Carrossel na ordem escolhida; a primeira é a capa. Cada foto ganha a URL de
+   * prévia uma vez só (recriar a cada mudança fazia a WebView mostrar a tela vazia
+   * até o próximo toque).
+   */
+  const [fotos, setFotos] = useState<FotoEscolhida[]>([]);
+  const fotosRef = useRef<FotoEscolhida[]>([]);
+  const trocarFotos = (proximas: FotoEscolhida[]) => {
+    fotosRef.current = proximas;
+    setFotos(proximas);
+  };
   const [avisoLimite, setAvisoLimite] = useState(false);
   const [legenda, setLegenda] = useState("");
   const [marca, setMarca] = useState<MencaoOpcao | null>(null);
@@ -29,13 +39,11 @@ export const useNovaFoto = () => {
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const adicionar = useCallback((arquivo: File) => {
-    setArquivos((atual) => {
-      if (atual.length >= LIMITE_FOTOS_POST) {
-        setAvisoLimite(true);
-        return atual;
-      }
-      return [...atual, arquivo];
-    });
+    if (fotosRef.current.length >= LIMITE_FOTOS_POST) {
+      setAvisoLimite(true);
+      return;
+    }
+    trocarFotos([...fotosRef.current, { arquivo, url: URL.createObjectURL(arquivo) }]);
   }, []);
   const captura = useCapturaFoto(adicionar);
 
@@ -45,25 +53,27 @@ export const useNovaFoto = () => {
     if (id) setMarcaClube({ id, nome: q.get("nome") ?? "motoclube", slug: q.get("slug") ?? "" });
   }, []);
 
-  useEffect(() => {
-    const urls = arquivos.map((arquivo) => URL.createObjectURL(arquivo));
-    setPreviews(urls);
-    return () => urls.forEach((url) => URL.revokeObjectURL(url));
-  }, [arquivos]);
+  useEffect(
+    () => () => fotosRef.current.forEach((foto) => URL.revokeObjectURL(foto.url)),
+    [],
+  );
 
   const remover = (indice: number) => {
+    const atual = fotosRef.current;
+    if (!atual[indice]) return;
     setAvisoLimite(false);
-    setArquivos((atual) => atual.filter((_, i) => i !== indice));
+    URL.revokeObjectURL(atual[indice].url);
+    trocarFotos(atual.filter((_, i) => i !== indice));
   };
 
   /** Leva a foto para o começo: vira a capa (grade, story ao publicar). */
   const tornarCapa = (indice: number) => {
-    setArquivos((atual) =>
-      indice <= 0 || indice >= atual.length
-        ? atual
-        : [atual[indice], ...atual.filter((_, i) => i !== indice)],
-    );
+    const atual = fotosRef.current;
+    if (indice <= 0 || indice >= atual.length) return;
+    trocarFotos([atual[indice], ...atual.filter((_, i) => i !== indice)]);
   };
+
+  const arquivos = fotos.map((foto) => foto.arquivo);
 
   const publicar = async () => {
     if (arquivos.length === 0 || enviando) return;
@@ -101,7 +111,7 @@ export const useNovaFoto = () => {
   return {
     captura,
     arquivos,
-    previews,
+    previews: fotos.map((foto) => foto.url),
     podeAdicionar: arquivos.length < LIMITE_FOTOS_POST,
     remover,
     tornarCapa,

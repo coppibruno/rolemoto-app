@@ -17,6 +17,8 @@ export const useCapturaFoto = (aoFoto: (arquivo: File) => void) => {
   const [cameraAberta, setCameraAberta] = useState(false);
   const [pedidoInicial, setPedidoInicial] = useState<Promise<MediaStream> | null>(null);
   const [preparando, setPreparando] = useState(false);
+  /** Quantas fotos escolhidas ainda estão sendo preparadas (para mostrar o lugar delas). */
+  const [pendentes, setPendentes] = useState(0);
 
   /** Converte/valida; devolve o arquivo pronto ou a mensagem de erro. */
   const preparar = async (arquivo: File): Promise<File | string> => {
@@ -42,6 +44,7 @@ export const useCapturaFoto = (aoFoto: (arquivo: File) => void) => {
   const receberVarios = (arquivos: File[]) => {
     if (arquivos.length === 0) return;
     setPreparando(true);
+    setPendentes(arquivos.length);
     setErro(null);
     void (async () => {
       let ultimoErro: string | null = null;
@@ -49,9 +52,11 @@ export const useCapturaFoto = (aoFoto: (arquivo: File) => void) => {
         const resultado = await preparar(arquivo);
         if (typeof resultado === "string") ultimoErro = resultado;
         else aoFoto(resultado);
+        setPendentes((n) => Math.max(0, n - 1));
       }
       setCameraAberta(false);
       setErro(ultimoErro);
+      setPendentes(0);
       setPreparando(false);
     })();
   };
@@ -85,6 +90,7 @@ export const useCapturaFoto = (aoFoto: (arquivo: File) => void) => {
     cameraAberta,
     pedidoInicial,
     preparando,
+    pendentes,
     abrir,
     fecharCamera: () => setCameraAberta(false),
     receber,
