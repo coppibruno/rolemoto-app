@@ -67,9 +67,17 @@ export const formatarHorarioSaida = (iso: string, oculta?: boolean): string => {
   return `${nomeDiaSemana(data)}, ${diaMes} · ${hora}`;
 };
 
-/** Badge do card de evento: "Quarta-feira, 18/11 às 19:30". */
-export const formatarHorarioEvento = (iso: string): string => {
+/** Badge do card de evento: "Quarta-feira, 18/11 às 19:30". `oculta`: texto no lugar da hora. */
+export const formatarHorarioEvento = (iso: string, oculta?: string): string => {
   const data = new Date(iso);
+  const diaMes0 = formatarDiaMes(data);
+  if (oculta) {
+    const ymd0 = ymdSaoPaulo(data);
+    const hoje0 = ymdSaoPaulo(new Date());
+    const dia0 =
+      ymd0 === hoje0 ? "Hoje" : ymd0 === somarDiasYmd(hoje0, 1) ? "Amanhã" : nomeDiaSemana(data);
+    return `${dia0}, ${diaMes0} · ${oculta}`;
+  }
   const hora = formatarHora(iso);
   const diaMes = formatarDiaMes(data);
   const ymd = ymdSaoPaulo(data);
@@ -82,7 +90,9 @@ export const formatarHorarioEvento = (iso: string): string => {
 export const formatarPeriodoEvento = (
   aberturaIso: string,
   encerramentoIso: string | null,
+  oculta?: string,
 ): string => {
+  if (oculta) return formatarHorarioEvento(aberturaIso, oculta);
   const inicio = formatarHorarioEvento(aberturaIso);
   if (!encerramentoIso) return inicio;
   const ymdAbertura = ymdSaoPaulo(new Date(aberturaIso));

@@ -9,9 +9,10 @@ type Props = {
   item: ItemMenuConfig;
   destacado: boolean;
   admin?: boolean;
+  lider?: boolean;
 };
 
-export const BotaoIncluir = ({ item, destacado, admin }: Props) => {
+export const BotaoIncluir = ({ item, destacado, admin, lider }: Props) => {
   const menu = useMenuIncluir();
   const classeFab = `${styles.fab} ${destacado ? styles.fabDestacado : ""}`;
 
@@ -31,6 +32,7 @@ export const BotaoIncluir = ({ item, destacado, admin }: Props) => {
           aberto={menu.aberto}
           menuRef={menu.menuRef}
           admin={admin === true}
+          lider={lider === true}
           onFechar={menu.fechar}
         />
         <button

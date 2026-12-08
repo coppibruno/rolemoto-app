@@ -6,10 +6,26 @@ import styles from "../evento-detalhe.module.css";
 
 type Props = {
   local: Localizacao;
+  /** Evento restrito e quem lê ainda não entrou: sem mapa nem endereço. */
+  oculto?: boolean;
 };
 
-export const BlocoLocalizacaoEvento = ({ local }: Props) => {
+export const BlocoLocalizacaoEvento = ({ local, oculto }: Props) => {
   const nome = local.nome.trim() || "Local do evento";
+
+  if (oculto) {
+    return (
+      <section className={styles.card}>
+        <h3 className={styles.cardTitulo}>{TITULO_LOCAL}</h3>
+        <p className={styles.sigiloEvento}>
+          <span className="material-symbols-outlined" aria-hidden>
+            lock
+          </span>
+          {local.endereco}
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section className={styles.card}>

@@ -601,7 +601,7 @@
       "papel": "piloto",
       "prioridade": "P0",
       "cenario": "Evento pago exige confirmação de ingresso",
-      "passos": "Evento acesso=ingresso; tocar inscrição; abrir link; confirmar Já comprei",
+      "passos": "Evento acesso=ingresso; tocar Comprar ingresso abre o link sem inscrever; tocar Já tenho ingresso inscreve",
       "resultado_esperado": "Só após confirmação POST inscrição; sem webhook Sympla",
       "precondicoes": "Evento com linkIngresso",
       "spec_ref": "SPEC 026"

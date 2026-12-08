@@ -57,6 +57,11 @@ const lerAlbuns = (bruto: unknown): AlbumEvento[] => {
   return saida;
 };
 
+const lerParticipacao = (valor: unknown): Evento["participacao"] =>
+  valor === "fechado" || valor === "so_membros" || valor === "membros_e_pedidos" ?
+    valor :
+    "aberto";
+
 const toEvento = (snap: DocumentSnapshot): Evento => {
   const data = snap.data() ?? {};
   const atracoesBrutas = Array.isArray(data.atracoes) ? data.atracoes : [];
@@ -87,6 +92,9 @@ const toEvento = (snap: DocumentSnapshot): Evento => {
     fotoCapaUrl: String(data.fotoCapaUrl ?? ""),
     informacoes: String(data.informacoes ?? ""),
     criadorId: String(data.criadorId ?? ""),
+    motoclubeId:
+      typeof data.motoclubeId === "string" && data.motoclubeId ? data.motoclubeId : null,
+    participacao: lerParticipacao(data.participacao),
     serieId: typeof data.serieId === "string" && data.serieId ? data.serieId : null,
     ocorrenciaYmd:
       typeof data.ocorrenciaYmd === "string" && data.ocorrenciaYmd ?
@@ -128,6 +136,8 @@ const documentoNovo = (dados: EventoCreate) => ({
   fotoCapaUrl: dados.fotoCapaUrl,
   informacoes: dados.informacoes,
   criadorId: dados.criadorId,
+  motoclubeId: dados.motoclubeId,
+  participacao: dados.participacao,
   serieId: dados.serieId,
   ocorrenciaYmd: dados.ocorrenciaYmd,
   ocorrenciaAjustada: dados.ocorrenciaAjustada,
@@ -157,6 +167,8 @@ const camposConteudo = (dados: EventoPublicacao) => ({
   atracoes: dados.atracoes,
   fotoCapaUrl: dados.fotoCapaUrl,
   informacoes: dados.informacoes,
+  motoclubeId: dados.motoclubeId,
+  participacao: dados.participacao,
   serieId: dados.serieId,
   ocorrenciaYmd: dados.ocorrenciaYmd,
   ocorrenciaAjustada: dados.ocorrenciaAjustada,

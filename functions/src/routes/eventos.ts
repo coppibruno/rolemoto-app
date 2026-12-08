@@ -29,6 +29,8 @@ import {
   bloqueioRepository,
   eventoRepository,
   localRepository,
+  motoclubeRepository,
+  pedidoEventoRepository,
   usuarioEventoFeedbackRepository,
   usuarioEventoRepository,
   usuarioRepository,
@@ -42,6 +44,15 @@ import {avaliacaoEventoRouter} from "./avaliacao-evento";
 import {storiesEventoRouter} from "./stories-evento";
 import {apelidoExibicao} from "../lib/apelido";
 import {podePublicarAlbum} from "../lib/album-evento";
+import {
+  ERRO_GERENCIAR_EVENTO,
+  podeGerenciarEvento,
+  resolverClubeDoEvento,
+} from "../lib/permissao-evento";
+import {avisarNovoEventoDoClube} from "../lib/motoclube-servico";
+import {aplicarSigiloEventos, leitorDe} from "../lib/sigilo-evento";
+import {aprovadorDoEvento, validarModoComClube} from "../lib/participacao-evento";
+import type {Evento} from "../types/evento";
 
 /**
  * REST de eventos (destino fixo).
@@ -49,8 +60,9 @@ import {podePublicarAlbum} from "../lib/album-evento";
  * GET    /eventos
  * GET    /eventos/:id
  * GET    /eventos/:id/participantes
- * POST   /eventos   (admin do documento users)
- * DELETE /eventos/:id (admin)
+ * POST   /eventos   (admin; líder de motoclube, só do próprio clube)
+ * PATCH  /eventos/:id (admin ou líder atual do clube do evento)
+ * DELETE /eventos/:id (admin ou líder atual do clube do evento)
  * GET|POST|DELETE /eventos/:id/inscricao
  * POST   /eventos/:id/convites/situacao
  * POST   /eventos/:id/convites
@@ -89,6 +101,14 @@ const marcarInscritos = async <T extends {id: string}>(
     inscrito: inscritos.has(item.id),
   }));
 };
+
+/** Horário e local escondidos de quem ainda não entrou + a situação do botão. */
+const comSigilo = async <T extends Evento & {inscrito: boolean}>(itens: T[], uid: string) =>
+  aplicarSigiloEventos(
+    itens,
+    await leitorDe(uid),
+    new Set(itens.filter((item) => item.inscrito).map((item) => item.id)),
+  );
 
 const marcarAvaliados = async <T extends {id: string}>(
   itens: T[],
@@ -199,7 +219,7 @@ eventosRouter.get("/", async (req: Request, res: Response) => {
           participantes: participantesPorEvento.get(item.id) ?? blocoVazio(),
         })),
       );
-      res.json(comRecorrencia);
+      res.json(await comSigilo(comRecorrencia, uid));
       return;
     }
 
@@ -235,7 +255,7 @@ eventosRouter.get("/", async (req: Request, res: Response) => {
         participantes: participantesPorEvento.get(item.id) ?? blocoVazio(),
       })),
     );
-    res.json(comRecorrencia);
+    res.json(await comSigilo(comRecorrencia, uid));
   } catch (error) {
     responderErro(res, error);
   }
@@ -329,6 +349,11 @@ eventosRouter.get("/:id", async (req: Request, res: Response) => {
       ]);
 
     const admin = perfil?.admin === true;
+    const clube = evento.motoclubeId ?
+      await motoclubeRepository.buscarPorId(evento.motoclubeId) :
+      null;
+    const possoGerenciar =
+      admin || Boolean(clube && clube.status === "ativo" && clube.liderId === uid);
     const fotografo = fotografoDoc ?
       {
         uid: fotografoDoc.uid,
@@ -350,14 +375,37 @@ eventosRouter.get("/:id", async (req: Request, res: Response) => {
       albuns: evento.albuns.map(({id, url, createdAt}) => ({id, url, createdAt})),
       possoPublicarAlbum: podePublicarAlbum(uid, evento.fotografoId, admin),
       possoGerenciarFotografo: admin,
+      possoGerenciar,
+      motoclube: clube ?
+        {
+          id: clube.id,
+          slug: clube.slug,
+          nome: clube.nome,
+          sigla: clube.sigla,
+          brasaoUrl: clube.brasaoUrl,
+        } :
+        null,
     }]);
-    res.json(resposta);
+    const liderAtual = clube && clube.status === "ativo" ? clube.liderId : null;
+    const possoAprovar = aprovadorDoEvento(evento, liderAtual) === uid;
+    const [comSigiloDetalhe] = await aplicarSigiloEventos(
+      [resposta],
+      {uid, clubeDoLeitor: perfil?.motoclube?.id ?? null, admin},
+      new Set(inscricao ? [evento.id] : []),
+    );
+    res.json({
+      ...comSigiloDetalhe,
+      possoAprovar,
+      pedidosPendentes: possoAprovar ?
+        (await pedidoEventoRepository.listarPendentes(evento.id)).length :
+        0,
+    });
   } catch (error) {
     responderErro(res, error);
   }
 });
 
-eventosRouter.post("/", exigirAdmin, async (req: Request, res: Response) => {
+eventosRouter.post("/", async (req: Request, res: Response) => {
   try {
     const uid = req.usuario?.uid;
     if (!uid) {
@@ -371,6 +419,20 @@ eventosRouter.post("/", exigirAdmin, async (req: Request, res: Response) => {
       return;
     }
 
+    const clube = await resolverClubeDoEvento(uid, validado.dados.motoclubeId);
+    if (!clube.ok) {
+      res.status(clube.status).json({erro: clube.erro});
+      return;
+    }
+    const erroModo = validarModoComClube(
+      validado.dados.participacao,
+      clube.motoclubeId ? await motoclubeRepository.buscarPorId(clube.motoclubeId) : null,
+    );
+    if (erroModo) {
+      res.status(400).json({erro: erroModo});
+      return;
+    }
+
     const localId = await resolverLocalIdPost(req.body);
     if (!localId.ok) {
       res.status(400).json({erro: localId.erro});
@@ -379,9 +441,11 @@ eventosRouter.post("/", exigirAdmin, async (req: Request, res: Response) => {
 
     const criado = await eventoRepository.criar({
       ...validado.dados,
+      motoclubeId: clube.motoclubeId,
       localId: localId.localId,
       criadorId: uid,
     });
+    await avisarNovoEventoDoClube(criado);
     await agendarAvisoEvento(
       {eventoId: criado.id, titulo: criado.titulo},
       criado.dataHoraAbertura,
@@ -397,10 +461,31 @@ eventosRouter.post("/", exigirAdmin, async (req: Request, res: Response) => {
   }
 });
 
-eventosRouter.patch("/:id", exigirAdmin, async (req: Request, res: Response) => {
+/** Admin, ou o líder atual do clube do evento. Responde 404/403 e devolve `null`. */
+const exigirGerenciarEvento = async (
+  req: Request,
+  res: Response,
+): Promise<Evento | null> => {
+  const uid = req.usuario?.uid;
+  if (!uid) {
+    res.status(401).json({erro: "Não autenticado"});
+    return null;
+  }
+  const evento = await eventoRepository.buscarPorId(param(req, "id"));
+  if (!evento) {
+    res.status(404).json({erro: "Evento não encontrado"});
+    return null;
+  }
+  if (!(await podeGerenciarEvento(uid, evento.motoclubeId))) {
+    res.status(403).json({erro: ERRO_GERENCIAR_EVENTO});
+    return null;
+  }
+  return evento;
+};
+
+eventosRouter.patch("/:id", async (req: Request, res: Response) => {
   try {
-    if (!req.usuario?.uid) {
-      res.status(401).json({erro: "Não autenticado"});
+    if (!(await exigirGerenciarEvento(req, res))) {
       return;
     }
 
@@ -438,8 +523,11 @@ eventosRouter.patch("/:id", exigirAdmin, async (req: Request, res: Response) => 
   }
 });
 
-eventosRouter.delete("/:id", exigirAdmin, async (req: Request, res: Response) => {
+eventosRouter.delete("/:id", async (req: Request, res: Response) => {
   try {
+    if (!(await exigirGerenciarEvento(req, res))) {
+      return;
+    }
     const id = param(req, "id");
     const resultado = await apagarEvento(id);
     if (resultado === "ausente") {

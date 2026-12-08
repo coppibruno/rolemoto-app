@@ -14,6 +14,8 @@ export type ItemMenuIncluirConfig = {
   subtitulo: string;
   emBreve?: boolean;
   soAdmin?: boolean;
+  /** Além do admin, o líder de motoclube também vê. */
+  tambemLider?: boolean;
 };
 
 export const ITENS_MENU_INCLUIR: ItemMenuIncluirConfig[] = [
@@ -38,6 +40,7 @@ export const ITENS_MENU_INCLUIR: ItemMenuIncluirConfig[] = [
     titulo: "Evento",
     subtitulo: "Encontro no destino fixo",
     soAdmin: true,
+    tambemLider: true,
   },
   {
     id: "local",
@@ -83,5 +86,8 @@ export const ITENS_MENU_INCLUIR: ItemMenuIncluirConfig[] = [
 
 export const itensMenuIncluirPara = (
   admin: boolean,
+  lider = false,
 ): ItemMenuIncluirConfig[] =>
-  ITENS_MENU_INCLUIR.filter((item) => admin || !item.soAdmin);
+  ITENS_MENU_INCLUIR.filter(
+    (item) => admin || !item.soAdmin || (lider && item.tambemLider === true),
+  );

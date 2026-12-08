@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { eventoAceitaConvite } from "@/lib/evento-aberto";
+import { ROTULO_PARTICIPACAO, horaOcultaEvento } from "@/lib/sigilo-saida";
 import type { EventoFeedItem } from "@/types/evento";
 import { LABELS_ACESSO_EVENTO } from "../constants";
 import { formatarPeriodoEvento } from "../formatar-horario";
@@ -49,8 +50,20 @@ export const EventoCard = ({ evento }: Props) => {
               {formatarPeriodoEvento(
                 evento.dataHoraAbertura,
                 evento.dataHoraEncerramento,
+                evento.horarioOculto ? horaOcultaEvento(evento.participacao) : undefined,
               )}
             </span>
+            {evento.participacao && evento.participacao !== "aberto" ? (
+              <span className={styles.badgeRestrito}>
+                <span className="material-symbols-outlined" aria-hidden>
+                  lock
+                </span>
+                {ROTULO_PARTICIPACAO[evento.participacao]}
+                {evento.motoclubeSigla && evento.participacao !== "fechado"
+                  ? ` · ${evento.motoclubeSigla}`
+                  : ""}
+              </span>
+            ) : null}
             {evento.recorrencia ? (
               <span className={styles.badgeQuando}>{evento.recorrencia.rotulo}</span>
             ) : null}
@@ -116,6 +129,9 @@ export const EventoCard = ({ evento }: Props) => {
           acesso={evento.acesso}
           linkIngresso={evento.linkIngresso}
           inscrito={evento.inscrito}
+          participacao={evento.participacao}
+          situacao={evento.situacao}
+          motoclubeSigla={evento.motoclubeSigla}
         />
         {mostrarAvaliar || mostrarVerAvaliacao ? (
           <div className={styles.cardEventoAcoesExtra}>

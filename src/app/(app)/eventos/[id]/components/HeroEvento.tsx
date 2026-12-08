@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { urlClube } from "@/lib/motoclube";
 import { OPCOES_TIPO } from "@/app/(app)/criar-evento/constants";
 import { labelCountdownEvento } from "@/lib/countdown-evento";
 import { VisualizadorFotos } from "@/components/fotos/VisualizadorFotos";
@@ -75,6 +77,14 @@ export const HeroEvento = ({
           <span className={styles.kickerCountdown}>{countdown}</span>
         </p>
         <h2 className={styles.tituloHero}>{evento.titulo}</h2>
+        {evento.motoclube ? (
+          <Link href={urlClube(evento.motoclube.slug)} className={styles.organizador}>
+            {evento.motoclube.brasaoUrl ? (
+              <img src={evento.motoclube.brasaoUrl} alt="" width={24} height={24} />
+            ) : null}
+            Organizado por {evento.motoclube.nome}
+          </Link>
+        ) : null}
         {evento.podePostarStory ? (
           <BotaoPostarStory
             alvo={{ tipo: "evento", id: evento.id, localId: evento.localId }}

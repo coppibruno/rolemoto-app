@@ -19,7 +19,8 @@ export const CorpoEvento = ({ alvo, href }: Props) => {
       <div className={styles.blocoConteudo}>
         <h3 className={styles.tituloRole}>{alvo.titulo}</h3>
         <p className={styles.metaRole}>
-          {dataHoraCurta(alvo.dataHoraAbertura)} · {alvo.localNome}
+          {dataHoraCurta(alvo.dataHoraAbertura, alvo.horarioOculto === true)}
+          {alvo.localNome ? ` · ${alvo.localNome}` : ""}
         </p>
       </div>
     </>

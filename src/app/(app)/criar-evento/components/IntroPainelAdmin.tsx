@@ -1,16 +1,21 @@
 import { INTRO_SUBTITULO, INTRO_TITULO } from "../constants";
 import styles from "../criar-evento.module.css";
 
-export const IntroPainelAdmin = () => {
+type Props = {
+  /** Sigla do clube quando quem publica é o líder (não admin). */
+  clube?: string | null;
+};
+
+export const IntroPainelAdmin = ({ clube }: Props) => {
   return (
     <section className={styles.intro}>
       <div className={styles.introGlow} aria-hidden />
       <div className={styles.introBadges}>
         <span className={styles.badgeAdmin}>
           <span className="material-symbols-outlined" aria-hidden>
-            shield_person
+            {clube ? "shield" : "shield_person"}
           </span>
-          Painel Admin
+          {clube ? `Líder · ${clube}` : "Painel Admin"}
         </span>
         <span className={styles.badgeDestino}>Destino Fixo</span>
       </div>

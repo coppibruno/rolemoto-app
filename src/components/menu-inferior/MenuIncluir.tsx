@@ -10,10 +10,11 @@ type Props = {
   aberto: boolean;
   menuRef: RefObject<HTMLDivElement | null>;
   admin?: boolean;
+  lider?: boolean;
   onFechar: () => void;
 };
 
-export const MenuIncluir = ({ id, aberto, menuRef, admin, onFechar }: Props) => {
+export const MenuIncluir = ({ id, aberto, menuRef, admin, lider, onFechar }: Props) => {
   if (!aberto) return null;
 
   return (
@@ -24,7 +25,7 @@ export const MenuIncluir = ({ id, aberto, menuRef, admin, onFechar }: Props) => 
       role="menu"
       aria-label="Incluir"
     >
-      {itensMenuIncluirPara(admin === true).map((item) => (
+      {itensMenuIncluirPara(admin === true, lider === true).map((item) => (
         <ItemMenuIncluir
           key={item.id}
           href={item.href ?? undefined}

@@ -55,7 +55,8 @@ export const BlocoAdminSerie = ({ evento, onSalvo }: Props) => {
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
 
-  if (usuario?.admin !== true || !evento.serieId) {
+  const pode = evento.possoGerenciar ?? usuario?.admin === true;
+  if (!pode || !evento.serieId) {
     return null;
   }
 

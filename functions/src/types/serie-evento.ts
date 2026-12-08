@@ -1,5 +1,5 @@
 import type {Localizacao} from "./role";
-import type {AcessoEvento, AtracaoEvento, TipoEvento} from "./evento";
+import type {AcessoEvento, AtracaoEvento, ParticipacaoEvento, TipoEvento} from "./evento";
 
 export type StatusSerieEvento = "ativa" | "pausada" | "encerrada";
 
@@ -18,6 +18,9 @@ export interface SerieEvento {
   atracoes: AtracaoEvento[];
   fotoCapaUrl: string;
   informacoes: string;
+  /** Motoclube organizador. Docs antigos sem o campo são `null`. */
+  motoclubeId: string | null;
+  participacao: ParticipacaoEvento;
   excecoes: string[];
   status: StatusSerieEvento;
   criadorId: string;

@@ -9,6 +9,12 @@ export type TipoEvento =
 
 export type AcessoEvento = "gratis" | "ingresso";
 
+/** Quem pode participar. Ausente em respostas antigas = aberto. */
+export type ParticipacaoEvento = "aberto" | "fechado" | "so_membros" | "membros_e_pedidos";
+
+/** Situação de quem lê: define o botão de participar. */
+export type SituacaoEvento = "inscrito" | "pendente" | "recusado" | "entrar" | "pedir" | "bloqueado";
+
 export type AtracaoEvento =
   | "estacionamento_monitorado"
   | "musica_ao_vivo"
@@ -43,6 +49,14 @@ export interface Evento {
   fotoCapaUrl: string;
   informacoes: string;
   criadorId: string;
+  /** Motoclube organizador; `null` (ou ausente em respostas antigas) = sem clube. */
+  motoclubeId?: string | null;
+  participacao?: ParticipacaoEvento;
+  /** Quem ainda não entrou vê só o dia: sem horário, local e recados. */
+  horarioOculto?: boolean;
+  situacao?: SituacaoEvento;
+  /** Sigla do clube organizador (lista). */
+  motoclubeSigla?: string | null;
   serieId: string | null;
   ocorrenciaYmd: string | null;
   ocorrenciaAjustada: boolean;
@@ -98,4 +112,18 @@ export type EventoDetalhe = Evento & {
   albuns: AlbumEventoPublico[];
   possoPublicarAlbum: boolean;
   possoGerenciarFotografo: boolean;
+  /** Admin, ou o líder atual do clube do evento: apagar, ajustar a data, encontro semanal. */
+  possoGerenciar?: boolean;
+  motoclube?: MotoclubeOrganizador | null;
+  /** Criador do fechado / líder atual em "membros + pedidos". */
+  possoAprovar?: boolean;
+  pedidosPendentes?: number;
+};
+
+export type MotoclubeOrganizador = {
+  id: string;
+  slug: string;
+  nome: string;
+  sigla: string;
+  brasaoUrl: string;
 };

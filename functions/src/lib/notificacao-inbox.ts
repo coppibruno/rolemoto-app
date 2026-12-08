@@ -22,6 +22,9 @@ const NA_INBOX = new Set<string>([
   "vinculo_mochilinha",
   "convite_motoclube",
   "role_motoclube",
+  "evento_motoclube",
+  "pedido_evento",
+  "resposta_evento",
   "sos",
   "sos_resposta",
 ]);

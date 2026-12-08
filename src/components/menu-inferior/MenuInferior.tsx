@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from "@/hooks/useAuth";
+import { ehLiderDeClube } from "@/lib/permissao-evento";
 import { ItemMenu } from "./ItemMenu";
 import { BotaoIncluir } from "./BotaoIncluir";
 import { ITENS_MENU } from "./itens-menu";
@@ -23,6 +24,7 @@ export const MenuInferior = () => {
           item={incluir}
           destacado={estaAtivo(incluir.href)}
           admin={usuario?.admin === true}
+          lider={ehLiderDeClube(usuario)}
         />
         <div className={styles.grupo}>
           <ItemMenu item={meusRoles} ativo={estaAtivo(meusRoles.href)} />

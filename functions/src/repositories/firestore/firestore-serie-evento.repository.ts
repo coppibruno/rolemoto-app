@@ -56,6 +56,14 @@ const toSerie = (snap: DocumentSnapshot): SerieEvento => {
     atracoes: textos(data.atracoes) as AtracaoEvento[],
     fotoCapaUrl: String(data.fotoCapaUrl ?? ""),
     informacoes: String(data.informacoes ?? ""),
+    motoclubeId:
+      typeof data.motoclubeId === "string" && data.motoclubeId ? data.motoclubeId : null,
+    participacao:
+      data.participacao === "fechado" ||
+      data.participacao === "so_membros" ||
+      data.participacao === "membros_e_pedidos" ?
+        data.participacao :
+        "aberto",
     excecoes: textos(data.excecoes),
     status: data.status === "pausada" || data.status === "encerrada" ? data.status : "ativa",
     criadorId: String(data.criadorId ?? ""),
@@ -78,6 +86,8 @@ const corpo = (dados: Omit<SerieEventoCreate, "criadorId">) => ({
   atracoes: dados.atracoes,
   fotoCapaUrl: dados.fotoCapaUrl,
   informacoes: dados.informacoes,
+  motoclubeId: dados.motoclubeId,
+  participacao: dados.participacao,
   updatedAt: FieldValue.serverTimestamp(),
 });
 

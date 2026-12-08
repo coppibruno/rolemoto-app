@@ -44,6 +44,7 @@ import {
   logout as _logout,
 } from "@/lib/auth";
 import { temProviderSenha } from "@/lib/provedor-senha";
+import { limparCookieSessao, marcarCookieSessao } from "@/lib/cookie-sessao";
 import { perfilService } from "@/app/(app)/perfil/services/perfil.service";
 import { assinarSeguir, lerVersaoSeguir } from "@/lib/seguir-contadores";
 import type { Usuario } from "@/types/user";
@@ -141,6 +142,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setFirebaseUser(user);
       if (user) {
+        marcarCookieSessao();
         setLoading(true);
         try {
           await carregarPerfil();
@@ -150,6 +152,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           console.error("Erro ao carregar perfil:", error);
         }
       } else {
+        limparCookieSessao();
         setUsuario(null);
       }
 

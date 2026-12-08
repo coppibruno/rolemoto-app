@@ -9,9 +9,10 @@ import styles from "../evento-detalhe.module.css";
 
 type Props = {
   evento: EventoDetalhe;
+  onMudou?: () => void;
 };
 
-export const BlocoPresencasEvento = ({ evento }: Props) => {
+export const BlocoPresencasEvento = ({ evento, onMudou }: Props) => {
   const total = evento.inscritos?.total ?? evento.participantes?.total ?? 0;
   const podeConvidar = !evento.cancelada && eventoAceitaConvite(evento);
 
@@ -41,6 +42,10 @@ export const BlocoPresencasEvento = ({ evento }: Props) => {
             acesso={evento.acesso}
             linkIngresso={evento.linkIngresso}
             inscrito={evento.inscrito}
+            participacao={evento.participacao}
+            situacao={evento.situacao}
+            motoclubeSigla={evento.motoclube?.sigla}
+            onMudou={onMudou}
           />
           {podeConvidar ? (
             <Link

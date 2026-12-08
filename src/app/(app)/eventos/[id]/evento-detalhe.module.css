@@ -605,3 +605,122 @@
     transition: none;
   }
 }
+
+/* "Organizado por <clube>": leva à página do motoclube. */
+.organizador {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  min-height: 44px;
+  color: var(--on-surface-variant);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.organizador:hover {
+  color: var(--on-surface);
+  text-decoration: underline;
+}
+
+.organizador img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* Pedidos para participar (quem aprova). */
+.listaPedidos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pedido {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pedidoFoto {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+}
+
+.pedidoNome {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.pedidoNome strong {
+  color: var(--on-surface);
+  font-size: 15px;
+}
+
+.pedidoNome small {
+  color: var(--on-surface-variant);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pedidoAcoes {
+  display: flex;
+  gap: 8px;
+}
+
+.pedidoRecusar,
+.pedidoAceitar {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 0.5rem;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.pedidoRecusar {
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--outline);
+  background: transparent;
+  color: var(--on-surface-variant);
+}
+
+.pedidoAceitar {
+  padding: 0 16px;
+  border: none;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.pedidoRecusar:disabled,
+.pedidoAceitar:disabled {
+  opacity: 0.55;
+}
+
+/* Horário e local escondidos de quem ainda não entrou. */
+.sigiloEvento {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--on-surface-variant);
+  font-size: 14px;
+}

@@ -16,7 +16,9 @@ export const useDetalheEvento = (id: string) => {
 
   useEffect(() => {
     let cancelado = false;
-    setCarregando(true);
+    // Recarga (depois de pedir, aceitar, ajustar): troca os dados sem o
+    // esqueleto, para a tela não pular para o topo.
+    if (versao === 0) setCarregando(true);
     setErro(null);
 
     eventoDetalheService

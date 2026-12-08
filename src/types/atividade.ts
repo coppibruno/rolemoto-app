@@ -83,6 +83,8 @@ export type AlvoEvento = {
   inscrito: boolean;
   /** URL do álbum externo; presente em atividades album_evento. */
   albumUrl?: string | null;
+  /** Evento restrito em que quem lê ainda não entrou. */
+  horarioOculto?: boolean;
 };
 
 export type AlvoAvaliacao = {

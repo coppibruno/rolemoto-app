@@ -35,6 +35,9 @@ export type TipoPush =
   | "vinculo_mochilinha"
   | "convite_motoclube"
   | "role_motoclube"
+  | "evento_motoclube"
+  | "pedido_evento"
+  | "resposta_evento"
   | "sos"
   | "sos_resposta"
   | "mensagem";
@@ -356,6 +359,41 @@ export const notificarPedidoVaga = async (
     atorUid: atorUid ?? null,
   });
 };
+
+/** Evento fechado / "membros + pedidos": avisa quem aprova (criador ou líder). */
+export const notificarPedidoEvento = async (
+  aprovadorId: string,
+  eventoId: string,
+  titulo: string,
+  atorUid: string,
+): Promise<ResultadoPush> =>
+  enviar(aprovadorId, {
+    tipo: "pedido_evento",
+    title: "Pedido para participar",
+    body: titulo,
+    url: `/eventos/${eventoId}#pedidos`,
+    roleId: "",
+    localId: "",
+    eventoId,
+    atorUid,
+  });
+
+/** Resposta ao pedido de participação no evento. */
+export const notificarRespostaEvento = async (
+  usuarioId: string,
+  eventoId: string,
+  titulo: string,
+  aceito: boolean,
+): Promise<ResultadoPush> =>
+  enviar(usuarioId, {
+    tipo: "resposta_evento",
+    title: aceito ? "Pedido aceito: você está no evento" : "Pedido recusado",
+    body: titulo,
+    url: `/eventos/${eventoId}`,
+    roleId: "",
+    localId: "",
+    eventoId,
+  });
 
 /** Rolê aberto: a entrada já nasce aceita; o toque leva o criador à lista de confirmados. */
 export const notificarEntradaRole = async (
@@ -809,12 +847,13 @@ export const notificarSosResposta = async (
 export const notificarMotoclube = async (
   destinatarioId: string,
   dados: {
-    tipo: "convite_motoclube" | "role_motoclube";
+    tipo: "convite_motoclube" | "role_motoclube" | "evento_motoclube";
     title: string;
     body: string;
     url: string;
     atorUid: string | null;
     roleId?: string;
+    eventoId?: string;
   },
 ): Promise<ResultadoPush> => {
   return enviar(destinatarioId, {
@@ -824,8 +863,25 @@ export const notificarMotoclube = async (
     url: dados.url,
     roleId: dados.roleId ?? "",
     localId: "",
-    eventoId: "",
+    eventoId: dados.eventoId ?? "",
     atorUid: dados.atorUid,
+  });
+};
+
+/** "Novo evento do clube" para os membros (menos quem criou). */
+export const notificarEventoMotoclube = async (
+  destinatarios: string[],
+  dados: {eventoId: string; title: string; body: string; atorUid: string},
+): Promise<void> => {
+  await emLote(destinatarios, LOTE_PUSH_LARGO, async (uid) => {
+    await notificarMotoclube(uid, {
+      tipo: "evento_motoclube",
+      title: dados.title,
+      body: dados.body,
+      url: `/eventos/${dados.eventoId}`,
+      atorUid: dados.atorUid,
+      eventoId: dados.eventoId,
+    });
   });
 };
 

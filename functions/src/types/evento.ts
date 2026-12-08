@@ -10,6 +10,23 @@ export type TipoEvento =
 
 export type AcessoEvento = "gratis" | "ingresso";
 
+/**
+ * Quem pode participar:
+ * - aberto: todos (padrão; docs antigos);
+ * - fechado: todos pedem e quem criou aprova (evento sem clube);
+ * - so_membros: só membros do clube organizador;
+ * - membros_e_pedidos: membros entram direto, quem é de fora pede ao líder.
+ * Os três últimos não têm ingresso.
+ */
+export type ParticipacaoEvento = "aberto" | "fechado" | "so_membros" | "membros_e_pedidos";
+
+export const PARTICIPACOES_EVENTO: ParticipacaoEvento[] = [
+  "aberto",
+  "fechado",
+  "so_membros",
+  "membros_e_pedidos",
+];
+
 export type AtracaoEvento =
   | "estacionamento_monitorado"
   | "musica_ao_vivo"
@@ -53,6 +70,10 @@ export interface Evento {
   fotoCapaUrl: string;
   informacoes: string;
   criadorId: string;
+  /** Motoclube organizador. Docs antigos sem o campo são `null`. */
+  motoclubeId: string | null;
+  /** Docs antigos sem o campo são `aberto`. */
+  participacao: ParticipacaoEvento;
   /** Série semanal. Docs antigos sem o campo são `null`. */
   serieId: string | null;
   /** `yyyy-mm-dd` da abertura em São Paulo. `null` no avulso. */

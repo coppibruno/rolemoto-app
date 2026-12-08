@@ -10,11 +10,13 @@ import { CamposEncontroSemanal } from "./CamposEncontroSemanal";
 import { CampoInformacoes } from "./CampoInformacoes";
 import { CampoLinkIngresso } from "./CampoLinkIngresso";
 import { CampoLocalEvento } from "./CampoLocalEvento";
+import { CampoMotoclubeEvento } from "./CampoMotoclubeEvento";
 import { CampoPontoOficial } from "./CampoPontoOficial";
 import { CampoNomeEvento } from "./CampoNomeEvento";
 import { FotoFlyer } from "./FotoFlyer";
 import { ListaAtracoes } from "./ListaAtracoes";
 import { SeletorAcesso } from "./SeletorAcesso";
+import { SeletorParticipacao } from "./SeletorParticipacao";
 import { SeletorTipoEvento } from "./SeletorTipoEvento";
 import { ToastSucesso } from "./ToastSucesso";
 import styles from "../criar-evento.module.css";
@@ -38,6 +40,13 @@ export const FormularioCriarEvento = ({ serieInicial }: Props) => {
           valor={form.titulo}
           onChange={form.setTitulo}
           erro={form.erros.titulo}
+          desabilitado={form.publicando}
+        />
+        <CampoMotoclubeEvento
+          admin={form.admin}
+          clubeDoLider={form.clubeDoLider}
+          valor={form.motoclubeId}
+          onChange={form.setMotoclubeId}
           desabilitado={form.publicando}
         />
         <SeletorTipoEvento
@@ -112,13 +121,21 @@ export const FormularioCriarEvento = ({ serieInicial }: Props) => {
           desabilitado={form.publicando}
         />
         )}
-        <SeletorAcesso
-          valor={form.acesso}
-          onChange={form.setAcesso}
-          erro={form.erros.acesso}
+        <SeletorParticipacao
+          comClube={Boolean(form.motoclubeId)}
+          valor={form.participacao}
+          onChange={form.setParticipacao}
           desabilitado={form.publicando}
         />
-        {form.acesso === "ingresso" ? (
+        {form.participacao === "aberto" ? (
+          <SeletorAcesso
+            valor={form.acesso}
+            onChange={form.setAcesso}
+            erro={form.erros.acesso}
+            desabilitado={form.publicando}
+          />
+        ) : null}
+        {form.participacao === "aberto" && form.acesso === "ingresso" ? (
           <CampoLinkIngresso
             valor={form.linkIngresso}
             onChange={form.setLinkIngresso}

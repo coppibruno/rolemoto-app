@@ -17,6 +17,9 @@ export type TipoNotificacaoInbox =
   | "vinculo_mochilinha"
   | "convite_motoclube"
   | "role_motoclube"
+  | "evento_motoclube"
+  | "pedido_evento"
+  | "resposta_evento"
   | "sos"
   | "sos_resposta";
 

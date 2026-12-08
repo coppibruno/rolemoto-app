@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { MenuInferior } from "@/components/menu-inferior/MenuInferior";
 import { IndicadorNavegacao } from "@/components/nav/IndicadorNavegacao";
 import { AvisoAtualizarApp } from "@/components/versao-app/AvisoAtualizarApp";
@@ -12,6 +13,11 @@ import { AvisoRoleGravado } from "./components/em-andamento/AvisoRoleGravado";
 import { CompartilhamentoAoVivoProvider } from "./components/em-andamento/CompartilhamentoAoVivoProvider";
 import { EmAndamentoProvider } from "./components/em-andamento/EmAndamentoProvider";
 import styles from "./app.module.css";
+
+/** Telas do app pedem login: nada aqui vai para o Google (a landing fica em `(publico)`). */
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 const AppLayout = ({ children }: { children: React.ReactNode }) => {
   return (

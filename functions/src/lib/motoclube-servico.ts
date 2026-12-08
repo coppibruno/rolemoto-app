@@ -3,7 +3,11 @@ import {registrarAtividade, removerAtividade} from "./atividade-gancho";
 import {erroDe, log} from "./log";
 import {distanciaViagemKm} from "./mapa-viagem";
 import {calcularEstatisticas, type RoleParaEstatistica} from "./motoclube";
-import {notificarMotoclube, notificarRoleMotoclube} from "./notificacoes";
+import {
+  notificarEventoMotoclube,
+  notificarMotoclube,
+  notificarRoleMotoclube,
+} from "./notificacoes";
 import {
   motoclubeRepository,
   roleRepository,
@@ -11,6 +15,7 @@ import {
   usuarioRoleRepository,
 } from "../repositories";
 import type {Motoclube, SubtipoNotificacaoMotoclube} from "../types/motoclube";
+import type {Evento} from "../types/evento";
 import type {Role} from "../types/role";
 
 /**
@@ -149,6 +154,27 @@ export const avisarNovoRoleDoClube = async (role: Role): Promise<void> => {
     });
   } catch (error) {
     log.warn("Motoclube", "Falha ao avisar novo rolê", {roleId: role.id, ...erroDe(error)});
+  }
+};
+
+/** Push "novo evento do clube" para os membros, menos quem criou. */
+export const avisarNovoEventoDoClube = async (evento: Evento): Promise<void> => {
+  if (!evento.motoclubeId) return;
+  try {
+    const clube = await motoclubeRepository.buscarPorId(evento.motoclubeId);
+    if (!clube || clube.status !== "ativo") return;
+    const membros = await motoclubeRepository.listarMembrosAtivos(clube.id);
+    const destinatarios = membros
+      .map((m) => m.usuarioId)
+      .filter((uid) => uid !== evento.criadorId);
+    await notificarEventoMotoclube(destinatarios, {
+      eventoId: evento.id,
+      title: `Novo evento do ${clube.sigla}`,
+      body: evento.titulo,
+      atorUid: evento.criadorId,
+    });
+  } catch (error) {
+    log.warn("Motoclube", "Falha ao avisar novo evento", {eventoId: evento.id, ...erroDe(error)});
   }
 };
 

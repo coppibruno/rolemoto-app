@@ -18,6 +18,8 @@ export type SerieEvento = {
   atracoes: AtracaoEvento[];
   fotoCapaUrl: string;
   informacoes: string;
+  motoclubeId?: string | null;
+  participacao?: import("./evento").ParticipacaoEvento;
   excecoes: string[];
   status: StatusSerieEvento;
   criadorId: string;

@@ -13,6 +13,12 @@ export type EventoPublico = {
   localEndereco: string;
   informacoes: string;
   cancelada: boolean;
+  /** Ausente em respostas antigas = aberto. */
+  participacao?: "aberto" | "fechado" | "so_membros" | "membros_e_pedidos";
+  /** Quem não entrou vê só o dia: sem horário e sem local. */
+  horarioOculto?: boolean;
+  /** Sigla do clube organizador, quando houver. */
+  motoclubeSigla?: string | null;
   criador: CriadorPublico;
   participantes: {
     confirmados: number;

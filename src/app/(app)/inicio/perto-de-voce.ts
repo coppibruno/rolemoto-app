@@ -21,6 +21,8 @@ export type ItemPerto = {
   onde: string;
   distanciaKm: number | null;
   fotoUrl: string;
+  /** Evento restrito em que quem lê não entrou: sem hora e sem local. */
+  horarioOculto?: boolean;
 };
 
 const UFS = new Set([
@@ -102,6 +104,7 @@ export const montarItensPerto = ({
       onde: ondeDe(e.local),
       distanciaKm: typeof e.distanciaKm === "number" ? e.distanciaKm : null,
       fotoUrl: e.fotoCapaUrl ?? "",
+      horarioOculto: e.horarioOculto === true,
     }))
     .sort(porDistanciaEData)
     .slice(0, limite);

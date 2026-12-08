@@ -41,7 +41,7 @@ const CardEvento = ({ item, agora }: { item: ItemPerto; agora: Date }) => {
         <span className={styles.info}>
           <span className={styles.nome}>{item.titulo}</span>
           <span className={styles.onde}>
-            {data.hora} · {item.onde}
+            {item.horarioOculto ? "🔒 Exclusivo" : `${data.hora} · ${item.onde}`}
           </span>
         </span>
       </Link>

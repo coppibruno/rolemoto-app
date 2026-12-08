@@ -5,6 +5,7 @@ import { BotaoFotoAmpliavel } from "@/components/fotos/BotaoFotoAmpliavel";
 import { BotaoAbrirMaps } from "@/components/maps/BotaoAbrirMaps";
 import { FaixaDataCancelada } from "@/components/evento/FaixaDataCancelada";
 import { subtituloLocal, tituloLocal } from "@/lib/localizacao";
+import { ROTULO_PARTICIPACAO, horaOcultaEvento } from "@/lib/sigilo-saida";
 import { QuemVaiRole } from "@/app/(publico)/r/[id]/components/QuemVaiRole";
 import { bilheteDaData, horaDaSaida } from "@/app/(publico)/r/[id]/formatar-convite";
 import {
@@ -37,7 +38,8 @@ const recorte = (texto: string): string =>
 
 /** Convite público do evento: mesma linguagem do convite de rolê. */
 export const TelaConviteEvento = ({ evento }: Props) => {
-  const encerrado = eventoEncerrou(evento);
+  const oculto = evento.horarioOculto === true;
+  const encerrado = !oculto && eventoEncerrou(evento);
   const dia = bilheteDaData(evento.dataHoraAbertura);
   const fimIso = evento.dataHoraEncerramento;
   const fim = fimIso ? bilheteDaData(fimIso) : null;
@@ -85,7 +87,11 @@ export const TelaConviteEvento = ({ evento }: Props) => {
             </div>
             <div className={styles.bilheteSaida}>
               <span className={styles.rotulo}>Abertura</span>
-              <span className={styles.bilheteHora}>{horaDaSaida(evento.dataHoraAbertura)}</span>
+              {oculto ? (
+                <span className={styles.passoSub}>🔒 {horaOcultaEvento(evento.participacao)}</span>
+              ) : (
+                <span className={styles.bilheteHora}>{horaDaSaida(evento.dataHoraAbertura)}</span>
+              )}
               {fimIso ? (
                 <span className={styles.passoSub}>
                   até {outroDia && fim ? `${fim.semana.toLowerCase()} ${fim.dia} ${fim.mes.toLowerCase()} · ` : ""}
@@ -105,7 +111,19 @@ export const TelaConviteEvento = ({ evento }: Props) => {
                 <strong>{LABELS_ENTRADA_CURTA[evento.acesso]}</strong>
               </dd>
             </div>
-            {duracao ? (
+            {evento.participacao && evento.participacao !== "aberto" ? (
+              <div>
+                <dt>Participação</dt>
+                <dd>
+                  <strong>
+                    {ROTULO_PARTICIPACAO[evento.participacao]}
+                    {evento.motoclubeSigla && evento.participacao !== "fechado"
+                      ? ` · ${evento.motoclubeSigla}`
+                      : ""}
+                  </strong>
+                </dd>
+              </div>
+            ) : duracao ? (
               <div>
                 <dt>Duração</dt>
                 <dd>
@@ -123,11 +141,13 @@ export const TelaConviteEvento = ({ evento }: Props) => {
               <span className={styles.passoNome}>{tituloLocal(local)}</span>
               {sub ? <span className={styles.passoSub}>{sub}</span> : null}
             </div>
-            <BotaoAbrirMaps
-              ponto={local}
-              variante="icone"
-              className={styles.passoMaps}
-            />
+            {oculto ? null : (
+              <BotaoAbrirMaps
+                ponto={local}
+                variante="icone"
+                className={styles.passoMaps}
+              />
+            )}
           </div>
         </section>
 

@@ -1,6 +1,7 @@
 import {apelidoExibicao} from "./apelido";
 import {agruparCompactos, ehCompacto, resumirTracado} from "./atividade";
 import {eventoEncerrouParaAvaliacao} from "./avaliacao-experiencia";
+import {ehMembroDoClube} from "./participacao-evento";
 import {erroDe, log} from "./log";
 import {brasaoDe, roleVisivelPara} from "./motoclube";
 import {TEXTO_LOCAL_OCULTO, diaDaSaida, saidaReservada} from "./sigilo-saida";
@@ -275,6 +276,11 @@ const alvoDe = (atividade: Atividade, ctx: Contexto): AlvoAtividade | null => {
       return null;
     }
     const albumRecente = evento.albuns[evento.albuns.length - 1];
+    // Evento restrito: quem vê o card no Início e ainda não entrou fica sem horário/local.
+    const reservado = evento.participacao !== "aberto" && !ctx.inscritos.has(evento.id) &&
+      !(evento.participacao !== "fechado" && ehMembroDoClube(evento, ctx.meuClubeId)) &&
+      ctx.tokenUid !== evento.criadorId &&
+      ctx.usuarios.get(ctx.tokenUid ?? "")?.admin !== true;
     const alvo: {
       tipo: "evento";
       id: string;
@@ -285,15 +291,17 @@ const alvoDe = (atividade: Atividade, ctx: Contexto): AlvoAtividade | null => {
       encerrado: boolean;
       inscrito: boolean;
       albumUrl?: string | null;
+      horarioOculto?: boolean;
     } = {
       tipo: "evento",
       id: evento.id,
       titulo: evento.titulo,
       fotoCapaUrl: evento.fotoCapaUrl,
-      dataHoraAbertura: evento.dataHoraAbertura,
-      localNome: nomeDoPonto(evento.local),
+      dataHoraAbertura: reservado ? diaDaSaida(evento.dataHoraAbertura) : evento.dataHoraAbertura,
+      localNome: reservado ? "" : nomeDoPonto(evento.local),
       encerrado: eventoEncerrouParaAvaliacao(evento),
       inscrito: ctx.inscritos.has(evento.id),
+      ...(reservado ? {horarioOculto: true} : {}),
     };
     if (atividade.tipo === "album_evento") {
       alvo.albumUrl = albumRecente?.url ?? null;

@@ -61,6 +61,8 @@ const paraCreate = (
   atracoes: serie.atracoes,
   fotoCapaUrl: serie.fotoCapaUrl,
   informacoes: serie.informacoes,
+  motoclubeId: serie.motoclubeId,
+  participacao: serie.participacao,
   criadorId: serie.criadorId,
   serieId: serie.id,
   ocorrenciaYmd: ymd,
@@ -84,6 +86,8 @@ const publicacaoDaSerie = (
   atracoes: serie.atracoes,
   fotoCapaUrl: serie.fotoCapaUrl,
   informacoes: serie.informacoes,
+  motoclubeId: serie.motoclubeId,
+  participacao: serie.participacao,
   serieId: serie.id,
   ocorrenciaYmd: evento.ocorrenciaYmd,
   ocorrenciaAjustada: false,
@@ -242,8 +246,14 @@ const proximaDe = (ocorrencias: Evento[]): SerieEventoResumo["proxima"] => {
   };
 };
 
-export const listarResumos = async (): Promise<SerieEventoResumo[]> => {
-  const series = await serieEventoRepository.listar(LIMITE_LISTA);
+/** `motoclubeId` filtra os encontros de um clube (visão do líder). */
+export const listarResumos = async (
+  motoclubeId?: string,
+): Promise<SerieEventoResumo[]> => {
+  const todas = await serieEventoRepository.listar(LIMITE_LISTA);
+  const series = motoclubeId === undefined ?
+    todas :
+    todas.filter((serie) => serie.motoclubeId === motoclubeId);
   const resumos: SerieEventoResumo[] = [];
   for (const serie of series) {
     const ocorrencias = await eventoRepository.listarPorSerie(serie.id);
@@ -597,6 +607,8 @@ export const ajustarOcorrencia = async (id: string, body: unknown) => {
     dataHoraEncerramento: fim,
     acesso: evento.acesso,
     linkIngresso: evento.linkIngresso,
+    motoclubeId: evento.motoclubeId,
+    participacao: evento.participacao,
     atracoes: evento.atracoes,
     fotoCapaUrl: evento.fotoCapaUrl,
     informacoes,

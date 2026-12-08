@@ -201,6 +201,12 @@ export const TelaClube = ({ slug }: Props) => {
             </span>
             Editar clube
           </Link>
+          <Link href="/criar-evento" className={styles.botaoSecundario}>
+            <span className="material-symbols-outlined" aria-hidden>
+              flag
+            </span>
+            Criar evento
+          </Link>
         </div>
       ) : (
         <div className={styles.acoes}>

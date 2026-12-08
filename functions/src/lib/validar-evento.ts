@@ -6,14 +6,18 @@ import type {Localizacao} from "../types/role";
 import {
   ACESSOS_EVENTO,
   ATRACOES_EVENTO,
+  PARTICIPACOES_EVENTO,
   TIPOS_EVENTO,
   type AcessoEvento,
   type AtracaoEvento,
   type EventoPublicacao,
+  type ParticipacaoEvento,
   type TipoEvento,
 } from "../types/evento";
 
 const LINK_INGRESSO_MAX = 2000;
+export const ERRO_EXCLUSIVO_COM_INGRESSO =
+  "evento exclusivo não tem ingresso: use entrada franca";
 const MAX_DURACAO_EVENTO_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type ConteudoEvento = {
@@ -25,6 +29,9 @@ export type ConteudoEvento = {
   atracoes: AtracaoEvento[];
   fotoCapaUrl: string;
   informacoes: string;
+  /** O que veio no corpo; a rota confere a permissão e pode travar no clube do líder. */
+  motoclubeId: string | null;
+  participacao: ParticipacaoEvento;
 };
 
 const isTipo = (valor: unknown): valor is TipoEvento =>
@@ -188,6 +195,22 @@ const corpoDe = (bruto: Record<string, unknown>): ConteudoEvento | {erro: string
   }
   const informacoes =
     typeof bruto.informacoes === "string" ? bruto.informacoes.trim() : "";
+  if (
+    bruto.motoclubeId !== undefined &&
+    bruto.motoclubeId !== null &&
+    (typeof bruto.motoclubeId !== "string" || !bruto.motoclubeId.trim())
+  ) {
+    return {erro: "motoclubeId inválido"};
+  }
+  const motoclubeId =
+    typeof bruto.motoclubeId === "string" ? bruto.motoclubeId.trim() : null;
+  const participacao = bruto.participacao ?? "aberto";
+  if (!(PARTICIPACOES_EVENTO as unknown[]).includes(participacao)) {
+    return {erro: "participacao inválida"};
+  }
+  if (participacao !== "aberto" && bruto.acesso === "ingresso") {
+    return {erro: ERRO_EXCLUSIVO_COM_INGRESSO};
+  }
   return {
     titulo,
     tipo: bruto.tipo,
@@ -197,6 +220,8 @@ const corpoDe = (bruto: Record<string, unknown>): ConteudoEvento | {erro: string
     atracoes,
     fotoCapaUrl: bruto.fotoCapaUrl.trim(),
     informacoes,
+    motoclubeId,
+    participacao: participacao as ParticipacaoEvento,
   };
 };
 

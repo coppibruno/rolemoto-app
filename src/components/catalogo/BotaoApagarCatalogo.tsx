@@ -4,15 +4,17 @@ import { useAuth } from "@/hooks/useAuth";
 import styles from "./apagar-catalogo.module.css";
 
 type Props = {
+  /** Quando informado, decide quem vê (ex.: líder do clube do evento); senão, só admin. */
+  permitido?: boolean;
   rotulo: string;
   ocupado: boolean;
   erro: string | null;
   onApagar: () => void;
 };
 
-export const BotaoApagarCatalogo = ({ rotulo, ocupado, erro, onApagar }: Props) => {
+export const BotaoApagarCatalogo = ({ permitido, rotulo, ocupado, erro, onApagar }: Props) => {
   const admin = useAuth().usuario?.admin === true;
-  if (!admin) return null;
+  if (!(permitido ?? admin)) return null;
 
   return (
     <div className={styles.bloco}>

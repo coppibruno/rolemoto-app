@@ -1,8 +1,8 @@
 "use client";
 
-import type { AcessoEvento } from "@/types/evento";
+import type { AcessoEvento, ParticipacaoEvento, SituacaoEvento } from "@/types/evento";
+import { ROTULOS_INGRESSO, ROTULOS_PARTICIPACAO } from "../constants";
 import { useInscricaoEvento } from "../hooks/useInscricaoEvento";
-import { ModalIngressoEvento } from "./ModalIngressoEvento";
 import styles from "../feed.module.css";
 
 type Props = {
@@ -10,6 +10,10 @@ type Props = {
   acesso: AcessoEvento;
   linkIngresso: string | null;
   inscrito: boolean;
+  participacao?: ParticipacaoEvento;
+  situacao?: SituacaoEvento;
+  motoclubeSigla?: string | null;
+  onMudou?: () => void;
 };
 
 export const BotaoInscreverEvento = ({
@@ -17,37 +21,66 @@ export const BotaoInscreverEvento = ({
   acesso,
   linkIngresso,
   inscrito: inscritoInicial,
+  participacao,
+  situacao: situacaoInicial,
+  motoclubeSigla,
+  onMudou,
 }: Props) => {
-  const {
-    inscrito,
-    enviando,
-    modalAberto,
-    etapaModal,
-    erro,
-    toast,
-    inscrever,
-    cancelar,
-    fecharModal,
-    abrirModalIngresso,
-    abrirLinkIngresso,
-    confirmarInscricao,
-  } = useInscricaoEvento({
-    id,
-    acesso,
-    linkIngresso,
-    inscrito: inscritoInicial,
-  });
+  const { situacao, enviando, erro, toast, inscrever, cancelar, abrirLinkIngresso } =
+    useInscricaoEvento({
+      id,
+      acesso,
+      linkIngresso,
+      inscrito: inscritoInicial,
+      participacao,
+      situacao: situacaoInicial,
+      onMudou,
+    });
 
-  const icone = acesso === "ingresso" ? "confirmation_number" : "event_available";
-  const rotulo = enviando
-    ? "Inscrevendo…"
-    : acesso === "ingresso"
-      ? "Comprar ingresso"
-      : "Inscreva-se";
+  const comIngresso = acesso === "ingresso";
 
-  return (
-    <div className={styles.blocoInscricaoEvento}>
-      {!inscrito ? (
+  const conteudo = (() => {
+    switch (situacao) {
+    case "bloqueado":
+      return (
+        <p className={styles.avisoExclusivo}>
+          <span className="material-symbols-outlined" aria-hidden>
+            lock
+          </span>
+          {ROTULOS_PARTICIPACAO.exclusivo(motoclubeSigla)}
+        </p>
+      );
+    case "recusado":
+      return (
+        <p className={styles.avisoExclusivo}>
+          <span className="material-symbols-outlined" aria-hidden>
+            block
+          </span>
+          {ROTULOS_PARTICIPACAO.recusado}
+        </p>
+      );
+    case "pendente":
+      return (
+        <div className={styles.acoesInscritoEvento}>
+          <span className={styles.chipPendente} aria-live="polite">
+            <span className="material-symbols-outlined" aria-hidden>
+              hourglass_top
+            </span>
+            {ROTULOS_PARTICIPACAO.pendente}
+          </span>
+          <button
+            type="button"
+            className={styles.botaoSecundarioEvento}
+            onClick={() => void cancelar()}
+            disabled={enviando}
+            aria-busy={enviando}
+          >
+            {enviando ? "Cancelando…" : ROTULOS_PARTICIPACAO.cancelarPedido}
+          </button>
+        </div>
+      );
+    case "pedir":
+      return (
         <button
           type="button"
           className={styles.botaoInscreverEvento}
@@ -56,26 +89,27 @@ export const BotaoInscreverEvento = ({
           aria-busy={enviando}
         >
           <span className="material-symbols-outlined" aria-hidden>
-            {enviando ? "autorenew" : icone}
+            {enviando ? "autorenew" : "lock_open"}
           </span>
-          {rotulo}
+          {enviando ? ROTULOS_PARTICIPACAO.pedindo : ROTULOS_PARTICIPACAO.pedir}
         </button>
-      ) : (
+      );
+    case "inscrito":
+      return (
         <div className={styles.acoesInscritoEvento}>
           <span className={styles.chipInscrito} aria-live="polite">
             <span className="material-symbols-outlined" aria-hidden>
               check_circle
             </span>
-            {acesso === "ingresso" ? "Inscrito · ingresso por sua conta" : "Inscrito"}
+            {comIngresso ? ROTULOS_INGRESSO.inscrito : "Inscrito"}
           </span>
-          {acesso === "ingresso" ? (
+          {comIngresso ? (
             <button
               type="button"
               className={styles.botaoSecundarioEvento}
-              onClick={abrirModalIngresso}
-              disabled={enviando}
+              onClick={abrirLinkIngresso}
             >
-              Comprar ingresso
+              {ROTULOS_INGRESSO.comprar}
             </button>
           ) : null}
           <button
@@ -88,7 +122,53 @@ export const BotaoInscreverEvento = ({
             {enviando ? "Cancelando…" : "Cancelar"}
           </button>
         </div>
-      )}
+      );
+    default:
+      return comIngresso ? (
+        <div className={styles.acoesIngressoEvento}>
+          <button
+            type="button"
+            className={styles.botaoInscreverEvento}
+            onClick={abrirLinkIngresso}
+          >
+            <span className="material-symbols-outlined" aria-hidden>
+              confirmation_number
+            </span>
+            {ROTULOS_INGRESSO.comprar}
+          </button>
+          <button
+            type="button"
+            className={styles.botaoJaTenhoIngresso}
+            onClick={() => void inscrever()}
+            disabled={enviando}
+            aria-busy={enviando}
+          >
+            <span className="material-symbols-outlined" aria-hidden>
+              {enviando ? "autorenew" : "how_to_reg"}
+            </span>
+            {enviando ? ROTULOS_INGRESSO.confirmando : ROTULOS_INGRESSO.jaTenho}
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className={styles.botaoInscreverEvento}
+          onClick={() => void inscrever()}
+          disabled={enviando}
+          aria-busy={enviando}
+        >
+          <span className="material-symbols-outlined" aria-hidden>
+            {enviando ? "autorenew" : "event_available"}
+          </span>
+          {enviando ? "Inscrevendo…" : "Inscreva-se"}
+        </button>
+      );
+    }
+  })();
+
+  return (
+    <div className={styles.blocoInscricaoEvento}>
+      {conteudo}
 
       {erro ? (
         <p className={styles.erroInscricaoEvento} role="alert">
@@ -100,17 +180,6 @@ export const BotaoInscreverEvento = ({
         <span className={styles.toastInscricaoEvento} role="status">
           {toast}
         </span>
-      ) : null}
-
-      {modalAberto ? (
-        <ModalIngressoEvento
-          etapa={etapaModal}
-          enviando={enviando}
-          linkIngresso={linkIngresso}
-          onComprar={abrirLinkIngresso}
-          onConfirmar={() => void confirmarInscricao()}
-          onFechar={fecharModal}
-        />
       ) : null}
     </div>
   );

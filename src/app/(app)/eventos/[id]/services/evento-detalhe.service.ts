@@ -1,7 +1,26 @@
 import { api } from "@/lib/api";
 import type { AlbumEventoPublico, EventoDetalhe } from "@/types/evento";
 
+export type PedidoEventoItem = {
+  uid: string;
+  nome: string;
+  apelido: string;
+  fotoUrl: string;
+  moto: string;
+  motoclube: { sigla: string; brasaoUrl: string } | null;
+  pedidoEm: string;
+};
+
 export const eventoDetalheService = {
+  pedidos: (id: string) =>
+    api<{ itens: PedidoEventoItem[] }>(`/eventos/${encodeURIComponent(id)}/pedidos`),
+
+  decidirPedido: (id: string, uid: string, decisao: "aceitar" | "recusar") =>
+    api<{ decisao: string }>(
+      `/eventos/${encodeURIComponent(id)}/pedidos/${encodeURIComponent(uid)}`,
+      { method: "PATCH", body: JSON.stringify({ decisao }) },
+    ),
+
   buscar: (id: string) =>
     api<EventoDetalhe>(`/eventos/${encodeURIComponent(id)}`),
 

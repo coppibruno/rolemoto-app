@@ -112,18 +112,25 @@ export const TOAST_INSCRICAO_OK = "Inscrição confirmada!";
 export const TOAST_INSCRICAO_MS = 2800;
 export const CONFIRMA_CANCELAR_INSCRICAO =
   "Cancelar sua inscrição neste evento?";
+export const CONFIRMA_CANCELAR_PEDIDO = "Cancelar seu pedido para participar?";
+export const TOAST_PEDIDO_OK = "Pedido enviado ao organizador";
 
-export const MODAL_INGRESSO = {
-  titulo: "Ingresso necessário",
-  corpo:
-    "Este evento tem ingresso pago no site do organizador. Depois de comprar, confirme aqui para aparecer na lista de presença.",
-  comprar: "Ir para a compra",
-  agoraNao: "Agora não",
-  confirmarTitulo: "Já comprou?",
-  confirmarCorpo:
-    "Sua inscrição só entra na lista quando você confirmar a compra. Sem integração com o site de ingressos, a confirmação é por sua conta.",
-  jaComprei: "Já comprei meu ingresso",
-  aindaNao: "Ainda não",
+/** Evento restrito: textos do botão por situação. */
+export const ROTULOS_PARTICIPACAO = {
+  pedir: "Solicitar participação",
+  pedindo: "Enviando pedido…",
+  pendente: "Pedido enviado · aguardando",
+  cancelarPedido: "Cancelar pedido",
+  recusado: "Pedido recusado pelo organizador",
+  exclusivo: (sigla: string | null | undefined) =>
+    sigla ? `Exclusivo para membros do ${sigla}` : "Exclusivo para membros do clube",
+} as const;
+
+export const ROTULOS_INGRESSO = {
+  comprar: "Comprar ingresso",
+  jaTenho: "Já tenho ingresso",
+  confirmando: "Confirmando…",
+  inscrito: "Inscrito · ingresso por sua conta",
 } as const;
 
 export const ERRO_LINK_INGRESSO = "Link de ingresso indisponível";

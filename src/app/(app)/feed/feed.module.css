@@ -1511,6 +1511,75 @@
   }
 }
 
+/* Evento com ingresso: comprar (link do organizador) e confirmar presença lado a lado. */
+.acoesIngressoEvento {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+
+.acoesIngressoEvento .botaoInscreverEvento,
+.botaoJaTenhoIngresso {
+  min-width: 0;
+  width: 100%;
+  gap: 4px;
+  font-size: 16px;
+  line-height: 20px;
+  padding: 0 4px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.acoesIngressoEvento .botaoInscreverEvento .material-symbols-outlined,
+.botaoJaTenhoIngresso .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.botaoJaTenhoIngresso {
+  min-height: var(--touch-target);
+  height: var(--touch-target);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1.5px solid var(--primary-container);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--primary-container);
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.botaoJaTenhoIngresso:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.botaoJaTenhoIngresso:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.botaoJaTenhoIngresso[aria-busy="true"] .material-symbols-outlined {
+  animation: spinInscricao 0.8s linear infinite;
+}
+
+@media (max-width: 370px) {
+  .acoesIngressoEvento .botaoInscreverEvento,
+  .botaoJaTenhoIngresso {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 330px) {
+  .acoesIngressoEvento {
+    grid-template-columns: 1fr;
+  }
+}
+
 .acoesInscritoEvento {
   display: flex;
   flex-wrap: wrap;
@@ -1895,4 +1964,68 @@
 .avisoParticipando {
   min-height: 40px;
   padding: 8px 12px;
+}
+
+/* Evento restrito: "Exclusivo para membros", pedido recusado e pedido pendente. */
+.avisoExclusivo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--touch-target);
+  margin: 0;
+  padding: 0 12px;
+  border-radius: 0.5rem;
+  border: 1.5px dashed var(--outline);
+  color: var(--on-surface-variant);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.avisoExclusivo .material-symbols-outlined {
+  font-size: 20px;
+}
+
+.chipPendente {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--primary-container) 55%, transparent);
+  color: var(--primary-container);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.chipPendente .material-symbols-outlined {
+  font-size: 20px;
+}
+
+/* Selo de evento restrito no card ("Só membros RLT", "Fechado"). */
+.badgeRestrito {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--primary-container) 16%, transparent);
+  color: var(--primary-container);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.badgeRestrito .material-symbols-outlined {
+  font-size: 14px;
 }

@@ -5,9 +5,11 @@ import {apelidoExibicao} from "../lib/apelido";
 import {param} from "../lib/params";
 import {
   eventoRepository,
+  motoclubeRepository,
   usuarioEventoRepository,
   usuarioRepository,
 } from "../repositories";
+import {ocultarEvento} from "../lib/participacao-evento";
 import type {
   CriadorPublico,
   EventoPublico,
@@ -90,18 +92,26 @@ eventosPublicoRouter.get("/:id", async (req: Request, res: Response) => {
       vinculos.map((v) => v.usuarioId),
     );
 
+    const clube = evento.motoclubeId ?
+      await motoclubeRepository.buscarPorId(evento.motoclubeId) :
+      null;
+    // Sem login: quem abre o convite nunca entrou, então o sigilo vale sempre.
+    const leitura = evento.participacao === "aberto" ? evento : ocultarEvento(evento);
     const dto: EventoPublico = {
       id: evento.id,
       titulo: evento.titulo,
       tipo: evento.tipo,
       fotoCapaUrl: evento.fotoCapaUrl,
-      dataHoraAbertura: evento.dataHoraAbertura,
-      dataHoraEncerramento: evento.dataHoraEncerramento,
+      dataHoraAbertura: leitura.dataHoraAbertura,
+      dataHoraEncerramento: leitura.dataHoraEncerramento,
       acesso: evento.acesso,
-      localNome: evento.local.nome ?? "",
-      localEndereco: evento.local.endereco,
-      informacoes: evento.informacoes,
+      localNome: leitura.local.nome ?? "",
+      localEndereco: leitura.local.endereco,
+      informacoes: evento.participacao === "aberto" ? evento.informacoes : "",
       cancelada: evento.cancelada,
+      participacao: evento.participacao,
+      horarioOculto: evento.participacao !== "aberto",
+      motoclubeSigla: clube?.sigla ?? null,
       criador: criadorPublico(evento.criadorId, criadorDoc),
       participantes: {
         confirmados,

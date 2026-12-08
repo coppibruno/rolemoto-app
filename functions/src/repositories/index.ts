@@ -132,6 +132,7 @@ import {
 } from "./firestore/firestore-sos.repository";
 import type {MotoclubeRepository} from "./interfaces/motoclube.repository";
 import {FirestoreMotoclubeRepository} from "./firestore/firestore-motoclube.repository";
+import {FirestorePedidoEventoRepository} from "./firestore/firestore-pedido-evento.repository";
 import type {PresencaComboioRepository} from "./interfaces/presenca-comboio.repository";
 import {
   FirestorePresencaComboioRepository,
@@ -256,6 +257,9 @@ export const sosRespostaRepository: SosRespostaRepository =
 /** SPEC 078 — `motoclubes`, `membrosmotoclube`, `convitesmotoclube`. */
 export const motoclubeRepository: MotoclubeRepository =
   new FirestoreMotoclubeRepository();
+
+/** Pedidos para entrar em evento fechado / "membros + pedidos". */
+export const pedidoEventoRepository = new FirestorePedidoEventoRepository();
 
 export const presencaComboioRepository: PresencaComboioRepository =
   new FirestorePresencaComboioRepository();

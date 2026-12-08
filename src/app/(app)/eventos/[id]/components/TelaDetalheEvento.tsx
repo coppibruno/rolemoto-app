@@ -18,6 +18,7 @@ import { BlocoDataEvento } from "./BlocoDataEvento";
 import { BlocoInformacoesEvento } from "./BlocoInformacoesEvento";
 import { BlocoLocalizacaoEvento } from "./BlocoLocalizacaoEvento";
 import { BlocoPresencasEvento } from "./BlocoPresencasEvento";
+import { BlocoPedidosEvento } from "./BlocoPedidosEvento";
 import { CabecalhoDetalheEvento } from "./CabecalhoDetalheEvento";
 import { EstadoCarregandoEvento, EstadoVazioEvento } from "./EstadoDetalheEvento";
 import { HeroEvento } from "./HeroEvento";
@@ -74,10 +75,11 @@ export const TelaDetalheEvento = ({ id }: Props) => {
           onStoryCriada={(story) => player.abrir(story.id, story)}
         />
         <BlocoDataEvento evento={evento} />
-        <BlocoPresencasEvento evento={evento} />
+        <BlocoPresencasEvento evento={evento} onMudou={recarregar} />
+        {evento.possoAprovar ? <BlocoPedidosEvento eventoId={evento.id} onMudou={recarregar} /> : null}
         <BlocoAtracoesEvento atracoes={evento.atracoes} />
         <BlocoInformacoesEvento texto={evento.informacoes} />
-        <BlocoLocalizacaoEvento local={evento.local} />
+        <BlocoLocalizacaoEvento local={evento.local} oculto={evento.horarioOculto} />
         <BlocoAlbumEvento
           evento={evento}
           destacar={destacarAlbum}
@@ -86,6 +88,7 @@ export const TelaDetalheEvento = ({ id }: Props) => {
         <BlocoAvaliacaoEvento evento={evento} />
         <BlocoAdminSerie evento={evento} onSalvo={recarregar} />
         <BotaoApagarCatalogo
+          permitido={evento.possoGerenciar}
           rotulo="Apagar evento"
           ocupado={exclusao.ocupado}
           erro={exclusao.erro}

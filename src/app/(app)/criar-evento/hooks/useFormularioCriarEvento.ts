@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
-import type { AcessoEvento, AtracaoEvento, TipoEvento } from "@/types/evento";
+import type { AcessoEvento, AtracaoEvento, ParticipacaoEvento, TipoEvento } from "@/types/evento";
+import { opcoesParticipacao } from "../components/SeletorParticipacao";
 import type { SerieEvento } from "@/types/serie-evento";
 import { seriesEventoService } from "@/app/(app)/series-evento/services/series-evento.service";
 import { ACESSO_PADRAO, HORA_PADRAO, REDIRECT_SUCESSO_MS } from "../constants";
@@ -29,7 +30,9 @@ const tipoDoForm = (tipo: SerieEvento["tipo"] | undefined): TipoEvento | null =>
 
 export const useFormularioCriarEvento = (serieInicial?: SerieEvento) => {
   const router = useRouter();
-  const { firebaseUser } = useAuth();
+  const { firebaseUser, usuario } = useAuth();
+  const admin = usuario?.admin === true;
+  const clubeDoLider = usuario?.motoclube?.papel === "lider" ? usuario.motoclube : null;
   const editando = Boolean(serieInicial);
   const foto = useFotoFlyer(serieInicial?.fotoCapaUrl ?? "");
   const local = useCampoLocalEvento(
@@ -61,6 +64,17 @@ export const useFormularioCriarEvento = (serieInicial?: SerieEvento) => {
   const [pontoOficialId, setPontoOficialId] = useState<string | null>(
     serieInicial?.localId ?? null,
   );
+  const [motoclubeId, setMotoclubeId] = useState<string | null>(
+    serieInicial ? (serieInicial.motoclubeId ?? null) : admin ? null : (clubeDoLider?.id ?? null),
+  );
+  const [participacaoEscolhida, setParticipacao] = useState<ParticipacaoEvento>(
+    serieInicial?.participacao ?? "aberto",
+  );
+  // Trocar o clube pode invalidar o modo (ex.: "Fechado" só existe sem clube).
+  const participacao = opcoesParticipacao(Boolean(motoclubeId)).includes(participacaoEscolhida)
+    ? participacaoEscolhida
+    : "aberto";
+  const acessoEfetivo: AcessoEvento = participacao === "aberto" ? acesso : "gratis";
   const [erros, setErros] = useState<ErrosCriarEvento>({});
   const [publicando, setPublicando] = useState(false);
   const [sucesso, setSucesso] = useState(false);
@@ -106,7 +120,7 @@ export const useFormularioCriarEvento = (serieInicial?: SerieEvento) => {
         horaAbertura,
         dataEncerramento,
         horaEncerramento,
-        acesso,
+        acesso: acessoEfetivo,
         linkIngresso,
         photoFile: foto.arquivo,
         informacoes,
@@ -149,11 +163,13 @@ export const useFormularioCriarEvento = (serieInicial?: SerieEvento) => {
           horaAbertura,
           horaEncerramento: horaEncerramento.trim(),
           aPartirDe: aPartirDe.trim() || null,
-          acesso,
-          linkIngresso: acesso === "ingresso" ? linkIngresso.trim() : null,
+          acesso: acessoEfetivo,
+          linkIngresso: acessoEfetivo === "ingresso" ? linkIngresso.trim() : null,
           atracoes,
           fotoCapaUrl,
           informacoes: informacoes.trim(),
+          motoclubeId: admin ? motoclubeId : (clubeDoLider?.id ?? null),
+          participacao,
         };
         if (serieInicial) {
           await seriesEventoService.atualizar(serieInicial.id, payload);
@@ -176,12 +192,14 @@ export const useFormularioCriarEvento = (serieInicial?: SerieEvento) => {
               horaEncerramento,
             )
           : null,
-        acesso,
-        linkIngresso: acesso === "ingresso" ? linkIngresso.trim() : null,
+        acesso: acessoEfetivo,
+        linkIngresso: acessoEfetivo === "ingresso" ? linkIngresso.trim() : null,
         atracoes,
         fotoCapaUrl,
         informacoes: informacoes.trim(),
         localId: pontoOficialId,
+        motoclubeId: admin ? motoclubeId : (clubeDoLider?.id ?? null),
+        participacao,
       });
       setSucesso(true);
       redirectRef.current = window.setTimeout(() => {
@@ -230,6 +248,12 @@ export const useFormularioCriarEvento = (serieInicial?: SerieEvento) => {
     foto,
     pontoOficialId,
     setPontoOficialId,
+    admin,
+    clubeDoLider,
+    motoclubeId,
+    setMotoclubeId,
+    participacao,
+    setParticipacao,
     erros,
     publicando,
     sucesso,

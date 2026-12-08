@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
+import { podeCriarEvento } from "@/lib/permissao-evento";
 import { CabecalhoCriarEvento } from "./CabecalhoCriarEvento";
 import { FormularioCriarEvento } from "./FormularioCriarEvento";
 import { IntroPainelAdmin } from "./IntroPainelAdmin";
@@ -11,22 +12,24 @@ import styles from "../criar-evento.module.css";
 export const TelaCriarEvento = () => {
   const router = useRouter();
   const { usuario } = useAuth();
-  const admin = usuario?.admin === true;
+  const pode = podeCriarEvento(usuario);
 
   useEffect(() => {
-    if (usuario && !admin) {
+    if (usuario && !pode) {
       router.replace("/");
     }
-  }, [usuario, admin, router]);
+  }, [usuario, pode, router]);
 
-  if (!usuario || !admin) {
+  if (!usuario || !pode) {
     return null;
   }
 
   return (
     <div className={styles.tela}>
       <CabecalhoCriarEvento fotoUrl={usuario.fotoUrl} nome={usuario.nome} />
-      <IntroPainelAdmin />
+      <IntroPainelAdmin
+        clube={usuario.admin === true ? null : (usuario.motoclube?.sigla ?? null)}
+      />
       <FormularioCriarEvento />
     </div>
   );

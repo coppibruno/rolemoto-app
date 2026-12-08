@@ -231,6 +231,8 @@ export class FirestoreSugestaoEventoRepository implements SugestaoEventoReposito
       fotoCapaUrl: String(data.fotoCapaUrl ?? ""),
       informacoes: String(data.informacoes ?? ""),
       criadorId: String(data.criadorId ?? ""),
+      motoclubeId: null,
+      participacao: "aberto",
       serieId: typeof data.serieId === "string" && data.serieId ? data.serieId : null,
       ocorrenciaYmd:
         typeof data.ocorrenciaYmd === "string" && data.ocorrenciaYmd ?
