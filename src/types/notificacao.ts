@@ -22,7 +22,8 @@ export type TipoNotificacaoInbox =
   | "resposta_evento"
   | "sos"
   | "sos_resposta"
-  | "organizador";
+  | "organizador"
+  | "story_compartilhado";
 
 export type AtorNotificacao = {
   uid: string;

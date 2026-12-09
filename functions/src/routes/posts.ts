@@ -27,7 +27,11 @@ import {
   comentarNoPost,
   curtirComentarioDoPost,
 } from "../lib/comentario-post";
-import {encaminharPostParaStory, validarFotoStory} from "../lib/story-local";
+import {
+  avisarFotoNoStory,
+  encaminharPostParaStory,
+  validarFotoStory,
+} from "../lib/story-local";
 import {
   postFotoRepository,
 } from "../repositories";
@@ -326,6 +330,9 @@ postsRouter.post("/:id/story", async (req: Request, res: Response) => {
     if (!resultado.ok) {
       res.status(resultado.status).json({erro: resultado.erro});
       return;
+    }
+    if (resultado.criada) {
+      await avisarFotoNoStory(uid, post.usuarioId);
     }
     res.status(resultado.criada ? 201 : 200).json({storyId: resultado.storyId});
   } catch (error) {

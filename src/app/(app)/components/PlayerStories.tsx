@@ -9,6 +9,7 @@ import { tempoRelativoStory } from "@/app/(app)/stories/formatar-tempo-story";
 import { useReelStories } from "@/app/(app)/stories/hooks/useReelStories";
 import { MenuModeracao } from "@/app/(app)/moderacao/components/MenuModeracao";
 import { EsqueletoFotoStory } from "./EsqueletoFotoStory";
+import { PalcoCardStory } from "./PalcoCardStory";
 import { PalcoFotoStory } from "./PalcoFotoStory";
 import { RespostaStory } from "./RespostaStory";
 import styles from "./player-stories.module.css";
@@ -57,6 +58,11 @@ export const PlayerStories = ({
   const abrirPublicacao = (publicacao: { id: string; autorUid: string }) => {
     onFechar();
     router.push(hrefPost(publicacao.autorUid, publicacao.id));
+  };
+
+  const abrirDestino = (href: string) => {
+    onFechar();
+    router.push(href);
   };
 
   const abrirPerfil = () => {
@@ -169,7 +175,19 @@ export const PlayerStories = ({
           </div>
         ) : null}
       </div>
-      {story ? (
+      {story && story.conteudo ? (
+        <PalcoCardStory
+          story={story}
+          onPronta={reel.marcarMidiaPronta}
+          onSegurar={reel.segurar}
+          onMover={reel.mover}
+          onSoltar={reel.soltar}
+          onCancelar={reel.cancelarToque}
+          deslocamento={reel.deslocamento}
+          arrastando={reel.arrastando}
+          onDestino={abrirDestino}
+        />
+      ) : story ? (
         <PalcoFotoStory
           story={story}
           onPronta={reel.marcarMidiaPronta}

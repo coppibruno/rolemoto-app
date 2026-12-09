@@ -4,6 +4,7 @@ import {firestore} from "../../lib/firebase-admin";
 import type {
   AlbumStory,
   AlbumVisto,
+  ConteudoStoryRef,
   CorSelo,
   ResultadoEncaminhar,
   StoryLocal,
@@ -66,6 +67,20 @@ const albumVisto = (valor: unknown): AlbumVisto => {
   return "local";
 };
 
+const conteudoOuNull = (valor: unknown): ConteudoStoryRef | null => {
+  if (!valor || typeof valor !== "object") {
+    return null;
+  }
+  const {tipo, id} = valor as Record<string, unknown>;
+  if (
+    (tipo !== "role" && tipo !== "evento" && tipo !== "telemetria") ||
+    typeof id !== "string" || !id
+  ) {
+    return null;
+  }
+  return {tipo, id};
+};
+
 const toStory = (snap: DocumentSnapshot): StoryLocal => {
   const data = snap.data() ?? {};
   const album: AlbumStory = data.album === "evento" ?
@@ -93,6 +108,7 @@ const toStory = (snap: DocumentSnapshot): StoryLocal => {
       data.marcaTipo :
       null,
     marcaId: textoOuNull(data.marcaId),
+    conteudo: conteudoOuNull(data.conteudo),
     createdAt: toIso(data.createdAt),
     expiresAt: toIso(data.expiresAt),
   };
@@ -117,6 +133,7 @@ const paraDoc = (dados: StoryLocalCreate, agora: Timestamp) => ({
   postId: dados.postId ?? null,
   marcaTipo: dados.marcaTipo ?? null,
   marcaId: dados.marcaId ?? null,
+  conteudo: dados.conteudo ?? null,
   createdAt: agora,
   expiresAt: Timestamp.fromMillis(agora.toMillis() + JANELA_MS),
 });
@@ -170,6 +187,38 @@ export class FirestoreStoryLocalRepository implements StoryLocalRepository {
         .limit(50));
       const desde = agora.toMillis() - JANELA_MS;
       const noPerfil = doUsuario.docs.map(toStory).filter((story) =>
+        story.album === "perfil" && Date.parse(story.createdAt) > desde,
+      );
+      if (noPerfil.length >= tetoPerfil) {
+        return {tipo: "teto"};
+      }
+      tx.create(novoRef, paraDoc(dados, agora));
+      return {tipo: "criada", storyId: novoRef.id};
+    });
+  }
+
+  async compartilharConteudo(
+    dados: StoryLocalCreate & {conteudo: ConteudoStoryRef},
+    tetoPerfil: number,
+  ): Promise<ResultadoEncaminhar> {
+    const novoRef = firestore.collection(COLECAO).doc();
+    return firestore.runTransaction(async (tx) => {
+      const agora = Timestamp.now();
+      const doUsuario = await tx.get(firestore
+        .collection(COLECAO)
+        .where("usuarioId", "==", dados.usuarioId)
+        .limit(50));
+      const stories = doUsuario.docs.map(toStory);
+      const existente = stories.find((story) =>
+        story.conteudo?.tipo === dados.conteudo.tipo &&
+        story.conteudo.id === dados.conteudo.id &&
+        Date.parse(story.expiresAt) > agora.toMillis(),
+      );
+      if (existente) {
+        return {tipo: "existente", storyId: existente.id};
+      }
+      const desde = agora.toMillis() - JANELA_MS;
+      const noPerfil = stories.filter((story) =>
         story.album === "perfil" && Date.parse(story.createdAt) > desde,
       );
       if (noPerfil.length >= tetoPerfil) {

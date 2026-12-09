@@ -3,7 +3,13 @@ import {copiarParaStoryPerfil} from "./copiar-foto-story";
 import {adminStorage} from "./firebase-admin";
 import {filtrarEventosFeed, filtrarLocaisFeed} from "./feed-filtros";
 import {erroDe, log} from "./log";
-import {notificarStory} from "./notificacoes";
+import {notificarStory, notificarStoryCompartilhado} from "./notificacoes";
+import {
+  cardDaStory,
+  comConteudoValido,
+  ehTipoConteudo,
+  validarAlvoConteudo,
+} from "./story-conteudo";
 import {storyJaEncaminhada} from "./post-foto";
 import {ymdSaoPaulo} from "./quando";
 import {validarFotoStory} from "./validar-foto-storage";
@@ -23,6 +29,8 @@ import type {PostFoto} from "../types/post-foto";
 import type {
   AlbumStory,
   AnelStory,
+  ConteudoStory,
+  ConteudoStoryRef,
   CorSelo,
   EventoAoVivoResumo,
   ListaStories,
@@ -112,6 +120,7 @@ const paraPublica = (
   mencao: null,
   localizacao: localizacaoPublica(story),
   publicacao: null,
+  conteudo: null,
 });
 
 const localizacaoPublica = (story: StoryLocal): LocalizacaoStory | null => {
@@ -358,7 +367,10 @@ const postsVivos = async (stories: StoryLocal[]): Promise<Map<string, string>> =
   return new Map(posts.map((post) => [post.id, post.usuarioId]));
 };
 
-const publicarLista = async (stories: StoryLocal[]): Promise<StoryPublica[]> => {
+const publicarLista = async (
+  stories: StoryLocal[],
+  cards: Map<string, ConteudoStory> = new Map(),
+): Promise<StoryPublica[]> => {
   const [publicas, mapa, posts] = await Promise.all([
     hidratar(stories),
     nomesMencao(stories),
@@ -373,6 +385,7 @@ const publicarLista = async (stories: StoryLocal[]): Promise<StoryPublica[]> => 
       publicacao: story.postId && autorPost ?
         {id: story.postId, autorUid: autorPost} :
         null,
+      conteudo: cardDaStory(story, cards),
     };
   });
 };
@@ -462,7 +475,74 @@ export const encaminharPostParaStory = async (
   return {ok: true, storyId: resultado.storyId, criada: false};
 };
 
-const ativasDoUsuario = async (uid: string): Promise<StoryLocal[]> => {
+const ERRO_TETO_CARD = "Você já postou 5 stories no seu perfil hoje";
+const ERRO_ITEM = "Conteúdo não encontrado";
+const ERRO_SEM_ACESSO = "Você não tem acesso a este conteúdo";
+
+const avisarAutorDoConteudo = async (
+  uid: string,
+  autorUid: string,
+  rotulo: string,
+): Promise<void> => {
+  if (autorUid === uid) {
+    return;
+  }
+  try {
+    const usuario = await usuarioRepository.buscarPorId(uid);
+    await notificarStoryCompartilhado(autorUid, uid, apelidoExibicao(usuario), rotulo);
+  } catch (error) {
+    log.warn("Story", "Falha no aviso de story compartilhado", {uid, ...erroDe(error)});
+  }
+};
+
+/** SPEC 081 — card ao vivo de rolê, evento ou telemetria no story de perfil. */
+export const compartilharConteudoNoStory = async (
+  uid: string,
+  body: unknown,
+): Promise<{ok: true; storyId: string; criada: boolean} | Falha> => {
+  const bruto = body && typeof body === "object" ?
+    body as Record<string, unknown> :
+    {};
+  const id = typeof bruto.id === "string" ? bruto.id.trim() : "";
+  if (!ehTipoConteudo(bruto.tipo) || !id) {
+    return {ok: false, status: 400, erro: ERRO_ITEM};
+  }
+  const ref: ConteudoStoryRef = {tipo: bruto.tipo, id};
+  const alvo = await validarAlvoConteudo(uid, ref);
+  if (!alvo.ok) {
+    return {
+      ok: false,
+      status: alvo.status,
+      erro: alvo.status === 404 ? ERRO_ITEM : ERRO_SEM_ACESSO,
+    };
+  }
+  const resultado = await storyLocalRepository.compartilharConteudo({
+    usuarioId: uid,
+    album: "perfil",
+    localId: null,
+    eventoId: null,
+    fotoUrl: "",
+    storagePath: "",
+    ...camposMarca(null, null),
+    ...camposLocalizacao(null),
+    conteudo: ref,
+  }, TETO_FOTOS);
+  if (resultado.tipo === "teto") {
+    return {ok: false, status: 429, erro: ERRO_TETO_CARD};
+  }
+  if (resultado.tipo === "criada") {
+    await avisarAutorDoConteudo(uid, alvo.alvo.autorUid, alvo.alvo.rotulo);
+  }
+  return {ok: true, storyId: resultado.storyId, criada: resultado.tipo === "criada"};
+};
+
+/** Aviso ao autor da foto quando a cópia vai para o story de outra pessoa. */
+export const avisarFotoNoStory = (
+  uid: string,
+  autorUid: string,
+): Promise<void> => avisarAutorDoConteudo(uid, autorUid, "foto");
+
+const ativasBrutas = async (uid: string): Promise<StoryLocal[]> => {
   const agora = new Date();
   const [porUsuario, recentes] = await Promise.all([
     storyLocalRepository.listarPorUsuario(uid, 50),
@@ -478,15 +558,28 @@ const ativasDoUsuario = async (uid: string): Promise<StoryLocal[]> => {
   return porCriacao([...mapa.values()]);
 };
 
-export const contarStoriesUsuario = async (uid: string): Promise<number> =>
-  (await ativasDoUsuario(uid)).length;
+/** SPEC 081: story de card some quando o rolê/evento/traçado não existe mais. */
+const ativasDoUsuario = async (
+  uid: string,
+  leitor: string | null = uid,
+): Promise<StoryLocal[]> =>
+  (await comConteudoValido(await ativasBrutas(uid), leitor)).stories;
+
+export const contarStoriesUsuario = async (
+  uid: string,
+  leitor: string | null = uid,
+): Promise<number> => (await ativasDoUsuario(uid, leitor)).length;
 
 export const listarStoriesUsuario = async (
   uid: string,
+  leitor: string | null = uid,
 ): Promise<{stories: StoryPublica[]; storiesAtivas: number}> => {
-  const proprias = await ativasDoUsuario(uid);
+  const {stories: proprias, cards} = await comConteudoValido(
+    await ativasBrutas(uid),
+    leitor,
+  );
   return {
-    stories: await publicarLista(proprias),
+    stories: await publicarLista(proprias, cards),
     storiesAtivas: proprias.length,
   };
 };
@@ -1171,10 +1264,11 @@ export const listarPessoasStory = async (uid: string): Promise<PessoaStory[]> =>
     LOTE_RECENTES,
   );
   const porAutor = new Map<string, StoryLocal[]>();
-  for (const story of recentes) {
-    if (expirada(story, agora.getTime())) {
-      continue;
-    }
+  const vivas = (await comConteudoValido(
+    recentes.filter((story) => !expirada(story, agora.getTime())),
+    uid,
+  )).stories;
+  for (const story of vivas) {
     const lista = porAutor.get(story.usuarioId) ?? [];
     lista.push(story);
     porAutor.set(story.usuarioId, lista);

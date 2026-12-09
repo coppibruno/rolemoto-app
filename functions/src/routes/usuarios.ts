@@ -395,11 +395,12 @@ usuariosRouter.get("/:uid/stories", async (req: Request, res: Response) => {
       res.status(404).json({erro: "Perfil não encontrado"});
       return;
     }
+    const leitor = req.usuario?.uid ?? null;
     if (req.query.resumo === "1") {
-      res.json({storiesAtivas: await contarStoriesUsuario(uid)});
+      res.json({storiesAtivas: await contarStoriesUsuario(uid, leitor)});
       return;
     }
-    res.json(await listarStoriesUsuario(uid));
+    res.json(await listarStoriesUsuario(uid, leitor));
   } catch (error) {
     responderErro(res, error);
   }

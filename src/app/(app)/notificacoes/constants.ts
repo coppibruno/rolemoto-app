@@ -48,6 +48,8 @@ export const iconeDoTipo = (tipo: TipoNotificacaoInbox): string => {
       return "sos";
     case "sos_resposta":
       return "directions_run";
+    case "story_compartilhado":
+      return "auto_stories";
     case "organizador":
       return "storefront";
     default:

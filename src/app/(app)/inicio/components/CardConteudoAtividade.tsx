@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef, useState } from "react";
 import type { ItemAtividade } from "@/types/atividade";
 import { ehConteudo } from "@/types/atividade";
 import {
@@ -16,6 +17,7 @@ import { CorpoEvento } from "./CorpoEvento";
 import { CorpoFoto } from "./CorpoFoto";
 import { CorpoRole } from "./CorpoRole";
 import { CorpoTelemetria } from "./CorpoTelemetria";
+import { FolhaCompartilharAtividade } from "./FolhaCompartilharAtividade";
 import styles from "../inicio.module.css";
 
 type Props = {
@@ -37,6 +39,8 @@ export const CardConteudoAtividade = ({
     (estado) => onCurtidaMudou(item.id, estado.curtidoPorMim, estado.totalCurtidas),
   );
   const share = useCompartilharAtividade(item);
+  const [folhaAberta, setFolhaAberta] = useState(false);
+  const indiceFoto = useRef(0);
 
   if (!ehConteudo(item.tipo)) return null;
 
@@ -58,6 +62,9 @@ export const CardConteudoAtividade = ({
           alvo={item.alvo}
           hrefPost={href}
           onCurtirDuplo={() => void curtida.curtirSo()}
+          onIndice={(i) => {
+            indiceFoto.current = i;
+          }}
         />
       ) : null}
       {item.alvo.tipo === "telemetria" ? (
@@ -82,8 +89,19 @@ export const CardConteudoAtividade = ({
         cta={cta}
         onCurtir={() => void curtida.alternar()}
         onComentar={() => onComentar(item)}
-        onCompartilhar={() => void share.compartilhar()}
+        onCompartilhar={() => setFolhaAberta(true)}
       />
+      {folhaAberta ? (
+        <FolhaCompartilharAtividade
+          item={item}
+          tokenUid={tokenUid}
+          indiceFoto={indiceFoto.current}
+          podeCopiar={share.podeCompartilhar}
+          onCopiar={() => void share.copiarLink()}
+          onAviso={share.avisar}
+          onFechar={() => setFolhaAberta(false)}
+        />
+      ) : null}
       {curtida.toast || share.feedback ? (
         <div className={styles.toast} role="status">
           {curtida.toast ?? share.feedback}

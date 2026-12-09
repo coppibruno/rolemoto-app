@@ -26,6 +26,7 @@ export type TipoPush =
   | "role_ao_vivo"
   | "comboio_afastado"
   | "story_local"
+  | "story_compartilhado"
   | "novo_seguidor"
   | "convite_evento"
   | "album_evento"
@@ -813,6 +814,26 @@ export const notificarStory = async (
       localId: refs.localId,
       eventoId: refs.eventoId,
     });
+  });
+};
+
+/** SPEC 081 — alguém pôs o item do destinatário no próprio story. Toque abre o story de quem compartilhou. */
+export const notificarStoryCompartilhado = async (
+  destinatarioUid: string,
+  atorUid: string,
+  nome: string,
+  rotulo: string,
+): Promise<ResultadoPush> => {
+  const frase = `${nome} compartilhou seu ${rotulo} no story`;
+  return enviar(destinatarioUid, {
+    tipo: "story_compartilhado",
+    title: frase,
+    body: frase,
+    url: `/perfil/${atorUid}?stories=1`,
+    roleId: "",
+    localId: "",
+    eventoId: "",
+    atorUid,
   });
 };
 

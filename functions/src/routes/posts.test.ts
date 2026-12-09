@@ -92,6 +92,9 @@ vi.mock("../lib/notificacoes", () => ({
     banco.pushStory += 1;
   },
   notificarNovoSeguidor: async () => undefined,
+  notificarStoryCompartilhado: async (para: string, ator: string, nome: string, rotulo: string) => {
+    banco.avisos.push({tipo: "story_compartilhado", para, url: ator, nome, texto: rotulo});
+  },
   notificarRespostaComentario: async (para: string, url: string, nome: string, texto: string) => {
     banco.avisos.push({tipo: "resposta_comentario", para, url, nome, texto});
   },
@@ -263,6 +266,7 @@ vi.mock("../repositories", () => {
       postId: dados.postId ?? null,
       marcaTipo: dados.marcaTipo ?? null,
       marcaId: dados.marcaId ?? null,
+      conteudo: dados.conteudo ?? null,
       createdAt,
       expiresAt: new Date(Date.parse(createdAt) + DIA_MS).toISOString(),
     };
@@ -717,6 +721,16 @@ describe("FP4 — story", () => {
     expect(banco.pushStory).toBe(0);
     expect((await chamar("GET", `/posts/${id}`, "beto")).json.encaminhadoPorMim).toBe(true);
     expect((await chamar("GET", `/posts/${id}`, "caio")).json.encaminhadoPorMim).toBe(false);
+  });
+
+  it("SPEC 081 — avisa o autor só quando a cópia nasce e quem compartilha é outro", async () => {
+    const id = idPost(await publicar("ana"));
+    await chamar("POST", `/posts/${id}/story`, "beto");
+    await chamar("POST", `/posts/${id}/story`, "beto");
+    await chamar("POST", `/posts/${id}/story`, "ana");
+    expect(banco.avisos).toEqual([
+      {tipo: "story_compartilhado", para: "ana", url: "beto", nome: "beto", texto: "foto"},
+    ]);
   });
 
   it("o segundo POST com a cópia no ar devolve 200 e o mesmo storyId", async () => {

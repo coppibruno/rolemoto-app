@@ -1,6 +1,7 @@
 import {Router, Request, Response} from "express";
 import {validarQueryGeoOpcional} from "../lib/feed-query";
 import {
+  compartilharConteudoNoStory,
   listarAneisAoVivo,
   listarPessoasStory,
   publicarStoryEvento,
@@ -19,6 +20,7 @@ import {rateLimitAutenticado} from "../middleware/rate-limit";
  *
  * GET  /stories/ao-vivo?aba=locais|eventos
  * POST /stories  { fotoUrl, localId? | eventoId?, lat, lng, accuracy }
+ * POST /stories/compartilhar  { tipo: role | evento | telemetria, id }  (SPEC 081)
  */
 export const storiesAoVivoRouter = Router();
 
@@ -132,6 +134,24 @@ storiesAoVivoRouter.post("/", async (req: Request, res: Response) => {
       return;
     }
     res.status(201).json(resultado.story);
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+storiesAoVivoRouter.post("/compartilhar", async (req: Request, res: Response) => {
+  try {
+    const uid = req.usuario?.uid;
+    if (!uid) {
+      res.status(401).json({erro: "Não autenticado"});
+      return;
+    }
+    const resultado = await compartilharConteudoNoStory(uid, req.body);
+    if (!resultado.ok) {
+      res.status(resultado.status).json({erro: resultado.erro});
+      return;
+    }
+    res.status(resultado.criada ? 201 : 200).json({storyId: resultado.storyId});
   } catch (error) {
     responderErro(res, error);
   }

@@ -15,9 +15,11 @@ type Props = {
   alvo: AlvoPost;
   hrefPost: string;
   onCurtirDuplo: () => void;
+  /** SPEC 081 — imagem do carrossel na tela (vai para o story). */
+  onIndice?: (indice: number) => void;
 };
 
-export const CorpoFoto = ({ alvo, hrefPost, onCurtirDuplo }: Props) => {
+export const CorpoFoto = ({ alvo, hrefPost, onCurtirDuplo, onIndice }: Props) => {
   const router = useRouter();
   const [flash, setFlash] = useState(false);
   const [legendaAberta, setLegendaAberta] = useState(false);
@@ -70,7 +72,7 @@ export const CorpoFoto = ({ alvo, hrefPost, onCurtirDuplo }: Props) => {
           if (evento.key === "Enter") router.push(hrefPost);
         }}
       >
-        <CarrosselFotos fotos={fotosDoPost(alvo)} alt={alvo.legenda || "Foto"} className={styles.carrosselPost}>
+        <CarrosselFotos fotos={fotosDoPost(alvo)} alt={alvo.legenda || "Foto"} className={styles.carrosselPost} onIndice={onIndice}>
           {flash ? (
             <span className={styles.coracaoFlash} aria-hidden>
               <span className="material-symbols-outlined">favorite</span>

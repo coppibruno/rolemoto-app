@@ -1,0 +1,122 @@
+/* Quadro 9:16: tudo escala com o tamanho dele (prévia pequena e player cheio). */
+.raiz {
+  position: relative;
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--surface-container-lowest);
+}
+
+.quadro {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  /* Em cima o cabeçalho do player; embaixo o botão de destino e a resposta. */
+  padding: 12cqh 5cqw 22cqh;
+  box-sizing: border-box;
+}
+
+.fundo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(28px) brightness(0.5);
+  transform: scale(1.15);
+  pointer-events: none;
+}
+
+.cartao {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 420px;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: var(--surface-container);
+  color: var(--on-surface);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+.capa {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  background: var(--surface-container-high);
+}
+
+.capa img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mapa {
+  width: 100%;
+  height: 36cqh;
+  background: var(--surface-container-high);
+}
+
+.selo {
+  position: absolute;
+  top: 3cqw;
+  right: 3cqw;
+  padding: 1cqw 3cqw;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 4cqw;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4cqw;
+  padding: 4.5cqw;
+}
+
+.titulo {
+  margin: 0;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 8cqw;
+  font-weight: 700;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.meta {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: 4.2cqw;
+}
+
+.metricas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2cqw;
+  color: var(--on-surface-variant);
+  font-size: 3cqw;
+}
+
+.metricas span {
+  display: flex;
+  flex-direction: column;
+}
+
+.metricas strong {
+  color: var(--on-surface);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 6cqw;
+  white-space: nowrap;
+}

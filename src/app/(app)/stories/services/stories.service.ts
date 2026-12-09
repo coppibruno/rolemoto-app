@@ -74,6 +74,13 @@ export const storiesService = {
       body: JSON.stringify(body),
     }),
 
+  /** SPEC 081 — rolê, evento ou telemetria como card ao vivo no story de perfil. */
+  compartilhar: (tipo: "role" | "evento" | "telemetria", id: string) =>
+    api<{ storyId: string }>("/stories/compartilhar", {
+      method: "POST",
+      body: JSON.stringify({ tipo, id }),
+    }),
+
   pessoas: () => api<{ pessoas: PessoaStory[] }>("/stories/pessoas"),
 
   aoVivo: (aba: "locais" | "eventos", ponto: PontoFeed | null, raioKm: RaioKm) => {

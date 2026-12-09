@@ -5,6 +5,8 @@ import { ComposerStory } from "@/app/(app)/stories/components/ComposerStory";
 import { EntradaFotoStory } from "@/app/(app)/stories/components/EntradaFotoStory";
 import { PlayerStories } from "@/app/(app)/components/PlayerStories";
 import { useAnelStories } from "@/app/(app)/stories/hooks/useAnelStories";
+import { usePlayerDetalhe } from "@/app/(app)/stories/hooks/usePlayerDetalhe";
+import { useTemStories } from "@/app/(app)/stories/hooks/useTemStories";
 import styles from "./avatar-stories.module.css";
 
 type Props = {
@@ -89,10 +91,28 @@ const AvatarProprio = ({ uid, fotoUrl, nome, tamanho }: Props) => {
   );
 };
 
+/** SPEC 081 — foto simples, mas `?stories=1` (aviso "compartilhou no story") abre o player. */
+const AvatarOutro = ({ uid, fotoUrl, tamanho }: Props) => {
+  const tem = useTemStories(uid);
+  const player = usePlayerDetalhe(tem);
+  return (
+    <>
+      <AvatarFoto fotoUrl={fotoUrl} tamanho={tamanho} />
+      <PlayerStories
+        aberto={player.aberto}
+        alvo={{ tipo: "usuario", id: uid }}
+        destaqueId={player.destaqueId}
+        inicial={player.inicial}
+        onFechar={player.fechar}
+      />
+    </>
+  );
+};
+
 export const AvatarStories = (props: Props) => {
   const { usuario } = useAuth();
   if (usuario?.uid !== props.uid) {
-    return <AvatarFoto fotoUrl={props.fotoUrl} tamanho={props.tamanho} />;
+    return <AvatarOutro {...props} />;
   }
   return <AvatarProprio {...props} />;
 };

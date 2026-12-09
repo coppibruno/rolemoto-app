@@ -1,29 +1,30 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { compartilharConteudo } from "@/lib/compartilhar";
 import type { ItemAtividade } from "@/types/atividade";
-import { payloadCompartilharAtividade } from "../compartilhar-atividade";
+import { urlDiretaAtividade } from "../compartilhar-atividade";
 
 const TOAST_MS = 2500;
 
+/** SPEC 081 — o aviãozinho abre a folha; aqui ficam o link e o aviso (toast). */
 export const useCompartilharAtividade = (item: ItemAtividade) => {
   const [feedback, setFeedback] = useState<string | null>(null);
-  const payload = payloadCompartilharAtividade(item);
+  const url = urlDiretaAtividade(item);
 
-  const compartilhar = useCallback(async () => {
-    if (!payload) return;
-    const resultado = await compartilharConteudo(payload);
-    if (resultado === "copiado") {
-      setFeedback("Link copiado");
-      window.setTimeout(() => setFeedback(null), TOAST_MS);
-      return;
-    }
-    if (resultado === "erro") {
-      setFeedback("Não foi possível compartilhar");
-      window.setTimeout(() => setFeedback(null), TOAST_MS);
-    }
-  }, [payload]);
+  const avisar = useCallback((mensagem: string) => {
+    setFeedback(mensagem);
+    window.setTimeout(() => setFeedback(null), TOAST_MS);
+  }, []);
 
-  return { podeCompartilhar: Boolean(payload), compartilhar, feedback };
+  const copiarLink = useCallback(async () => {
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      avisar("Link copiado");
+    } catch {
+      avisar("Não foi possível copiar o link");
+    }
+  }, [avisar, url]);
+
+  return { podeCompartilhar: Boolean(url), copiarLink, avisar, feedback };
 };

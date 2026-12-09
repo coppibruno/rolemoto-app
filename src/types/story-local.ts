@@ -32,6 +32,38 @@ export type AutorStory = {
   fotoUrl: string;
 };
 
+/** SPEC 081 — card ao vivo de rolê, evento ou telemetria no story. */
+export type ConteudoStory =
+  | {
+      tipo: "role";
+      id: string;
+      titulo: string;
+      fotoCapaUrl: string;
+      dataHora: string;
+      saidaNome: string | null;
+      destinoNome: string;
+      saidaOculta: boolean;
+      encerrado: boolean;
+    }
+  | {
+      tipo: "evento";
+      id: string;
+      titulo: string;
+      fotoCapaUrl: string;
+      dataHora: string | null;
+      localNome: string;
+      encerrado: boolean;
+    }
+  | {
+      tipo: "telemetria";
+      id: string;
+      titulo: string;
+      tracadoResumo: string;
+      distanciaKm: number;
+      tempoMovimentoSegundos: number;
+      velocidadeMediaKmh: number;
+    };
+
 export type StoryPublica = {
   id: string;
   album: AlbumStory;
@@ -47,6 +79,17 @@ export type StoryPublica = {
   mencao: MencaoStory | null;
   localizacao: LocalizacaoStory | null;
   publicacao: { id: string; autorUid: string } | null;
+  conteudo: ConteudoStory | null;
+};
+
+/** Rótulo e rota do botão de destino do card (Q8). */
+export const destinoConteudoStory = (
+  conteudo: ConteudoStory,
+): { rotulo: string; href: string } => {
+  const id = encodeURIComponent(conteudo.id);
+  if (conteudo.tipo === "role") return { rotulo: "Ver rolê", href: `/roles/${id}` };
+  if (conteudo.tipo === "evento") return { rotulo: "Ver evento", href: `/eventos/${id}` };
+  return { rotulo: "Ver traçado", href: `/telemetria/${id}` };
 };
 
 export type EventoAoVivoResumo = {

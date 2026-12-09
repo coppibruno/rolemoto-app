@@ -1,4 +1,5 @@
 import type {
+  ConteudoStoryRef,
   ResultadoEncaminhar,
   StoryLocal,
   StoryLocalCreate,
@@ -61,6 +62,11 @@ export interface StoryLocalRepository {
   /** Na mesma transação: cópia no ar devolve a existente; teto de perfil recusa; senão cria. */
   encaminharPost(
     dados: StoryLocalCreate & {postId: string},
+    tetoPerfil: number,
+  ): Promise<ResultadoEncaminhar>;
+  /** SPEC 081 — mesma transação para card ao vivo: duplicado devolve o existente. */
+  compartilharConteudo(
+    dados: StoryLocalCreate & {conteudo: ConteudoStoryRef},
     tetoPerfil: number,
   ): Promise<ResultadoEncaminhar>;
   buscarVistos(ids: string[]): Promise<StoryVisto[]>;

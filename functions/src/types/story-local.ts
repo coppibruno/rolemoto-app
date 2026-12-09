@@ -45,15 +45,55 @@ export interface StoryLocal {
   postId: string | null;
   marcaTipo: "local" | "evento" | null;
   marcaId: string | null;
+  /** SPEC 081 — card ao vivo de rolê, evento ou telemetria. Foto fica `null`. */
+  conteudo: ConteudoStoryRef | null;
   createdAt: string;
   expiresAt: string;
 }
 
-type CamposPost = "postId" | "marcaTipo" | "marcaId";
+export type TipoConteudoStory = "role" | "evento" | "telemetria";
+
+export interface ConteudoStoryRef {
+  tipo: TipoConteudoStory;
+  id: string;
+}
+
+type CamposPost = "postId" | "marcaTipo" | "marcaId" | "conteudo";
 
 export type StoryLocalCreate =
   Omit<StoryLocal, "id" | "createdAt" | "expiresAt" | CamposPost> &
   Partial<Pick<StoryLocal, CamposPost>>;
+
+export type ConteudoStory =
+  | {
+    tipo: "role";
+    id: string;
+    titulo: string;
+    fotoCapaUrl: string;
+    dataHora: string;
+    saidaNome: string | null;
+    destinoNome: string;
+    saidaOculta: boolean;
+    encerrado: boolean;
+  }
+  | {
+    tipo: "evento";
+    id: string;
+    titulo: string;
+    fotoCapaUrl: string;
+    dataHora: string | null;
+    localNome: string;
+    encerrado: boolean;
+  }
+  | {
+    tipo: "telemetria";
+    id: string;
+    titulo: string;
+    tracadoResumo: string;
+    distanciaKm: number;
+    tempoMovimentoSegundos: number;
+    velocidadeMediaKmh: number;
+  };
 
 export type ResultadoEncaminhar =
   | {tipo: "criada"; storyId: string}
@@ -80,6 +120,7 @@ export interface StoryPublica {
   mencao: MencaoStory | null;
   localizacao: LocalizacaoStory | null;
   publicacao: PublicacaoStory | null;
+  conteudo: ConteudoStory | null;
 }
 
 export interface StoryVisto {
