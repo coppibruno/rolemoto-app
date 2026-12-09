@@ -67,9 +67,23 @@ export const PlayerStories = ({
     );
   };
 
+  const classesPlayer = [
+    styles.player,
+    story && !reel.minha ? styles.playerComResposta : "",
+    reel.descida > 0 ? styles.playerDescendo : "",
+    reel.descida > 0 && reel.arrastando ? styles.playerArrastando : "",
+  ].filter(Boolean).join(" ");
+
   return createPortal(
     <div
-      className={story && !reel.minha ? `${styles.player} ${styles.playerComResposta}` : styles.player}
+      className={classesPlayer}
+      style={
+        reel.descida > 0
+          ? {
+            transform: `translate3d(0, ${reel.descida}px, 0) scale(${1 - Math.min(reel.descida, 400) / 1600})`,
+          }
+          : undefined
+      }
       data-player-stories=""
       role="dialog"
       aria-modal="true"

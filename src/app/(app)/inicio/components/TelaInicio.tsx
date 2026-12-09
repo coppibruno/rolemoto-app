@@ -9,7 +9,9 @@ import { CabecalhoFeed } from "@/app/(app)/feed/components/CabecalhoFeed";
 import { CardFeedbackPendente } from "@/app/(app)/feed/components/CardFeedbackPendente";
 import { useFeedbackPendente } from "@/app/(app)/feed/hooks/useFeedbackPendente";
 import { useResumoAprovacoes } from "@/app/(app)/feed/hooks/useResumoAprovacoes";
+import { IndicadorPuxarAtualizar } from "@/components/puxar-atualizar/IndicadorPuxarAtualizar";
 import { useAuth } from "@/hooks/useAuth";
+import { usePuxarParaAtualizar } from "@/hooks/usePuxarParaAtualizar";
 import type { ItemAtividade } from "@/types/atividade";
 import { ehConteudo } from "@/types/atividade";
 import { useFeedAmigos } from "../hooks/useFeedAmigos";
@@ -25,6 +27,7 @@ import styles from "../inicio.module.css";
 export const TelaInicio = () => {
   const { usuario } = useAuth();
   const [folha, setFolha] = useState<ItemAtividade | null>(null);
+  const [geracaoStories, setGeracaoStories] = useState(0);
   const feed = useFeedAmigos(true);
   const primeiroId = feed.itens[0]?.id ?? null;
   const novidades = useNovidadesInicio(primeiroId, true);
@@ -58,12 +61,23 @@ export const TelaInicio = () => {
     await feed.recarregar();
   };
 
+  const puxar = usePuxarParaAtualizar(async () => {
+    novidades.zerar();
+    setGeracaoStories((atual) => atual + 1);
+    await feed.recarregar();
+  });
+
   const primeiraCarga = feed.carregando && feed.itens.length === 0;
   const vazio = !feed.carregando && !feed.erro && feed.itens.length === 0;
 
   return (
-    <div className={styles.tela}>
+    <div className={styles.tela} ref={puxar.alvoRef}>
       <CabecalhoFeed />
+      <IndicadorPuxarAtualizar
+        puxada={puxar.puxada}
+        arrastando={puxar.arrastando}
+        atualizando={puxar.atualizando}
+      />
       <PilulaNovidades total={novidades.total} onToque={() => void recarregarTopo()} />
       <div className={styles.corpo}>
         {feedbackPendente.role ? (
@@ -75,7 +89,7 @@ export const TelaInicio = () => {
 
         {resumoAprovacoes ? <BannerCockpitLider resumo={resumoAprovacoes} /> : null}
 
-        <CarrosselStories />
+        <CarrosselStories geracao={geracaoStories} />
         <FaixaPertoDeVoce />
         <FaixaConhecer />
 

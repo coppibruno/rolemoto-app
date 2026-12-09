@@ -34,8 +34,13 @@ const Bolha = ({
   </button>
 );
 
-export const CarrosselStories = () => {
-  const carrossel = useCarrosselStories();
+type Props = {
+  /** Muda quando a tela pede para buscar os stories de novo (ex.: puxar para atualizar). */
+  geracao?: number;
+};
+
+export const CarrosselStories = ({ geracao = 0 }: Props) => {
+  const carrossel = useCarrosselStories(geracao);
   if (carrossel.carregando && !carrossel.eu) return null;
 
   return (

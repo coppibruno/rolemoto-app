@@ -1,0 +1,38 @@
+.faixa {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  transition: height 220ms ease-out;
+}
+
+.faixaArrastando {
+  transition: none;
+}
+
+.roda {
+  width: 24px;
+  height: 24px;
+  border: 2.5px solid color-mix(in srgb, var(--on-surface-variant) 30%, transparent);
+  border-top-color: var(--on-surface-variant);
+  border-radius: 50%;
+}
+
+.rodaGirando {
+  border-color: rgba(255, 107, 0, 0.2);
+  border-top-color: var(--primary-container);
+  animation: girar 0.7s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faixa {
+    transition: none;
+  }
+}

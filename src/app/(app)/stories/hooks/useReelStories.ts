@@ -21,6 +21,10 @@ import { storiesService } from "../services/stories.service";
 const DURACAO_MS = 5000;
 const LIMIAR_ARRASTE = 64;
 const LIMIAR_TOQUE = 18;
+/** Arrastar a foto para baixo além disso fecha o player (como no Instagram). */
+const LIMIAR_FECHAR = 110;
+
+type ModoArraste = "nenhum" | "lado" | "baixo";
 
 type Params = {
   aberto: boolean;
@@ -58,6 +62,7 @@ export const useReelStories = ({
   const [midiaProntaId, setMidiaProntaId] = useState<string | null>(null);
   const [deslocamento, setDeslocamento] = useState(0);
   const [arrastando, setArrastando] = useState(false);
+  const [descida, setDescida] = useState(0);
   const [ciclo, setCiclo] = useState(0);
   const progressoRef = useRef(0);
   const indiceRef = useRef(0);
@@ -67,7 +72,15 @@ export const useReelStories = ({
   const avancoPendente = useRef(false);
   const confirmandoRef = useRef(false);
   const respondendoRef = useRef(false);
-  const toqueRef = useRef({ x: 0, y: 0, esquerda: 0, largura: 0, dx: 0, dy: 0 });
+  const toqueRef = useRef({
+    x: 0,
+    y: 0,
+    esquerda: 0,
+    largura: 0,
+    dx: 0,
+    dy: 0,
+    modo: "nenhum" as ModoArraste,
+  });
   const onFecharRef = useRef(onFechar);
   const onTrocarRef = useRef(onTrocarPessoa);
   const inicialRef = useRef(inicial ?? null);
@@ -242,11 +255,17 @@ export const useReelStories = ({
     const toque = toqueRef.current;
     const dx = x - toque.x;
     const dy = toque.dy;
+    const modo = toque.modo;
     setArrastando(false);
     setDeslocamento(0);
+    setDescida(0);
     setPausado(false);
     if (confirmandoRef.current) return;
-    if (Math.abs(dx) >= LIMIAR_ARRASTE && Math.abs(dx) > Math.abs(dy)) {
+    if (modo === "baixo") {
+      if (dy >= LIMIAR_FECHAR) onFecharRef.current();
+      return;
+    }
+    if (modo === "lado" && Math.abs(dx) >= LIMIAR_ARRASTE && Math.abs(dx) > Math.abs(dy)) {
       onTrocarRef.current?.(dx < 0 ? "proxima" : "anterior");
       return;
     }
@@ -278,6 +297,7 @@ export const useReelStories = ({
       largura: rect.width,
       dx: 0,
       dy: 0,
+      modo: "nenhum",
     };
     try {
       evento.currentTarget.setPointerCapture(evento.pointerId);
@@ -290,17 +310,26 @@ export const useReelStories = ({
   };
 
   const mover = (evento: ReactPointerEvent<HTMLDivElement>) => {
-    if (!segurando.current || !onTrocarRef.current) return;
-    const dx = evento.clientX - toqueRef.current.x;
-    const dy = evento.clientY - toqueRef.current.y;
-    toqueRef.current.dx = dx;
-    toqueRef.current.dy = dy;
-    if (Math.abs(dx) <= LIMIAR_TOQUE || Math.abs(dx) <= Math.abs(dy)) {
-      setArrastando(false);
-      setDeslocamento(0);
+    if (!segurando.current) return;
+    const toque = toqueRef.current;
+    const dx = evento.clientX - toque.x;
+    const dy = evento.clientY - toque.y;
+    toque.dx = dx;
+    toque.dy = dy;
+    if (toque.modo === "nenhum") {
+      if (dy > LIMIAR_TOQUE && dy > Math.abs(dx)) {
+        toque.modo = "baixo";
+      } else if (onTrocarRef.current && Math.abs(dx) > LIMIAR_TOQUE && Math.abs(dx) > Math.abs(dy)) {
+        toque.modo = "lado";
+      } else {
+        return;
+      }
+      setArrastando(true);
+    }
+    if (toque.modo === "baixo") {
+      setDescida(Math.max(0, dy));
       return;
     }
-    setArrastando(true);
     setDeslocamento(dx);
   };
 
@@ -314,6 +343,7 @@ export const useReelStories = ({
     segurando.current = false;
     setArrastando(false);
     setDeslocamento(0);
+    setDescida(0);
     setPausado(false);
   };
 
@@ -419,6 +449,7 @@ export const useReelStories = ({
     soltar,
     cancelarToque,
     deslocamento,
+    descida,
     arrastando,
     apagar,
   };

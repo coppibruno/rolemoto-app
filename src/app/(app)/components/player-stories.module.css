@@ -9,6 +9,17 @@
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--folga-viewport, 0px));
   touch-action: manipulation;
   transform: translateZ(0);
+  transition: transform 200ms ease-out, border-radius 200ms ease-out;
+}
+
+/* Arrastando a foto para baixo para fechar. */
+.playerDescendo {
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.playerArrastando {
+  transition: none;
 }
 
 .topo {
@@ -265,6 +276,7 @@
   .anel,
   .trilhoAguarda,
   .preenchimento,
+  .player,
   .palco {
     animation: none;
     transition: none;

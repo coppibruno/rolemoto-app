@@ -7,7 +7,7 @@ import { filaPessoasStory, pessoaVizinha, type DirecaoPessoaStory } from "../pes
 import { storiesService } from "../services/stories.service";
 import { useCapturaFoto } from "./useCapturaFoto";
 
-export const useCarrosselStories = () => {
+export const useCarrosselStories = (geracao = 0) => {
   const { usuario } = useAuth();
   const [pessoas, setPessoas] = useState<PessoaStory[]>([]);
   const [erro, setErro] = useState(false);
@@ -45,6 +45,10 @@ export const useCarrosselStories = () => {
       cancelado = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (geracao > 0) recarregar();
+  }, [geracao, recarregar]);
 
   const euApi = pessoas.find((pessoa) => pessoa.propria);
   const eu: PessoaStory | null = euApi ?? (usuario
