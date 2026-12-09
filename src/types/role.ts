@@ -160,3 +160,15 @@ export type RoleEncerrado = {
 };
 
 export type RoleForm = RolePublicacao & { criadorId: string };
+
+/** Banner "rolê ao vivo perto de você" — `GET /roles/ao-vivo-perto`. */
+export type RoleAoVivoPerto = {
+  id: string;
+  titulo: string;
+  fotoCapaUrl: string;
+  /** Do ponto mais perto da rota (saída, paradas ou destino). */
+  distanciaKm: number;
+  localizacaoAoVivo: boolean;
+  confirmados: number;
+  criador: { apelido: string; fotoUrl: string };
+};

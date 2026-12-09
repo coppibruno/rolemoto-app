@@ -22,10 +22,8 @@ type Props = {
 export const TelaConviteRole = ({ role: publico }: Props) => {
   const role = useRoleLiberado(publico);
   const oculta = role.saidaOculta === true;
-  // Com a hora em sigilo, quem diz se já passou é o status do servidor.
-  const encerrado = oculta
-    ? role.status === "encerrado"
-    : Date.parse(role.dataHoraSaida) < Date.now();
+  // Passar da hora da saída não fecha o rolê: ao vivo ainda dá para entrar.
+  const encerrado = role.status === "encerrado";
   const saida: Localizacao = {
     nome: role.localSaidaNome,
     endereco: role.localSaidaEndereco,

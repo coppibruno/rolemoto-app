@@ -61,6 +61,7 @@ import {
   listarParticipantesRole,
 } from "../lib/participantes";
 import {omitirBloqueados} from "../lib/moderacao";
+import {filtrarAoVivoPerto, janelaBuscaAoVivo} from "../lib/ao-vivo-perto";
 import {roleVisivelPara, validarCamposRoleClube} from "../lib/motoclube";
 import {avisarNovoRoleDoClube, recalcularEstatisticas} from "../lib/motoclube-servico";
 import {
@@ -79,6 +80,7 @@ import {feedbackRoleRouter} from "./feedback-role";
 import type {
   Role,
   RoleAoVivo,
+  RoleAoVivoPerto,
   RoleCriadorResumo,
   RoleDetalhe,
   RoleFeedItem,
@@ -93,6 +95,7 @@ import type {ParticipantesBloco} from "../types/participante";
  * REST de rolês.
  *
  * GET    /roles
+ * GET    /roles/ao-vivo-perto?lat&lng  (abertos ao vivo a até 100 km)
  * GET    /roles/:id/modelo
  * GET    /roles/:id/participantes
  * GET    /roles/:id/ao-vivo   (criador ou aceito; 403 para os outros)
@@ -433,6 +436,77 @@ rolesRouter.get("/", async (req: Request, res: Response) => {
       motoclube: role.motoclubeId ? brasoes.get(role.motoclubeId) ?? null : null,
     }));
     res.json(itens);
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+/**
+ * Banner global: rolês abertos acontecendo agora a até 100 km do piloto,
+ * para quem acorda e quer alcançar o comboio. Fechado não entra (sigilo do
+ * ponto de encontro); quem já tem pedido no rolê também não.
+ */
+rolesRouter.get("/ao-vivo-perto", async (req: Request, res: Response) => {
+  try {
+    const uid = req.usuario?.uid;
+    if (!uid) {
+      res.status(401).json({erro: "Não autenticado"});
+      return;
+    }
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+    if (
+      req.query.lat === undefined || req.query.lng === undefined ||
+      !Number.isFinite(lat) || !Number.isFinite(lng) ||
+      Math.abs(lat) > 90 || Math.abs(lng) > 180
+    ) {
+      res.status(400).json({erro: "lat e lng são obrigatórios"});
+      return;
+    }
+
+    const config = await carregarConfigRoleAoVivo();
+    const agora = Date.now();
+    const [candidatos, pedidos, bloqueados, meuClube] = await Promise.all([
+      roleRepository.listar(janelaBuscaAoVivo(agora, config)),
+      usuarioRoleRepository.listarPorUsuario(uid),
+      bloqueioRepository.setDoPar(uid),
+      clubeDoUsuario(uid),
+    ]);
+    const perto = filtrarAoVivoPerto(candidatos, {
+      uid,
+      origem: {lat, lng},
+      vinculos: roleIdsComVinculoUsuario(pedidos),
+      bloqueados,
+      visivel: (role) => roleVisivelPara(role, meuClube),
+      agora,
+      config,
+    });
+    if (perto.length === 0) {
+      res.json({roles: []});
+      return;
+    }
+
+    const lista = perto.map((p) => p.role);
+    const [criadores, participantes] = await Promise.all([
+      enriquecerCriadores(lista, uid),
+      enriquecerParticipantesRoles(lista.map((r) => r.id)),
+    ]);
+    const roles: RoleAoVivoPerto[] = perto.map(({role, distanciaKm}) => {
+      const criador = criadores.get(role.criadorId);
+      return {
+        id: role.id,
+        titulo: role.titulo,
+        fotoCapaUrl: role.fotoCapaUrl,
+        distanciaKm: Math.round(distanciaKm),
+        localizacaoAoVivo: role.localizacaoAoVivo,
+        confirmados: participantes.get(role.id)?.total ?? 0,
+        criador: {
+          apelido: criador?.apelido ?? "piloto",
+          fotoUrl: criador?.fotoUrl ?? "",
+        },
+      };
+    });
+    res.json({roles});
   } catch (error) {
     responderErro(res, error);
   }

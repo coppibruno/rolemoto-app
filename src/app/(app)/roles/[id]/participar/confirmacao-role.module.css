@@ -525,6 +525,7 @@
   text-transform: uppercase;
   box-shadow: 0 4px 16px rgba(255, 107, 0, 0.38);
   cursor: pointer;
+  text-decoration: none;
 }
 
 .botaoPrimario:active {

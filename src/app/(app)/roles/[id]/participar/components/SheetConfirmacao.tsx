@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { useEffect } from "react";
+import { useEmAndamento } from "@/app/(app)/components/em-andamento/EmAndamentoProvider";
 import { BotaoApagarCatalogo } from "@/components/catalogo/BotaoApagarCatalogo";
 import { BotaoCancelarPedido } from "./BotaoCancelarPedido";
 import { BotaoNotificacoes } from "./BotaoNotificacoes";
@@ -44,6 +47,13 @@ export const SheetConfirmacao = ({
   const copy = COPY_SHEET[estado];
   const apelido = detalhe.criador.apelido || "piloto";
   const ocupado = cancelando || salvandoNotificar;
+  // Entrou com o rolê já andando: vai direto ao ao vivo e o banner global
+  // pega o rolê sem esperar o próximo polling.
+  const aoVivo = estado === "confirmado" && detalhe.status === "ao_vivo";
+  const { recarregar } = useEmAndamento();
+  useEffect(() => {
+    if (aoVivo) recarregar();
+  }, [aoVivo, recarregar]);
 
   return (
     <div
@@ -87,6 +97,12 @@ export const SheetConfirmacao = ({
       {estado === "aguardando" ? <ChecklistPrePista /> : null}
       <div className={styles.acoes}>
         {erroAcao ? <p className={styles.erroAcao}>{erroAcao}</p> : null}
+        {aoVivo ? (
+          <Link href={`/roles/${detalhe.id}/ao-vivo`} className={styles.botaoPrimario}>
+            <span>Ir para o rolê ao vivo</span>
+            <span className="material-symbols-outlined">near_me</span>
+          </Link>
+        ) : null}
         <BotaoVoltarFeed onClick={onVoltar} />
         {estado !== "recusado" ? (
           <div className={styles.secundarios}>
