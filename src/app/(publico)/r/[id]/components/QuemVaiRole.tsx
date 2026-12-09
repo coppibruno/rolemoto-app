@@ -12,8 +12,9 @@ type Props = {
   criador: CriadorPublico;
   confirmados: number;
   destaques: ParticipanteDestaque[];
-  /** "piloto confirmado" no rolê, "inscrito" no evento. */
-  conta?: (n: number) => string;
+  /** Rótulo da contagem: "piloto confirmado" no rolê, "inscrito" no evento. Strings, não função: este componente é client e recebe props de um server component. */
+  contaSingular?: string;
+  contaPlural?: string;
   vazio?: string;
   papelCriador?: string;
   /** Logado, tocar nos confirmados abre a lista. */
@@ -34,20 +35,21 @@ const Avatar = ({ fotoUrl, iniciais, grande }: { fotoUrl: string; iniciais: stri
     </span>
   );
 
-const contaPadrao = (n: number) => (n === 1 ? "1 piloto confirmado" : `${n} pilotos confirmados`);
 
 /** Quem organiza e quem já está confirmado. */
 export const QuemVaiRole = ({
   criador,
   confirmados,
   destaques,
-  conta = contaPadrao,
+  contaSingular = "piloto confirmado",
+  contaPlural = "pilotos confirmados",
   vazio = "Ninguém confirmado ainda. A primeira vaga é sua.",
   papelCriador = "Líder",
   alvo,
 }: Props) => {
   const { firebaseUser } = useAuth();
   const [listaAberta, setListaAberta] = useState(false);
+  const conta = (n: number) => `${n} ${n === 1 ? contaSingular : contaPlural}`;
   const clicavel = Boolean(alvo && firebaseUser && confirmados > 0);
   const nome = criador.nome.trim() || criador.apelido || "Piloto";
   const extra = Math.max(0, confirmados - destaques.length);

@@ -11,7 +11,8 @@ import { bilheteDaData, horaDaSaida } from "@/app/(publico)/r/[id]/formatar-conv
 import {
   COPY_ABERTO_CURTO,
   COPY_ENCERRADO,
-  COPY_GRADE_COUNT,
+  COPY_GRADE_PLURAL,
+  COPY_GRADE_SINGULAR,
   COPY_INFORMACOES_MAX,
   COPY_PRIMEIRO_PILOTO,
   LABELS_ENTRADA_CURTA,
@@ -155,7 +156,8 @@ export const TelaConviteEvento = ({ evento }: Props) => {
           criador={evento.criador}
           confirmados={evento.participantes.confirmados}
           destaques={evento.participantes.destaques}
-          conta={COPY_GRADE_COUNT}
+          contaSingular={COPY_GRADE_SINGULAR}
+          contaPlural={COPY_GRADE_PLURAL}
           vazio={COPY_PRIMEIRO_PILOTO}
           papelCriador="Organiza"
           alvo={{ tipo: "evento", id: evento.id }}
