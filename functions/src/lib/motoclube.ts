@@ -70,7 +70,9 @@ export const baseSlug = (sigla: string, nome: string): string => {
   if (daSigla.length >= 2) {
     return daSigla.endsWith("mc") ? daSigla : `${daSigla}-mc`;
   }
-  return gerarSlug(nome) || "motoclube";
+  const doNome = gerarSlug(nome) || "motoclube";
+  // `/motoclubes/novo` é o formulário: um clube com esse slug ficaria inalcançável.
+  return doNome === "novo" ? "novo-mc" : doNome;
 };
 
 /** Primeiro slug livre: `base`, `base-2`, `base-3`... */

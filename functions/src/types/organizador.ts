@@ -4,12 +4,17 @@
  * um piloto (com moto) também pode ser organizador.
  */
 
-export type PermissaoOrganizador = "criarLocal" | "criarServico" | "criarEvento";
+export type PermissaoOrganizador =
+  | "criarLocal"
+  | "criarServico"
+  | "criarEvento"
+  | "criarMotoclube";
 
 export const PERMISSOES_ORGANIZADOR: readonly PermissaoOrganizador[] = [
   "criarLocal",
   "criarServico",
   "criarEvento",
+  "criarMotoclube",
 ];
 
 export type StatusOrganizador = "pendente" | "aprovado" | "recusado";

@@ -1,6 +1,10 @@
 /** SPEC 080 — organizador de eventos, motoclube, loja ou empresa. */
 
-export type PermissaoOrganizador = "criarLocal" | "criarServico" | "criarEvento";
+export type PermissaoOrganizador =
+  | "criarLocal"
+  | "criarServico"
+  | "criarEvento"
+  | "criarMotoclube";
 
 export type StatusOrganizador = "pendente" | "aprovado" | "recusado";
 

@@ -58,6 +58,31 @@ export const registrarPedidoOrganizador = async (
   return salvo;
 };
 
+/**
+ * SPEC 080 — clube criado por organizador entra no ar na hora; os admins são
+ * avisados (e podem arquivar). Avisar não pode derrubar a criação.
+ */
+export const avisarClubeCriadoPorOrganizador = async (
+  criadorUid: string,
+  clube: {id: string; nome: string; sigla: string},
+): Promise<void> => {
+  try {
+    const criador = await usuarioRepository.buscarPorId(criadorUid);
+    const admins = (await usuarioRepository.listarAdmins()).filter((uid) => uid !== criadorUid);
+    await notificarOrganizador(admins, {
+      title: "Novo motoclube cadastrado",
+      body: `${criador ? nomeDe(criador) : "Um organizador"} criou ${clube.nome} (${clube.sigla}).`,
+      url: "/admin/motoclubes",
+      atorUid: criadorUid,
+    });
+  } catch (error) {
+    log.warn("Organizador", "Falha ao avisar admins do clube novo", {
+      clubeId: clube.id,
+      ...erroDe(error),
+    });
+  }
+};
+
 /** Push para quem pediu, quando o status muda. */
 export const avisarDecisaoOrganizador = async (
   uid: string,

@@ -43,6 +43,7 @@ const contas = {
   kevin: {uid: KEVIN, email: "kevin@org.local", nome: "Kevin Kistner", admin: true, moto: "CBR 650R"},
   carla: {uid: "carla-080", email: "carla@org.local", nome: "Carla Piloto", admin: false, moto: "MT-07"},
   dani: {uid: "dani-080", email: "dani@org.local", nome: "Dani Piloto", admin: false, moto: "XRE 300"},
+  tati: {uid: "tati-080", email: "tati@org.local", nome: "Tati Moto Clube", admin: false, moto: "Africa Twin"},
 };
 
 const json = async (res) => {
@@ -262,6 +263,42 @@ const telas = async () => {
     await foto(p, "organizador-pedir-de-novo");
     await p.context().close();
   }
+  // 6) Criar motoclube: admin libera, organizadora cadastra e vira líder.
+  {
+    const tkAdmin = await token("admin@org.local");
+    await api(await token("tati@org.local"), "POST", "/perfil/organizador", {empresa: "Tati Moto Clube", instagram: ""});
+    await api(tkAdmin, "PUT", "/admin/organizadores/tati-080", {
+      status: "aprovado", permissoes: ["criarMotoclube"], empresa: "Tati Moto Clube", instagram: null, aoVivo: false,
+    });
+    const {p: pa} = await entrar("admin@org.local");
+    await ir(pa, "/admin/organizadores", "Organizadores");
+    await pa.getByRole("tab", {name: /Aprovados/}).click();
+    const cartao = pa.locator("article", {hasText: "Tati Moto Clube"}).first();
+    await cartao.waitFor();
+    await cartao.scrollIntoViewIfNeeded();
+    await foto(pa, "admin-quinta-permissao-criar-motoclube");
+    await pa.context().close();
+
+    const {p} = await entrar("tati@org.local");
+    await ir(p, "/perfil", "Organizador · Tati Moto Clube");
+    await p.getByRole("button", SEL_MENU).click();
+    await p.getByRole("menuitem").nth(2).waitFor();
+    await foto(p, "tati-menu-mais-com-motoclube");
+    await p.keyboard.press("Escape");
+    await ir(p, "/motoclubes/novo", "Novo motoclube");
+    await foto(p, "motoclube-novo-sem-campo-lider");
+    await p.getByPlaceholder("Ex.: Abutres Moto Clube").fill("Tati Moto Clube");
+    await p.getByPlaceholder("AMC").fill("TMC");
+    await p.getByPlaceholder("Curitiba").fill("Curitiba");
+    await p.locator('input[type="file"]').first().setInputFiles("public/logo-rolemoto.jpeg");
+    await p.waitForTimeout(2500);
+    await foto(p, "motoclube-novo-preenchido");
+    await p.getByRole("button", {name: "Cadastrar clube"}).click();
+    await p.waitForURL(/\/motoclubes\/tmc/, {timeout: 30_000});
+    await p.waitForTimeout(2000);
+    await foto(p, "motoclube-criado-pagina-do-clube");
+    await p.context().close();
+  }
   await browser.close();
 };
 
@@ -414,6 +451,43 @@ const checarApi = async () => {
     checar("L4", "Carla perde o papel que veio da liderança", !(await user("carla-080")).organizador);
     checar("L5", "Dani ganha criarEvento", (await user("dani-080")).organizador?.permissoes?.includes("criarEvento") === true);
   }
+
+  // Criar motoclube (permissão criarMotoclube).
+  const CLUBE = (nome, sigla, extra = {}) => ({
+    nome, sigla, brasaoUrl: "http://127.0.0.1:9239/brasao.jpg", cidade: "Curitiba", uf: "PR", descricao: "", ...extra,
+  });
+  status("K1", "Piloto sem a permissão não cria motoclube → 403",
+    await api(tk.tati, "POST", "/motoclubes", CLUBE("Clube da Tati", "TATI")), 403);
+  await api(tk.tati, "POST", "/perfil/organizador", {empresa: "Tati Moto Clube", instagram: ""});
+  status("K2", "Admin libera criarMotoclube para a Tati",
+    await api(tk.admin, "PUT", "/admin/organizadores/tati-080", {
+      status: "aprovado", permissoes: ["criarMotoclube"], empresa: "Tati Moto Clube", instagram: null, aoVivo: false,
+    }), 200);
+  const novoClube = await api(tk.tati, "POST", "/motoclubes", CLUBE("Tati Moto Clube", "TMC", {liderId: "carla-080"}));
+  status("K3", "Com a permissão, a Tati cria o motoclube → 201", novoClube, 201);
+  const docClube = (await db.collection("motoclubes").doc(novoClube.json.id ?? "x").get()).data();
+  checar("K4", "A líder é quem criou (liderId do corpo é ignorado)",
+    docClube?.liderId === "tati-080" && docClube?.criadoPor === "tati-080", JSON.stringify(docClube?.liderId));
+  const tati = await user("tati-080");
+  checar("K5", "Tati vira membro-líder e ganha criarEvento (liderança), sem perder criarMotoclube",
+    tati.motoclube?.papel === "lider" && tati.organizador?.permissoes?.includes("criarEvento") &&
+      tati.organizador.permissoes.includes("criarMotoclube"), JSON.stringify(tati.organizador));
+  const inboxClube = await db.collection("usersnotificacao").where("usuarioId", "==", "admin-080").get();
+  checar("K6", "Admin recebe o aviso do clube novo",
+    inboxClube.docs.some((d) => d.data().tipo === "organizador" && /Novo motoclube/.test(d.data().titulo ?? d.data().title ?? "")));
+  status("K7", "Segundo clube da mesma pessoa → 409 (um clube por pessoa)",
+    await api(tk.tati, "POST", "/motoclubes", CLUBE("Outro Clube", "OUT")), 409);
+  status("K8", "Página pública do clube abre → 200", await api(tk.carla, "GET", `/motoclubes/${novoClube.json.slug}`), 200);
+  status("K9", "Admin tira criarMotoclube e criarEvento da Tati",
+    await api(tk.admin, "PUT", "/admin/organizadores/tati-080", {
+      status: "aprovado", permissoes: [], empresa: "Tati Moto Clube", instagram: null, aoVivo: false,
+    }), 200);
+  const aposRevogar = (await db.collection("motoclubes").doc(novoClube.json.id).get()).data();
+  checar("K10", "Revogado: o clube continua no ar e ela continua líder",
+    aposRevogar?.status === "ativo" && aposRevogar?.liderId === "tati-080" &&
+      (await user("tati-080")).motoclube?.papel === "lider");
+  status("K11", "Revogado: não cria outro clube → 403",
+    await api(tk.tati, "POST", "/motoclubes", CLUBE("Clube Novo", "NEW")), 403);
 
   const falhas = resultados.filter((r) => !r.ok);
   await mkdir(PASTA, {recursive: true});

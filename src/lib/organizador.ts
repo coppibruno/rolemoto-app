@@ -16,12 +16,14 @@ export const ROTULO_PERMISSAO: Record<PermissaoOrganizador, string> = {
   criarLocal: "Criar local",
   criarServico: "Criar serviço",
   criarEvento: "Criar evento",
+  criarMotoclube: "Criar motoclube",
 };
 
 export const PERMISSOES_ORGANIZADOR: PermissaoOrganizador[] = [
   "criarLocal",
   "criarServico",
   "criarEvento",
+  "criarMotoclube",
 ];
 
 type ComPapel = Pick<Usuario, "admin" | "organizador"> | null | undefined;

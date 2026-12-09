@@ -9,7 +9,8 @@ export type ItemMenuIncluirConfig = {
     | "conquista"
     | "telemetria"
     | "metricas"
-    | "motoclube";
+    | "motoclube"
+    | "motoclube-novo";
   href: string | null;
   icone: string;
   titulo: string;
@@ -20,6 +21,8 @@ export type ItemMenuIncluirConfig = {
   tambemLider?: boolean;
   /** SPEC 080 — além do admin, o organizador com esta permissão também vê. */
   permissao?: PermissaoOrganizador;
+  /** Admin tem a própria entrada (`/admin/motoclubes`); esta é só do organizador. */
+  naoParaAdmin?: boolean;
 };
 
 export const ITENS_MENU_INCLUIR: ItemMenuIncluirConfig[] = [
@@ -89,6 +92,16 @@ export const ITENS_MENU_INCLUIR: ItemMenuIncluirConfig[] = [
     subtitulo: "Cadastrar clube e definir o líder",
     soAdmin: true,
   },
+  {
+    id: "motoclube-novo",
+    href: "/motoclubes/novo",
+    icone: "shield",
+    titulo: "Motoclube",
+    subtitulo: "Cadastre o seu clube",
+    soAdmin: true,
+    permissao: "criarMotoclube",
+    naoParaAdmin: true,
+  },
 ];
 
 export const itensMenuIncluirPara = (
@@ -98,8 +111,9 @@ export const itensMenuIncluirPara = (
 ): ItemMenuIncluirConfig[] =>
   ITENS_MENU_INCLUIR.filter(
     (item) =>
-      admin ||
+      !(admin && item.naoParaAdmin) &&
+      (admin ||
       !item.soAdmin ||
       (lider && item.tambemLider === true) ||
-      (item.permissao !== undefined && permissoes.includes(item.permissao)),
+      (item.permissao !== undefined && permissoes.includes(item.permissao))),
   );

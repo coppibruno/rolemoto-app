@@ -25,6 +25,8 @@
 | Q12 | O organizador pode cadastrar moto depois e continua organizador |
 | Q14/Q18 | Quem vira líder de motoclube passa a ser organizador com `criarEvento` (`origemLider`). Ao deixar a liderança, perde só o que veio dela. Admin não muda |
 | Q23 | O serviço criado por um organizador já o torna dono do balcão |
+| Q25 | Quinta permissão, `criarMotoclube`: o organizador cadastra o clube em `/motoclubes/novo` (mesmo formulário do admin, sem o campo de líder) e **vira o líder**. O clube entra no ar na hora e os admins recebem um aviso. Vale a regra de um clube por pessoa (409 se já estiver em um) |
+| Q26 | O criador edita só brasão, capa, descrição e Instagram; nome, sigla, cidade e líder continuam com o admin. Se o admin tirar a permissão, o clube e a liderança continuam; ela só perde o direito de criar outro |
 | Q24 | A 4ª caixa da tela, "rolê com localização ao vivo", liga e desliga a mesma marca `verificadoLocalizacaoAoVivo` da SPEC 076 |
 
 ## 2. Permissões
@@ -34,6 +36,7 @@
 | `criarLocal` | `POST /locais`; `DELETE /locais/:id` do que criou |
 | `criarServico` | `POST /servicos` (vira dono do balcão); `PUT`/`DELETE /servicos/:id` do que criou |
 | `criarEvento` | `POST /eventos` e encontros semanais sem motoclube; gerenciar os que criou |
+| `criarMotoclube` | `POST /motoclubes` (vira líder; aparece no menu + como "Motoclube") |
 | ao vivo | `verificadoLocalizacaoAoVivo` (SPEC 076) |
 
 Admin continua podendo tudo. O líder de motoclube continua criando eventos do próprio clube.

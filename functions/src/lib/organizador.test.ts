@@ -73,15 +73,28 @@ describe("validarDecisaoAdmin", () => {
     const v = validarDecisaoAdmin({
       status: "aprovado",
       empresa: "X Eventos",
-      permissoes: ["criarEvento", "criarLocal", "criarEvento", "hack"],
+      permissoes: ["criarMotoclube", "criarEvento", "criarLocal", "criarEvento", "hack"],
     });
     expect(v).toMatchObject({
       ok: true,
-      valor: {permissoes: ["criarLocal", "criarEvento"], motivo: null, aoVivo: null},
+      valor: {
+        permissoes: ["criarLocal", "criarEvento", "criarMotoclube"],
+        motivo: null,
+        aoVivo: null,
+      },
     });
   });
   it("status inválido", () => {
     expect(validarDecisaoAdmin({status: "x", empresa: "Ok"}).ok).toBe(false);
+  });
+});
+
+describe("criarMotoclube", () => {
+  it("só vale aprovado e com a permissão", () => {
+    const org = {...base, permissoes: ["criarMotoclube" as const]};
+    expect(temPermissao({organizador: org}, "criarMotoclube")).toBe(true);
+    expect(temPermissao({organizador: base}, "criarMotoclube")).toBe(false);
+    expect(temPermissao({organizador: {...org, status: "recusado"}}, "criarMotoclube")).toBe(false);
   });
 });
 

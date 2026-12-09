@@ -16,6 +16,10 @@ import {
   ERRO_CONVITE_EXPIRADO,
   ERRO_JA_TEM_CLUBE,
   ERRO_SO_LIDER,
+  baseSlug,
+  erroJaMembro,
+  slugLivre,
+  validarCadastro,
   ehFalha,
   expiraEmDe,
   ordenarMembros,
@@ -38,7 +42,11 @@ import {
   nomeAtor,
   registrarEntrada,
 } from "../lib/motoclube-servico";
-import {sincronizarLiderOrganizador} from "../lib/organizador-servico";
+import {
+  avisarClubeCriadoPorOrganizador,
+  sincronizarLiderOrganizador,
+} from "../lib/organizador-servico";
+import {exigirPermissao} from "../middleware/exigir-permissao";
 import {paraItemGrade} from "../lib/post-foto-publico";
 import {ehParticipanteAceito} from "../lib/participante-role";
 import {TEXTO_LOCAL_OCULTO, diaDaSaida, saidaReservada} from "../lib/sigilo-saida";
@@ -224,6 +232,55 @@ const rolesVisiveis = async (clube: Motoclube, eu: Usuario | null): Promise<Role
 /* ---------------------------------------------------------------------------
  * Descoberta (MC14)
  * ------------------------------------------------------------------------ */
+
+/**
+ * SPEC 080 — organizador com `criarMotoclube` cadastra o clube e vira o líder.
+ * Mesmo cadastro do admin, sem escolher o líder. Entra no ar na hora; os
+ * admins são avisados. Quem já está em um clube recebe 409.
+ */
+motoclubesRouter.post(
+  "/",
+  exigirPermissao("criarMotoclube"),
+  async (req: Request, res: Response) => {
+    try {
+      const uid = req.usuario?.uid as string;
+      const v = validarCadastro({...corpo(req), liderId: uid}, new Date());
+      if (!v.ok) {
+        res.status(v.status).json({erro: v.erro});
+        return;
+      }
+      const base = baseSlug(v.dados.sigla, v.dados.nome);
+      for (let tentativa = 0; tentativa < 2; tentativa += 1) {
+        const slug = slugLivre(base, await motoclubeRepository.slugsComPrefixo(base));
+        const r = await motoclubeRepository.criar({...v.dados, slug, criadoPor: uid});
+        if (r.ok) {
+          await registrarEntrada(uid, r.clube.id);
+          await sincronizarLiderOrganizador(uid, null, r.clube.nome);
+          await avisarClubeCriadoPorOrganizador(uid, r.clube);
+          log.info("Motoclube", "Clube criado por organizador", {uid, clubeId: r.clube.id, slug});
+          res.status(201).json({
+            id: r.clube.id,
+            slug: r.clube.slug,
+            nome: r.clube.nome,
+            sigla: r.clube.sigla,
+          });
+          return;
+        }
+        if (r.motivo === "lider_com_clube") {
+          res.status(409).json({erro: erroJaMembro(r.clubeDoLider ?? "outro clube")});
+          return;
+        }
+        if (r.motivo === "lider_ausente") {
+          res.status(404).json({erro: "Perfil não encontrado"});
+          return;
+        }
+      }
+      res.status(409).json({erro: "slug em uso; tente de novo"});
+    } catch (error) {
+      responderErro(res, error);
+    }
+  },
+);
 
 motoclubesRouter.get("/", async (req: Request, res: Response) => {
   try {

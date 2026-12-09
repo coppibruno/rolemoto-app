@@ -91,6 +91,13 @@ export const motoclubeService = {
       body: JSON.stringify({ acao }),
     }),
 
+  /** SPEC 080 — organizador com `criarMotoclube` cadastra o clube e vira o líder. */
+  criarComoOrganizador: (dados: Record<string, unknown>) =>
+    api<{ id: string; slug: string; nome: string; sigla: string }>("/motoclubes", {
+      method: "POST",
+      body: JSON.stringify(dados),
+    }),
+
   admin: {
     listar: (busca: string, status: string, semLider: boolean) =>
       api<{ itens: MotoclubeAdmin[]; proximoCursor: string | null; totalSemLider: number }>(

@@ -41,7 +41,8 @@ export const valoresDe = (c: MotoclubeAdmin | null): ValoresClube => ({
 });
 
 type Props = {
-  modo: "admin" | "lider";
+  /** `organizador` (SPEC 080): cadastro completo, sem escolher o líder (é quem cria). */
+  modo: "admin" | "lider" | "organizador";
   inicial: ValoresClube;
   salvarRotulo: string;
   onSalvar: (dados: Record<string, unknown>) => Promise<void>;
@@ -188,12 +189,13 @@ export const FormClube = ({ modo, inicial, salvarRotulo, onSalvar }: Props) => {
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const admin = modo === "admin";
+  const completo = admin || modo === "organizador";
   const muda = <K extends keyof ValoresClube>(k: K, valor: ValoresClube[K]) =>
     setV((a) => ({ ...a, [k]: valor }));
 
   const salvar = async () => {
     setErro(null);
-    if (admin) {
+    if (completo) {
       if (!v.nome.trim() || !v.sigla.trim() || !v.cidade.trim()) {
         setErro("Preencha nome, sigla e cidade.");
         return;
@@ -202,7 +204,7 @@ export const FormClube = ({ modo, inicial, salvarRotulo, onSalvar }: Props) => {
         setErro("Envie o brasão do clube.");
         return;
       }
-      if (!v.lider) {
+      if (admin && !v.lider) {
         setErro("Escolha o líder.");
         return;
       }
@@ -215,14 +217,14 @@ export const FormClube = ({ modo, inicial, salvarRotulo, onSalvar }: Props) => {
         descricao: v.descricao,
         instagram: v.instagram || null,
       };
-      if (admin) {
+      if (completo) {
         Object.assign(dados, {
           nome: v.nome,
           sigla: v.sigla,
           cidade: v.cidade,
           uf: v.uf,
           anoFundacao: v.anoFundacao ? Number(v.anoFundacao) : null,
-          liderId: v.lider?.uid,
+          ...(admin ? { liderId: v.lider?.uid } : {}),
         });
         if (v.cidade.trim() !== inicial.cidade || v.uf !== inicial.uf || !inicial.cidade) {
           const achado = (await geocodeService.buscar(`${v.cidade}, ${v.uf}, Brasil`, {
@@ -242,7 +244,7 @@ export const FormClube = ({ modo, inicial, salvarRotulo, onSalvar }: Props) => {
 
   return (
     <div className={styles.form}>
-      {admin ? (
+      {completo ? (
         <>
           <label className={styles.campo}>
             <span className={styles.rotulo}>Nome *</span>
@@ -274,10 +276,10 @@ export const FormClube = ({ modo, inicial, salvarRotulo, onSalvar }: Props) => {
               </select>
             </label>
           </div>
-          <BuscaLider valor={v.lider} onEscolher={(p) => muda("lider", p)} />
+          {admin ? <BuscaLider valor={v.lider} onEscolher={(p) => muda("lider", p)} /> : null}
         </>
       ) : null}
-      <CampoImagem rotulo={admin ? "Brasão *" : "Brasão"} valor={v.brasaoUrl} tipo="brasao" onMudar={(u) => muda("brasaoUrl", u)} />
+      <CampoImagem rotulo={completo ? "Brasão *" : "Brasão"} valor={v.brasaoUrl} tipo="brasao" onMudar={(u) => muda("brasaoUrl", u)} />
       <CampoImagem rotulo="Capa" valor={v.capaUrl} tipo="capa" onMudar={(u) => muda("capaUrl", u)} />
       <label className={styles.campo}>
         <span className={styles.rotulo}>Descrição</span>
