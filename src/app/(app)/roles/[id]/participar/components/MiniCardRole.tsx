@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import type { RoleDetalhe, RitmoRole } from "@/types/role";
+import { ModalParticipantes } from "@/components/participantes/ModalParticipantes";
 import { BotaoAbrirMaps } from "@/components/maps/BotaoAbrirMaps";
 import { BlocoParadasRole } from "@/components/roles/BlocoParadasRole";
 import { tituloLocal } from "@/lib/localizacao";
@@ -20,6 +22,7 @@ const classeBadge = (ritmo: RitmoRole) => {
 
 export const MiniCardRole = ({ detalhe }: Props) => {
   const confirmados = detalhe.participantes.confirmados;
+  const [listaAberta, setListaAberta] = useState(false);
   const oculta = detalhe.saidaOculta === true;
   const ponto = oculta ? LOCAL_OCULTO : tituloLocal(detalhe.localSaida);
 
@@ -44,10 +47,27 @@ export const MiniCardRole = ({ detalhe }: Props) => {
             {formatarHorarioSaida(detalhe.dataHoraSaida, oculta)}
           </span>
         </div>
-        <div className={`${styles.miniLinha} ${styles.miniLinhaFim}`}>
-          <span className="material-symbols-outlined">group</span>
-          <span className={styles.miniTexto}>{confirmados} confirmados</span>
-        </div>
+        {confirmados > 0 ? (
+          <button
+            type="button"
+            className={`${styles.miniLinha} ${styles.miniLinhaFim} ${styles.miniConfirmados}`}
+            onClick={() => setListaAberta(true)}
+            aria-label={`Ver ${confirmados} ${confirmados === 1 ? "confirmado" : "confirmados"}`}
+          >
+            <span className="material-symbols-outlined">group</span>
+            <span className={styles.miniTexto}>
+              {confirmados} {confirmados === 1 ? "confirmado" : "confirmados"}
+            </span>
+            <span className={`material-symbols-outlined ${styles.miniSeta}`} aria-hidden>
+              chevron_right
+            </span>
+          </button>
+        ) : (
+          <div className={`${styles.miniLinha} ${styles.miniLinhaFim}`}>
+            <span className="material-symbols-outlined">group</span>
+            <span className={styles.miniTexto}>0 confirmados</span>
+          </div>
+        )}
         <div className={`${styles.miniLinha} ${styles.miniPonto}`}>
           <span className={`material-symbols-outlined ${styles.iconePonto}`}>
             pin_drop
@@ -67,6 +87,13 @@ export const MiniCardRole = ({ detalhe }: Props) => {
 
       <div className={styles.miniDivisor} />
       <BlocoParadasRole roleId={detalhe.id} paradas={detalhe.paradas ?? []} />
+      {listaAberta ? (
+        <ModalParticipantes
+          tipo="role"
+          id={detalhe.id}
+          onFechar={() => setListaAberta(false)}
+        />
+      ) : null}
     </div>
   );
 };
