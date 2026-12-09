@@ -439,6 +439,7 @@ const validarUsuarioPrimeiroAcesso = (
  * POST   /perfil
  * POST   /perfil/organizador
  * PUT    /perfil
+ * PATCH  /perfil/preferencias
  * DELETE /perfil
  */
 export const perfilRouter = Router();
@@ -462,6 +463,30 @@ perfilRouter.get("/", async (req: Request, res: Response) => {
     }
     await sincronizarCamposBusca(perfil);
     res.json(await paraPerfilCliente(perfil));
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+/** SPEC 079 (sirene) — preferências do próprio usuário. */
+perfilRouter.patch("/preferencias", async (req: Request, res: Response) => {
+  try {
+    const uid = req.usuario?.uid;
+    if (!uid) {
+      res.status(401).json({erro: "Não autenticado"});
+      return;
+    }
+    const valor = (req.body as {sosSirene?: unknown} | undefined)?.sosSirene;
+    if (typeof valor !== "boolean") {
+      res.status(400).json({erro: "sosSirene deve ser booleano"});
+      return;
+    }
+    const atualizado = await usuarioRepository.definirSosSirene(uid, valor);
+    if (!atualizado) {
+      res.status(404).json({erro: "Perfil não encontrado"});
+      return;
+    }
+    res.json({sosSirene: atualizado.sosSirene !== false});
   } catch (error) {
     responderErro(res, error);
   }

@@ -8,6 +8,7 @@ import { AbasConteudoPerfil } from "./AbasConteudoPerfil";
 import { LinkBloqueados } from "@/app/(app)/moderacao/components/LinkBloqueados";
 import { LinkMochilinha } from "../mochilinha/components/LinkMochilinha";
 import { LinkMotoclube } from "@/app/(app)/motoclubes/components/LinkMotoclube";
+import { SecaoAlertasSos } from "@/components/sos/SecaoAlertasSos";
 import { BotaoCriarSenha } from "./BotaoCriarSenha";
 import { BotaoExcluirConta } from "./BotaoExcluirConta";
 import { BotaoInstalarApp } from "./BotaoInstalarApp";
@@ -58,6 +59,7 @@ export const VisaoPerfil = ({ usuario, onEditar }: Props) => {
         ) : null}
         {usuario.admin ? <Link href="/admin/motoclubes">Motoclubes — cadastro (admin)</Link> : null}
         {usuario.admin ? <LinkAdminOrganizadores /> : null}
+        <SecaoAlertasSos sosSirene={usuario.sosSirene} />
         <BotaoInstalarApp />
         <BotaoCriarSenha />
         <LinkMochilinha tipoConta={usuario.tipoConta} />

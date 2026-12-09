@@ -19,6 +19,13 @@ export const perfilService = {
       body: JSON.stringify(dados),
     }),
 
+  /** SPEC 079 — sirene do SOS (ausente = ligada). */
+  definirSosSirene: (sosSirene: boolean) =>
+    api<{ sosSirene: boolean }>("/perfil/preferencias", {
+      method: "PATCH",
+      body: JSON.stringify({ sosSirene }),
+    }),
+
   excluir: () =>
     api<void>("/perfil", {
       method: "DELETE",

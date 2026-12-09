@@ -17,6 +17,8 @@ export type Dispositivo = {
   token: string;
   uid: string;
   plataforma: PlataformaDispositivo;
+  /** SPEC 079 — o app tem o canal `sos_alerta` (Android) ou `sirene.caf` (iOS). Ausente = false. */
+  sirene?: boolean;
   createdAt: string;
   updatedAt: string;
 };

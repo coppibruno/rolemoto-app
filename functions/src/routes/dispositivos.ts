@@ -46,6 +46,18 @@ const plataformaDoBody = (
   return ehPlataformaDispositivo(raw) ? raw : "invalida";
 };
 
+/** SPEC 079 — `undefined` = omitido (não grava o campo). */
+const sireneDoBody = (body: unknown): boolean | undefined | "invalida" => {
+  if (!body || typeof body !== "object") {
+    return undefined;
+  }
+  const raw = (body as {sirene?: unknown}).sirene;
+  if (raw === undefined || raw === null) {
+    return undefined;
+  }
+  return typeof raw === "boolean" ? raw : "invalida";
+};
+
 dispositivosRouter.post("/", async (req: Request, res: Response) => {
   try {
     const uid = req.usuario?.uid;
@@ -66,11 +78,18 @@ dispositivosRouter.post("/", async (req: Request, res: Response) => {
       return;
     }
 
+    const sirene = sireneDoBody(req.body);
+    if (sirene === "invalida") {
+      res.status(400).json({erro: "sirene inválida"});
+      return;
+    }
+
     const existente = await dispositivoRepository.buscarPorToken(token);
     const dispositivo = await dispositivoRepository.upsert(
       uid,
       token,
       plataforma ?? "web",
+      sirene,
     );
     log.info("Dispositivo", existente ? "Token atualizado" : "Token registrado", {
       uid,

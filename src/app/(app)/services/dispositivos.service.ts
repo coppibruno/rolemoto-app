@@ -7,10 +7,11 @@ export const dispositivosService = {
   registrar: (
     token: string,
     plataforma: PlataformaDispositivo = "web",
+    sirene?: boolean,
   ) =>
     api<Dispositivo>("/dispositivos", {
       method: "POST",
-      body: JSON.stringify({ token, plataforma }),
+      body: JSON.stringify({ token, plataforma, ...(sirene === undefined ? {} : { sirene }) }),
     }),
 
   remover: (token: string) =>

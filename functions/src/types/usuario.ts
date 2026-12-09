@@ -26,6 +26,8 @@ export interface Usuario {
   /** SPEC 070. Ausente (conta antiga) = `piloto`; o repositório sempre preenche. */
   tipoConta?: TipoConta;
   admin: boolean;
+  /** SPEC 079 (sirene) — ausente = true. */
+  sosSirene?: boolean;
   /** SPEC 076 — ligado só pelo admin. Libera criar rolê com localização ao vivo. */
   verificadoLocalizacaoAoVivo?: boolean;
   verificadoLocalizacaoAoVivoEm?: string | null;
@@ -94,6 +96,7 @@ export type UsuarioCreate = Omit<
   | "selos"
   | "seguindo"
   | "seguidores"
+  | "sosSirene"
   | "verificadoLocalizacaoAoVivo"
   | "verificadoLocalizacaoAoVivoEm"
   | "verificadoLocalizacaoAoVivoPor"

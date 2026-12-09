@@ -138,6 +138,7 @@ const toUsuario = (snap: DocumentSnapshot): Usuario => {
     garupaFrequente: Boolean(data.garupaFrequente),
     tipoConta: tipoContaDe(data.tipoConta),
     admin: Boolean(data.admin),
+    sosSirene: data.sosSirene !== false,
     verificadoLocalizacaoAoVivo: data.verificadoLocalizacaoAoVivo === true,
     verificadoLocalizacaoAoVivoEm: toIsoOrNull(data.verificadoLocalizacaoAoVivoEm),
     verificadoLocalizacaoAoVivoPor: typeof data.verificadoLocalizacaoAoVivoPor === "string" ?
@@ -317,6 +318,16 @@ export class FirestoreUsuarioRepository implements UsuarioRepository {
       return null;
     }
     await ref.update({...dados, ...busca});
+    return this.buscarPorId(uid);
+  }
+
+  async definirSosSirene(uid: string, valor: boolean): Promise<Usuario | null> {
+    const ref = firestore.collection(COLECAO).doc(uid);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      return null;
+    }
+    await ref.update({sosSirene: valor});
     return this.buscarPorId(uid);
   }
 

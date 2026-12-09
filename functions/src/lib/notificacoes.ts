@@ -3,6 +3,7 @@ import { adminMessaging } from "./firebase-admin";
 import {
   dispositivoRepository,
   notificacaoInboxRepository,
+  usuarioRepository,
 } from "../repositories";
 import {payloadParaInbox} from "./notificacao-inbox";
 import { origemApp } from "./origem";
@@ -79,6 +80,29 @@ export const tituloLembrete = (
 const CANAL_NATIVO = "rolemoto_push";
 /** SPEC 073 — canal Android de alta importância para o push `sos`. */
 const CANAL_SOS = "sos";
+/** SPEC 079 — canal Android com a sirene (volume de alarme); só apps novos o criam. */
+const CANAL_SOS_ALERTA = "sos_alerta";
+const SOM_SIRENE_IOS = "sirene.caf";
+
+/** SPEC 079 §4 — canal e som do push `sos` por dispositivo. */
+export type VarianteSos = {
+  /** Canal Android. */
+  canal: typeof CANAL_SOS | typeof CANAL_SOS_ALERTA;
+  /** Som no iOS (`sirene.caf` ou `default`). */
+  somIos: typeof SOM_SIRENE_IOS | "default";
+  /** `true` só no `sos_alerta`: o payload não manda `sound`, o canal define. */
+  sirene: boolean;
+};
+
+export const varianteSos = (
+  dispositivoSirene: boolean | undefined,
+  usuarioSosSirene: boolean | undefined,
+): VarianteSos => {
+  const sirene = dispositivoSirene === true && usuarioSosSirene !== false;
+  return sirene ?
+    {canal: CANAL_SOS_ALERTA, somIos: SOM_SIRENE_IOS, sirene: true} :
+    {canal: CANAL_SOS, somIos: "default", sirene: false};
+};
 
 const CODIGOS_TOKEN_INVALIDO = new Set([
   "messaging/registration-token-not-registered",
@@ -195,9 +219,10 @@ const mensagemWeb = (
   },
 });
 
-const mensagemNativa = (
+export const mensagemNativa = (
   tokens: string[],
   payload: PayloadPush,
+  variante: VarianteSos = varianteSos(false, false),
 ): MulticastMessage => ({
   tokens,
   notification: {
@@ -217,21 +242,34 @@ const mensagemNativa = (
     priority: "high",
     notification: {
       // SPEC 073: canal `sos` (importância máxima, com som) criado no app.
-      channelId: payload.tipo === "sos" ? CANAL_SOS : CANAL_NATIVO,
-      ...(payload.tipo === "sos" ? {priority: "max" as const, defaultSound: true} : {}),
+      // SPEC 079: `sos_alerta` define a sirene; o payload não manda `sound`.
+      channelId: payload.tipo === "sos" ? variante.canal : CANAL_NATIVO,
+      ...(payload.tipo === "sos" ?
+        {priority: "max" as const, ...(variante.sirene ? {} : {defaultSound: true})} :
+        {}),
     },
   },
   apns: {
     ...(payload.tipo === "sos" ? {headers: {"apns-priority": "10"}} : {}),
     payload: {
       aps: {
-        sound: "default",
+        sound: payload.tipo === "sos" ? variante.somIos : "default",
         // SPEC 073: fura o resumo/foco do iOS (alerta crítico exige a Apple; não entra).
         ...(payload.tipo === "sos" ? {"interruption-level": "time-sensitive"} : {}),
       },
     },
   },
 });
+
+/** SPEC 079 — falha ao ler = sirene ligada (padrão); o SOS nunca deixa de sair. */
+const preferenciaSosSirene = async (uid: string): Promise<boolean> => {
+  try {
+    const usuario = await usuarioRepository.buscarPorId(uid);
+    return usuario?.sosSirene !== false;
+  } catch {
+    return true;
+  }
+};
 
 const registrarInbox = async (uid: string, payload: PayloadPush): Promise<void> => {
   const dados = payloadParaInbox(uid, payload);
@@ -311,10 +349,26 @@ const enviar = async (
 
     if (nativoTokens.length > 0) {
       const ctxNativo: ContextoPush = {...contexto, plataforma: "nativo"};
-      const resposta = await adminMessaging.sendEachForMulticast(
-        mensagemNativa(nativoTokens, payload),
-      );
-      parciais.push(await processarResposta(nativoTokens, resposta, ctxNativo));
+      // SPEC 079: no `sos`, cada dispositivo pode ter canal/som diferente → um envio por variante.
+      const grupos = new Map<string, {variante: VarianteSos; tokens: string[]}>();
+      if (payload.tipo === "sos") {
+        const sosSirene = await preferenciaSosSirene(uid);
+        for (const item of dispositivos.filter((d) => ehNativo(d.plataforma))) {
+          const variante = varianteSos(item.sirene, sosSirene);
+          const chave = `${variante.canal}|${variante.somIos}`;
+          const grupo = grupos.get(chave) ?? {variante, tokens: []};
+          grupo.tokens.push(item.token);
+          grupos.set(chave, grupo);
+        }
+      } else {
+        grupos.set("padrao", {variante: varianteSos(false, false), tokens: nativoTokens});
+      }
+      for (const grupo of grupos.values()) {
+        const resposta = await adminMessaging.sendEachForMulticast(
+          mensagemNativa(grupo.tokens, payload, grupo.variante),
+        );
+        parciais.push(await processarResposta(grupo.tokens, resposta, ctxNativo));
+      }
     }
 
     const agregado = parciais.reduce(

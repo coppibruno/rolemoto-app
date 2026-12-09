@@ -4,6 +4,7 @@ import { Preferences } from "@capacitor/preferences";
 import { PushNotifications } from "@capacitor/push-notifications";
 import { dispositivosService } from "@/app/(app)/services/dispositivos.service";
 import type { PlataformaDispositivo } from "@/types/dispositivo";
+import { prepararSirene } from "./sirene-sos";
 import { navegarNoWebView } from "./deep-link-nativo";
 import {
   avisarPushRecebido,
@@ -52,7 +53,9 @@ const persistirToken = async (token: string) => {
   }
   try {
     await guardarToken(token);
-    await dispositivosService.registrar(token, plataformaAtual());
+    // SPEC 079: `sirene: true` só quando o app tem o canal/som; senão o servidor segue no `sos`.
+    const sirene = await prepararSirene();
+    await dispositivosService.registrar(token, plataformaAtual(), sirene);
   } catch {
     console.warn("FCM nativo: falha ao registrar token");
   }

@@ -20,6 +20,7 @@ const toDispositivo = (snap: DocumentSnapshot): Dispositivo => {
     token: String(data.token ?? snap.id),
     uid: String(data.uid ?? ""),
     plataforma: plataformaDe(data.plataforma),
+    ...(typeof data.sirene === "boolean" ? {sirene: data.sirene} : {}),
     createdAt: toIso(data.createdAt),
     updatedAt: toIso(data.updatedAt),
   };
@@ -30,6 +31,7 @@ export class FirestoreDispositivoRepository implements DispositivoRepository {
     uid: string,
     token: string,
     plataforma: PlataformaDispositivo = "web",
+    sirene?: boolean,
   ): Promise<Dispositivo> {
     const ref = firestore.collection(COLECAO).doc(token);
     const snap = await ref.get();
@@ -39,6 +41,9 @@ export class FirestoreDispositivoRepository implements DispositivoRepository {
       plataforma,
       updatedAt: FieldValue.serverTimestamp(),
     };
+    if (typeof sirene === "boolean") {
+      payload.sirene = sirene;
+    }
     if (!snap.exists) {
       payload.createdAt = FieldValue.serverTimestamp();
     }

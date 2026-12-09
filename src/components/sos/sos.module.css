@@ -467,3 +467,90 @@
   font-size: 14px;
   color: var(--on-surface-variant);
 }
+
+/* SPEC 079 — sirene do SOS */
+.alertas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: var(--card-padding-md);
+  border-radius: 0.75rem;
+  background: var(--surface-container);
+  color: var(--on-surface);
+}
+
+.alertasTitulo {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.alertasTexto {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+
+.alertasLinha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--touch-min);
+  font-size: 13px;
+}
+
+.alertasEstado {
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.alertasBotao {
+  min-height: var(--touch-min);
+  padding: 0 14px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--on-surface);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.alertasErro {
+  margin: 0;
+  font-size: 12px;
+  color: var(--error);
+}
+
+.introFundo {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 55%);
+}
+
+.introCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 420px;
+  padding: 20px;
+  border-radius: 1rem;
+  background: var(--surface);
+  color: var(--on-surface);
+}
+
+.introAgoraNao {
+  min-height: var(--touch-min);
+  border: none;
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-weight: 600;
+  cursor: pointer;
+}

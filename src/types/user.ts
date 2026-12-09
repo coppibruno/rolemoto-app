@@ -29,6 +29,8 @@ export interface Usuario {
   /** SPEC 078 — clube ativo (sempre visível). */
   motoclube?: MotoclubeUsuario | null;
   admin: boolean;
+  /** SPEC 079 (sirene) — ausente = true. */
+  sosSirene?: boolean;
   /** SPEC 080 — pedido, aprovação e permissões de organizador. */
   organizador?: Organizador | null;
   /** SPEC 076 — só o admin liga. Libera criar rolê com localização ao vivo. */
