@@ -42,27 +42,8 @@ const pontoMencao = (
   return { nome: rotulo, lat, lng };
 };
 
-const COPY_GPS = "Precisamos da localização na hora para marcar esse lugar.";
-
-const obterGps = (): Promise<GeolocationPosition> =>
-  new Promise((resolve, reject) => {
-    if (!navigator.geolocation) {
-      reject(Object.assign(new Error("gps"), { code: 2 }));
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(resolve, reject, {
-      enableHighAccuracy: true,
-      maximumAge: 0,
-      timeout: 15000,
-    });
-  });
-
-const mensagem = (e: unknown): string => {
-  const code = (e as GeolocationPositionError).code;
-  if (code === 1) return COPY_GPS;
-  if (code === 2 || code === 3) return "GPS impreciso. Tente ao ar livre.";
-  return e instanceof ApiError ? e.message : "Não foi possível postar a foto.";
-};
+const mensagem = (e: unknown): string =>
+  e instanceof ApiError ? e.message : "Não foi possível postar a foto.";
 
 export const useMencoesStory = (aberto: boolean, comPerto = true) => {
   const [opcoes, setOpcoes] = useState<MencaoOpcao[]>([]);
@@ -189,18 +170,10 @@ export const usePublicarStoryPerfil = () => {
         )
         : await uploadFotoStory("perfil", firebaseUser.uid, firebaseUser.uid, file);
 
-      const gps = mencao ? await obterGps() : null;
       const story = await storiesService.postarNoPerfil({
         fotoUrl,
         ...(mencao?.tipo === "local" ? { localId: mencao.id } : {}),
         ...(mencao?.tipo === "evento" ? { eventoId: mencao.id } : {}),
-        ...(gps
-          ? {
-            lat: gps.coords.latitude,
-            lng: gps.coords.longitude,
-            accuracy: gps.coords.accuracy,
-          }
-          : {}),
         ...(mencao && posicao ? { marcaX: posicao.x, marcaY: posicao.y } : {}),
         ...(mencao ? { marcaCor: corMarca ?? "neutro" } : {}),
         ...(localizacao

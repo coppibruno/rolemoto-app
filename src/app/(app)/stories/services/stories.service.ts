@@ -32,7 +32,7 @@ export const storiesService = {
 
   postar: (
     alvo: AlvoPostagem,
-    body: { lat: number; lng: number; accuracy: number; fotoUrl: string },
+    body: { fotoUrl: string },
   ) =>
     api<StoryPublica>(caminho(alvo), {
       method: "POST",
@@ -59,9 +59,6 @@ export const storiesService = {
     fotoUrl: string;
     localId?: string;
     eventoId?: string;
-    lat?: number;
-    lng?: number;
-    accuracy?: number;
     marcaX?: number;
     marcaY?: number;
     marcaCor?: "neutro" | "branco" | "laranja" | "ciano";

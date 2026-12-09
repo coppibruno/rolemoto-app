@@ -1,9 +1,7 @@
 import {apelidoExibicao} from "./apelido";
-import {RAIO_CHECKIN_KM, validarBodyCheckin} from "./checkin-local";
 import {copiarParaStoryPerfil} from "./copiar-foto-story";
 import {adminStorage} from "./firebase-admin";
 import {filtrarEventosFeed, filtrarLocaisFeed} from "./feed-filtros";
-import {haversineKm} from "./geo";
 import {erroDe, log} from "./log";
 import {notificarStory} from "./notificacoes";
 import {storyJaEncaminhada} from "./post-foto";
@@ -48,7 +46,6 @@ const LOTE_RECENTES = 200;
 
 const ERRO_FOTO = "foto inválida";
 const ERRO_LOCALIZACAO = "localização inválida";
-const ERRO_RAIO = "Chegue mais perto para postar a foto";
 const ERRO_TETO_PONTO = "Você já postou 5 fotos neste ponto hoje";
 const ERRO_TETO_ENCONTRO = "Você já postou 5 fotos neste encontro hoje";
 const ERRO_TETO_PERFIL = "Você já postou 5 fotos no seu perfil hoje";
@@ -63,7 +60,6 @@ export type GeoAneis = {
 };
 
 type Falha = {ok: false; status: number; erro: string};
-type Pin = {lat: number; lng: number};
 type AnelInterno = AnelStory & {recenteEm: string};
 
 export const eventoEstaAoVivo = (evento: Evento, agora = new Date()): boolean => {
@@ -226,9 +222,6 @@ const camposLocalizacao = (localizacao: LocalizacaoStory | null) => ({
 
 const resumo = (evento: Evento | null): EventoAoVivoResumo | null =>
   evento ? {id: evento.id, titulo: evento.titulo} : null;
-
-const foraDoRaio = (lat: number, lng: number, pins: Pin[]): boolean =>
-  !pins.some((pin) => haversineKm(lat, lng, pin.lat, pin.lng) <= RAIO_CHECKIN_KM);
 
 const fotoDoBody = (body: unknown): unknown => {
   if (!body || typeof body !== "object") {
@@ -622,19 +615,12 @@ export const publicarStoryLocal = async (
   if (!lugar.ok) {
     return {ok: false, status: 400, erro: ERRO_LOCALIZACAO};
   }
-  const gps = validarBodyCheckin(body);
-  if (!gps.ok) {
-    return {ok: false, status: 400, erro: gps.erro};
-  }
   const foto = validarFotoStory(
     fotoDoBody(body),
     `stories/locais/${local.id}/${uid}`,
   );
   if (!foto.ok) {
     return {ok: false, status: 400, erro: ERRO_FOTO};
-  }
-  if (foraDoRaio(gps.dados.lat, gps.dados.lng, [local])) {
-    return {ok: false, status: 400, erro: ERRO_RAIO};
   }
   const desde = new Date(Date.now() - JANELA_MS);
   const recentes = await storyLocalRepository.contarRecentesLocal(
@@ -672,11 +658,6 @@ export const publicarStoryEvento = async (
   if (!eventoEstaAoVivo(evento)) {
     return {ok: false, status: 400, erro: ERRO_JANELA};
   }
-  const gps = validarBodyCheckin(body);
-  if (!gps.ok) {
-    return {ok: false, status: 400, erro: gps.erro};
-  }
-
   if (evento.localId) {
     const local = await localRepository.buscarPorId(evento.localId);
     if (!local) {
@@ -688,10 +669,6 @@ export const publicarStoryEvento = async (
     );
     if (!foto.ok) {
       return {ok: false, status: 400, erro: ERRO_FOTO};
-    }
-    const pins = [evento.local, {lat: local.lat, lng: local.lng}];
-    if (foraDoRaio(gps.dados.lat, gps.dados.lng, pins)) {
-      return {ok: false, status: 400, erro: ERRO_RAIO};
     }
     const desde = new Date(Date.now() - JANELA_MS);
     const recentes = await storyLocalRepository.contarRecentesLocal(
@@ -722,9 +699,6 @@ export const publicarStoryEvento = async (
   );
   if (!foto.ok) {
     return {ok: false, status: 400, erro: ERRO_FOTO};
-  }
-  if (foraDoRaio(gps.dados.lat, gps.dados.lng, [evento.local])) {
-    return {ok: false, status: 400, erro: ERRO_RAIO};
   }
   const desde = new Date(Date.now() - JANELA_MS);
   const recentes = await storyLocalRepository.contarRecentesEvento(
