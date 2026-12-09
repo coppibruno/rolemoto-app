@@ -210,6 +210,17 @@ export const descartarRedeComGps = (pontos: PontoGps[]): PontoGps[] => {
   });
 };
 
+/**
+ * A sequência pode começar em movimento (passagem: só os pontos do círculo).
+ * Partir de 0 km/h faz o teto de aceleração recusar quem já entra rápido;
+ * o Doppler do primeiro fix fino diz a velocidade de entrada.
+ */
+const velocidadeDeEntradaKmh = (ponto: PontoGps): number => {
+  const sensorKmh = velocidadeDoSensorKmh(ponto);
+  if (sensorKmh === null || sensorKmh > VELOCIDADE_TETO_KMH) return 0;
+  return fixFino(ponto, ACCURACY_MAX_VELOCIDADE_M) ? sensorKmh : 0;
+};
+
 export const aplicarPonto = (
   estado: EstadoCalculo,
   ponto: PontoGps,
@@ -229,6 +240,7 @@ export const aplicarPonto = (
       ...estado,
       primeiro: estado.primeiro ?? aceito,
       ultimo: aceito,
+      velocidadeAtualKmh: velocidadeDeEntradaKmh(ponto),
       velocidadesRecentesKmh: comCandidata(
         [],
         candidataMaximaKmh(ponto, null, VELOCIDADE_TETO_KMH),

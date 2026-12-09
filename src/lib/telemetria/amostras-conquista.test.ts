@@ -101,3 +101,24 @@ describe("montarAmostrasConquista", () => {
     expect(montarAmostrasConquista(andar(-28.4, 10), [])).toEqual([]);
   });
 });
+
+describe("montarAmostrasConquista — duas passagens rápidas", () => {
+  it("escolhe a de 205 km/h, mesmo começando o círculo em movimento", () => {
+    const alvo = pino("v", -28.4, 500);
+    const passar = (inicioMs: number, kmh: number): PontoGps[] => {
+      const ms = kmh / 3.6;
+      const de = -28.4 - 700 / METROS_POR_GRAU;
+      return Array.from({ length: Math.floor(1400 / ms) + 1 }, (_, i) => ({
+        lat: de + (i * ms) / METROS_POR_GRAU,
+        lng: -49.5,
+        t: inicioMs + i * 1000,
+        speed: ms,
+        accuracy: 5,
+      }));
+    };
+    const pontos = [...passar(t0, 120), ...passar(t0 + 120_000, 205)];
+    const [amostra] = montarAmostrasConquista(pontos, [alvo]);
+    const maxSpeed = Math.max(...amostra.pontos.map((p) => p.speed ?? 0));
+    expect(maxSpeed * 3.6).toBeCloseTo(205, 0);
+  });
+});

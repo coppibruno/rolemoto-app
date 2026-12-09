@@ -141,3 +141,30 @@ describe("avaliarPassagens — traçado", () => {
     ).toEqual([]);
   });
 });
+
+describe("avaliarPassagens — entrada rápida", () => {
+  /** 205 km/h a 1 Hz: o primeiro ponto do círculo já está em movimento. */
+  const rapido = (inicioMs: number, kmh: number): PontoGps[] => {
+    const ms = kmh / 3.6;
+    return Array.from({length: Math.floor(1000 / ms) + 1}, (_, i) => ({
+      lat: norte(-500 + i * ms),
+      lng: pino.lng,
+      t: inicioMs + i * 1000,
+      speed: ms,
+      accuracy: 5,
+    }));
+  };
+
+  it("quem entra a 205 km/h marca 205, não um valor travado pela aceleração", () => {
+    expect(avaliar(rapido(t0, 205))).toEqual([
+      {conquistaId: pino.id, velocidadeMaxKmh: 205},
+    ]);
+  });
+
+  it("passou duas vezes: vale a passagem mais rápida", () => {
+    const pontos = [...rapido(t0, 205), ...rapido(t0 + 120_000, 120)];
+    expect(avaliar(pontos)).toEqual([
+      {conquistaId: pino.id, velocidadeMaxKmh: 205},
+    ]);
+  });
+});
