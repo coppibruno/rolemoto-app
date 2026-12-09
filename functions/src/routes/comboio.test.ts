@@ -372,6 +372,22 @@ describe("comboio — GET", () => {
     expect(caio?.lat).toBe(-27.001);
   });
 
+  it("quem ligou e ainda não tem GPS vem em aguardandoSinal, sem ponto no mapa", async () => {
+    await compartilhar("bia");
+    await compartilhar("caio");
+    await compartilhar("duda");
+    await posicao("bia", -27);
+    banco.bloqueios.set("bia", new Set(["duda"]));
+    const corpo = (await (await chamar("GET", "/roles/r1/comboio", "bia")).json()) as RespostaComboio;
+    expect(corpo.itens.map((i) => i.uid)).toEqual(["bia"]);
+    expect(corpo.aguardandoSinal).toEqual([{uid: "caio", nome: "caio", fotoUrl: ""}]);
+
+    await posicao("caio", -27.001);
+    const depois = (await (await chamar("GET", "/roles/r1/comboio", "bia")).json()) as RespostaComboio;
+    expect(depois.itens.map((i) => i.uid).sort()).toEqual(["bia", "caio"]);
+    expect(depois.aguardandoSinal).toEqual([]);
+  });
+
   it("ponto sem atualização há mais de 120 s vem sem_sinal", async () => {
     await compartilhar("bia");
     await posicao("bia", -27);

@@ -7,7 +7,11 @@ import { useAuth } from "@/hooks/useAuth";
 import { comboioService } from "@/lib/comboio/comboio.service";
 import { obterAdapterGps, type TelemetriaGpsAdapter } from "@/lib/telemetria/telemetria-gps.adapter";
 import type { RespostaComboio } from "@/types/comboio";
-import { COPY_COMBOIO, INTERVALO_POLLING_PADRAO_MS } from "../constants";
+import {
+  COPY_COMBOIO,
+  INTERVALO_POLLING_AGUARDANDO_MS,
+  INTERVALO_POLLING_PADRAO_MS,
+} from "../constants";
 import { useEnvioPosicaoWeb } from "./useEnvioPosicaoWeb";
 
 /** Como a posição sai deste aparelho. */
@@ -101,12 +105,18 @@ export const useComboio = (roleId: string) => {
   }, [roleId, uid, router, ticket]);
 
   const intervaloMs = (dados?.config.intervaloEnvioSeg ?? 0) * 1000 || INTERVALO_POLLING_PADRAO_MS;
+  // Alguém acabou de ligar e o GPS ainda não deu a 1ª posição: busca mais
+  // rápido para o piloto aparecer no mapa sem precisar sair e voltar.
+  const aguardando = (dados?.aguardandoSinal?.length ?? 0) > 0;
+  const intervaloLeituraMs = aguardando
+    ? Math.min(intervaloMs, INTERVALO_POLLING_AGUARDANDO_MS)
+    : intervaloMs;
 
   // CB9: atualiza sem recarregar a página; pausa com a aba escondida.
   useEffect(() => {
     const id = window.setInterval(() => {
       if (document.visibilityState === "visible") recarregar();
-    }, intervaloMs);
+    }, intervaloLeituraMs);
     const aoVoltar = () => {
       if (document.visibilityState === "visible") recarregar();
     };
@@ -115,7 +125,7 @@ export const useComboio = (roleId: string) => {
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", aoVoltar);
     };
-  }, [intervaloMs, recarregar]);
+  }, [intervaloLeituraMs, recarregar]);
 
   const compartilhando = dados?.eu.compartilhando ?? false;
   const aoVivo = dados?.status === "ao_vivo";

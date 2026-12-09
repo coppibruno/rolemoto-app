@@ -35,3 +35,16 @@ export const foraDoComboio = (itens: readonly ItemComboio[]): ItemComboio[] =>
     }
     return (b.distanciaVizinhoM ?? 0) - (a.distanciaVizinhoM ?? 0);
   });
+
+/** Quem ligou o compartilhamento e ainda espera o 1º sinal do GPS. */
+export const textoAguardandoSinal = (pessoas: ReadonlyArray<{ nome: string }>): string | null => {
+  const nomes = pessoas.map((p) => p.nome.trim() || "piloto");
+  if (nomes.length === 0) return null;
+  const lista =
+    nomes.length === 1
+      ? nomes[0]
+      : nomes.length === 2
+        ? `${nomes[0]} e ${nomes[1]}`
+        : `${nomes[0]}, ${nomes[1]} e mais ${nomes.length - 2}`;
+  return `Aguardando o GPS de ${lista}. Aparece no mapa assim que chegar a primeira posição.`;
+};

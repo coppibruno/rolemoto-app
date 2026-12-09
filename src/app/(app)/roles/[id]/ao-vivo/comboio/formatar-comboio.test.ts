@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { ItemComboio } from "@/types/comboio";
-import { foraDoComboio, formatarDistancia, rotuloPino, tempoDesde } from "./formatar-comboio";
+import {
+  foraDoComboio,
+  formatarDistancia,
+  rotuloPino,
+  tempoDesde,
+  textoAguardandoSinal,
+} from "./formatar-comboio";
 
 const AGORA = Date.parse("2026-12-05T12:00:00.000Z");
 const item = (uid: string, extra: Partial<ItemComboio> = {}): ItemComboio => ({
@@ -35,5 +41,19 @@ describe("formatação", () => {
     expect(formatarDistancia(3456)).toBe("3,5 km");
     expect(formatarDistancia(420)).toBe("420 m");
     expect(rotuloPino("bruno")).toBe("BRU");
+  });
+});
+
+describe("textoAguardandoSinal", () => {
+  it("sem ninguém esperando, sem aviso", () => {
+    expect(textoAguardandoSinal([])).toBeNull();
+  });
+
+  it("lista um, dois ou resume o resto", () => {
+    expect(textoAguardandoSinal([{ nome: "Ana" }])).toMatch(/^Aguardando o GPS de Ana\./);
+    expect(textoAguardandoSinal([{ nome: "Ana" }, { nome: "Bruno" }])).toMatch(/de Ana e Bruno\./);
+    expect(
+      textoAguardandoSinal([{ nome: "Ana" }, { nome: "Bruno" }, { nome: "Caio" }, { nome: "" }]),
+    ).toMatch(/de Ana, Bruno e mais 2\./);
   });
 });

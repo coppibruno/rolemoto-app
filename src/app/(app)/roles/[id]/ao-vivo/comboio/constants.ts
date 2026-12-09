@@ -5,6 +5,9 @@ export const TITULO_COMBOIO = "Comboio";
 /** Polling da lista; o servidor manda o `intervaloEnvioSeg` (12 s). */
 export const INTERVALO_POLLING_PADRAO_MS = 12 * 1000;
 
+/** Enquanto alguém espera o 1º sinal do GPS, o mapa consulta mais rápido. */
+export const INTERVALO_POLLING_AGUARDANDO_MS = 4 * 1000;
+
 export const COPY_COMBOIO = {
   erroCarregar: "Não foi possível abrir o comboio",
   semAcesso: "Só o líder e os pilotos confirmados veem o comboio",

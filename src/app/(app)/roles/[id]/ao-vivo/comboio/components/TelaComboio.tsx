@@ -5,7 +5,7 @@ import { useState } from "react";
 import { CabecalhoAoVivo } from "../../components/CabecalhoAoVivo";
 import aoVivo from "../../ao-vivo.module.css";
 import { COPY_COMBOIO } from "../constants";
-import { foraDoComboio } from "../formatar-comboio";
+import { foraDoComboio, textoAguardandoSinal } from "../formatar-comboio";
 import { useComboio } from "../hooks/useComboio";
 import { ItemComboioLinha } from "./ItemComboioLinha";
 import { MapaComboio } from "./MapaComboio";
@@ -23,6 +23,7 @@ export const TelaComboio = ({ roleId }: Props) => {
   const souLider = dados?.eu.souLider ?? false;
   const fora = dados ? foraDoComboio(dados.itens) : [];
   const listaVisivel = aba === "fora" && souLider ? fora : (dados?.itens ?? []);
+  const aguardando = textoAguardandoSinal(dados?.aguardandoSinal ?? []);
 
   return (
     <div className={aoVivo.tela}>
@@ -123,6 +124,15 @@ export const TelaComboio = ({ roleId }: Props) => {
 
             {aba === "mapa" || !souLider ? (
               <MapaComboio itens={dados.itens} uid={c.uid} />
+            ) : null}
+
+            {aguardando && (c.compartilhando || souLider) ? (
+              <p className={styles.aviso} role="status">
+                <span className="material-symbols-outlined" aria-hidden>
+                  satellite_alt
+                </span>
+                {aguardando}
+              </p>
             ) : null}
 
             {!c.compartilhando && !souLider ? (

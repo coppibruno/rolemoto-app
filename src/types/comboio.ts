@@ -25,6 +25,8 @@ export type ItemComboio = PessoaComboio & {
 export type RespostaComboio = {
   status: "agendado" | "ao_vivo" | "encerrado";
   itens: ItemComboio[];
+  /** Ligou o compartilhamento mas o GPS ainda não mandou a 1ª posição. */
+  aguardandoSinal?: PessoaComboio[];
   eu: { compartilhando: boolean; souLider: boolean };
   config: { intervaloEnvioSeg: number; semSinalSeg: number };
   agora: string;

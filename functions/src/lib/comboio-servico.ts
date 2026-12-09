@@ -244,6 +244,7 @@ export const montarComboio = async (
   const base: RespostaComboio = {
     status,
     itens: [],
+    aguardandoSinal: [],
     eu: {compartilhando: false, souLider},
     config: {intervaloEnvioSeg: config.intervaloEnvioSeg, semSinalSeg: config.semSinalSeg},
     agora: new Date(agoraMs).toISOString(),
@@ -265,7 +266,12 @@ export const montarComboio = async (
     distanciasVizinhoMaisProximo(fundidos, agoraMs, config) :
     new Map<string, number | null>();
 
-  const uids = [...new Set(pontos.map((p) => p.uid))];
+  // Sem a 1ª posição não vai ao mapa, mas o grupo já vê que a pessoa entrou.
+  const semPosicao = presencas
+    .filter((p) =>
+      pontoDe(p) === null && p.usuarioId !== uid && !bloqueados.has(p.usuarioId))
+    .map((p) => p.usuarioId);
+  const uids = [...new Set([...pontos.map((p) => p.uid), ...semPosicao])];
   const usuarios = new Map(
     (await usuarioRepository.buscarPorIds(uids)).map((u) => [u.uid, u]),
   );
@@ -290,5 +296,6 @@ export const montarComboio = async (
     }
     return item;
   });
+  base.aguardandoSinal = semPosicao.map((id) => pessoa(id, usuarios));
   return base;
 };
