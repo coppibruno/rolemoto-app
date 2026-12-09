@@ -3,6 +3,7 @@ import type { ConquistaPerfil } from "./conquista";
 import type { RoleFixadoResumo } from "./role";
 import type { SeloPublico } from "./selo";
 import type { TipoConta, VinculoPublico } from "./vinculo-mochilinha";
+import type { Organizador } from "./organizador";
 
 export type { TipoConta } from "./vinculo-mochilinha";
 
@@ -28,6 +29,8 @@ export interface Usuario {
   /** SPEC 078 — clube ativo (sempre visível). */
   motoclube?: MotoclubeUsuario | null;
   admin: boolean;
+  /** SPEC 080 — pedido, aprovação e permissões de organizador. */
+  organizador?: Organizador | null;
   /** SPEC 076 — só o admin liga. Libera criar rolê com localização ao vivo. */
   verificadoLocalizacaoAoVivo?: boolean;
   selos: SeloPublico[];
@@ -58,10 +61,13 @@ export type UsuarioForm = Omit<
   | "tipoConta"
   | "vinculos"
   | "motoclube"
+  | "organizador"
 >;
 
 export type ErrosPrimeiroAcesso = {
   nome?: string;
+  empresa?: string;
+  instagram?: string;
   moto?: string;
   foto?: string;
   pilotagem?: string;
@@ -78,6 +84,9 @@ export type UsuarioPrimeiroAcesso = {
   tipoConta?: TipoConta;
   /** Link de afiliado guardado na página `/i/{codigo}`. */
   codigoAfiliado?: string;
+  /** SPEC 080 — só para `tipoConta = organizador`. */
+  empresa?: string;
+  instagram?: string;
 };
 
 /** Payload de edição de perfil. */

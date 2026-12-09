@@ -38,6 +38,7 @@ import {
   nomeAtor,
   registrarEntrada,
 } from "../lib/motoclube-servico";
+import {sincronizarLiderOrganizador} from "../lib/organizador-servico";
 import {paraItemGrade} from "../lib/post-foto-publico";
 import {ehParticipanteAceito} from "../lib/participante-role";
 import {TEXTO_LOCAL_OCULTO, diaDaSaida, saidaReservada} from "../lib/sigilo-saida";
@@ -605,6 +606,7 @@ motoclubesRouter.delete("/:slug/membros/:uid", async (req: Request, res: Respons
     if (decisao.tipo === "arquivar") {
       await motoclubeRepository.arquivar(c.clube.id, agora);
       await aposSaida(c.clube.id, c.uid);
+      await sincronizarLiderOrganizador(null, c.clube.liderId, c.clube.nome);
       log.info("Motoclube", "Último membro saiu; clube arquivado", {clubeId: c.clube.id});
       res.json({arquivado: true});
       return;
@@ -620,6 +622,9 @@ motoclubesRouter.delete("/:slug/membros/:uid", async (req: Request, res: Respons
       return;
     }
     await aposSaida(c.clube.id, alvoUid);
+    if (alvoUid === c.clube.liderId) {
+      await sincronizarLiderOrganizador(null, alvoUid, c.clube.nome);
+    }
     log.info("Motoclube", decisao.tipo === "sair" ? "Membro saiu" : "Membro removido", {
       clubeId: c.clube.id,
       alvoUid,
@@ -654,6 +659,7 @@ motoclubesRouter.post("/:slug/lideranca", async (req: Request, res: Response) =>
       res.status(409).json({erro: "o clube mudou; atualize a tela"});
       return;
     }
+    await sincronizarLiderOrganizador(paraUid, c.uid, c.clube.nome);
     await avisarMotoclube(paraUid, "lideranca", c.clube, {uid: c.uid, nome: nomeAtor(c.eu)});
     log.info("Motoclube", "Liderança transferida", {clubeId: c.clube.id, de: c.uid, para: paraUid});
     res.json({liderId: paraUid});

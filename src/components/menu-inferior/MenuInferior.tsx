@@ -25,6 +25,9 @@ export const MenuInferior = () => {
           destacado={estaAtivo(incluir.href)}
           admin={usuario?.admin === true}
           lider={ehLiderDeClube(usuario)}
+          permissoes={
+            usuario?.organizador?.status === "aprovado" ? usuario.organizador.permissoes : []
+          }
         />
         <div className={styles.grupo}>
           <ItemMenu item={meusRoles} ativo={estaAtivo(meusRoles.href)} />

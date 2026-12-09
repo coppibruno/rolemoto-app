@@ -1,3 +1,4 @@
+import type {TipoConta} from "./vinculo-mochilinha";
 import type {BrasaoMotoclube} from "./motoclube";
 
 export const LIMITE_BUSCA_PILOTOS = 20;
@@ -26,7 +27,7 @@ export type PessoaBusca = CamposBusca & {
   fotoUrl: string;
   cidade: string;
   /** SPEC 070 — ausente no doc = `piloto`. */
-  tipoConta?: "piloto" | "mochilinha";
+  tipoConta?: TipoConta;
   /** SPEC 078 — brasão do clube. */
   motoclube?: BrasaoMotoclube | null;
 };

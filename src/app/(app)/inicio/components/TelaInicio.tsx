@@ -23,6 +23,7 @@ import { FolhaComentarios } from "./FolhaComentarios";
 import { LinhaAtividade } from "./LinhaAtividade";
 import { PilulaNovidades } from "./PilulaNovidades";
 import styles from "../inicio.module.css";
+import { CardOrganizadorPendente } from "@/components/organizador/CardOrganizadorPendente";
 
 export const TelaInicio = () => {
   const { usuario } = useAuth();
@@ -88,6 +89,7 @@ export const TelaInicio = () => {
         ) : null}
 
         {resumoAprovacoes ? <BannerCockpitLider resumo={resumoAprovacoes} /> : null}
+        <CardOrganizadorPendente />
 
         <CarrosselStories geracao={geracaoStories} />
         <FaixaPertoDeVoce />

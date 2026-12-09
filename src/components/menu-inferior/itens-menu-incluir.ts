@@ -1,3 +1,5 @@
+import type { PermissaoOrganizador } from "@/types/organizador";
+
 export type ItemMenuIncluirConfig = {
   id:
     | "role"
@@ -16,6 +18,8 @@ export type ItemMenuIncluirConfig = {
   soAdmin?: boolean;
   /** Além do admin, o líder de motoclube também vê. */
   tambemLider?: boolean;
+  /** SPEC 080 — além do admin, o organizador com esta permissão também vê. */
+  permissao?: PermissaoOrganizador;
 };
 
 export const ITENS_MENU_INCLUIR: ItemMenuIncluirConfig[] = [
@@ -41,6 +45,7 @@ export const ITENS_MENU_INCLUIR: ItemMenuIncluirConfig[] = [
     subtitulo: "Encontro no destino fixo",
     soAdmin: true,
     tambemLider: true,
+    permissao: "criarEvento",
   },
   {
     id: "local",
@@ -49,6 +54,7 @@ export const ITENS_MENU_INCLUIR: ItemMenuIncluirConfig[] = [
     titulo: "Local",
     subtitulo: "Pontos cadastrados",
     soAdmin: true,
+    permissao: "criarLocal",
   },
   {
     id: "servico",
@@ -57,6 +63,7 @@ export const ITENS_MENU_INCLUIR: ItemMenuIncluirConfig[] = [
     titulo: "Serviço",
     subtitulo: "Oficinas, peças, pneus e afins",
     soAdmin: true,
+    permissao: "criarServico",
   },
   {
     id: "conquista",
@@ -87,7 +94,12 @@ export const ITENS_MENU_INCLUIR: ItemMenuIncluirConfig[] = [
 export const itensMenuIncluirPara = (
   admin: boolean,
   lider = false,
+  permissoes: readonly PermissaoOrganizador[] = [],
 ): ItemMenuIncluirConfig[] =>
   ITENS_MENU_INCLUIR.filter(
-    (item) => admin || !item.soAdmin || (lider && item.tambemLider === true),
+    (item) =>
+      admin ||
+      !item.soAdmin ||
+      (lider && item.tambemLider === true) ||
+      (item.permissao !== undefined && permissoes.includes(item.permissao)),
   );

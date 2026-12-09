@@ -15,12 +15,24 @@ import { COPY } from "../constants";
 import { perfilPrimeiroAcessoService } from "../services/perfil.service";
 import { useFotoPrimeiroAcesso } from "./useFotoPrimeiroAcesso";
 
+const INSTAGRAM_VALIDO = /^@?[a-zA-Z0-9._]{1,30}$/;
+
+/** Aceita "@marca", "marca" ou o link do perfil. */
+const limparInstagram = (valor: string): string =>
+  valor
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/^(www\.)?instagram\.com\//i, "")
+    .split(/[/?#]/)[0];
+
 const validar = (campos: {
   nome: string;
   moto: string;
   pilotagem: Pilotagem | null;
   codigoAfiliado: string;
   tipoConta: TipoConta;
+  empresa: string;
+  instagram: string;
 }): ErrosPrimeiroAcesso => {
   const erros: ErrosPrimeiroAcesso = {};
   const nome = campos.nome.trim();
@@ -37,6 +49,15 @@ const validar = (campos: {
 
   if (piloto && !campos.pilotagem) {
     erros.pilotagem = "Selecione o ritmo de pilotagem";
+  }
+
+  // SPEC 080 — organizador informa a empresa; Instagram é opcional.
+  if (campos.tipoConta === "organizador") {
+    const empresa = campos.empresa.trim();
+    if (empresa.length < 2) erros.empresa = "Informe o nome da empresa ou marca";
+    else if (empresa.length > 60) erros.empresa = "Máximo 60 caracteres";
+    const ig = limparInstagram(campos.instagram);
+    if (ig && !INSTAGRAM_VALIDO.test(ig)) erros.instagram = "Instagram inválido";
   }
 
   if (codigo && !normalizarCodigoAfiliado(codigo)) {
@@ -60,6 +81,11 @@ export const useFormularioPrimeiroAcesso = (next: string | null) => {
   const [tipoConta, setTipoConta] = useState<TipoConta | null>(null);
   /** Mochilinha criada: passo "Escolher piloto agora" ou "Depois". */
   const [escolhendoPiloto, setEscolhendoPiloto] = useState(false);
+  /** SPEC 080 — organizador. */
+  const [empresa, setEmpresa] = useState("");
+  const [instagram, setInstagram] = useState("");
+  /** Organizador criado: passo "mandar Direct" antes de entrar. */
+  const [avisandoOrganizador, setAvisandoOrganizador] = useState(false);
   const [erros, setErros] = useState<ErrosPrimeiroAcesso>({});
   const [salvando, setSalvando] = useState(false);
   const [concluido, setConcluido] = useState(false);
@@ -89,10 +115,17 @@ export const useFormularioPrimeiroAcesso = (next: string | null) => {
   const codigoInvalido = Boolean(codigoTrim && !normalizarCodigoAfiliado(codigoTrim));
 
   const mochilinha = tipoConta === "mochilinha";
+  const organizador = tipoConta === "organizador";
+  const semMoto = mochilinha || organizador;
+  const igLimpo = limparInstagram(instagram);
   const valido =
     tipoConta !== null &&
     nome.trim().length >= 2 &&
-    (mochilinha || (moto.trim().length >= 2 && pilotagem !== null)) &&
+    (semMoto || (moto.trim().length >= 2 && pilotagem !== null)) &&
+    (!organizador ||
+      (empresa.trim().length >= 2 &&
+        empresa.trim().length <= 60 &&
+        (!igLimpo || INSTAGRAM_VALIDO.test(igLimpo)))) &&
     !foto.erro &&
     !codigoInvalido;
 
@@ -106,11 +139,19 @@ export const useFormularioPrimeiroAcesso = (next: string | null) => {
     setErroGeral(null);
 
     if (!tipoConta) return;
-    const errosAtuais = validar({ nome, moto, pilotagem, codigoAfiliado, tipoConta });
+    const errosAtuais = validar({
+      nome,
+      moto,
+      pilotagem,
+      codigoAfiliado,
+      tipoConta,
+      empresa,
+      instagram,
+    });
     if (foto.erro) errosAtuais.foto = foto.erro;
     setErros(errosAtuais);
 
-    const ritmo = pilotagem ?? (mochilinha ? "tranquila" : null);
+    const ritmo = pilotagem ?? (semMoto ? "tranquila" : null);
     if (Object.keys(errosAtuais).length > 0 || !firebaseUser || !ritmo) {
       return;
     }
@@ -126,10 +167,11 @@ export const useFormularioPrimeiroAcesso = (next: string | null) => {
       const digitado = codigoTrim ? normalizarCodigoAfiliado(codigoTrim) : null;
       await perfilPrimeiroAcessoService.criar({
         nome: nome.trim(),
-        moto: mochilinha ? "" : moto.trim(),
+        moto: semMoto ? "" : moto.trim(),
         pilotagem: ritmo,
         fotoUrl,
         tipoConta,
+        ...(organizador ? { empresa: empresa.trim(), instagram: igLimpo } : {}),
         ...(digitado ? { codigoAfiliado: digitado } : {}),
       });
       limparCodigoAfiliado();
@@ -138,6 +180,11 @@ export const useFormularioPrimeiroAcesso = (next: string | null) => {
       if (mochilinha) {
         // Recarregar o perfil agora tiraria a tela (proteção de rota); fica para `concluir`.
         setEscolhendoPiloto(true);
+        return;
+      }
+      if (organizador) {
+        // Mesmo motivo: o passo do Direct fica na tela até `concluir`.
+        setAvisandoOrganizador(true);
         return;
       }
       await recarregarPerfil();
@@ -172,6 +219,11 @@ export const useFormularioPrimeiroAcesso = (next: string | null) => {
     tipoConta,
     setTipoConta,
     escolhendoPiloto,
+    empresa,
+    setEmpresa,
+    instagram,
+    setInstagram,
+    avisandoOrganizador,
     concluir,
     foto,
     erros: {

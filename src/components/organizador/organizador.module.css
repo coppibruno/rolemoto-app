@@ -1,0 +1,113 @@
+/* SPEC 080 — peças do organizador (Direct, tag, cartão de pendência). */
+
+.direct {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mensagem {
+  margin: 0;
+  padding: 14px 16px;
+  border-left: 3px solid var(--primary-container);
+  border-radius: 0.5rem;
+  background: var(--surface-container);
+  color: var(--on-surface);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.botaoDirect {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 0.75rem;
+  background: linear-gradient(90deg, #f58529, #dd2a7b 50%, #8134af);
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.botaoDirect:active {
+  transform: scale(0.98);
+}
+
+.dica {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--outline);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--primary-container) 18%, transparent);
+  color: var(--primary-container);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.tag .material-symbols-outlined {
+  font-size: 14px;
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 0.75rem;
+  background: var(--surface-container);
+  border: 1px solid var(--outline-variant);
+}
+
+.cartaoCabecalho {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.cartaoIcone {
+  flex-shrink: 0;
+  font-size: 28px;
+  color: var(--primary-container);
+}
+
+.cartaoTitulo {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--on-surface);
+}
+
+.cartaoTexto {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--on-surface-variant);
+}
+
+.botaoSecundario {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 0.75rem;
+  border: 1px solid var(--outline-variant);
+  background: transparent;
+  color: var(--on-surface);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+}

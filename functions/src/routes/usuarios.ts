@@ -3,6 +3,7 @@ import {autenticar} from "../middleware/auth";
 import {responderErro} from "../middleware/errors";
 import {rateLimitAutenticado} from "../middleware/rate-limit";
 import {apelidoExibicao} from "../lib/apelido";
+import {organizadorPublico} from "../lib/organizador";
 import {ordenarBuscaComSeguidos, termoBusca} from "../lib/busca-piloto";
 import {carregarSugestoes} from "../lib/carregar-sugestoes";
 import {carregarHistoricoPublico} from "../lib/carregar-historico";
@@ -173,6 +174,7 @@ const paraPerfilPublico = async (
     tipoConta: tipoContaDe(usuario.tipoConta),
     vinculos: await vinculosVisiveis(usuario.uid, tokenUid),
     motoclube: usuario.motoclube ?? null,
+    organizador: organizadorPublico(usuario.organizador),
   };
 };
 

@@ -13,6 +13,8 @@ import {apagarPostsDoUsuario} from "../lib/post-foto-publico";
 import {apagarStoriesDoUsuario} from "../lib/story-local";
 import {rolesFixadosDe} from "../lib/roles-fixados";
 import {codigoAfiliado} from "../lib/afiliado";
+import {ERRO_JA_ORGANIZADOR, validarPedidoOrganizador} from "../lib/organizador";
+import {registrarPedidoOrganizador} from "../lib/organizador-servico";
 import {apelidoExibicao} from "../lib/apelido";
 import {
   ehTipoConta,
@@ -261,6 +263,36 @@ const validarUsuarioEdicao = (
     };
   }
 
+  // SPEC 080 — organizador sem moto fica como a mochilinha; com moto, valida como piloto.
+  if (tipoConta.valor === "organizador" && moto.length === 0) {
+    const apelidoO = validarApelido(bruto);
+    if (!apelidoO.ok) {
+      return {ok: false, erro: apelidoO.erro};
+    }
+    const extraO = dadosMochilinha(bruto);
+    if (!extraO.ok) {
+      return {ok: false, erro: extraO.erro};
+    }
+    const cidadeO = validarCidade(bruto);
+    if (!cidadeO.ok) {
+      return {ok: false, erro: cidadeO.erro};
+    }
+    return {
+      ok: true,
+      dados: {
+        nome,
+        apelido: apelidoO.valor,
+        fotoUrl,
+        pilotagem: extraO.valor.pilotagem,
+        moto: "",
+        tipoMoto: null,
+        garupaFrequente: false,
+        cidade: cidadeO.valor,
+        tipoConta: "organizador",
+      },
+    };
+  }
+
   if (moto.length < 2) {
     return {ok: false, erro: "moto é obrigatório"};
   }
@@ -304,7 +336,7 @@ const validarUsuarioEdicao = (
       tipoMoto: tipoMoto.valor,
       garupaFrequente: garupa.valor,
       cidade: cidade.valor,
-      tipoConta: "piloto",
+      tipoConta: tipoConta.valor === "organizador" ? "organizador" : "piloto",
     },
   };
 };
@@ -336,10 +368,18 @@ const validarUsuarioPrimeiroAcesso = (
   if (bruto.fotoUrl !== undefined && typeof bruto.fotoUrl !== "string") {
     return {ok: false, erro: "fotoUrl inválido"};
   }
-  if (tipoConta.valor === "mochilinha") {
+  if (tipoConta.valor === "mochilinha" || tipoConta.valor === "organizador") {
     const extra = dadosMochilinha(bruto);
     if (!extra.ok) {
       return {ok: false, erro: extra.erro};
+    }
+    let pedidoOrganizador: UsuarioPrimeiroAcesso["pedidoOrganizador"] = null;
+    if (tipoConta.valor === "organizador") {
+      const pedido = validarPedidoOrganizador(bruto);
+      if (!pedido.ok) {
+        return {ok: false, erro: pedido.erro};
+      }
+      pedidoOrganizador = pedido.valor;
     }
     return {
       ok: true,
@@ -351,7 +391,8 @@ const validarUsuarioPrimeiroAcesso = (
         fotoUrl,
         pilotagem: extra.valor.pilotagem,
         garupaFrequente: false,
-        tipoConta: "mochilinha",
+        tipoConta: tipoConta.valor,
+        pedidoOrganizador,
       },
     };
   }
@@ -384,6 +425,7 @@ const validarUsuarioPrimeiroAcesso = (
       pilotagem: pilotagem as Pilotagem,
       garupaFrequente: garupa.valor,
       tipoConta: "piloto",
+      pedidoOrganizador: null,
     },
   };
 };
@@ -395,6 +437,7 @@ const validarUsuarioPrimeiroAcesso = (
  * GET    /perfil/historico
  * POST   /perfil/historico/ocultar
  * POST   /perfil
+ * POST   /perfil/organizador
  * PUT    /perfil
  * DELETE /perfil
  */
@@ -458,7 +501,10 @@ perfilRouter.post("/", async (req: Request, res: Response) => {
     }, camposBusca(resultado.dados.nome, resultado.dados.apelido));
     log.info("Perfil", "Perfil criado", {uid, apelido: criado.apelido});
     await vincularAfiliado(uid, (req.body as Record<string, unknown>)?.codigoAfiliado);
-    res.status(201).json(await paraPerfilCliente(criado));
+    const comPedido = resultado.dados.pedidoOrganizador ?
+      await registrarPedidoOrganizador(criado, resultado.dados.pedidoOrganizador) :
+      null;
+    res.status(201).json(await paraPerfilCliente(comPedido ?? criado));
   } catch (error) {
     responderErro(res, error);
   }
@@ -517,6 +563,35 @@ perfilRouter.put("/", async (req: Request, res: Response) => {
     }
     log.info("Perfil", "Perfil atualizado", {uid});
     res.json(await paraPerfilCliente(atualizado));
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+/** SPEC 080 — conta existente pede para virar organizador (ou pede de novo). */
+perfilRouter.post("/organizador", async (req: Request, res: Response) => {
+  try {
+    const uid = req.usuario?.uid;
+    if (!uid) {
+      res.status(401).json({erro: "Não autenticado"});
+      return;
+    }
+    const atual = await usuarioRepository.buscarPorId(uid);
+    if (!atual) {
+      res.status(404).json({erro: "Perfil não encontrado"});
+      return;
+    }
+    const pedido = validarPedidoOrganizador(req.body);
+    if (!pedido.ok) {
+      res.status(400).json({erro: pedido.erro});
+      return;
+    }
+    const salvo = await registrarPedidoOrganizador(atual, pedido.valor);
+    if (!salvo) {
+      res.status(409).json({erro: ERRO_JA_ORGANIZADOR});
+      return;
+    }
+    res.status(201).json(await paraPerfilCliente(salvo));
   } catch (error) {
     responderErro(res, error);
   }

@@ -8,7 +8,7 @@ import type {
 
 /** Conta antiga sem o campo lê como piloto. */
 export const tipoContaDe = (valor: TipoConta | null | undefined): TipoConta =>
-  valor === "mochilinha" ? "mochilinha" : "piloto";
+  valor === "mochilinha" || valor === "organizador" ? valor : "piloto";
 
 export const ehMochilinha = (valor: TipoConta | null | undefined): boolean =>
   tipoContaDe(valor) === "mochilinha";

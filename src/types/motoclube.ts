@@ -1,3 +1,4 @@
+import type { TipoConta } from "./vinculo-mochilinha";
 /** SPEC 078 — motoclube (espelho dos DTOs da API). */
 
 export type PapelMotoclube = "lider" | "membro";
@@ -40,7 +41,7 @@ export type MembroPublico = {
   apelido: string;
   fotoUrl: string;
   moto: string;
-  tipoConta: "piloto" | "mochilinha";
+  tipoConta: TipoConta;
   papel: PapelMotoclube;
   cargo: string | null;
   entrouEm: string;
@@ -104,7 +105,7 @@ export type ConvitePendenteLider = {
 
 export type Convidavel = PessoaMin & {
   moto: string;
-  tipoConta: "piloto" | "mochilinha";
+  tipoConta: TipoConta;
   seguidoPorMim: boolean;
   membroDe: { sigla: string; slug: string } | null;
   convidado: boolean;

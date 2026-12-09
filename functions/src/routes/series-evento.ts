@@ -19,6 +19,7 @@ import {
   ERRO_GERENCIAR_EVENTO,
   ERRO_SEM_PERMISSAO_EVENTO,
   clubeLideradoPor,
+  podeCriarEventoSemClube,
   podeGerenciarEvento,
   resolverClubeDoEvento,
 } from "../lib/permissao-evento";
@@ -58,7 +59,7 @@ const exigirGerenciarSerie = async (req: Request, res: Response): Promise<boolea
     res.status(404).json({erro: "Encontro não encontrado"});
     return false;
   }
-  if (!(await podeGerenciarEvento(uid, serie.motoclubeId))) {
+  if (!(await podeGerenciarEvento(uid, serie.motoclubeId, serie.criadorId))) {
     res.status(403).json({erro: ERRO_GERENCIAR_EVENTO});
     return false;
   }
@@ -98,11 +99,16 @@ seriesEventoRouter.get("/", async (req: Request, res: Response) => {
       return;
     }
     const clube = await clubeLideradoPor(uid);
-    if (!clube) {
-      res.status(403).json({erro: ERRO_SEM_PERMISSAO_EVENTO});
+    if (clube) {
+      res.json(await listarResumos(clube.id));
       return;
     }
-    res.json(await listarResumos(clube.id));
+    // SPEC 080 — organizador vê os encontros sem clube que ele criou.
+    if (await podeCriarEventoSemClube(uid)) {
+      res.json(await listarResumos(null, uid));
+      return;
+    }
+    res.status(403).json({erro: ERRO_SEM_PERMISSAO_EVENTO});
   } catch (error) {
     responderErro(res, error);
   }

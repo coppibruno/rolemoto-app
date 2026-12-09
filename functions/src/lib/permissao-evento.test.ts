@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, it, vi} from "vitest";
 
-const usuarios = new Map<string, {admin?: boolean}>();
+const usuarios = new Map<string, {admin?: boolean; organizador?: unknown}>();
 const membros = new Map<string, {motoclubeId: string; papel: "lider" | "membro"}>();
 const clubes = new Map<string, {id: string; status: string; liderId: string | null}>();
 
@@ -22,6 +22,12 @@ beforeEach(() => {
   usuarios.set("lider", {});
   usuarios.set("membro", {});
   usuarios.set("piloto", {});
+  usuarios.set("org", {
+    organizador: {status: "aprovado", permissoes: ["criarEvento"]},
+  });
+  usuarios.set("orgPendente", {
+    organizador: {status: "pendente", permissoes: ["criarEvento"]},
+  });
   clubes.set("rrc", {id: "rrc", status: "ativo", liderId: "lider"});
   clubes.set("outro", {id: "outro", status: "ativo", liderId: "x"});
   clubes.set("velho", {id: "velho", status: "arquivado", liderId: "y"});
@@ -80,5 +86,23 @@ describe("podeGerenciarEvento", () => {
     clubes.set("rrc", {id: "rrc", status: "ativo", liderId: "membro"});
     expect(await podeGerenciarEvento("membro", "rrc")).toBe(true);
     expect(await podeGerenciarEvento("lider", "rrc")).toBe(false);
+  });
+});
+
+describe("organizador (SPEC 080)", () => {
+  it("cria evento sem clube, nunca de um clube", async () => {
+    expect(await resolverClubeDoEvento("org", null)).toEqual({ok: true, motoclubeId: null});
+    expect(await resolverClubeDoEvento("org", "rrc")).toMatchObject({ok: false, status: 403});
+  });
+
+  it("pendente não cria", async () => {
+    expect(await resolverClubeDoEvento("orgPendente", null)).toMatchObject({ok: false, status: 403});
+  });
+
+  it("gerencia só o evento sem clube que criou", async () => {
+    expect(await podeGerenciarEvento("org", null, "org")).toBe(true);
+    expect(await podeGerenciarEvento("org", null, "outro")).toBe(false);
+    expect(await podeGerenciarEvento("org", "rrc", "org")).toBe(false);
+    expect(await podeGerenciarEvento("piloto", null, "piloto")).toBe(false);
   });
 });

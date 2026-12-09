@@ -28,13 +28,28 @@ export const COPY = {
   rodape: "Apelido, tipo da moto, garupa e cidade você completa depois no perfil.",
   erroGenerico: "Erro ao salvar o perfil. Tente novamente.",
   // SPEC 070 — escolha do tipo de conta.
-  tipoTitulo: "Como você anda?",
+  tipoTitulo: "Como você vai usar o Rolê Moto?",
   tipoPiloto: "Tenho moto",
   tipoPilotoDescricao: "Você pilota e entra nos rolês com a sua moto.",
   tipoMochilinha: "Sou mochilinha",
   tipoMochilinhaDescricao: "Vai na garupa de um piloto. Não precisa cadastrar moto.",
   trocarTipo: "Trocar",
   rodapeMochilinha: "Apelido e cidade você completa depois no perfil.",
+  // SPEC 080 — organizador.
+  tipoOrganizador: "Sou organizador",
+  tipoOrganizadorDescricao:
+    "Para organizadores de eventos, motoclubes, lojas e empresas que querem divulgar eventos, locais ou serviços no Rolê Moto. Precisa de aprovação da equipe.",
+  empresaLabel: "Empresa, marca ou evento",
+  empresaPlaceholder: "Ex: Binski Detail",
+  instagramLabel: "Instagram da marca",
+  instagramPlaceholder: "@suamarca",
+  instagramHint: "Opcional. Ajuda a equipe a confirmar quem é você.",
+  ctaOrganizador: "Criar conta de organizador",
+  rodapeOrganizador: "Sem moto? Tudo bem. Se você também pilota, cadastra a moto depois no perfil.",
+  organizadorTitulo: "Falta só a aprovação",
+  organizadorSubtitulo:
+    "Manda uma mensagem para a gente no Instagram. Assim que aprovarmos, você pode publicar seus eventos e divulgar sua marca.",
+  organizadorEntrar: "Entrar no app",
   pilotoTitulo: "Escolha o seu piloto",
   pilotoSubtitulo:
     "Busque quem te leva e diga a relação. O selo aparece nos dois perfis depois que ele aceitar.",

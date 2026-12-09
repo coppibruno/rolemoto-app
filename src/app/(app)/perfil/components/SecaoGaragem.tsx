@@ -72,8 +72,8 @@ export const SecaoGaragem = ({
       <CampoTexto
         id="moto"
         label="Modelo • Cilindrada • Ano"
-        hint="obrigatório"
-        hintDestaque
+        hint={tipoConta === "organizador" ? "opcional · se você também pilota" : "obrigatório"}
+        hintDestaque={tipoConta !== "organizador"}
         icone="motorcycle"
         placeholder="Ex: Honda CB 650R 2022"
         valor={moto}
@@ -100,14 +100,16 @@ export const SecaoGaragem = ({
           desabilitado={desabilitado}
         />
       </div>
-      <button
-        type="button"
-        className={styles.linkTipoConta}
-        onClick={() => onTipoConta("mochilinha")}
-        disabled={desabilitado}
-      >
-        {COPY_TIPO_CONTA.virarMochilinha}
-      </button>
+      {tipoConta === "organizador" ? null : (
+        <button
+          type="button"
+          className={styles.linkTipoConta}
+          onClick={() => onTipoConta("mochilinha")}
+          disabled={desabilitado}
+        >
+          {COPY_TIPO_CONTA.virarMochilinha}
+        </button>
+      )}
     </>
   );
 };

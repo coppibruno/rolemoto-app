@@ -5,6 +5,7 @@ import { PlayerStories } from "@/app/(app)/components/PlayerStories";
 import { BotaoApagarCatalogo } from "@/components/catalogo/BotaoApagarCatalogo";
 import { useApagarCatalogo } from "@/components/catalogo/useApagarCatalogo";
 import { useAuth } from "@/hooks/useAuth";
+import { temPermissao } from "@/lib/organizador";
 import type { TipoLocal } from "@/types/local";
 import { servicosService } from "@/app/(app)/servicos/services/servicos.service";
 import {
@@ -38,7 +39,8 @@ export const TelaDetalheLocal = ({ id, tipo = "local" }: Props) => {
   const servico = tipo === "servico";
   const { local, carregando, erro } = useDetalheLocal(id, tipo);
   const player = usePlayerDetalhe(Boolean(local));
-  const admin = useAuth().usuario?.admin === true;
+  const { usuario } = useAuth();
+  const admin = usuario?.admin === true;
   const exclusao = useApagarCatalogo(
     () => (servico ? servicosService.excluir(id) : localDetalheService.excluir(id)),
     servico ? "/servicos" : "/locais",
@@ -90,6 +92,11 @@ export const TelaDetalheLocal = ({ id, tipo = "local" }: Props) => {
         <BlocoAvaliacaoLocal local={local} />
         {admin ? <BlocoDonoBalcao localId={local.id} donoInicial={local.dono ?? null} /> : null}
         <BotaoApagarCatalogo
+          permitido={
+            admin ||
+            (local.criadorId === usuario?.uid &&
+              temPermissao(usuario, servico ? "criarServico" : "criarLocal"))
+          }
           rotulo={servico ? APAGAR_ROTULO : "Apagar local"}
           ocupado={exclusao.ocupado}
           erro={exclusao.erro}

@@ -23,9 +23,15 @@ const OPCOES: { valor: TipoConta; icone: string; label: string; descricao: strin
     label: COPY.tipoMochilinha,
     descricao: COPY.tipoMochilinhaDescricao,
   },
+  {
+    valor: "organizador",
+    icone: "storefront",
+    label: COPY.tipoOrganizador,
+    descricao: COPY.tipoOrganizadorDescricao,
+  },
 ];
 
-/** SPEC 070 — passo inicial: "Tenho moto" ou "Sou mochilinha". */
+/** SPEC 070/079 — passo inicial: "Tenho moto", "Sou mochilinha" ou "Sou organizador". */
 export const EscolhaTipoConta = ({ valor, onChange, desabilitado }: Props) => (
   <div className={styles.ritmoBloco}>
     <span className={styles.label} id="tipo-conta-label">

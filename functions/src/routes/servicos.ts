@@ -1,9 +1,10 @@
 import {Router, Request, Response} from "express";
 import {autenticar} from "../middleware/auth";
-import {exigirAdmin} from "../middleware/exigir-admin";
+import {exigirPermissao, podeGerenciarProprio} from "../middleware/exigir-permissao";
 import {responderErro} from "../middleware/errors";
 import {rateLimitAutenticado} from "../middleware/rate-limit";
 import {log} from "../lib/log";
+import {ERRO_SEM_PERMISSAO} from "../lib/organizador";
 import {param} from "../lib/params";
 import {removerAtividadesDoAlvo} from "../lib/atividade-gancho";
 import {apagarLocal} from "../lib/apagar-catalogo";
@@ -21,6 +22,7 @@ import {
 import {
   bloqueioRepository,
   localRepository,
+  usuarioRepository,
 } from "../repositories";
 
 /**
@@ -86,7 +88,7 @@ servicosRouter.get("/:id", async (req: Request, res: Response) => {
   }
 });
 
-servicosRouter.post("/", exigirAdmin, async (req: Request, res: Response) => {
+servicosRouter.post("/", exigirPermissao("criarServico"), async (req: Request, res: Response) => {
   try {
     const uid = req.usuario?.uid;
     if (!uid) {
@@ -103,6 +105,11 @@ servicosRouter.post("/", exigirAdmin, async (req: Request, res: Response) => {
       tipo: "servico",
       criadorId: uid,
     });
+    // SPEC 080 Q23 — organizador que cria o serviço já cuida do balcão.
+    const perfil = await usuarioRepository.buscarPorId(uid);
+    if (perfil?.admin !== true) {
+      await localRepository.definirDono(criado.id, uid);
+    }
     log.info("Servico", "Serviço criado", {localId: criado.id, criadorId: uid});
     res.status(201).json(criado);
   } catch (error) {
@@ -110,12 +117,16 @@ servicosRouter.post("/", exigirAdmin, async (req: Request, res: Response) => {
   }
 });
 
-servicosRouter.put("/:id", exigirAdmin, async (req: Request, res: Response) => {
+servicosRouter.put("/:id", async (req: Request, res: Response) => {
   try {
     const id = param(req, "id");
     const atual = await localRepository.buscarPorId(id);
     if (!atual || !ehServico(atual)) {
       res.status(404).json({erro: NAO_ENCONTRADO});
+      return;
+    }
+    if (!(await podeGerenciarProprio(req.usuario?.uid ?? "", atual.criadorId, "criarServico"))) {
+      res.status(403).json({erro: ERRO_SEM_PERMISSAO});
       return;
     }
     const validado = validarPublicacaoLocal(req.body, "servico");
@@ -134,12 +145,16 @@ servicosRouter.put("/:id", exigirAdmin, async (req: Request, res: Response) => {
   }
 });
 
-servicosRouter.delete("/:id", exigirAdmin, async (req: Request, res: Response) => {
+servicosRouter.delete("/:id", async (req: Request, res: Response) => {
   try {
     const id = param(req, "id");
     const atual = await localRepository.buscarPorId(id);
     if (!atual || !ehServico(atual)) {
       res.status(404).json({erro: NAO_ENCONTRADO});
+      return;
+    }
+    if (!(await podeGerenciarProprio(req.usuario?.uid ?? "", atual.criadorId, "criarServico"))) {
+      res.status(403).json({erro: ERRO_SEM_PERMISSAO});
       return;
     }
     const resultado = await apagarLocal(id);

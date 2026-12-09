@@ -1,3 +1,4 @@
+import type {TipoConta} from "./vinculo-mochilinha";
 /** SPEC 078 — motoclube, membros e convites. Datas em ISO. */
 
 export type StatusMotoclube = "ativo" | "arquivado";
@@ -149,7 +150,7 @@ export type MembroPublico = {
   apelido: string;
   fotoUrl: string;
   moto: string;
-  tipoConta: "piloto" | "mochilinha";
+  tipoConta: TipoConta;
   papel: PapelMotoclube;
   cargo: string | null;
   entrouEm: string;

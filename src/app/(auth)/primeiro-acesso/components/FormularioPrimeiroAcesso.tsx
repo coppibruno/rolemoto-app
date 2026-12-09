@@ -6,6 +6,8 @@ import { BotaoConcluir } from "./BotaoConcluir";
 import { CabecalhoOnboarding } from "./CabecalhoOnboarding";
 import { EscolhaTipoConta } from "./EscolhaTipoConta";
 import { PassoEscolherPiloto } from "./PassoEscolherPiloto";
+import { PassoAvisarOrganizador } from "./PassoAvisarOrganizador";
+import { CampoTexto } from "./CampoTexto";
 import { SecaoDadosPiloto } from "./SecaoDadosPiloto";
 import { SeletorRitmoHabitual } from "./SeletorRitmoHabitual";
 import { COPY } from "../constants";
@@ -15,9 +17,13 @@ export const FormularioPrimeiroAcesso = ({ next }: { next: string | null }) => {
   const form = useFormularioPrimeiroAcesso(next);
   const ocupado = form.salvando || form.concluido;
   const mochilinha = form.tipoConta === "mochilinha";
+  const organizador = form.tipoConta === "organizador";
 
   if (form.escolhendoPiloto) {
     return <PassoEscolherPiloto onConcluir={form.concluir} />;
+  }
+  if (form.avisandoOrganizador) {
+    return <PassoAvisarOrganizador onConcluir={form.concluir} />;
   }
 
   return (
@@ -52,9 +58,40 @@ export const FormularioPrimeiroAcesso = ({ next }: { next: string | null }) => {
               erroMoto={form.erros.moto}
               erroCodigo={form.erros.codigoAfiliado}
               desabilitado={ocupado}
-              mostrarMoto={!mochilinha}
+              mostrarMoto={!mochilinha && !organizador}
+              extra={
+                organizador ? (
+                  <>
+                    <CampoTexto
+                      id="empresa"
+                      label={COPY.empresaLabel}
+                      icone="storefront"
+                      placeholder={COPY.empresaPlaceholder}
+                      valor={form.empresa}
+                      onChange={form.setEmpresa}
+                      erro={form.erros.empresa}
+                      desabilitado={ocupado}
+                      autoComplete="organization"
+                    />
+                    <CampoTexto
+                      id="instagram"
+                      label={COPY.instagramLabel}
+                      icone="alternate_email"
+                      placeholder={COPY.instagramPlaceholder}
+                      valor={form.instagram}
+                      onChange={form.setInstagram}
+                      erro={form.erros.instagram}
+                      hint={COPY.instagramHint}
+                      desabilitado={ocupado}
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                    />
+                  </>
+                ) : null
+              }
             />
-            {mochilinha ? null : (
+            {mochilinha || organizador ? null : (
               <SeletorRitmoHabitual
                 valor={form.pilotagem}
                 onChange={form.setPilotagem}
@@ -73,7 +110,14 @@ export const FormularioPrimeiroAcesso = ({ next }: { next: string | null }) => {
             <BotaoConcluir
               valido={form.valido}
               ocupado={ocupado}
-              rodape={mochilinha ? COPY.rodapeMochilinha : COPY.rodape}
+              rodape={
+                organizador
+                  ? COPY.rodapeOrganizador
+                  : mochilinha
+                    ? COPY.rodapeMochilinha
+                    : COPY.rodape
+              }
+              rotulo={organizador ? COPY.ctaOrganizador : undefined}
             />
           </>
         )}

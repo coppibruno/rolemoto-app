@@ -1,11 +1,12 @@
 import {Router, Request, Response} from "express";
 import {autenticar} from "../middleware/auth";
-import {exigirAdmin} from "../middleware/exigir-admin";
+import {exigirPermissao, podeGerenciarProprio} from "../middleware/exigir-permissao";
 import {responderErro} from "../middleware/errors";
 import {rateLimitAutenticado} from "../middleware/rate-limit";
 import {filtrarLocaisFeed} from "../lib/feed-filtros";
 import {validarQueryGeoOpcional} from "../lib/feed-query";
 import {log} from "../lib/log";
+import {ERRO_SEM_PERMISSAO} from "../lib/organizador";
 import {param} from "../lib/params";
 import {removerAtividadesDoAlvo} from "../lib/atividade-gancho";
 import {buscarPontoProximo} from "../lib/ponto-proximo";
@@ -146,7 +147,7 @@ locaisRouter.get("/:id", async (req: Request, res: Response) => {
   }
 });
 
-locaisRouter.post("/", exigirAdmin, async (req: Request, res: Response) => {
+locaisRouter.post("/", exigirPermissao("criarLocal"), async (req: Request, res: Response) => {
   try {
     const uid = req.usuario?.uid;
     if (!uid) {
@@ -172,12 +173,16 @@ locaisRouter.post("/", exigirAdmin, async (req: Request, res: Response) => {
   }
 });
 
-locaisRouter.delete("/:id", exigirAdmin, async (req: Request, res: Response) => {
+locaisRouter.delete("/:id", async (req: Request, res: Response) => {
   try {
     const id = param(req, "id");
     const atual = await localRepository.buscarPorId(id);
     if (!atual || !ehLocal(atual)) {
       res.status(404).json({erro: "Local não encontrado"});
+      return;
+    }
+    if (!(await podeGerenciarProprio(req.usuario?.uid ?? "", atual.criadorId, "criarLocal"))) {
+      res.status(403).json({erro: ERRO_SEM_PERMISSAO});
       return;
     }
     const resultado = await apagarLocal(id);

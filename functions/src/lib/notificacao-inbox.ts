@@ -27,6 +27,7 @@ const NA_INBOX = new Set<string>([
   "resposta_evento",
   "sos",
   "sos_resposta",
+  "organizador",
 ]);
 
 /** `null` quando o tipo não entra na caixa (mensagem, story_local, desconhecido). */

@@ -3,6 +3,7 @@ import type {RoleFixadoResumo} from "./role";
 import type {SeloPublico} from "./selo";
 import type {TipoConta, VinculoPublico} from "./vinculo-mochilinha";
 import type {MotoclubeUsuario} from "./motoclube";
+import type {Organizador, OrganizadorPublico} from "./organizador";
 
 export type {TipoConta} from "./vinculo-mochilinha";
 
@@ -31,6 +32,8 @@ export interface Usuario {
   verificadoLocalizacaoAoVivoPor?: string | null;
   /** SPEC 078 — resumo denormalizado do clube ativo. */
   motoclube?: MotoclubeUsuario | null;
+  /** SPEC 080 — papel de organizador (pedido, aprovação e permissões). */
+  organizador?: Organizador | null;
   locaisVisitadosUnicos: number;
   selos: SeloPublico[];
   /** Pessoas que este uid segue. Doc antigo sem o campo vale 0. */
@@ -79,6 +82,8 @@ export type PerfilPublico = {
   vinculos: VinculoPublico[];
   /** SPEC 078 — clube ativo (sempre visível). */
   motoclube: MotoclubeUsuario | null;
+  /** SPEC 080 — só organizador aprovado; vira a tag "Organizador". */
+  organizador: OrganizadorPublico | null;
 };
 
 export type UsuarioCreate = Omit<
@@ -95,7 +100,7 @@ export type UsuarioCreate = Omit<
   | "motoclube"
 >;
 
-export type UsuarioUpdate = Partial<Omit<UsuarioCreate, "admin">>;
+export type UsuarioUpdate = Partial<Omit<UsuarioCreate, "admin" | "organizador">>;
 
 /**
  * Body de POST /perfil — uid só do token; cidade nasce vazia.
@@ -111,6 +116,8 @@ export type UsuarioPrimeiroAcesso = {
   garupaFrequente: boolean;
   /** SPEC 070 — mochilinha conclui sem moto. */
   tipoConta: TipoConta;
+  /** SPEC 080 — só quando `tipoConta = organizador`. */
+  pedidoOrganizador: {empresa: string; instagram: string | null} | null;
 };
 
 /** Edição autenticada do próprio perfil — moto obrigatória só para piloto. */

@@ -40,6 +40,7 @@ export type TipoPush =
   | "resposta_evento"
   | "sos"
   | "sos_resposta"
+  | "organizador"
   | "mensagem";
 
 type PayloadPush = {
@@ -937,6 +938,28 @@ export const notificarRoleMotoclube = async (
       url: `/r/${dados.roleId}`,
       atorUid: dados.atorUid,
       roleId: dados.roleId,
+    });
+  });
+};
+
+/**
+ * SPEC 080 — `organizador`: novo pedido (para os admins) e decisão
+ * (para quem pediu). Push + inbox.
+ */
+export const notificarOrganizador = async (
+  destinatarios: string[],
+  dados: {title: string; body: string; url: string; atorUid: string | null},
+): Promise<void> => {
+  await emLote(destinatarios, LOTE_PUSH_LARGO, async (uid) => {
+    await enviar(uid, {
+      tipo: "organizador",
+      title: dados.title,
+      body: dados.body,
+      url: dados.url,
+      roleId: "",
+      localId: "",
+      eventoId: "",
+      atorUid: dados.atorUid,
     });
   });
 };

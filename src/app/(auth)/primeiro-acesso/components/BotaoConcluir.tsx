@@ -8,9 +8,16 @@ type Props = {
   ocupado: boolean;
   /** Texto abaixo do botão; padrão é o do piloto. */
   rodape?: string;
+  /** Texto do botão; padrão "Entrar nos rolês". */
+  rotulo?: string;
 };
 
-export const BotaoConcluir = ({ valido, ocupado, rodape = COPY.rodape }: Props) => {
+export const BotaoConcluir = ({
+  valido,
+  ocupado,
+  rodape = COPY.rodape,
+  rotulo = COPY.ctaIdle,
+}: Props) => {
   return (
     <div className={styles.ctaBloco}>
       <button
@@ -26,7 +33,7 @@ export const BotaoConcluir = ({ valido, ocupado, rodape = COPY.rodape }: Props) 
             {COPY.ctaEnviando}
           </>
         ) : (
-          COPY.ctaIdle
+          rotulo
         )}
       </button>
       <p className={styles.rodape}>{rodape}</p>

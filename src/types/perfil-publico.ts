@@ -5,6 +5,7 @@ import type { RoleFixadoResumo } from "./role";
 import type { SeloPublico } from "./selo";
 import type { Pilotagem, TipoMoto } from "./user";
 import type { TipoConta, VinculoPublico } from "./vinculo-mochilinha";
+import type { OrganizadorPublico } from "./organizador";
 
 export type PerfilPublico = {
   uid: string;
@@ -34,6 +35,8 @@ export type PerfilPublico = {
   vinculos?: VinculoPublico[];
   /** SPEC 078 — clube ativo (sempre visível). */
   motoclube?: MotoclubeUsuario | null;
+  /** SPEC 080 — organizador aprovado: vira a tag "Organizador". */
+  organizador?: OrganizadorPublico | null;
 };
 
 export type AbaHistoricoPublico = "concluidos" | "comoLider";

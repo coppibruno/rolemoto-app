@@ -1,5 +1,6 @@
 "use client";
 
+import type { PermissaoOrganizador } from "@/types/organizador";
 import type { ItemMenuConfig } from "./itens-menu";
 import { MenuIncluir } from "./MenuIncluir";
 import { useMenuIncluir } from "./hooks/useMenuIncluir";
@@ -10,9 +11,10 @@ type Props = {
   destacado: boolean;
   admin?: boolean;
   lider?: boolean;
+  permissoes?: readonly PermissaoOrganizador[];
 };
 
-export const BotaoIncluir = ({ item, destacado, admin, lider }: Props) => {
+export const BotaoIncluir = ({ item, destacado, admin, lider, permissoes }: Props) => {
   const menu = useMenuIncluir();
   const classeFab = `${styles.fab} ${destacado ? styles.fabDestacado : ""}`;
 
@@ -33,6 +35,7 @@ export const BotaoIncluir = ({ item, destacado, admin, lider }: Props) => {
           menuRef={menu.menuRef}
           admin={admin === true}
           lider={lider === true}
+          permissoes={permissoes}
           onFechar={menu.fechar}
         />
         <button

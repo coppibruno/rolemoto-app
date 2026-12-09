@@ -22,7 +22,8 @@ export type TipoNotificacaoInbox =
   | "pedido_evento"
   | "resposta_evento"
   | "sos"
-  | "sos_resposta";
+  | "sos_resposta"
+  | "organizador";
 
 export type NotificacaoInbox = {
   id: string;

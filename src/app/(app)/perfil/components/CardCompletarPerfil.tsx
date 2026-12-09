@@ -12,8 +12,11 @@ const camposFaltando = (usuario: Usuario): string[] => {
   const faltando: string[] = [];
   if (!usuario.fotoUrl.trim()) faltando.push("foto");
   if (!usuario.apelido.trim()) faltando.push("apelido");
-  // SPEC 070: mochilinha não tem moto.
-  if (!usuario.tipoMoto && usuario.tipoConta !== "mochilinha") faltando.push("tipo da moto");
+  // SPEC 070: mochilinha não tem moto. SPEC 080: organizador sem moto também não.
+  const semMoto =
+    usuario.tipoConta === "mochilinha" ||
+    (usuario.tipoConta === "organizador" && !usuario.moto.trim());
+  if (!usuario.tipoMoto && !semMoto) faltando.push("tipo da moto");
   if (!usuario.cidade.trim()) faltando.push("cidade");
   return faltando;
 };

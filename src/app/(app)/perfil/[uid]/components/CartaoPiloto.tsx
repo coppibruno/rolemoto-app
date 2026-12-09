@@ -14,6 +14,7 @@ import { FaixaConquistas } from "./FaixaConquistas";
 import { FaixaSelos } from "./FaixaSelos";
 import { SelosVinculo } from "./SelosVinculo";
 import { SeloMotoclube } from "@/components/motoclube/SeloMotoclube";
+import { TagOrganizador } from "@/components/organizador/TagOrganizador";
 import { BotaoConvidarClube } from "@/app/(app)/motoclubes/components/BotaoConvidarClube";
 import styles from "../perfil-publico.module.css";
 
@@ -32,6 +33,8 @@ const classeRitmo: Record<Pilotagem, string> = {
 export const CartaoPiloto = ({ perfil, proprio = false }: Props) => {
   const cidade = perfil.cidade?.trim() ?? "";
   const mochilinha = ehMochilinha(perfil.tipoConta);
+  // SPEC 080 — organizador sem moto não mostra ritmo nem a linha da moto.
+  const organizadorSemMoto = perfil.tipoConta === "organizador" && !perfil.moto?.trim();
   const vinculos = perfil.vinculos ?? [];
 
   return (
@@ -46,7 +49,7 @@ export const CartaoPiloto = ({ perfil, proprio = false }: Props) => {
         <div className={styles.identidadeTextos}>
           <span className={styles.nome}>{perfil.nome}</span>
           {perfil.apelido ? <span className={styles.apelido}>@{perfil.apelido}</span> : null}
-          {mochilinha ? (
+          {organizadorSemMoto ? null : mochilinha ? (
             <span className={`${styles.pillRitmo} ${styles.pillMochilinha}`}>Mochilinha</span>
           ) : (
             <span className={`${styles.pillRitmo} ${classeRitmo[perfil.pilotagem]}`}>
@@ -55,6 +58,7 @@ export const CartaoPiloto = ({ perfil, proprio = false }: Props) => {
           )}
         </div>
       </div>
+      <TagOrganizador organizador={perfil.organizador} />
       {perfil.motoclube ? <SeloMotoclube motoclube={perfil.motoclube} /> : null}
       {vinculos.length > 0 ? <SelosVinculo vinculos={vinculos} /> : null}
 
@@ -100,7 +104,7 @@ export const CartaoPiloto = ({ perfil, proprio = false }: Props) => {
       <div className={styles.divisor} role="presentation" />
 
       <dl className={styles.ficha}>
-        {mochilinha ? null : (
+        {mochilinha || organizadorSemMoto ? null : (
           <div className={styles.fichaLinha}>
             <dt className={styles.fichaRotulo}>
               <span className="material-symbols-outlined" aria-hidden>

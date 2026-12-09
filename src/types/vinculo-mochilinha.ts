@@ -1,6 +1,7 @@
 /** SPEC 070 — conta sem moto (mochilinha) e vínculo com o piloto. */
 
-export type TipoConta = "piloto" | "mochilinha";
+/** SPEC 080 — `organizador` entra sem moto; o papel fica em `Usuario.organizador`. */
+export type TipoConta = "piloto" | "mochilinha" | "organizador";
 
 export type RelacaoMochilinha =
   | "esposa_companheira"

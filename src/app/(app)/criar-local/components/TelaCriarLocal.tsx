@@ -1,6 +1,6 @@
 "use client";
 
-import { GuardaAdmin } from "../../components/GuardaAdmin";
+import { GuardaPermissao } from "../../components/GuardaPermissao";
 import { CabecalhoCriarLocal } from "./CabecalhoCriarLocal";
 import { FormularioCriarLocal } from "./FormularioCriarLocal";
 import { IntroPainelAdmin } from "./IntroPainelAdmin";
@@ -8,12 +8,12 @@ import styles from "../criar-local.module.css";
 
 export const TelaCriarLocal = () => {
   return (
-    <GuardaAdmin>
+    <GuardaPermissao permissao="criarLocal">
       <div className={styles.tela}>
         <CabecalhoCriarLocal />
         <IntroPainelAdmin />
         <FormularioCriarLocal />
       </div>
-    </GuardaAdmin>
+    </GuardaPermissao>
   );
 };

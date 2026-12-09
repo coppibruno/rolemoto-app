@@ -1,5 +1,5 @@
 import type {DocumentSnapshot} from "firebase-admin/firestore";
-import {FieldValue} from "firebase-admin/firestore";
+import {FieldValue, Timestamp} from "firebase-admin/firestore";
 import {firestore} from "../../lib/firebase-admin";
 import {
   agregadoCheckinVazio,
@@ -25,6 +25,8 @@ import type {UsuarioRepository} from "../interfaces/usuario.repository";
 import {toIso, toIsoOrNull} from "./mapper";
 import {tipoContaDe} from "../../lib/vinculo-mochilinha";
 import {brasaoDe, lerResumoUsuario} from "../../lib/motoclube";
+import {lerOrganizador} from "../../lib/organizador";
+import type {Organizador, StatusOrganizador} from "../../types/organizador";
 
 const COLECAO = "users";
 const CAMPOS_PREFIXO: (keyof CamposBusca)[] = [
@@ -141,6 +143,7 @@ const toUsuario = (snap: DocumentSnapshot): Usuario => {
     verificadoLocalizacaoAoVivoPor: typeof data.verificadoLocalizacaoAoVivoPor === "string" ?
       data.verificadoLocalizacaoAoVivoPor : null,
     motoclube: lerResumoUsuario(data.motoclube),
+    organizador: lerOrganizador(data.organizador, toIsoOrNull),
     locaisVisitadosUnicos: agregado.locaisVisitadosUnicos,
     selos: agregado.selos,
     seguindo: contador(data.seguindo),
@@ -183,6 +186,51 @@ export class FirestoreUsuarioRepository implements UsuarioRepository {
       .limit(100)
       .get();
     return snap.docs.map(toUsuario);
+  }
+
+  async definirOrganizador(uid: string, org: Organizador | null): Promise<Usuario | null> {
+    const ref = firestore.collection(COLECAO).doc(uid);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      return null;
+    }
+    const quando = (iso: string | null) => iso ? Timestamp.fromDate(new Date(iso)) : null;
+    await ref.update({
+      organizador: org ? {
+        ...org,
+        pedidoEm: quando(org.pedidoEm),
+        decididoEm: quando(org.decididoEm),
+      } : FieldValue.delete(),
+    });
+    return this.buscarPorId(uid);
+  }
+
+  async listarOrganizadores(status: StatusOrganizador): Promise<Usuario[]> {
+    const snap = await firestore
+      .collection(COLECAO)
+      .where("organizador.status", "==", status)
+      .limit(200)
+      .get();
+    return snap.docs.map(toUsuario);
+  }
+
+  async contarOrganizadores(status: StatusOrganizador): Promise<number> {
+    const snap = await firestore
+      .collection(COLECAO)
+      .where("organizador.status", "==", status)
+      .count()
+      .get();
+    return snap.data().count;
+  }
+
+  async listarAdmins(): Promise<string[]> {
+    const snap = await firestore
+      .collection(COLECAO)
+      .where("admin", "==", true)
+      .limit(50)
+      .select()
+      .get();
+    return snap.docs.map((d) => d.id);
   }
 
   async buscarPorIds(uids: string[]): Promise<Usuario[]> {

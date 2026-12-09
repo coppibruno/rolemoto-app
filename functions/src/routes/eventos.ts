@@ -1,6 +1,7 @@
 import {Router, Request, Response} from "express";
 import {autenticar} from "../middleware/auth";
 import {exigirAdmin} from "../middleware/exigir-admin";
+import {temPermissao} from "../lib/organizador";
 import {responderErro} from "../middleware/errors";
 import {rateLimitAutenticado} from "../middleware/rate-limit";
 import {apagarEvento} from "../lib/apagar-catalogo";
@@ -60,9 +61,9 @@ import type {Evento} from "../types/evento";
  * GET    /eventos
  * GET    /eventos/:id
  * GET    /eventos/:id/participantes
- * POST   /eventos   (admin; líder de motoclube, só do próprio clube)
- * PATCH  /eventos/:id (admin ou líder atual do clube do evento)
- * DELETE /eventos/:id (admin ou líder atual do clube do evento)
+ * POST   /eventos   (admin; líder de motoclube, só do próprio clube; organizador, sem clube)
+ * PATCH  /eventos/:id (admin, líder atual do clube ou o organizador que criou)
+ * DELETE /eventos/:id (admin, líder atual do clube ou o organizador que criou)
  * GET|POST|DELETE /eventos/:id/inscricao
  * POST   /eventos/:id/convites/situacao
  * POST   /eventos/:id/convites
@@ -353,7 +354,9 @@ eventosRouter.get("/:id", async (req: Request, res: Response) => {
       await motoclubeRepository.buscarPorId(evento.motoclubeId) :
       null;
     const possoGerenciar =
-      admin || Boolean(clube && clube.status === "ativo" && clube.liderId === uid);
+      admin || Boolean(clube && clube.status === "ativo" && clube.liderId === uid) ||
+      // SPEC 080 — organizador que criou o evento sem clube.
+      (!evento.motoclubeId && evento.criadorId === uid && temPermissao(perfil, "criarEvento"));
     const fotografo = fotografoDoc ?
       {
         uid: fotografoDoc.uid,
@@ -476,7 +479,7 @@ const exigirGerenciarEvento = async (
     res.status(404).json({erro: "Evento não encontrado"});
     return null;
   }
-  if (!(await podeGerenciarEvento(uid, evento.motoclubeId))) {
+  if (!(await podeGerenciarEvento(uid, evento.motoclubeId, evento.criadorId))) {
     res.status(403).json({erro: ERRO_GERENCIAR_EVENTO});
     return null;
   }

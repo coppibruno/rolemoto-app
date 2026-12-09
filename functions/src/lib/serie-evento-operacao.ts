@@ -248,12 +248,14 @@ const proximaDe = (ocorrencias: Evento[]): SerieEventoResumo["proxima"] => {
 
 /** `motoclubeId` filtra os encontros de um clube (visão do líder). */
 export const listarResumos = async (
-  motoclubeId?: string,
+  motoclubeId?: string | null,
+  criadorId?: string,
 ): Promise<SerieEventoResumo[]> => {
   const todas = await serieEventoRepository.listar(LIMITE_LISTA);
-  const series = motoclubeId === undefined ?
-    todas :
-    todas.filter((serie) => serie.motoclubeId === motoclubeId);
+  const series = todas.filter((serie) =>
+    (motoclubeId === undefined || serie.motoclubeId === motoclubeId) &&
+    (criadorId === undefined || serie.criadorId === criadorId),
+  );
   const resumos: SerieEventoResumo[] = [];
   for (const serie of series) {
     const ocorrencias = await eventoRepository.listarPorSerie(serie.id);

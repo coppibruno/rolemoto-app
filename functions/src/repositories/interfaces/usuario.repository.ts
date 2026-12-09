@@ -5,6 +5,7 @@ import type {
   PessoaBusca,
 } from "../../types/seguir";
 import type {Usuario, UsuarioCreate, UsuarioUpdate} from "../../types/usuario";
+import type {Organizador, StatusOrganizador} from "../../types/organizador";
 
 /**
  * Contrato de persistência de usuários.
@@ -37,6 +38,12 @@ export interface UsuarioRepository {
     adminUid: string,
   ): Promise<Usuario | null>;
   listarVerificadosLocalizacao(): Promise<Usuario[]>;
+  /** SPEC 080 — grava (ou apaga, com `null`) `users.organizador`. */
+  definirOrganizador(uid: string, org: Organizador | null): Promise<Usuario | null>;
+  listarOrganizadores(status: StatusOrganizador): Promise<Usuario[]>;
+  contarOrganizadores(status: StatusOrganizador): Promise<number>;
+  /** uids com `admin: true` (avisos de novo pedido). */
+  listarAdmins(): Promise<string[]>;
   lerCamposBusca(uid: string): Promise<CamposBuscaLidos | null>;
   gravarCamposBusca(uid: string, campos: CamposBusca): Promise<void>;
   buscarPorPrefixo(termo: string): Promise<PessoaBusca[]>;

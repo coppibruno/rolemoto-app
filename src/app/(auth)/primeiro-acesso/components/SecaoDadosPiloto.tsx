@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { COPY } from "../constants";
 import { CampoTexto } from "./CampoTexto";
 import styles from "../primeiro-acesso.module.css";
@@ -18,6 +19,8 @@ type Props = {
   desabilitado?: boolean;
   /** SPEC 070 — mochilinha não informa moto. */
   mostrarMoto?: boolean;
+  /** SPEC 080 — campos do organizador, antes do código de indicação. */
+  extra?: ReactNode;
 };
 
 export const SecaoDadosPiloto = ({
@@ -33,6 +36,7 @@ export const SecaoDadosPiloto = ({
   erroCodigo,
   desabilitado,
   mostrarMoto = true,
+  extra,
 }: Props) => {
   const hintCodigo =
     codigoVeioDoLink && codigoAfiliado.trim()
@@ -64,6 +68,7 @@ export const SecaoDadosPiloto = ({
           desabilitado={desabilitado}
         />
       ) : null}
+      {extra}
       <CampoTexto
         id="codigo-indicacao"
         label={COPY.codigoLabel}

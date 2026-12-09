@@ -15,6 +15,7 @@ import {
   validarEdicao,
 } from "../lib/motoclube";
 import {aposSaida, registrarEntrada} from "../lib/motoclube-servico";
+import {sincronizarLiderOrganizador} from "../lib/organizador-servico";
 import {motoclubeRepository, usuarioRepository} from "../repositories";
 import type {Motoclube} from "../types/motoclube";
 
@@ -119,6 +120,7 @@ adminMotoclubesRouter.post("/", async (req: Request, res: Response) => {
       const r = await motoclubeRepository.criar({...v.dados, slug, criadoPor: adminUid});
       if (r.ok) {
         await registrarEntrada(v.dados.liderId, r.clube.id);
+        await sincronizarLiderOrganizador(v.dados.liderId, null, r.clube.nome);
         log.info("Motoclube", "Clube criado", {adminUid, clubeId: r.clube.id, slug});
         const [item] = await paraItemAdmin([r.clube]);
         res.status(201).json(item);
@@ -173,6 +175,7 @@ adminMotoclubesRouter.patch("/:id", async (req: Request, res: Response) => {
         });
         return;
       }
+      await sincronizarLiderOrganizador(novoLider, clube.liderId, clube.nome);
       const membro = await motoclubeRepository.membro(id, novoLider);
       if (membro && Date.now() - Date.parse(membro.entrouEm) < 60_000) {
         await registrarEntrada(novoLider, id);
@@ -198,6 +201,7 @@ adminMotoclubesRouter.post("/:id/arquivar", async (req: Request, res: Response) 
     const membros = await motoclubeRepository.listarMembrosAtivos(id);
     const arquivado = await motoclubeRepository.arquivar(id, new Date().toISOString());
     await Promise.all(membros.map((m) => aposSaida(id, m.usuarioId)));
+    await sincronizarLiderOrganizador(null, clube.liderId, clube.nome);
     log.info("Motoclube", "Clube arquivado pelo admin", {
       adminUid,
       clubeId: id,
