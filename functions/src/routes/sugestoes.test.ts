@@ -31,6 +31,7 @@ const banco = vi.hoisted(() => ({
   telemetrias: [] as TelemetriaJanela[],
   stories: [] as StoryJanela[],
   fotos: [] as FotoJanela[],
+  novos: [] as {uid: string; createdAt: string}[],
   locais: [] as PontoCatalogo[],
   eventos: [] as PontoEvento[],
   falharLimpeza: false,
@@ -189,6 +190,12 @@ vi.mock("../repositories", () => ({
       }
       return banco.fotos;
     },
+    listarUsuariosNovos: async () => {
+      if (banco.falharFaixa === "novo_no_app") {
+        throw new Error("forçada");
+      }
+      return banco.novos;
+    },
     listarLocais: async (ids: string[]) => {
       const pedidos = new Set(ids);
       return banco.locais.filter((local) => pedidos.has(local.id)).slice(0, 40);
@@ -262,6 +269,7 @@ beforeEach(() => {
   banco.telemetrias = [];
   banco.stories = [];
   banco.fotos = [];
+  banco.novos = [];
   banco.locais = [];
   banco.eventos = [];
   banco.falharLimpeza = false;
@@ -335,6 +343,43 @@ describe("dispensa — CG2", () => {
     expect(falha.status).toBe(204);
     expect(banco.dispensas.has("ana_bia")).toBe(true);
     expect(log.warn).toHaveBeenCalled();
+  });
+});
+
+describe("novo no Rolê Moto", () => {
+  it("sugere quem acabou de entrar, sem coordenada, abaixo da rede e sem quem já sigo", async () => {
+    for (const uid of ["novo1", "novo2", "seguido", "dispensado", "rede"]) {
+      banco.usuarios.set(uid, pessoa(uid));
+    }
+    banco.seguindo.set("ana", ["seguido"]);
+    banco.seguidores.set("ana", ["rede"]);
+    banco.dispensas.set("ana_dispensado", {
+      id: "ana_dispensado",
+      usuarioId: "ana",
+      dispensadoId: "dispensado",
+      ate: instanteDispensa(new Date()).toISOString(),
+    });
+    const agora = Date.now();
+    banco.novos = ["novo1", "novo2", "seguido", "dispensado", "ana", "sumiu"].map(
+      (uid, i) => ({uid, createdAt: new Date(agora - i * 3600_000).toISOString()}),
+    );
+
+    const res = await chamar("GET", "/usuarios/sugestoes");
+    expect(res.status).toBe(200);
+    const itens = res.json.itens as {uid: string; motivo: {tipo: string; texto: string}}[];
+    expect(itens).toHaveLength(3);
+    expect(itens[0]?.uid).toBe("rede");
+    expect(new Set(itens.slice(1).map((item) => item.uid))).toEqual(new Set(["novo1", "novo2"]));
+    expect(itens[1]?.motivo).toEqual({tipo: "novo_no_app", texto: "Novo no Rolê Moto"});
+  });
+
+  it("falha na leitura dos novos não derruba a rede", async () => {
+    banco.usuarios.set("rede", pessoa("rede"));
+    banco.seguidores.set("ana", ["rede"]);
+    banco.falharFaixa = "novo_no_app";
+    const res = await chamar("GET", "/usuarios/sugestoes");
+    expect(res.status).toBe(200);
+    expect(res.json.itens.map((item: {uid: string}) => item.uid)).toEqual(["rede"]);
   });
 });
 

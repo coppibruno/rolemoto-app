@@ -75,6 +75,19 @@ describe("faixa, frase e jitter", () => {
     ]);
   });
 
+  it("novo no app fica abaixo de publicou e tem frase própria", () => {
+    const itens = montarSugestoes({
+      ...vazio,
+      perfis: comPerfis(["novo", "pub"]),
+      rastros: [
+        {uid: "novo", tipo: "novo_no_app", distanciaKm: null},
+        {uid: "pub", tipo: "publicou", distanciaKm: 4, nome: "Mirante"},
+      ],
+    });
+    expect(itens.map((item) => item.uid)).toEqual(["pub", "novo"]);
+    expect(itens[1]?.texto).toBe("Novo no Rolê Moto");
+  });
+
   it("dois rastos na mesma pessoa deixam a faixa mais alta", () => {
     const itens = montarSugestoes({
       ...vazio,

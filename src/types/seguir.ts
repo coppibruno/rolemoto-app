@@ -21,7 +21,8 @@ export type TipoMotivoSugestao =
   | "seguido_por"
   | "organizou_role"
   | "telemetria"
-  | "publicou";
+  | "publicou"
+  | "novo_no_app";
 
 export type MotivoSugestao = {
   tipo: TipoMotivoSugestao;

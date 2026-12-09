@@ -5,6 +5,7 @@ import {apelidoExibicao} from "./apelido";
 import {haversineKm} from "./geo";
 import {ymdSaoPaulo} from "./quando";
 import {
+  DIAS_NOVO_NO_APP,
   MS_DIA,
   RAIO_SUGESTAO_KM,
   montarSugestoes,
@@ -19,6 +20,7 @@ import {
 } from "../repositories";
 import type {
   FotoJanela,
+  NovoUsuarioJanela,
   PontoEvento,
   RoleJanela,
   StoryJanela,
@@ -139,6 +141,14 @@ const rastrosTelemetria = (
   return rastros;
 };
 
+const rastrosNovos = (itens: NovoUsuarioJanela[]): RastoBruto[] =>
+  itens.map((item) => ({
+    uid: item.uid,
+    tipo: "novo_no_app" as const,
+    distanciaKm: null,
+    recencia: Date.parse(item.createdAt) || 0,
+  }));
+
 const guardarId = (ids: string[], id: string | null) => {
   if (!id || ids.includes(id) || ids.length >= TETO_CATALOGO) {
     return;
@@ -247,8 +257,9 @@ export const carregarSugestoes = async (
   const desde30 = new Date(agora.getTime() - 30 * MS_DIA);
   const fim30 = new Date(agora.getTime() + 30 * MS_DIA);
   const desde14 = new Date(agora.getTime() - 14 * MS_DIA);
+  const desdeNovos = new Date(agora.getTime() - DIAS_NOVO_NO_APP * MS_DIA);
 
-  const [euDoc, dispensados, seguidores, segundoGrau] = await Promise.all([
+  const [euDoc, dispensados, seguidores, segundoGrau, novos] = await Promise.all([
     lerFaixa("perfil", () => usuarioRepository.buscarPorId(uid), null),
     lerFaixa(
       "dispensa",
@@ -257,6 +268,11 @@ export const carregarSugestoes = async (
     ),
     lerFaixa("segue_voce", () => rastrosSeguidores(uid), [] as RastoBruto[]),
     lerFaixa("seguido_por", () => rastrosSegundoGrau(uid), [] as RastoBruto[]),
+    lerFaixa(
+      "novo_no_app",
+      async () => rastrosNovos(await sugestaoRepository.listarUsuariosNovos(desdeNovos)),
+      [] as RastoBruto[],
+    ),
   ]);
 
   let geo: RastoBruto[] = [];
@@ -291,7 +307,7 @@ export const carregarSugestoes = async (
   }
 
   const dispensadoSet = new Set(dispensados);
-  const uids = [...new Set([...seguidores, ...segundoGrau, ...geo].map((r) => r.uid))]
+  const uids = [...new Set([...seguidores, ...segundoGrau, ...geo, ...novos].map((r) => r.uid))]
     .filter((id) => id && id !== uid && !dispensadoSet.has(id));
 
   const [perfis, vinculos] = await Promise.all([
@@ -316,7 +332,7 @@ export const carregarSugestoes = async (
     cidade: euDoc?.cidade ?? "",
   };
   const ordenadas = montarSugestoes({
-    rastros: [...seguidores, ...segundoGrau, ...geo],
+    rastros: [...seguidores, ...segundoGrau, ...geo, ...novos],
     perfis: mapaPerfis,
     euUid: uid,
     eu,

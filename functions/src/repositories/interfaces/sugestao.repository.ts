@@ -33,6 +33,11 @@ export type FotoJanela = {
   createdAt: string;
 };
 
+export type NovoUsuarioJanela = {
+  uid: string;
+  createdAt: string;
+};
+
 export type PontoCatalogo = {
   id: string;
   nome: string;
@@ -65,6 +70,8 @@ export interface SugestaoRepository {
   listarStoriesVivas(agora: Date): Promise<StoryJanela[]>;
   /** Até 40 fotos a partir de `desde`. */
   listarFotosRecentes(desde: Date): Promise<FotoJanela[]>;
+  /** Até 60 contas criadas a partir de `desde`, `createdAt` descendente. */
+  listarUsuariosNovos(desde: Date): Promise<NovoUsuarioJanela[]>;
   /** No máximo 40 docs, ids repetidos uma vez. */
   listarLocais(ids: string[]): Promise<PontoCatalogo[]>;
   /** No máximo 40 docs, ids repetidos uma vez. */

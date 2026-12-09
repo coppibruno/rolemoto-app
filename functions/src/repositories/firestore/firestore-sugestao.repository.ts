@@ -9,6 +9,7 @@ import {
 import {toIso} from "./mapper";
 import type {
   FotoJanela,
+  NovoUsuarioJanela,
   PontoCatalogo,
   PontoEvento,
   RoleJanela,
@@ -23,6 +24,7 @@ const RODADAS = 50;
 const TETO_JANELA = 80;
 const TETO_PUBLICACAO = 40;
 const TETO_CATALOGO = 40;
+const TETO_NOVOS = 60;
 
 const ateDe = (valor: unknown): Date | null => {
   if (valor instanceof Timestamp) {
@@ -211,6 +213,19 @@ export class FirestoreSugestaoRepository implements SugestaoRepository {
       });
     }
     return itens;
+  }
+
+  async listarUsuariosNovos(desde: Date): Promise<NovoUsuarioJanela[]> {
+    const snap = await firestore
+      .collection("users")
+      .where("createdAt", ">=", Timestamp.fromDate(desde))
+      .orderBy("createdAt", "desc")
+      .limit(TETO_NOVOS)
+      .get();
+    return snap.docs.map((doc) => ({
+      uid: doc.id,
+      createdAt: toIso(doc.get("createdAt")),
+    }));
   }
 
   async listarLocais(ids: string[]): Promise<PontoCatalogo[]> {

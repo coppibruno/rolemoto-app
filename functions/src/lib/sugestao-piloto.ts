@@ -12,7 +12,11 @@ export const NOTA_FAIXA: Record<TipoMotivoSugestao, number> = {
   seguido_por: 250,
   telemetria: 200,
   publicou: 150,
+  novo_no_app: 100,
 };
+
+/** Quem se cadastrou nessa janela entra como "Novo no Rolê Moto". */
+export const DIAS_NOVO_NO_APP = 14;
 
 const LIMITE_ROTULO = 40;
 
@@ -120,6 +124,9 @@ export const fraseDoRasto = (rasto: RastoBruto): string => {
   }
   if (rasto.tipo === "organizou_role") {
     return `Organizou ${cortarRotulo(rasto.titulo ?? "")} · ${rasto.distanciaKm ?? 0} km`;
+  }
+  if (rasto.tipo === "novo_no_app") {
+    return "Novo no Rolê Moto";
   }
   // Telemetria só puxa a pessoa pro Conhecer; o texto no card não ajuda.
   if (rasto.tipo === "telemetria") {
