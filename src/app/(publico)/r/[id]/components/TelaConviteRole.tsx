@@ -82,6 +82,7 @@ export const TelaConviteRole = ({ role: publico }: Props) => {
           criador={role.criador}
           confirmados={role.participantes.confirmados}
           destaques={role.participantes.destaques}
+          alvo={{ tipo: "role", id: role.id }}
         />
       </div>
       <RodapeConversao role={role} />

@@ -158,6 +158,7 @@ export const TelaConviteEvento = ({ evento }: Props) => {
           conta={COPY_GRADE_COUNT}
           vazio={COPY_PRIMEIRO_PILOTO}
           papelCriador="Organiza"
+          alvo={{ tipo: "evento", id: evento.id }}
         />
       </div>
       <RodapeConversaoEvento evento={evento} />
