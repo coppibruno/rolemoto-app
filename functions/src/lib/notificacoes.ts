@@ -817,7 +817,7 @@ export const notificarStory = async (
   });
 };
 
-/** SPEC 081 — alguém pôs o item do destinatário no próprio story. Toque abre o story de quem compartilhou. */
+/** SPEC 081 — alguém pôs o item do destinatário no próprio story. Abre o story dela. */
 export const notificarStoryCompartilhado = async (
   destinatarioUid: string,
   atorUid: string,
