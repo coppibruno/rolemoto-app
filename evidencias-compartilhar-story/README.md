@@ -11,7 +11,7 @@ Reproduzir: `scripts/seed-compartilhar-story-local.mjs <pasta-imagens>` e depois
 | 03 | Toast "Adicionado ao seu story" |
 | 04 | Mesma folha depois de publicar: "Já está no seu story · Ver story" |
 | 05 | Player: card do rolê com botão "Ver rolê" |
-| 06 | Toque em "Ver rolê" cai em `/roles/[id]` |
+| 06 | Toque em "Ver rolê" cai em `/r/[id]` |
 | 07, 08 | Folha e prévia do traçado (telemetria) |
 | 09 | Prévia da foto |
 | 10 | Prévia de rolê fechado visto por quem não foi aceito: saída oculta |

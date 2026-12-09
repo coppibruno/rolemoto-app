@@ -19,7 +19,7 @@
 | Q5 | Antes de postar há só uma **prévia** do card e o botão **Publicar**. Sem texto, figurinha nem ajuste de posição |
 | Q6 | Qualquer card que a pessoa vê na timeline pode ir para o story dela, inclusive conteúdo de outras pessoas. O autor recebe push e inbox "Fulano compartilhou seu {rolê/evento/foto/traçado} no story" (não notifica quando o autor é quem compartilha) |
 | Q7 | Conteúdo restrito (rolê fechado, evento restrito) pode ir para o story. O card mostra o mesmo que o feed mostra para quem não tem acesso, e o toque leva à página que já trata o acesso |
-| Q8 | A story vai para o story de **perfil** (álbum `perfil`), com o mesmo público dos stories normais. Botão por tipo: **Ver rolê** → `/roles/[id]`, **Ver evento** → `/eventos/[id]`, **Ver publicação** → foto, **Ver traçado** → `/telemetria/[id]` |
+| Q8 | A story vai para o story de **perfil** (álbum `perfil`), com o mesmo público dos stories normais. Botão por tipo: **Ver rolê** → `/r/[id]`, **Ver evento** → `/eventos/[id]`, **Ver publicação** → foto, **Ver traçado** → `/telemetria/[id]` |
 | Q9 | Rolê ou evento cancelado, foto apagada ou telemetria apagada: a story é **pulada** no player, sem tela de erro. Rolê ou evento que só já aconteceu continua aparecendo, com o selo **Encerrado** |
 | Q10 | Sem duplicar: se o item já está no story da pessoa (últimas 24h), não cria outra. Mostra "Já está no seu story" e oferece **Ver story** |
 | Q11 | Álbum de evento: no story vira o card do **evento** com "Ver evento". Em "Copiar link", continua copiando a URL do álbum externo |
@@ -121,4 +121,4 @@ A notificação ao autor (Q6) é disparada aqui e também em `POST /posts/:id/st
 - **Unit (functions):** `POST /stories/compartilhar` cobre criação, duplicada, 404 (apagado ou cancelado), 403 (sem acesso), 429 (teto somando foto e card) e notificação só quando criada e com autor diferente.
 - **Unit:** `paraPublica` esconde a saída em rolê fechado e a hora em evento restrito, e a listagem filtra conteúdo cancelado ou apagado.
 - **Front:** a folha mostra as opções certas por tipo, inclusive a foto de clube vista por quem não é membro; "Copiar link" do álbum de evento copia a URL do álbum.
-- **E2E:** compartilhar um rolê de outra pessoa no story, abrir o story com outra conta, tocar em "Ver rolê" e cair em `/roles/[id]`. Depois cancelar o rolê e conferir que a story é pulada.
+- **E2E:** compartilhar um rolê de outra pessoa no story, abrir o story com outra conta, tocar em "Ver rolê" e cair em `/r/[id]`. Depois cancelar o rolê e conferir que a story é pulada.

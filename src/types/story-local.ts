@@ -87,7 +87,7 @@ export const destinoConteudoStory = (
   conteudo: ConteudoStory,
 ): { rotulo: string; href: string } => {
   const id = encodeURIComponent(conteudo.id);
-  if (conteudo.tipo === "role") return { rotulo: "Ver rolê", href: `/roles/${id}` };
+  if (conteudo.tipo === "role") return { rotulo: "Ver rolê", href: `/r/${id}` };
   if (conteudo.tipo === "evento") return { rotulo: "Ver evento", href: `/eventos/${id}` };
   return { rotulo: "Ver traçado", href: `/telemetria/${id}` };
 };
