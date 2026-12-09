@@ -14,6 +14,7 @@ import {
   roleAoVivoService,
   type RoleEmAndamento,
 } from "@/lib/role-ao-vivo/role-ao-vivo.service";
+import { ouvirRoleComecou } from "@/lib/eventos-mensagens";
 
 const INTERVALO_MS = 60_000;
 
@@ -72,7 +73,11 @@ export const EmAndamentoProvider = ({ children }: { children: ReactNode }) => {
     };
     document.addEventListener("visibilitychange", aoVoltar);
     window.addEventListener("focus", aoVoltar);
+    // Push silencioso de início: busca mesmo com a tela apagada, para a
+    // localização consentida ligar sem o piloto abrir o app.
+    const pararSinal = ouvirRoleComecou(recarregar);
     return () => {
+      pararSinal();
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", aoVoltar);
       window.removeEventListener("focus", aoVoltar);

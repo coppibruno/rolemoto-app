@@ -485,6 +485,45 @@ export const notificarRoleAoVivo = async (
   });
 };
 
+/** Mesmo valor lido no app (`src/lib/fcm-nativo.ts`). */
+export const TIPO_SINAL_LOCALIZACAO = "role_ao_vivo_localizacao";
+
+/**
+ * Sinal silencioso (só `data`, alta prioridade) aos celulares nativos de quem
+ * consentiu: acorda o app com a tela apagada para ligar a localização do rolê
+ * sem o toque do piloto. O push visível `role_ao_vivo` continua indo à parte;
+ * este não entra na inbox e não desenha card.
+ */
+export const sinalizarInicioLocalizacao = async (
+  usuarioId: string,
+  roleId: string,
+): Promise<void> => {
+  const contexto: ContextoPush = {
+    uid: usuarioId,
+    tipo: "role_ao_vivo",
+    roleId,
+    plataforma: "nativo",
+  };
+  const tokens = (await dispositivoRepository.listarPorUid(usuarioId))
+    .filter((item) => ehNativo(item.plataforma))
+    .map((item) => item.token);
+  if (tokens.length === 0 || process.env.FUNCTIONS_EMULATOR === "true") {
+    return;
+  }
+  const resposta = await adminMessaging.sendEachForMulticast({
+    tokens,
+    data: {tipo: TIPO_SINAL_LOCALIZACAO, roleId},
+    // Android: alta prioridade tira o app do Doze e libera o FGS de localização.
+    android: {priority: "high", ttl: 10 * 60 * 1000},
+    // iOS: push de fundo (content-available); o sistema pode atrasar ou cortar.
+    apns: {
+      headers: {"apns-push-type": "background", "apns-priority": "5"},
+      payload: {aps: {contentAvailable: true}},
+    },
+  });
+  await processarResposta(tokens, resposta, contexto);
+};
+
 /** SPEC 072 — alerta ao líder: alguém ficou para trás ou está sem sinal. */
 export const notificarComboioAfastado = async (
   liderId: string,

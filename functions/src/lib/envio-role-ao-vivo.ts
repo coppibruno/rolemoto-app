@@ -1,7 +1,7 @@
 import {carregarConfigRoleAoVivo} from "./config-role-ao-vivo";
 import {aoEncerrarRole} from "./encerrar-role";
 import {erroDe, log} from "./log";
-import {notificarRoleAoVivo} from "./notificacoes";
+import {notificarRoleAoVivo, sinalizarInicioLocalizacao} from "./notificacoes";
 import {
   ATRASO_MAXIMO_INICIO_MS,
   tarefaAtual,
@@ -43,6 +43,9 @@ export const dispararInicioRoleAoVivo = async (
     await Promise.all(destinos.slice(i, i + LOTE).map(async (d) => {
       try {
         await notificarRoleAoVivo(d.uid, role.id, role.titulo, d.consentiu);
+        if (d.consentiu) {
+          await sinalizarInicioLocalizacao(d.uid, role.id);
+        }
       } catch (error) {
         log.warn("RoleAoVivo", "Falha em um destinatário", {
           roleId: role.id,

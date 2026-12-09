@@ -38,3 +38,17 @@ export const avisarNaoLidasMudaram = (): void => {
 
 export const ouvirNaoLidasMudaram = (fn: () => void): (() => void) =>
   ouvir(NAO_LIDAS_MUDARAM, fn);
+
+const ROLE_COMECOU = "rolemoto:role-comecou";
+/** Mesmo valor enviado pelo backend (`functions/src/lib/notificacoes.ts`). */
+export const TIPO_SINAL_LOCALIZACAO = "role_ao_vivo_localizacao";
+
+/**
+ * Push silencioso de início do rolê (tela apagada): o estado "em andamento"
+ * busca de novo na hora e a regra de início automático liga a localização.
+ */
+export const avisarRoleComecou = (): void => {
+  window.dispatchEvent(new Event(ROLE_COMECOU));
+};
+
+export const ouvirRoleComecou = (fn: () => void): (() => void) => ouvir(ROLE_COMECOU, fn);

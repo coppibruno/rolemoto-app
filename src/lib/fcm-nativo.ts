@@ -5,7 +5,11 @@ import { PushNotifications } from "@capacitor/push-notifications";
 import { dispositivosService } from "@/app/(app)/services/dispositivos.service";
 import type { PlataformaDispositivo } from "@/types/dispositivo";
 import { navegarNoWebView } from "./deep-link-nativo";
-import { avisarPushRecebido } from "./eventos-mensagens";
+import {
+  avisarPushRecebido,
+  avisarRoleComecou,
+  TIPO_SINAL_LOCALIZACAO,
+} from "./eventos-mensagens";
 import type { PayloadForeground, ResultadoPermissao } from "./fcm";
 
 const CANAL_ID = "rolemoto_push";
@@ -119,6 +123,10 @@ const instalarListenersAndroid = async () => {
 
   await PushNotifications.addListener("pushNotificationReceived", (notificacao) => {
     const data = (notificacao.data ?? {}) as Record<string, unknown>;
+    if (data.tipo === TIPO_SINAL_LOCALIZACAO) {
+      avisarRoleComecou();
+      return;
+    }
     const { title, body } = tituloDoPayload(notificacao, data);
     if (!title || !onForeground) {
       return;
@@ -148,6 +156,10 @@ const instalarListenersIos = async () => {
   await FirebaseMessaging.addListener("notificationReceived", (evento) => {
     const notificacao = evento.notification;
     const data = (notificacao.data ?? {}) as Record<string, unknown>;
+    if (data.tipo === TIPO_SINAL_LOCALIZACAO) {
+      avisarRoleComecou();
+      return;
+    }
     const { title, body } = tituloDoPayload(
       { title: notificacao.title, body: notificacao.body },
       data,
