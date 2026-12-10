@@ -9,7 +9,7 @@ export type { TipoConta } from "./vinculo-mochilinha";
 
 export type Pilotagem = "agressiva" | "moderada" | "tranquila";
 
-export type TipoMoto = "trail" | "speed" | "custom";
+export type TipoMoto = "trail" | "speed" | "custom" | "naked";
 
 export interface Usuario {
   uid: string;

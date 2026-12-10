@@ -9,7 +9,7 @@ export type {TipoConta} from "./vinculo-mochilinha";
 
 export type Pilotagem = "agressiva" | "moderada" | "tranquila";
 
-export type TipoMoto = "trail" | "speed" | "custom";
+export type TipoMoto = "trail" | "speed" | "custom" | "naked";
 
 /** Perfil do motociclista — sem tipos do Firebase. */
 export interface Usuario {

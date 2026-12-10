@@ -36,7 +36,7 @@ const CAMPOS_PREFIXO: (keyof CamposBusca)[] = [
   "nomeBusca",
 ];
 const CHUNK = 100;
-const TIPOS_MOTO: TipoMoto[] = ["trail", "speed", "custom"];
+const TIPOS_MOTO: TipoMoto[] = ["trail", "speed", "custom", "naked"];
 const emChunks = <T>(itens: T[]): T[][] => {
   const saida: T[][] = [];
   for (let i = 0; i < itens.length; i += CHUNK) {

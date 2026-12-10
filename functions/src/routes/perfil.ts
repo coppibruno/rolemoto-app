@@ -113,7 +113,7 @@ const vincularAfiliado = async (uid: string, bruto: unknown): Promise<void> => {
 };
 
 const PILOTAGENS_VALIDAS: Pilotagem[] = ["agressiva", "moderada", "tranquila"];
-const TIPOS_MOTO_VALIDOS: TipoMoto[] = ["trail", "speed", "custom"];
+const TIPOS_MOTO_VALIDOS: TipoMoto[] = ["trail", "speed", "custom", "naked"];
 const ERRO_CAMPOS_OBRIGATORIOS = "nome, moto e pilotagem são obrigatórios";
 
 type ResultadoEdicao =
