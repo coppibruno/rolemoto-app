@@ -20,7 +20,7 @@ const ANTES_DA_SAIDA_MS = 60 * 60 * 1000;
 export const BannerRoleEmAndamento = () => {
   const pathname = usePathname();
   const { recarregar } = useEmAndamento();
-  const { role, compartilhar, parar, finalizar, finalizou, parando, nativo } =
+  const { role, compartilhar, parar, finalizar, finalizou, parando, iniciando: ligandoLocalizacao, liberarInicioDoRole, nativo } =
     useCompartilhamentoAoVivo();
   const [recolhido, setRecolhido] = useState(false);
   const [iniciando, setIniciando] = useState(false);
@@ -42,6 +42,7 @@ export const BannerRoleEmAndamento = () => {
 
   const iniciar = async () => {
     if (iniciando) return;
+    if (!(await liberarInicioDoRole(role.localizacaoAoVivo))) return;
     if (!window.confirm(`Iniciar o rolê “${role.titulo}” agora?`)) return;
     setIniciando(true);
     setErro(null);
@@ -120,8 +121,13 @@ export const BannerRoleEmAndamento = () => {
           </button>
         ) : null}
         {aoVivo && role.localizacaoAoVivo && !role.compartilhando ? (
-          <button type="button" className={styles.acaoPrimaria} onClick={() => void compartilhar()}>
-            Compartilhar
+          <button
+            type="button"
+            className={styles.acaoPrimaria}
+            onClick={() => void compartilhar()}
+            disabled={ligandoLocalizacao}
+          >
+            {ligandoLocalizacao ? "Iniciando…" : "Compartilhar"}
           </button>
         ) : null}
         {aoVivo && role.souLider && role.localizacaoAoVivo ? (

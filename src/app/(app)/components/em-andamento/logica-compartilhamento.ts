@@ -38,13 +38,77 @@ const gravarFlag = (chave: string, valor: boolean) => {
  * consentido e ainda sem compartilhar → inicia sozinho (gravação vinculada ao
  * rolê + posição para o comboio). Parar à mão não religa nesse rolê.
  */
-export type ErroLocalizacao = { codigo: string | null; mensagem: string };
+export type ErroLocalizacao = { codigo: string | null; mensagem: string; dica?: string };
+
+const LIMITE_INICIO_MS = 25_000;
+export const MENSAGEM_FALHA_INICIO = "Não foi possível iniciar a localização. Tente de novo.";
+
+const comLimite = <T,>(promessa: Promise<T>, ms: number): Promise<T> =>
+  new Promise((resolve, reject) => {
+    const id = window.setTimeout(() => reject(new Error("timeout")), ms);
+    promessa.then(
+      (valor) => {
+        window.clearTimeout(id);
+        resolve(valor);
+      },
+      (erro) => {
+        window.clearTimeout(id);
+        reject(erro);
+      },
+    );
+  });
+
+/**
+ * Liga a localização do rolê: gravação nativa vinculada + posição para o
+ * comboio. Serve ao início automático e ao botão "Iniciar localização".
+ * Qualquer falha vira exceção (nada fica em silêncio) e nunca passa do limite.
+ */
+const iniciarLocalizacaoDoRole = async (roleId: string): Promise<boolean> => {
+  const adapter = await obterAdapterGps();
+  const nativo = adapter.isNative();
+  if (nativo) {
+    // Mesma validação da telemetria: economia de bateria corta o GPS.
+    if (await adapter.economiaAfetaGps?.()) {
+      throw new TelemetriaGpsErro(
+        "economia_bateria",
+        "A economia de bateria desliga o GPS com a tela apagada.",
+      );
+    }
+    const ok = (await adapter.pedirPermissoes?.()) ?? true;
+    if (!ok) {
+      throw new TelemetriaGpsErro(
+        "permissao_background",
+        "Precisamos da localização sempre para compartilhar com a tela apagada.",
+      );
+    }
+    let sessao = await adapter.getSession();
+    // Sobra de outro rolê (o líder encerrou e a gravação ficou aberta): fecha e
+    // guarda o resumo, senão o comboio deste rolê nunca recebe posição.
+    if (sessao?.roleId && sessao.roleId !== roleId) {
+      await finalizarGravacaoDoRole(adapter, sessao.roleId, "encerrado").catch(() => null);
+      sessao = await adapter.getSession();
+    }
+    if (!sessao) await adapter.start({ roleId });
+  }
+  await comboioService.compartilhar(roleId, true);
+  await adapter
+    .definirContextoGravacao?.({ roleId, compartilhando: true })
+    .catch(() => undefined);
+  return nativo;
+};
+
+const erroDaFalha = (falha: unknown): ErroLocalizacao =>
+  falha instanceof TelemetriaGpsErro
+    ? { codigo: falha.codigo, mensagem: falha.message }
+    : { codigo: "falha_inicio", mensagem: MENSAGEM_FALHA_INICIO };
 
 export const useLogicaCompartilhamento = () => {
   const { role, sincronizadoEm, recarregar } = useEmAndamento();
   const pathname = usePathname();
   const [nativo, setNativo] = useState(false);
   const [parando, setParando] = useState(false);
+  const [iniciando, setIniciando] = useState(false);
+  const iniciandoRef = useRef(false);
   const [erro, setErro] = useState<ErroLocalizacao | null>(null);
   const tentando = useRef<string | null>(null);
   const [finalizadoId, setFinalizadoId] = useState<string | null>(null);
@@ -63,36 +127,24 @@ export const useLogicaCompartilhamento = () => {
     !lerFlag(chaveParou(role.id));
 
   useEffect(() => {
-    if (!role || !devido || tentando.current === role.id) return;
+    if (!role || !devido || tentando.current === role.id || iniciandoRef.current) return;
     tentando.current = role.id;
     const id = role.id;
+    iniciandoRef.current = true;
     void (async () => {
       try {
-        const adapter = await obterAdapterGps();
-        setNativo(adapter.isNative());
-        if (adapter.isNative()) {
-          // Mesma validação da telemetria: economia de bateria corta o GPS.
-          if (await adapter.economiaAfetaGps?.()) {
-            throw new TelemetriaGpsErro(
-              "economia_bateria",
-              "A economia de bateria desliga o GPS com a tela apagada.",
-            );
-          }
-          const sessao = await adapter.getSession();
-          if (!sessao) await adapter.start({ roleId: id });
-        }
-        await comboioService.compartilhar(id, true);
-        await adapter
-          .definirContextoGravacao?.({ roleId: id, compartilhando: true })
-          .catch(() => undefined);
+        setNativo(await comLimite(iniciarLocalizacaoDoRole(id), LIMITE_INICIO_MS));
       } catch (falha) {
         if (falha instanceof TelemetriaGpsErro) {
-          // Não tenta de novo sozinho: avisa e espera o toque do usuário.
-          setErro({ codigo: falha.codigo, mensagem: falha.message });
+          // Não tenta de novo sozinho: avisa e espera o toque do usuário
+          // (ou a volta dos ajustes, tratada abaixo).
+          setErro(erroDaFalha(falha));
           recarregar();
           return;
         }
-        // Sem rede: o banner oferece "Compartilhar" à mão.
+        // Sem rede ou travou: tenta de novo em 30 s; o botão também liga à mão.
+      } finally {
+        iniciandoRef.current = false;
       }
       recarregar();
       window.setTimeout(() => {
@@ -100,6 +152,23 @@ export const useLogicaCompartilhamento = () => {
       }, 30_000);
     })();
   }, [role, devido, recarregar]);
+
+  // Voltou dos ajustes de bateria com o aviso aberto: se a economia saiu,
+  // fecha o aviso e liga a localização sem precisar tocar de novo.
+  useEffect(() => {
+    if (erro?.codigo !== "economia_bateria") return;
+    const aoVoltar = () => {
+      if (document.visibilityState !== "visible") return;
+      void obterAdapterGps().then(async (adapter) => {
+        if (await adapter.economiaAfetaGps?.()) return;
+        setErro(null);
+        tentando.current = null;
+        recarregar();
+      });
+    };
+    document.addEventListener("visibilitychange", aoVoltar);
+    return () => document.removeEventListener("visibilitychange", aoVoltar);
+  }, [erro, recarregar]);
 
   useEffect(() => {
     let cancelado = false;
@@ -125,35 +194,50 @@ export const useLogicaCompartilhamento = () => {
     onRecusado: recarregar,
   });
 
-  /** "Compartilhar" à mão (banner): pede permissão e liga. */
+  /** "Compartilhar"/"Iniciar localização" à mão: liga direto e mostra qualquer falha. */
   const compartilhar = useCallback(async () => {
-    if (!role) return;
+    if (!role || iniciandoRef.current) return;
+    iniciandoRef.current = true;
+    setIniciando(true);
     gravarFlag(chaveParou(role.id), false);
     gravarFlag(chaveFinalizou(role.id), false);
     setFinalizadoId(null);
-    tentando.current = null;
+    tentando.current = role.id;
     setErro(null);
-    const adapter = await obterAdapterGps();
-    if (adapter.isNative() && (await adapter.economiaAfetaGps?.())) {
-      setErro({
-        codigo: "economia_bateria",
-        mensagem: "A economia de bateria desliga o GPS com a tela apagada.",
-      });
-      return;
+    try {
+      if (!role.souLider) {
+        await roleAoVivoService.consentirLocalizacao(role.id, true).catch(() => undefined);
+      }
+      setNativo(await comLimite(iniciarLocalizacaoDoRole(role.id), LIMITE_INICIO_MS));
+    } catch (falha) {
+      setErro(erroDaFalha(falha));
+    } finally {
+      iniciandoRef.current = false;
+      setIniciando(false);
+      recarregar();
     }
-    const ok = (await adapter.pedirPermissoes?.()) ?? true;
-    if (!ok) {
-      setErro({
-        codigo: "permissao_background",
-        mensagem: "Precisamos da localização sempre para compartilhar com a tela apagada.",
-      });
-      return;
-    }
-    if (!role.souLider) {
-      await roleAoVivoService.consentirLocalizacao(role.id, true).catch(() => undefined);
-    }
-    recarregar();
   }, [role, recarregar]);
+
+  /**
+   * Antes de "Iniciar rolê" com localização em tempo real no Android: a economia
+   * de bateria corta o GPS com a tela apagada, então o rolê só começa sem ela.
+   * Criar o rolê não passa por aqui. `false` = avisou e o rolê não deve iniciar.
+   */
+  const liberarInicioDoRole = useCallback(async (localizacaoAoVivo: boolean): Promise<boolean> => {
+    if (!localizacaoAoVivo) return true;
+    try {
+      const adapter = await obterAdapterGps();
+      if (!adapter.isNative() || !(await adapter.economiaAfetaGps?.())) return true;
+    } catch {
+      return true;
+    }
+    setErro({
+      codigo: "economia_bateria",
+      mensagem: "A economia de bateria desliga o GPS com a tela apagada.",
+      dica: "Desative a economia e toque em Iniciar rolê de novo.",
+    });
+    return false;
+  }, []);
 
   /** Parar à mão: desliga posição e gravação e não religa sozinho. */
   const parar = useCallback(async () => {
@@ -270,12 +354,14 @@ export const useLogicaCompartilhamento = () => {
   return {
     role,
     compartilhar,
+    liberarInicioDoRole,
     parar,
     finalizar,
     finalizou,
     gravado,
     fecharGravado,
     parando,
+    iniciando,
     nativo,
     erro,
     limparErro,

@@ -26,6 +26,7 @@ export const TelaRoleAoVivo = ({ roleId }: Props) => {
     finalizar,
     finalizou,
     parando,
+    liberarInicioDoRole,
     role: roleEmAndamento,
   } = useCompartilhamentoAoVivo();
   const minhaParticipacao = roleEmAndamento?.id === roleId;
@@ -87,7 +88,12 @@ export const TelaRoleAoVivo = ({ roleId }: Props) => {
               <button
                 type="button"
                 className={styles.botaoIniciar}
-                onClick={() => void central.iniciar()}
+                onClick={() =>
+                  void (async () => {
+                    if (!(await liberarInicioDoRole(dados.role.localizacaoAoVivo))) return;
+                    await central.iniciar();
+                  })()
+                }
                 disabled={central.iniciando}
               >
                 <span className="material-symbols-outlined" aria-hidden>

@@ -15,7 +15,7 @@ type Props = {
  */
 export const BotaoLocalizacao = ({ dados }: Props) => {
   const { role } = useEmAndamento();
-  const { compartilhar, parar, parando } = useCompartilhamentoAoVivo();
+  const { compartilhar, parar, parando, iniciando } = useCompartilhamentoAoVivo();
 
   const disponivel =
     dados.status === "ao_vivo" &&
@@ -30,12 +30,12 @@ export const BotaoLocalizacao = ({ dados }: Props) => {
       type="button"
       className={`${styles.botaoLocalizacao} ${ligado ? styles.botaoLocalizacaoLigado : ""}`}
       onClick={() => void (ligado ? parar() : compartilhar())}
-      disabled={parando}
+      disabled={parando || iniciando}
     >
       <span className="material-symbols-outlined" aria-hidden>
         {ligado ? "location_off" : "my_location"}
       </span>
-      {ligado ? "Parar localização" : "Iniciar localização"}
+      {iniciando ? "Iniciando…" : ligado ? "Parar localização" : "Iniciar localização"}
     </button>
   );
 };

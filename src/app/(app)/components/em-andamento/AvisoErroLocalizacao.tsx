@@ -6,13 +6,14 @@ import styles from "./em-andamento.module.css";
 
 /** Erro ao ligar a localização do rolê: economia de bateria ou permissão. */
 export const AvisoErroLocalizacao = () => {
-  const { erro, limparErro, abrirAjustesEconomia, abrirAjustes } = useCompartilhamentoAoVivo();
+  const { erro, limparErro, abrirAjustesEconomia, abrirAjustes, compartilhar } =
+    useCompartilhamentoAoVivo();
   if (!erro) return null;
 
   if (erro.codigo === "economia_bateria") {
     return (
       <ModalEconomiaBateria
-        dica="Desative a economia e volte aqui para tocar em Iniciar localização de novo."
+        dica={erro.dica ?? "Desative a economia e volte aqui para tocar em Iniciar localização de novo."}
         onDesativar={() => void abrirAjustesEconomia()}
         onFechar={limparErro}
       />
@@ -23,6 +24,11 @@ export const AvisoErroLocalizacao = () => {
     <div className={styles.erroLocalizacao} role="alert">
       <span>{erro.mensagem}</span>
       <div className={styles.acoes}>
+        {erro.codigo === "falha_inicio" ? (
+          <button type="button" className={styles.acaoPrimaria} onClick={() => void compartilhar()}>
+            Tentar de novo
+          </button>
+        ) : null}
         {erro.codigo === "permissao_background" ? (
           <button type="button" className={styles.acaoPrimaria} onClick={() => void abrirAjustes()}>
             Abrir ajustes
