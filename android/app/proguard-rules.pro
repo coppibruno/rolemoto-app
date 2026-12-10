@@ -6,3 +6,7 @@
 # o mapping.txt (outputs/mapping/release) desofusca no Play Console.
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+
+# capacitor-firebase-authentication referencia o SDK do Facebook (compileOnly, nao usamos login Facebook).
+# Sem isso o R8 falha com "Missing class com.facebook.CallbackManager$Factory".
+-dontwarn com.facebook.**
