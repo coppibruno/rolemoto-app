@@ -23,6 +23,7 @@ export const AvisoErroLocalizacao = () => {
   return (
     <div className={styles.erroLocalizacao} role="alert">
       <span>{erro.mensagem}</span>
+      {erro.dica ? <small className={styles.erroDetalhe}>{erro.dica}</small> : null}
       <div className={styles.acoes}>
         {erro.codigo === "falha_inicio" ? (
           <button type="button" className={styles.acaoPrimaria} onClick={() => void compartilhar()}>

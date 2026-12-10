@@ -58,49 +58,81 @@ const comLimite = <T,>(promessa: Promise<T>, ms: number): Promise<T> =>
     );
   });
 
+/** Onde o início parou: vai no aviso de erro para o diagnóstico (ex.: "inicio-gravacao-tempo"). */
+type Progresso = { etapa: string };
+
+/**
+ * Antes do limite de tempo: economia de bateria e permissões. Os pedidos de
+ * permissão podem abrir diálogo do sistema e têm limite próprio no adapter.
+ */
+const prepararLocalizacao = async (progresso: Progresso): Promise<boolean> => {
+  progresso.etapa = "adapter";
+  const adapter = await obterAdapterGps();
+  if (!adapter.isNative()) return false;
+  progresso.etapa = "economia";
+  // Mesma validação da telemetria: economia de bateria corta o GPS.
+  if (await adapter.economiaAfetaGps?.()) {
+    throw new TelemetriaGpsErro(
+      "economia_bateria",
+      "A economia de bateria desliga o GPS com a tela apagada.",
+    );
+  }
+  progresso.etapa = "permissoes";
+  if (adapter.exigirPermissoes) {
+    await adapter.exigirPermissoes();
+  } else if (!((await adapter.pedirPermissoes?.()) ?? true)) {
+    throw new TelemetriaGpsErro(
+      "permissao_background",
+      "Precisamos da localização sempre para compartilhar com a tela apagada.",
+    );
+  }
+  return true;
+};
+
 /**
  * Liga a localização do rolê: gravação nativa vinculada + posição para o
  * comboio. Serve ao início automático e ao botão "Iniciar localização".
- * Qualquer falha vira exceção (nada fica em silêncio) e nunca passa do limite.
+ * Qualquer falha vira exceção (nada fica em silêncio); depois das permissões,
+ * nunca passa do limite.
  */
-const iniciarLocalizacaoDoRole = async (roleId: string): Promise<boolean> => {
-  const adapter = await obterAdapterGps();
-  const nativo = adapter.isNative();
-  if (nativo) {
-    // Mesma validação da telemetria: economia de bateria corta o GPS.
-    if (await adapter.economiaAfetaGps?.()) {
-      throw new TelemetriaGpsErro(
-        "economia_bateria",
-        "A economia de bateria desliga o GPS com a tela apagada.",
-      );
+const iniciarLocalizacaoDoRole = async (roleId: string, progresso: Progresso): Promise<boolean> => {
+  const nativo = await prepararLocalizacao(progresso);
+  const ligar = async () => {
+    const adapter = await obterAdapterGps();
+    if (nativo) {
+      progresso.etapa = "sessao";
+      let sessao = await adapter.getSession();
+      // Sobra de outro rolê (o líder encerrou e a gravação ficou aberta): fecha e
+      // guarda o resumo, senão o comboio deste rolê nunca recebe posição.
+      if (sessao?.roleId && sessao.roleId !== roleId) {
+        progresso.etapa = "sobra";
+        await finalizarGravacaoDoRole(adapter, sessao.roleId, "encerrado").catch(() => null);
+        sessao = await adapter.getSession();
+      }
+      progresso.etapa = "gravacao";
+      if (!sessao) await adapter.start({ roleId });
     }
-    const ok = (await adapter.pedirPermissoes?.()) ?? true;
-    if (!ok) {
-      throw new TelemetriaGpsErro(
-        "permissao_background",
-        "Precisamos da localização sempre para compartilhar com a tela apagada.",
-      );
-    }
-    let sessao = await adapter.getSession();
-    // Sobra de outro rolê (o líder encerrou e a gravação ficou aberta): fecha e
-    // guarda o resumo, senão o comboio deste rolê nunca recebe posição.
-    if (sessao?.roleId && sessao.roleId !== roleId) {
-      await finalizarGravacaoDoRole(adapter, sessao.roleId, "encerrado").catch(() => null);
-      sessao = await adapter.getSession();
-    }
-    if (!sessao) await adapter.start({ roleId });
-  }
-  await comboioService.compartilhar(roleId, true);
-  await adapter
-    .definirContextoGravacao?.({ roleId, compartilhando: true })
-    .catch(() => undefined);
+    progresso.etapa = "servidor";
+    await comboioService.compartilhar(roleId, true);
+    progresso.etapa = "contexto";
+    await adapter
+      .definirContextoGravacao?.({ roleId, compartilhando: true })
+      .catch(() => undefined);
+  };
+  await comLimite(ligar(), LIMITE_INICIO_MS);
   return nativo;
 };
 
-const erroDaFalha = (falha: unknown): ErroLocalizacao =>
-  falha instanceof TelemetriaGpsErro
-    ? { codigo: falha.codigo, mensagem: falha.message }
-    : { codigo: "falha_inicio", mensagem: MENSAGEM_FALHA_INICIO };
+const erroDaFalha = (falha: unknown, progresso: Progresso): ErroLocalizacao => {
+  if (falha instanceof TelemetriaGpsErro) return { codigo: falha.codigo, mensagem: falha.message };
+  const tempo = falha instanceof Error && falha.message === "timeout" ? "-tempo" : "";
+  console.warn("[localizacao] falha ao iniciar", progresso.etapa, falha);
+  return {
+    codigo: "falha_inicio",
+    mensagem: MENSAGEM_FALHA_INICIO,
+    dica: `Código: inicio-${progresso.etapa}${tempo}`,
+  };
+};
 
 export const useLogicaCompartilhamento = () => {
   const { role, sincronizadoEm, recarregar } = useEmAndamento();
@@ -131,20 +163,24 @@ export const useLogicaCompartilhamento = () => {
     tentando.current = role.id;
     const id = role.id;
     iniciandoRef.current = true;
+    setIniciando(true);
+    const progresso: Progresso = { etapa: "inicio" };
     void (async () => {
       try {
-        setNativo(await comLimite(iniciarLocalizacaoDoRole(id), LIMITE_INICIO_MS));
+        setNativo(await iniciarLocalizacaoDoRole(id, progresso));
       } catch (falha) {
         if (falha instanceof TelemetriaGpsErro) {
           // Não tenta de novo sozinho: avisa e espera o toque do usuário
           // (ou a volta dos ajustes, tratada abaixo).
-          setErro(erroDaFalha(falha));
+          setErro(erroDaFalha(falha, progresso));
           recarregar();
           return;
         }
         // Sem rede ou travou: tenta de novo em 30 s; o botão também liga à mão.
+        console.warn("[localizacao] início automático falhou", progresso.etapa, falha);
       } finally {
         iniciandoRef.current = false;
+        setIniciando(false);
       }
       recarregar();
       window.setTimeout(() => {
@@ -204,13 +240,15 @@ export const useLogicaCompartilhamento = () => {
     setFinalizadoId(null);
     tentando.current = role.id;
     setErro(null);
+    const progresso: Progresso = { etapa: "inicio" };
     try {
       if (!role.souLider) {
+        progresso.etapa = "consentimento";
         await roleAoVivoService.consentirLocalizacao(role.id, true).catch(() => undefined);
       }
-      setNativo(await comLimite(iniciarLocalizacaoDoRole(role.id), LIMITE_INICIO_MS));
+      setNativo(await iniciarLocalizacaoDoRole(role.id, progresso));
     } catch (falha) {
-      setErro(erroDaFalha(falha));
+      setErro(erroDaFalha(falha, progresso));
     } finally {
       iniciandoRef.current = false;
       setIniciando(false);

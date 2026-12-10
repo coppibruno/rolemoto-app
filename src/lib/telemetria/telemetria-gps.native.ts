@@ -367,37 +367,64 @@ const anexarCallback = async (remota?: SessaoRemota | null) => {
   callbackAnexado = true;
 };
 
+/** Cada pedido nativo tem limite: o Capgo repete o pedido sem fim quando a permissão não vem. */
+const TIMEOUT_PERMISSAO_MS = 30_000;
+
+const MSG_LOCALIZACAO =
+  "Permita a localização com \"Usar localização precisa\" ligado nos ajustes do app.";
+const MSG_BACKGROUND =
+  "Precisamos da localização \"Permitir o tempo todo\" para compartilhar com a tela apagada.";
+const MSG_NOTIFICACAO =
+  "Permita as notificações: é por elas que você vê o rolê e para a gravação com a tela bloqueada.";
+
+type StatusPermissoes = Awaited<ReturnType<typeof BackgroundGeolocation.checkPermissions>>;
+
+const lerPermissoes = (): Promise<StatusPermissoes | null> =>
+  comTimeout(BackgroundGeolocation.checkPermissions(), 5_000).catch(() => null);
+
+const localizacaoOk = (s: StatusPermissoes | null) => s?.location === "granted";
+const backgroundOkStatus = (s: StatusPermissoes | null) => backgroundOk(s?.backgroundLocation);
+const notificacaoOk = (s: StatusPermissoes | null) =>
+  Capacitor.getPlatform() !== "android" || s?.notification === "granted";
+
+/**
+ * Pede uma permissão e confere o resultado. No Android o "location" do Capgo só
+ * conta como concedido com aproximada E precisa; sem a precisa (ou com o pedido
+ * negado de vez) o plugin repete o pedido para sempre e a promessa nunca volta.
+ * Por isso: limite de tempo e, no fim, vale o que os ajustes dizem.
+ */
+const pedirPermissao = async (
+  permissao: "location" | "backgroundLocation" | "notification",
+  ok: (s: StatusPermissoes | null) => boolean,
+): Promise<boolean> => {
+  try {
+    const r = await comTimeout(
+      BackgroundGeolocation.requestPermissions({ permissions: [permissao] }),
+      TIMEOUT_PERMISSAO_MS,
+    );
+    if (ok(r)) return true;
+  } catch {
+    /* travou ou falhou: confere o estado real abaixo */
+  }
+  return ok(await lerPermissoes());
+};
+
 const exigirBackground = async () => {
-  const primeiro = await BackgroundGeolocation.requestPermissions({
-    permissions: ["location"],
-  });
-  if (primeiro.location !== "granted") {
-    throw new TelemetriaGpsErro(
-      "permissao_background",
-      "Precisamos da localização sempre para medir o passeio com a tela off.",
-    );
-  }
+  // Já liberado nos ajustes: não chama o pedido nativo (é ele que pode travar).
+  const atual = await lerPermissoes();
+  if (localizacaoOk(atual) && backgroundOkStatus(atual) && notificacaoOk(atual)) return;
 
-  const segundo = await BackgroundGeolocation.requestPermissions({
-    permissions: ["backgroundLocation"],
-  });
-  if (!backgroundOk(segundo.backgroundLocation)) {
-    throw new TelemetriaGpsErro(
-      "permissao_background",
-      "Precisamos da localização sempre para medir o passeio com a tela off.",
-    );
+  if (!localizacaoOk(atual) && !(await pedirPermissao("location", localizacaoOk))) {
+    throw new TelemetriaGpsErro("permissao_background", MSG_LOCALIZACAO);
   }
-
-  if (Capacitor.getPlatform() === "android") {
-    const noti = await BackgroundGeolocation.requestPermissions({
-      permissions: ["notification"],
-    });
-    if (noti.notification !== "granted") {
-      throw new TelemetriaGpsErro(
-        "permissao_background",
-        "Permita as notificações: é por elas que você vê o rolê e para a gravação com a tela bloqueada.",
-      );
-    }
+  if (
+    !backgroundOkStatus(atual) &&
+    !(await pedirPermissao("backgroundLocation", backgroundOkStatus))
+  ) {
+    throw new TelemetriaGpsErro("permissao_background", MSG_BACKGROUND);
+  }
+  if (!notificacaoOk(atual) && !(await pedirPermissao("notification", notificacaoOk))) {
+    throw new TelemetriaGpsErro("permissao_background", MSG_NOTIFICACAO);
   }
 };
 
@@ -575,6 +602,8 @@ const processarParadaPendente = (): Promise<boolean> => {
 
 export const nativeAdapter: TelemetriaGpsAdapter = {
   isNative: () => true,
+
+  exigirPermissoes: exigirBackground,
 
   pedirPermissoes: async () => {
     try {

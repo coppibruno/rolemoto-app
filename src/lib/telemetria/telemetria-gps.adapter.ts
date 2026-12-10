@@ -47,6 +47,8 @@ export type TelemetriaGpsAdapter = {
   abrirAjustes: () => Promise<void>;
   /** SPEC 076: pede a permissão de localização (inclui "sempre" no nativo). */
   pedirPermissoes?: () => Promise<boolean>;
+  /** Como `pedirPermissoes`, mas lança `TelemetriaGpsErro` dizendo qual falta. */
+  exigirPermissoes?: () => Promise<void>;
   abrirAjustesEconomia: () => Promise<void>;
   /** Android: a economia de bateria está ligada e corta o GPS com a tela apagada. */
   economiaAfetaGps?: () => Promise<boolean>;
