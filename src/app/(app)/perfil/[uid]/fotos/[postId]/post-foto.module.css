@@ -300,6 +300,18 @@
   color: var(--on-surface);
 }
 
+.totalCurtidasBotao {
+  align-self: flex-start;
+  min-height: var(--touch-min);
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
 .secundario,
 .perigo {
   display: flex;

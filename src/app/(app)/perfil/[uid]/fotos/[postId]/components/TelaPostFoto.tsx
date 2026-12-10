@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { FolhaCurtidas } from "@/components/curtidas/FolhaCurtidas";
 import { fotosDoPost } from "@/types/post-foto";
 import { useCamadaCheia } from "@/app/(app)/stories/camada-cheia";
 import { useComentariosPost } from "../hooks/useComentariosPost";
@@ -26,6 +27,7 @@ export const TelaPostFoto = ({ autorUid, postId }: Props) => {
   const [focoPedido, setFocoPedido] = useState(0);
   /** Imagem do carrossel na tela: é ela que vai para o story. */
   const [indiceFoto, setIndiceFoto] = useState(0);
+  const [curtidasAberta, setCurtidasAberta] = useState(false);
 
   return (
     <div className={styles.tela}>
@@ -66,6 +68,7 @@ export const TelaPostFoto = ({ autorUid, postId }: Props) => {
                 curtido={post.curtidoPorMim}
                 totalCurtidas={post.totalCurtidas}
                 onCurtir={() => void detalhe.alternarCurtida()}
+                onVerCurtidas={() => setCurtidasAberta(true)}
                 onComentar={() => setFocoPedido((n) => n + 1)}
                 onEncaminhar={() => void detalhe.encaminhar(indiceFoto)}
                 onApagar={() => void detalhe.apagar()}
@@ -99,6 +102,12 @@ export const TelaPostFoto = ({ autorUid, postId }: Props) => {
           focoPedido={focoPedido + comentarios.focoPedido}
           respondendo={comentarios.respondendo}
           onCancelarResposta={comentarios.cancelarResposta}
+        />
+      ) : null}
+      {post && curtidasAberta ? (
+        <FolhaCurtidas
+          atividadeId={`foto_${post.id}`}
+          onFechar={() => setCurtidasAberta(false)}
         />
       ) : null}
     </div>

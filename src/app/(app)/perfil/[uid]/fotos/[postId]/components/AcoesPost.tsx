@@ -8,6 +8,8 @@ type Props = {
   curtido: boolean;
   totalCurtidas: number;
   onCurtir: () => void;
+  /** Abre a lista de quem curtiu (só quem pode interagir). */
+  onVerCurtidas?: () => void;
   onComentar: () => void;
   onEncaminhar: () => void;
   onApagar: () => void;
@@ -23,6 +25,7 @@ export const AcoesPost = ({
   curtido,
   totalCurtidas,
   onCurtir,
+  onVerCurtidas,
   onComentar,
   onEncaminhar,
   onApagar,
@@ -86,9 +89,19 @@ export const AcoesPost = ({
       ) : null}
     </div>
     {totalCurtidas > 0 ? (
-      <p className={styles.totalCurtidas}>
-        {totalCurtidas} {totalCurtidas === 1 ? "curtida" : "curtidas"}
-      </p>
+      podeInteragir && onVerCurtidas ? (
+        <button
+          type="button"
+          className={`${styles.totalCurtidas} ${styles.totalCurtidasBotao}`}
+          onClick={onVerCurtidas}
+        >
+          {totalCurtidas} {totalCurtidas === 1 ? "curtida" : "curtidas"}
+        </button>
+      ) : (
+        <p className={styles.totalCurtidas}>
+          {totalCurtidas} {totalCurtidas === 1 ? "curtida" : "curtidas"}
+        </p>
+      )
     ) : null}
     {erro ? (
       <p className={styles.erro} role="alert">

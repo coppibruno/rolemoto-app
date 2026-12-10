@@ -117,6 +117,14 @@
       ]
     },
     {
+      "collectionGroup": "atividadecurtida",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "atividadeId", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "atividadecomentario",
       "queryScope": "COLLECTION",
       "fields": [

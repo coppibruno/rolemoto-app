@@ -68,6 +68,16 @@ export type ResultadoCurtida =
   | {tipo: "ausente"}
   | {tipo: "ok"; mudou: boolean; totalCurtidas: number};
 
+/** Quem curtiu um item, da curtida mais recente para a mais antiga. */
+export type CurtidaAtividade = {
+  /** Id do doc de curtida, usado como cursor. */
+  id: string;
+  usuarioId: string;
+  createdAt: string;
+};
+
+export const LIMITE_PAGINA_CURTIDAS = 30;
+
 export type PaginaAtividades =
   | {ok: true; listas: Atividade[][]}
   | {ok: false};

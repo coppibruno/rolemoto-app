@@ -1,8 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import Link from "next/link";
 import type { ItemAtividade } from "@/types/atividade";
+import { FolhaCurtidas } from "@/components/curtidas/FolhaCurtidas";
 import { BrasaoMotoclube } from "@/components/motoclube/BrasaoMotoclube";
 import {
   abrirHrefAtividade,
@@ -24,6 +26,7 @@ type Props = {
 };
 
 export const LinhaAtividade = ({ item, onCurtidaMudou }: Props) => {
+  const [curtidasAberta, setCurtidasAberta] = useState(false);
   const router = useRouter();
   const curtida = useCurtidaAtividade(
     item.id,
@@ -107,7 +110,16 @@ export const LinhaAtividade = ({ item, onCurtidaMudou }: Props) => {
             <span className="material-symbols-outlined" aria-hidden>
               favorite
             </span>
-            {curtida.total > 0 ? curtida.total : null}
+          </button>
+        ) : null}
+        {item.podeCurtir && curtida.total > 0 ? (
+          <button
+            type="button"
+            className={styles.acao}
+            aria-label={`Ver quem curtiu (${curtida.total})`}
+            onClick={() => setCurtidasAberta(true)}
+          >
+            {curtida.total}
           </button>
         ) : null}
         {cta ? (
@@ -127,6 +139,9 @@ export const LinhaAtividade = ({ item, onCurtidaMudou }: Props) => {
           )
         ) : null}
       </div>
+      {curtidasAberta ? (
+        <FolhaCurtidas atividadeId={item.id} onFechar={() => setCurtidasAberta(false)} />
+      ) : null}
       {curtida.toast ? (
         <div className={styles.toast} role="status">
           {curtida.toast}

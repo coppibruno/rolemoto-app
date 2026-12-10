@@ -43,6 +43,7 @@ import type {PostFoto} from "../types/post-foto";
  * GET    /atividades/:id
  * POST   /atividades/:id/curtida
  * DELETE /atividades/:id/curtida
+ * GET    /atividades/:id/curtidas
  * GET    /atividades/:id/comentarios
  * POST   /atividades/:id/comentarios
  * DELETE /atividades/:id/comentarios/:comentarioId
@@ -168,6 +169,52 @@ atividadesRouter.delete("/:id/curtida", async (req: Request, res: Response) => {
       return;
     }
     res.json({curtido: false, totalCurtidas: resultado.totalCurtidas});
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+/** Quem curtiu: só vê quem já vê o item; foto de clube, só membro. Bloqueios ficam de fora. */
+atividadesRouter.get("/:id/curtidas", async (req: Request, res: Response) => {
+  try {
+    const uid = req.usuario?.uid as string;
+    const atividade = await atividadeOu404(req, res);
+    if (!atividade) return;
+    const {itens: visiveis, sumidas} = await montarItens([atividade], uid, false);
+    removerSumidas(sumidas);
+    if (visiveis.length === 0) {
+      res.status(404).json({erro: ERRO_ATIVIDADE});
+      return;
+    }
+    if (atividade.tipo === "foto") {
+      const post = await postDaFoto(atividade, res);
+      if (!post) return;
+      if (!(await podeInteragirComPost(post, uid))) {
+        res.status(403).json({erro: ERRO_NAO_MEMBRO});
+        return;
+      }
+    }
+    const pagina = await atividadeRepository.listarCurtidas(atividade.id, cursorDaQuery(req));
+    if (!pagina.ok) {
+      res.status(400).json({erro: "cursor inválido"});
+      return;
+    }
+    const [bloqueados, usuarios] = await Promise.all([
+      bloqueioRepository.setDoPar(uid),
+      usuarioRepository.buscarPorIds([...new Set(pagina.itens.map((c) => c.usuarioId))]),
+    ]);
+    const porUid = new Map(usuarios.map((u) => [u.uid, u]));
+    res.json({
+      itens: pagina.itens
+        .filter((c) => c.usuarioId && !estaNoParBloqueado(bloqueados, c.usuarioId))
+        .map((c) => ({
+          uid: c.usuarioId,
+          apelido: apelidoExibicao(porUid.get(c.usuarioId)),
+          fotoUrl: porUid.get(c.usuarioId)?.fotoUrl ?? "",
+          createdAt: c.createdAt,
+        })),
+      proximoCursor: pagina.proximoCursor,
+    });
   } catch (error) {
     responderErro(res, error);
   }

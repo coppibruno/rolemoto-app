@@ -156,3 +156,16 @@ export const TIPOS_CONTEUDO: readonly TipoAtividade[] = [
 export const ehConteudo = (tipo: TipoAtividade): boolean => TIPOS_CONTEUDO.includes(tipo);
 
 export const idAtividadeFoto = (postId: string): string => `foto_${postId}`;
+
+/** Quem curtiu um item (`GET /atividades/:id/curtidas`). */
+export type PessoaCurtiu = {
+  uid: string;
+  apelido: string;
+  fotoUrl: string;
+  createdAt: string;
+};
+
+export type PaginaCurtidas = {
+  itens: PessoaCurtiu[];
+  proximoCursor: string | null;
+};

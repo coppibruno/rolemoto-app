@@ -199,6 +199,18 @@ vi.mock("../repositories", () => {
       a.totalCurtidas = Math.max(0, a.totalCurtidas - 1);
       return {tipo: "ok" as const, mudou: true, totalCurtidas: a.totalCurtidas};
     },
+    listarCurtidas: async (id: string) => ({
+      ok: true as const,
+      itens: [...banco.curtidas]
+        .filter((c) => c.endsWith(`_${id}`))
+        .map((c) => ({
+          id: c,
+          usuarioId: c.slice(0, -(id.length + 1)),
+          createdAt: new Date(agora).toISOString(),
+        }))
+        .reverse(),
+      proximoCursor: null,
+    }),
     listarComentarios: async (id: string) => ({
       ok: true as const,
       itens: desc([...banco.comentarios.values()].filter((c) => c.atividadeId === id)),
@@ -605,6 +617,34 @@ describe("FA4 — curtida", () => {
     await chamar("POST", "/atividades/foto_p1/curtida", "ana");
     const item = itens((await chamar("GET", "/feed/amigos", "ana")).json)[0];
     expect(item).toMatchObject({curtidoPorMim: true, totalCurtidas: 1});
+  });
+});
+
+describe("Quem curtiu", () => {
+  it("lista da curtida mais recente para a mais antiga, sem bloqueados", async () => {
+    post("p1", "ana");
+    await chamar("POST", "/atividades/foto_p1/curtida", "beto");
+    await chamar("POST", "/atividades/foto_p1/curtida", "caio");
+    await chamar("POST", "/atividades/foto_p1/curtida", "duda");
+    banco.bloqueios.set("ana", new Set(["caio"]));
+    const res = await chamar("GET", "/atividades/foto_p1/curtidas", "ana");
+    expect(res.status).toBe(200);
+    expect(itens(res.json).map((i) => i.uid)).toEqual(["duda", "beto"]);
+    expect(res.json.proximoCursor).toBeNull();
+  });
+
+  it("qualquer um que vê o item vê a lista; item inexistente dá 404", async () => {
+    post("p1", "ana");
+    await chamar("POST", "/atividades/foto_p1/curtida", "beto");
+    expect((await chamar("GET", "/atividades/foto_p1/curtidas", "zeca")).status).toBe(200);
+    expect((await chamar("GET", "/atividades/foto_nada/curtidas", "ana")).status).toBe(404);
+  });
+
+  it("foto de clube só para membro", async () => {
+    post("p1", "ana");
+    const p = banco.posts.get("p1");
+    if (p) Object.assign(p, {marcaTipo: "motoclube", marcaId: "c1"});
+    expect((await chamar("GET", "/atividades/foto_p1/curtidas", "zeca")).status).toBe(403);
   });
 });
 

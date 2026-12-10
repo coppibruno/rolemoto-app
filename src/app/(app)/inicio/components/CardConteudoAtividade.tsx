@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { FolhaCurtidas } from "@/components/curtidas/FolhaCurtidas";
 import type { ItemAtividade } from "@/types/atividade";
 import { ehConteudo } from "@/types/atividade";
 import {
@@ -40,6 +41,7 @@ export const CardConteudoAtividade = ({
   );
   const share = useCompartilharAtividade(item);
   const [folhaAberta, setFolhaAberta] = useState(false);
+  const [curtidasAberta, setCurtidasAberta] = useState(false);
   const indiceFoto = useRef(0);
 
   if (!ehConteudo(item.tipo)) return null;
@@ -88,6 +90,7 @@ export const CardConteudoAtividade = ({
         podeCompartilhar={share.podeCompartilhar}
         cta={cta}
         onCurtir={() => void curtida.alternar()}
+        onVerCurtidas={() => setCurtidasAberta(true)}
         onComentar={() => onComentar(item)}
         onCompartilhar={() => setFolhaAberta(true)}
       />
@@ -101,6 +104,9 @@ export const CardConteudoAtividade = ({
           onAviso={share.avisar}
           onFechar={() => setFolhaAberta(false)}
         />
+      ) : null}
+      {curtidasAberta ? (
+        <FolhaCurtidas atividadeId={item.id} onFechar={() => setCurtidasAberta(false)} />
       ) : null}
       {curtida.toast || share.feedback ? (
         <div className={styles.toast} role="status">

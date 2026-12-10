@@ -9,12 +9,13 @@ import type {
   AtividadeCreate,
   ComentarioAtividade,
   ComentarioAtividadeCreate,
+  CurtidaAtividade,
   PaginaAtividades,
   ResultadoComentarAtividade,
   ResultadoCurtida,
   TipoAtividade,
 } from "../../types/atividade";
-import {LIMITE_PAGINA_COMENTARIOS_ATIVIDADE} from "../../types/atividade";
+import {LIMITE_PAGINA_COMENTARIOS_ATIVIDADE, LIMITE_PAGINA_CURTIDAS} from "../../types/atividade";
 import type {Pagina} from "../../types/post-foto";
 import type {AtividadeRepository} from "../interfaces/atividade.repository";
 import {toIso, toTimestamp} from "./mapper";
@@ -303,6 +304,37 @@ export class FirestoreAtividadeRepository implements AtividadeRepository {
       tx.update(ref, {totalCurtidas: total});
       return {tipo: "ok", mudou: true, totalCurtidas: total};
     });
+  }
+
+  async listarCurtidas(
+    atividadeId: string,
+    cursor: string | null,
+  ): Promise<Pagina<CurtidaAtividade>> {
+    if (!idValido(atividadeId) || (cursor !== null && !idValido(cursor))) return {ok: false};
+    let consulta = firestore
+      .collection(COLECAO_CURTIDA)
+      .where("atividadeId", "==", atividadeId)
+      .orderBy("createdAt", "desc")
+      .limit(LIMITE_PAGINA_CURTIDAS);
+    if (cursor) {
+      const cursorSnap = await firestore.collection(COLECAO_CURTIDA).doc(cursor).get();
+      if (!cursorSnap.exists || cursorSnap.get("atividadeId") !== atividadeId) {
+        return {ok: false};
+      }
+      consulta = consulta.startAfter(cursorSnap);
+    }
+    const snap = await consulta.get();
+    const itens = snap.docs.map((doc): CurtidaAtividade => ({
+      id: doc.id,
+      usuarioId: String(doc.get("usuarioId") ?? ""),
+      createdAt: toIso(doc.get("createdAt")),
+    }));
+    const ultimo = itens[itens.length - 1];
+    return {
+      ok: true,
+      itens,
+      proximoCursor: snap.size === LIMITE_PAGINA_CURTIDAS && ultimo ? ultimo.id : null,
+    };
   }
 
   async listarComentarios(

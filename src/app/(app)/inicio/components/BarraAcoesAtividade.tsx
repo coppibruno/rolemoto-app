@@ -12,6 +12,8 @@ type Props = {
   podeCurtir?: boolean;
   cta: CtaAtividade | null;
   onCurtir: () => void;
+  /** Abre a lista de quem curtiu; sem ela o número fica colado no coração. */
+  onVerCurtidas?: () => void;
   onComentar: () => void;
   onCompartilhar: () => void;
 };
@@ -25,6 +27,7 @@ export const BarraAcoesAtividade = ({
   podeCurtir = true,
   cta,
   onCurtir,
+  onVerCurtidas,
   onComentar,
   onCompartilhar,
 }: Props) => (
@@ -41,7 +44,7 @@ export const BarraAcoesAtividade = ({
           <span className="material-symbols-outlined" aria-hidden>
             favorite
           </span>
-          {totalCurtidas > 0 ? totalCurtidas : null}
+          {totalCurtidas > 0 && !onVerCurtidas ? totalCurtidas : null}
         </button>
       ) : (
         <span className={styles.acao} aria-label={`${totalCurtidas} curtidas · só membros do clube`}>
@@ -51,6 +54,16 @@ export const BarraAcoesAtividade = ({
           {totalCurtidas > 0 ? totalCurtidas : null}
         </span>
       )}
+      {podeCurtir && onVerCurtidas && totalCurtidas > 0 ? (
+        <button
+          type="button"
+          className={styles.acao}
+          aria-label={`Ver quem curtiu (${totalCurtidas})`}
+          onClick={onVerCurtidas}
+        >
+          {totalCurtidas}
+        </button>
+      ) : null}
       {podeComentar ? (
         <button
           type="button"

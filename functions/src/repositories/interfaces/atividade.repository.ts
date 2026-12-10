@@ -4,6 +4,7 @@ import type {
   AtividadeCreate,
   ComentarioAtividade,
   ComentarioAtividadeCreate,
+  CurtidaAtividade,
   PaginaAtividades,
   ResultadoComentarAtividade,
   ResultadoCurtida,
@@ -56,6 +57,11 @@ export interface AtividadeRepository {
     criarSeAusente?: AtividadeCreate,
   ): Promise<ResultadoCurtida>;
   descurtir(usuarioId: string, atividadeId: string): Promise<ResultadoCurtida>;
+  /**
+   * Quem curtiu, `createdAt` desc, depois do cursor (id da curtida).
+   * `ok: false` quando o cursor não existe ou é de outro item.
+   */
+  listarCurtidas(atividadeId: string, cursor: string | null): Promise<Pagina<CurtidaAtividade>>;
   listarComentarios(
     atividadeId: string,
     cursor: string | null,
