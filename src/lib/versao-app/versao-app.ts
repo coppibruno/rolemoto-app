@@ -12,7 +12,7 @@ export type VersoesPlataforma = {
  * (Android `versionName`, iOS `CFBundleShortVersionString`).
  */
 export const VERSOES_APP: Record<PlataformaLoja, VersoesPlataforma> = {
-  android: { ultima: "1.0.9", minima: "1.0.0" },
+  android: { ultima: "1.0.10", minima: "1.0.0" },
   ios: { ultima: "1.0.4", minima: "1.0.0" },
 };
 
