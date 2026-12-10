@@ -155,3 +155,8 @@ a {
 ::-webkit-scrollbar {
   display: none;
 }
+
+/* Folha (modal) aberta nos motoclubes: esconde o menu inferior para não tampar os botões. */
+body[data-folha-aberta] nav[aria-label="Navegação principal"] {
+  display: none;
+}

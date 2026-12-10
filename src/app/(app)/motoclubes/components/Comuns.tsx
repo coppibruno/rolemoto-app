@@ -23,7 +23,9 @@ export const Cabecalho = ({
     else router.push(fallback);
   };
   return (
-    <header className={`${styles.cabecalho} ${sobreCapa ? styles.cabecalhoSobreCapa : ""}`}>
+    <header
+      className={`${styles.cabecalho} ${sobreCapa ? styles.cabecalhoSobreCapa : ""}`}
+    >
       <button
         type="button"
         className={`${styles.icone} ${sobreCapa ? styles.iconeSobreCapa : ""}`}
@@ -49,7 +51,14 @@ export const Avatar = ({
 }) => {
   const classe = tamanho === 56 ? styles.avatar56 : styles.avatar44;
   if (fotoUrl) {
-    return <img src={fotoUrl} alt="" className={classe} referrerPolicy="no-referrer" />;
+    return (
+      <img
+        src={fotoUrl}
+        alt=""
+        className={classe}
+        referrerPolicy="no-referrer"
+      />
+    );
   }
   return (
     <span className={`${classe} ${styles.avatarVazio}`} aria-hidden>
@@ -81,7 +90,8 @@ export const MenuPontos = ({
   useEffect(() => {
     if (!aberto) return;
     const fechar = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setAberto(false);
+      if (ref.current && !ref.current.contains(e.target as Node))
+        setAberto(false);
     };
     document.addEventListener("mousedown", fechar);
     return () => document.removeEventListener("mousedown", fechar);
@@ -158,29 +168,51 @@ export const FolhaConfirmar = ({
   onConfirmar: () => void;
   onFechar: () => void;
   children?: ReactNode;
-}) => (
-  <>
-    <button type="button" className={styles.fundo} aria-label="Fechar" onClick={onFechar} />
-    <div className={styles.folha} role="dialog" aria-modal="true" aria-label={titulo}>
-      <h2 className={styles.folhaTitulo}>{titulo}</h2>
-      {texto ? <p className={styles.texto}>{texto}</p> : null}
-      {children}
-      <div className={styles.acoes}>
-        <button type="button" className={styles.botaoSecundario} onClick={onFechar}>
-          Cancelar
-        </button>
-        <button
-          type="button"
-          className={perigo ? styles.botaoPerigo : styles.botaoPrimario}
-          disabled={ocupado}
-          onClick={onConfirmar}
-        >
-          {ocupado ? "Aguarde…" : confirmar}
-        </button>
+}) => {
+  // Esconde o menu inferior enquanto a folha está aberta: no iOS (backdrop-filter + teclado)
+  // ele ficava por cima da folha e tampava o botão Salvar.
+  useEffect(() => {
+    document.body.setAttribute("data-folha-aberta", "");
+    return () => document.body.removeAttribute("data-folha-aberta");
+  }, []);
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.fundo}
+        aria-label="Fechar"
+        onClick={onFechar}
+      />
+      <div
+        className={styles.folha}
+        role="dialog"
+        aria-modal="true"
+        aria-label={titulo}
+      >
+        <h2 className={styles.folhaTitulo}>{titulo}</h2>
+        {texto ? <p className={styles.texto}>{texto}</p> : null}
+        {children}
+        <div className={styles.acoes}>
+          <button
+            type="button"
+            className={styles.botaoSecundario}
+            onClick={onFechar}
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            className={perigo ? styles.botaoPerigo : styles.botaoPrimario}
+            disabled={ocupado}
+            onClick={onConfirmar}
+          >
+            {ocupado ? "Aguarde…" : confirmar}
+          </button>
+        </div>
       </div>
-    </div>
-  </>
-);
+    </>
+  );
+};
 
 /** Toast que some sozinho. */
 export const useToast = () => {
