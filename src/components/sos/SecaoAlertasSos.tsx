@@ -70,8 +70,15 @@ export const SecaoAlertasSos = ({ sosSirene }: Props) => {
       <p className={styles.alertasTexto}>Confira o volume de alarme.</p>
       {testeFalhou ? (
         <p className={styles.alertasErro} role="alert">
-          Não foi possível tocar o teste. Veja se as notificações estão ativas.
+          {estado?.notificacoesAtivas === false
+            ? "As notificações do Rolemoto estão desligadas no Android, por isso a sirene não toca. Ative em Ajustes."
+            : "Não foi possível tocar o teste. Veja se as notificações estão ativas."}
         </p>
+      ) : null}
+      {testeFalhou && estado?.notificacoesAtivas === false ? (
+        <button type="button" className={styles.alertasBotao} onClick={() => void abrirAjustes()}>
+          Abrir ajustes de notificação
+        </button>
       ) : null}
       {erro ? (
         <p className={styles.alertasErro} role="alert">Não foi possível salvar. Tente de novo.</p>

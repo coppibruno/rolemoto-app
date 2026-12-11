@@ -32,8 +32,17 @@ export const useAlertasSos = () => {
   }, [atualizar, nativo]);
 
   const testar = useCallback(async () => {
-    setTesteFalhou(!(await testarSirene()));
-  }, []);
+    // Build antigo: notify() não falha com o app bloqueado, então confere o estado antes.
+    const atual = await estadoSirene();
+    setEstado(atual);
+    if (atual?.notificacoesAtivas === false) {
+      setTesteFalhou(true);
+      return;
+    }
+    const ok = await testarSirene();
+    setTesteFalhou(!ok);
+    if (!ok) await atualizar();
+  }, [atualizar]);
 
   const abrirAjustes = useCallback(async () => {
     await abrirAjustesSirene();

@@ -83,7 +83,9 @@ public class SireneSosPlugin extends Plugin {
     public void abrirAjustesCanal(PluginCall call) {
         garantirCanal();
         Intent intent;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        // Com as notificações do app bloqueadas o Android não abre a tela do canal: vai para a do app.
+        boolean notificacoesAtivas = NotificationManagerCompat.from(getContext()).areNotificationsEnabled();
+        if (notificacoesAtivas && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             intent = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
                 .putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName())
                 .putExtra(Settings.EXTRA_CHANNEL_ID, CANAL_ID);
@@ -121,6 +123,11 @@ public class SireneSosPlugin extends Plugin {
     public void testar(PluginCall call) {
         garantirCanal();
         Context ctx = getContext();
+        // notify() não lança erro quando o app está bloqueado: falha em silêncio.
+        if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) {
+            call.reject("Notificações desativadas");
+            return;
+        }
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CANAL_ID)
             .setSmallIcon(ctx.getApplicationInfo().icon)
             .setContentTitle("Teste de sirene do SOS")
