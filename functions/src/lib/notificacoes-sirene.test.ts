@@ -58,6 +58,31 @@ describe("varianteSos (SPEC 079 §4)", () => {
   });
 });
 
+describe("push só com dados (SPEC 079 — sirene nativa)", () => {
+  const payload = {tipo: "sos", title: "t", body: "b", url: "/", roleId: "r", localId: "", eventoId: ""} as never;
+
+  it("sireneNativa liga somenteDados; sem ela (app antigo) segue com notification", () => {
+    expect(varianteSos(true, true, true).somenteDados).toBe(true);
+    expect(varianteSos(true, true, false).somenteDados).toBe(false);
+    expect(varianteSos(true, true).somenteDados).toBe(false);
+    expect(varianteSos(true, false, true).somenteDados).toBe(false);
+  });
+
+  it("mensagem sem bloco notification, com alertaNativo e prioridade alta", () => {
+    const m = mensagemNativa(["t"], payload, varianteSos(true, true, true));
+    expect(m.notification).toBeUndefined();
+    expect(m.data).toMatchObject({tipo: "sos", alertaNativo: "1", title: "t", body: "b"});
+    expect(m.android?.priority).toBe("high");
+    expect(m.android?.notification).toBeUndefined();
+  });
+
+  it("app antigo mantém notification e não manda alertaNativo", () => {
+    const m = mensagemNativa(["t"], payload, varianteSos(true, true, false));
+    expect(m.notification).toEqual({title: "t", body: "b"});
+    expect((m.data as Record<string, string>).alertaNativo).toBeUndefined();
+  });
+});
+
 describe("mensagemNativa do sos", () => {
   const payload = {tipo: "sos", title: "t", body: "b", url: "/", roleId: "r", localId: "", eventoId: ""} as never;
 

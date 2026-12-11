@@ -5,6 +5,7 @@ export type Dispositivo = {
   uid: string;
   plataforma: PlataformaDispositivo;
   sirene?: boolean;
+  sireneNativa?: boolean;
   createdAt: string;
   updatedAt: string;
 };

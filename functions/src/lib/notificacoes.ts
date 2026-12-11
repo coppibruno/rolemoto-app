@@ -93,16 +93,24 @@ export type VarianteSos = {
   somIos: typeof SOM_SIRENE_IOS | "default";
   /** `true` só no `sos_alerta`: o payload não manda `sound`, o canal define. */
   sirene: boolean;
+  /** `true`: push só com `data` — o app (serviço nativo) monta a notificação como alarme. */
+  somenteDados: boolean;
 };
 
 export const varianteSos = (
   dispositivoSirene: boolean | undefined,
   usuarioSosSirene: boolean | undefined,
+  dispositivoSireneNativa?: boolean,
 ): VarianteSos => {
   const sirene = dispositivoSirene === true && usuarioSosSirene !== false;
   return sirene ?
-    {canal: CANAL_SOS_ALERTA, somIos: SOM_SIRENE_IOS, sirene: true} :
-    {canal: CANAL_SOS, somIos: "default", sirene: false};
+    {
+      canal: CANAL_SOS_ALERTA,
+      somIos: SOM_SIRENE_IOS,
+      sirene: true,
+      somenteDados: dispositivoSireneNativa === true,
+    } :
+    {canal: CANAL_SOS, somIos: "default", sirene: false, somenteDados: false};
 };
 
 const CODIGOS_TOKEN_INVALIDO = new Set([
@@ -226,10 +234,14 @@ export const mensagemNativa = (
   variante: VarianteSos = varianteSos(false, false),
 ): MulticastMessage => ({
   tokens,
-  notification: {
-    title: payload.title,
-    body: payload.body,
-  },
+  // Só dados: o FCM desenha a notificação no volume de notificação (pode estar mudo) e,
+  // com o app aberto, nem desenha. O serviço nativo do app monta o alarme sempre.
+  ...(variante.somenteDados ? {} : {
+    notification: {
+      title: payload.title,
+      body: payload.body,
+    },
+  }),
   data: {
     tipo: payload.tipo,
     url: payload.url,
@@ -238,8 +250,9 @@ export const mensagemNativa = (
     eventoId: payload.eventoId,
     title: payload.title,
     body: payload.body,
+    ...(variante.somenteDados ? {alertaNativo: "1"} : {}),
   },
-  android: {
+  android: variante.somenteDados ? {priority: "high", ttl: 10 * 60 * 1000} : {
     priority: "high",
     notification: {
       // SPEC 073: canal `sos` (importância máxima, com som) criado no app.
@@ -355,8 +368,8 @@ const enviar = async (
       if (payload.tipo === "sos") {
         const sosSirene = await preferenciaSosSirene(uid);
         for (const item of dispositivos.filter((d) => ehNativo(d.plataforma))) {
-          const variante = varianteSos(item.sirene, sosSirene);
-          const chave = `${variante.canal}|${variante.somIos}`;
+          const variante = varianteSos(item.sirene, sosSirene, item.sireneNativa);
+          const chave = `${variante.canal}|${variante.somIos}|${variante.somenteDados}`;
           const grupo = grupos.get(chave) ?? {variante, tokens: []};
           grupo.tokens.push(item.token);
           grupos.set(chave, grupo);

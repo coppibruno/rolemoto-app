@@ -47,16 +47,22 @@ const plataformaDoBody = (
 };
 
 /** SPEC 079 — `undefined` = omitido (não grava o campo). */
-const sireneDoBody = (body: unknown): boolean | undefined | "invalida" => {
+const booleanoDoBody = (
+  body: unknown,
+  campo: "sirene" | "sireneNativa",
+): boolean | undefined | "invalida" => {
   if (!body || typeof body !== "object") {
     return undefined;
   }
-  const raw = (body as {sirene?: unknown}).sirene;
+  const raw = (body as Record<string, unknown>)[campo];
   if (raw === undefined || raw === null) {
     return undefined;
   }
   return typeof raw === "boolean" ? raw : "invalida";
 };
+
+const sireneDoBody = (body: unknown) => booleanoDoBody(body, "sirene");
+const sireneNativaDoBody = (body: unknown) => booleanoDoBody(body, "sireneNativa");
 
 dispositivosRouter.post("/", async (req: Request, res: Response) => {
   try {
@@ -84,12 +90,19 @@ dispositivosRouter.post("/", async (req: Request, res: Response) => {
       return;
     }
 
+    const sireneNativa = sireneNativaDoBody(req.body);
+    if (sireneNativa === "invalida") {
+      res.status(400).json({erro: "sireneNativa inválida"});
+      return;
+    }
+
     const existente = await dispositivoRepository.buscarPorToken(token);
     const dispositivo = await dispositivoRepository.upsert(
       uid,
       token,
       plataforma ?? "web",
       sirene,
+      sireneNativa,
     );
     log.info("Dispositivo", existente ? "Token atualizado" : "Token registrado", {
       uid,

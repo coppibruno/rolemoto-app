@@ -1,13 +1,9 @@
 package br.com.rolemoto.app.sirene;
 
-import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
-import android.media.AudioAttributes;
-import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 import androidx.core.app.NotificationCompat;
@@ -22,66 +18,26 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "SireneSos")
 public class SireneSosPlugin extends Plugin {
 
-    static final String CANAL_ID = "sos_alerta_v2";
+    static final String CANAL_ID = SireneSos.CANAL_ID;
     private static final int ID_TESTE = 79001;
-
-    private Uri uriSirene(Context ctx) {
-        return Uri.parse(
-            ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + ctx.getPackageName() + "/raw/sirene"
-        );
-    }
 
     private NotificationManager gerente() {
         return (NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
     }
 
-    /** Idempotente. Antes do Android 8 não há canais: o som sai do próprio push. */
-    private boolean garantirCanal() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            return true;
-        }
-        NotificationManager nm = gerente();
-        if (nm == null) {
-            return false;
-        }
-        // v1 foi criado em build sem o raw/sirene (removido pelo shrinker): sem som próprio.
-        if (nm.getNotificationChannel("sos_alerta") != null) {
-            nm.deleteNotificationChannel("sos_alerta");
-        }
-        if (nm.getNotificationChannel(CANAL_ID) != null) {
-            return true;
-        }
-        NotificationChannel canal = new NotificationChannel(
-            CANAL_ID,
-            "Sirene do SOS",
-            NotificationManager.IMPORTANCE_HIGH
-        );
-        canal.setDescription("Sirene quando alguém do seu rolê pede ajuda");
-        canal.setSound(
-            uriSirene(getContext()),
-            new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
-        );
-        canal.enableVibration(true);
-        canal.setVibrationPattern(new long[] { 0, 800, 300, 800, 300, 800, 300, 800 });
-        canal.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-        nm.createNotificationChannel(canal);
-        return true;
-    }
-
     @PluginMethod
     public void criarCanal(PluginCall call) {
-        boolean ok = garantirCanal();
+        boolean ok = SireneSos.garantirCanal(getContext());
         JSObject res = new JSObject();
         res.put("canalCriado", ok);
+        // Este build tem o SosMessagingService: o SOS pode ir só com dados e tocar como alarme.
+        res.put("receptorNativo", true);
         call.resolve(res);
     }
 
     @PluginMethod
     public void abrirAjustesCanal(PluginCall call) {
-        garantirCanal();
+        SireneSos.garantirCanal(getContext());
         Intent intent;
         // Com as notificações do app bloqueadas o Android não abre a tela do canal: vai para a do app.
         boolean notificacoesAtivas = NotificationManagerCompat.from(getContext()).areNotificationsEnabled();
@@ -121,24 +77,19 @@ public class SireneSosPlugin extends Plugin {
 
     @PluginMethod
     public void testar(PluginCall call) {
-        garantirCanal();
         Context ctx = getContext();
+        SireneSos.garantirCanal(ctx);
         // notify() não lança erro quando o app está bloqueado: falha em silêncio.
-        if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) {
+        if (!SireneSos.notificacoesAtivas(ctx)) {
             call.reject("Notificações desativadas");
             return;
         }
-        NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CANAL_ID)
-            .setSmallIcon(ctx.getApplicationInfo().icon)
-            .setContentTitle("Teste de sirene do SOS")
-            .setContentText("É assim que você será avisado se alguém do rolê pedir ajuda.")
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setAutoCancel(true);
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            b.setSound(uriSirene(ctx), android.media.AudioManager.STREAM_ALARM);
-        }
+        NotificationCompat.Builder b = SireneSos.montar(
+            ctx,
+            "Teste de sirene do SOS",
+            "É assim que você será avisado se alguém do rolê pedir ajuda.",
+            null
+        );
         try {
             NotificationManagerCompat.from(ctx).notify(ID_TESTE, b.build());
             call.resolve();

@@ -59,6 +59,14 @@
             android:name=".telemetria.GravacaoNotificacaoReceiver"
             android:exported="false" />
 
+        <!-- SPEC 079: recebe o push `sos` só com dados e toca a sirene como alarme. Prioridade acima dos
+             serviços dos plugins (que seguem tratando o resto: token e evento para o JS). -->
+        <service android:name=".sirene.SosMessagingService" android:exported="false">
+            <intent-filter android:priority="100">
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="rolemoto_push"

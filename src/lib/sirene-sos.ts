@@ -9,7 +9,7 @@ export type EstadoSirene = {
 };
 
 type SireneSosPlugin = {
-  criarCanal: () => Promise<{ canalCriado: boolean }>;
+  criarCanal: () => Promise<{ canalCriado: boolean; receptorNativo?: boolean }>;
   abrirAjustesCanal: () => Promise<void>;
   estado: () => Promise<EstadoSirene>;
   testar: () => Promise<void>;
@@ -24,6 +24,7 @@ export const sireneDisponivel = (): boolean =>
 export const ehAndroidNativo = (): boolean => Capacitor.getPlatform() === "android";
 
 let canalPromise: Promise<boolean> | null = null;
+let receptorNativo = false;
 
 /** Idempotente. `true` = o aparelho tem canal/som da sirene (vira `sirene: true` no registro). */
 export const prepararSirene = (): Promise<boolean> => {
@@ -32,9 +33,18 @@ export const prepararSirene = (): Promise<boolean> => {
   }
   canalPromise ??= plugin
     .criarCanal()
-    .then((r) => r.canalCriado === true)
+    .then((r) => {
+      receptorNativo = r.receptorNativo === true;
+      return r.canalCriado === true;
+    })
     .catch(() => false);
   return canalPromise;
+};
+
+/** O build tem o serviço nativo que monta a notificação do SOS como alarme. */
+export const sireneNativaDisponivel = async (): Promise<boolean> => {
+  await prepararSirene();
+  return receptorNativo;
 };
 
 export const estadoSirene = async (): Promise<EstadoSirene | null> => {

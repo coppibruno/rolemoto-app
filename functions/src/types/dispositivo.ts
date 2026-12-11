@@ -19,6 +19,8 @@ export type Dispositivo = {
   plataforma: PlataformaDispositivo;
   /** SPEC 079 — o app tem o canal `sos_alerta` (Android) ou `sirene.caf` (iOS). Ausente = false. */
   sirene?: boolean;
+  /** O app tem o serviço nativo que toca a sirene como alarme: o SOS vai só com dados. */
+  sireneNativa?: boolean;
   createdAt: string;
   updatedAt: string;
 };

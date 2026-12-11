@@ -10,6 +10,7 @@ export interface DispositivoRepository {
     token: string,
     plataforma?: PlataformaDispositivo,
     sirene?: boolean,
+    sireneNativa?: boolean,
   ): Promise<Dispositivo>;
   buscarPorToken(token: string): Promise<Dispositivo | null>;
   listarPorUid(uid: string): Promise<Dispositivo[]>;

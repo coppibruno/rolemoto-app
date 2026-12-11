@@ -8,10 +8,16 @@ export const dispositivosService = {
     token: string,
     plataforma: PlataformaDispositivo = "web",
     sirene?: boolean,
+    sireneNativa?: boolean,
   ) =>
     api<Dispositivo>("/dispositivos", {
       method: "POST",
-      body: JSON.stringify({ token, plataforma, ...(sirene === undefined ? {} : { sirene }) }),
+      body: JSON.stringify({
+        token,
+        plataforma,
+        ...(sirene === undefined ? {} : { sirene }),
+        ...(sireneNativa === undefined ? {} : { sireneNativa }),
+      }),
     }),
 
   remover: (token: string) =>
