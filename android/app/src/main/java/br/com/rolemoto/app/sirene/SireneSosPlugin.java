@@ -22,7 +22,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "SireneSos")
 public class SireneSosPlugin extends Plugin {
 
-    static final String CANAL_ID = "sos_alerta";
+    static final String CANAL_ID = "sos_alerta_v2";
     private static final int ID_TESTE = 79001;
 
     private Uri uriSirene(Context ctx) {
@@ -43,6 +43,10 @@ public class SireneSosPlugin extends Plugin {
         NotificationManager nm = gerente();
         if (nm == null) {
             return false;
+        }
+        // v1 foi criado em build sem o raw/sirene (removido pelo shrinker): sem som próprio.
+        if (nm.getNotificationChannel("sos_alerta") != null) {
+            nm.deleteNotificationChannel("sos_alerta");
         }
         if (nm.getNotificationChannel(CANAL_ID) != null) {
             return true;

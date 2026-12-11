@@ -45,8 +45,8 @@ beforeEach(() => {
 
 describe("varianteSos (SPEC 079 §4)", () => {
   it.each([
-    [true, true, "sos_alerta", "sirene.caf"],
-    [true, undefined, "sos_alerta", "sirene.caf"],
+    [true, true, "sos_alerta_v2", "sirene.caf"],
+    [true, undefined, "sos_alerta_v2", "sirene.caf"],
     [true, false, "sos", "default"],
     [false, true, "sos", "default"],
     [undefined, true, "sos", "default"],
@@ -63,7 +63,7 @@ describe("mensagemNativa do sos", () => {
 
   it("sirene: canal sos_alerta, sem defaultSound, iOS sirene.caf time-sensitive", () => {
     const m = mensagemNativa(["t"], payload, varianteSos(true, true));
-    expect(m.android?.notification).toEqual({channelId: "sos_alerta", priority: "max"});
+    expect(m.android?.notification).toEqual({channelId: "sos_alerta_v2", priority: "max"});
     expect(m.apns?.payload?.aps).toMatchObject({sound: "sirene.caf", "interruption-level": "time-sensitive"});
   });
 
@@ -89,7 +89,7 @@ describe("notificarSos agrupa por variante", () => {
     const canais = Object.fromEntries(
       mocks.enviar.mock.calls.map(([m]) => [m.tokens[0], m.android.notification.channelId]),
     );
-    expect(canais).toEqual({novo: "sos_alerta", velho: "sos"});
+    expect(canais).toEqual({novo: "sos_alerta_v2", velho: "sos"});
   });
 
   it("sosSirene=false força o canal sos mesmo em app novo", async () => {

@@ -82,7 +82,7 @@ const CANAL_NATIVO = "rolemoto_push";
 /** SPEC 073 — canal Android de alta importância para o push `sos`. */
 const CANAL_SOS = "sos";
 /** SPEC 079 — canal Android com a sirene (volume de alarme); só apps novos o criam. */
-const CANAL_SOS_ALERTA = "sos_alerta";
+const CANAL_SOS_ALERTA = "sos_alerta_v2";
 const SOM_SIRENE_IOS = "sirene.caf";
 
 /** SPEC 079 §4 — canal e som do push `sos` por dispositivo. */
