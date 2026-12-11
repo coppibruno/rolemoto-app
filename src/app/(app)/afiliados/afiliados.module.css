@@ -271,3 +271,98 @@
   outline: 2px solid var(--primary-container);
   outline-offset: 2px;
 }
+
+.numeroBotao {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: var(--touch-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary-container);
+  font: inherit;
+  cursor: pointer;
+}
+
+.numeroBotao .material-symbols-outlined {
+  font-size: 22px;
+}
+
+.contas {
+  padding-top: 8px;
+  border-top: 1px solid var(--outline-variant);
+}
+
+.contasVazio {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 14px;
+}
+
+.contasLista {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--touch-min);
+  padding: 6px 0;
+  color: var(--on-surface);
+  text-decoration: none;
+}
+
+.conta img,
+.contaSemFoto {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  object-fit: cover;
+}
+
+.contaSemFoto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+}
+
+.contaTextos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.contaNome,
+.contaApelido {
+  overflow: hidden;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.contaNome {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.contaApelido,
+.contaData {
+  color: var(--on-surface-variant);
+  font-size: 12px;
+}
+
+.contaData {
+  flex-shrink: 0;
+  font-family: "Plus Jakarta Sans", sans-serif;
+}

@@ -98,6 +98,7 @@
  * - /conversas/:id/mensagens/:mensagemId/curtida → PUT, DELETE
  * - /afiliados → GET, POST (admin)
  * - /afiliados/:codigo → PATCH (admin)
+ * - /afiliados/:codigo/contas → GET (admin)
  * - /publico/afiliados/:codigo/clique → POST (público, sem Bearer)
  * - /feed/amigos → GET
  * - /feed/amigos/novidades → GET
@@ -270,6 +271,7 @@ app.get("/", (_req: Request, res: Response) => {
       "/conversas/:id/mensagens/:mensagemId/curtida",
       "/afiliados",
       "/afiliados/:codigo",
+      "/afiliados/:codigo/contas",
       "/publico/afiliados/:codigo/clique",
       "/bloqueios",
       "/denuncias",

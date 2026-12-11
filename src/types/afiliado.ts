@@ -6,3 +6,12 @@ export type Afiliado = {
   createdAt: string;
   updatedAt: string;
 };
+
+/** Conta criada com o código do afiliado (`users.afiliadoCodigo`). */
+export type AfiliadoConta = {
+  uid: string;
+  nome: string;
+  apelido: string;
+  fotoUrl: string;
+  createdAt: string;
+};

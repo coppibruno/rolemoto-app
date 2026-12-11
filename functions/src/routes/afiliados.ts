@@ -18,6 +18,7 @@ import {afiliadoRepository} from "../repositories";
  * Links de afiliado — só admin. Sem DELETE: os números ficam.
  *
  * GET   /afiliados
+ * GET   /afiliados/:codigo/contas — contas que entraram com o código
  * POST  /afiliados
  * PATCH /afiliados/:codigo — só `{nome}`
  */
@@ -30,6 +31,19 @@ afiliadosRouter.use(exigirAdmin);
 afiliadosRouter.get("/", async (_req: Request, res: Response) => {
   try {
     res.json({itens: await afiliadoRepository.listar()});
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+afiliadosRouter.get("/:codigo/contas", async (req: Request, res: Response) => {
+  try {
+    const codigo = codigoAfiliado(param(req, "codigo"));
+    if (!codigo) {
+      res.status(404).json({erro: "Link não encontrado"});
+      return;
+    }
+    res.json({itens: await afiliadoRepository.listarContas(codigo)});
   } catch (error) {
     responderErro(res, error);
   }
