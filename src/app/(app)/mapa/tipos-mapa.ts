@@ -38,4 +38,6 @@ export type PropsMapaTela = {
   /** Toda parada de câmera (gesto ou ordem do app), para a tela lembrar onde estava. */
   onCamera: (centro: Coord, zoom: number) => void;
   onErro: (mensagem: string) => void;
+  /** O SDK nativo não abriu: a tela troca para o mapa web em vez de ficar vazia. */
+  onFalhaNativa?: () => void;
 };

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Capacitor } from "@capacitor/core";
+import { usarMapaNativo } from "@/lib/mapa/plataforma";
 import { mapaService } from "@/lib/mapa/mapa.service";
 import {
   CENTRO_SUL,
@@ -67,7 +67,9 @@ export const TelaMapa = () => {
     raio: params.get("raio"),
   });
 
-  const nativo = useMemo(() => typeof window !== "undefined" && Capacitor.isNativePlatform(), []);
+  // Mapa nativo só onde está validado; se ele falhar ao abrir (chave, plugin), cai no mapa web.
+  const [nativoFalhou, setNativoFalhou] = useState(false);
+  const nativo = useMemo(() => usarMapaNativo(), []) && !nativoFalhou;
 
   // Centro da busca: GPS/ponto escolhido, ou o Sul quando não há permissão (Q13).
   const [centroBusca, setCentroBusca] = useState<Coord | null>(null);
@@ -298,6 +300,10 @@ export const TelaMapa = () => {
       onMoverCentro: setCentroAtual,
       onCamera: (centro, zoom) => setCamera({ centro, zoom }),
       onErro: setErroMapa,
+      onFalhaNativa: () => {
+        setErroMapa("");
+        setNativoFalhou(true);
+      },
     } :
     null;
 

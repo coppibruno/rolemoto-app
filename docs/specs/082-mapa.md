@@ -291,3 +291,14 @@ Rota descartável `src/app/mapa-prova/page.tsx`, `@capacitor/google-maps@8.0.1`,
 - [ ] Traçados privados aparecem na camada da própria pessoa e em nenhum outro lugar.
 - [ ] A imagem 9:16 mostra os municípios pintados, os traçados sem os 500 m das pontas, os números e o link de convite. Compartilha pelo menu nativo.
 - [ ] O backfill processa todos os `rolestelemetria` existentes sem duplicar a contagem.
+
+## 12. iOS (E1 e E2)
+
+- **Hoje no iPhone o Mapa usa o mapa web (Leaflet/OSM)** dentro do WKWebView: funciona igual ao navegador e não depende de chave nem de build nativo novo. A tela escolhe o mapa em `src/lib/mapa/plataforma.ts`.
+- **Google Maps nativo no iPhone** (plugin `@capacitor/google-maps`, já suportado no iOS) fica desligado até ser testado num iPhone. Para ligar:
+  1. Na Mac: `npx cap sync ios` (o Capacitor inclui o plugin em `ios/App/CapApp-SPM/Package.swift`) e build no Xcode.
+  2. Criar a chave do **Maps SDK for iOS** no Google Cloud, restrita ao bundle id do app, e pôr em `NEXT_PUBLIC_GOOGLE_MAPS_IOS_API_KEY` (a chave web tem restrição de site e não serve).
+  3. Pôr `NEXT_PUBLIC_MAPA_NATIVO_IOS=1` e publicar o front.
+  4. Conferir no aparelho: HTML (busca, chips, card) por cima do mapa nativo, toque no card, agrupamento, trajeto, `setPadding` e os ícones dos pinos (`UIImage(named: "public/mapa/pino-*.png")`).
+- Se o SDK nativo não abrir (Android ou iOS), a tela cai sozinha no mapa web, sem ficar vazia.
+

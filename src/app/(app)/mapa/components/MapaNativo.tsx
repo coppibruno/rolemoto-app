@@ -3,6 +3,7 @@
 import { createElement, useEffect, useRef, useState } from "react";
 import type { GoogleMap } from "@capacitor/google-maps";
 import { ESTILO_MAPA_ESCURO } from "@/lib/google-maps";
+import { chaveMapaNativo } from "@/lib/mapa/plataforma";
 import {
   COR_TIPO,
   mesmoPonto,
@@ -132,7 +133,7 @@ export const MapaNativo = (props: PropsMapaTela) => {
         const mapa = await GoogleMap.create({
           id: ID_MAPA,
           element: elRef.current,
-          apiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "",
+          apiKey: chaveMapaNativo(),
           config: {
             center: p.centroInicial,
             zoom: p.zoomInicial,
@@ -199,6 +200,7 @@ export const MapaNativo = (props: PropsMapaTela) => {
         redesenharTudo();
       } catch (e) {
         propsRef.current.onErro(`Não foi possível abrir o mapa: ${String(e)}`);
+        propsRef.current.onFalhaNativa?.();
       }
     })();
     return () => {
