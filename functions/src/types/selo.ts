@@ -5,4 +5,6 @@ export type SeloPublico = {
   localId: string;
   nome: string;
   categoria: CategoriaLocal;
+  /** SPEC 082 — carimbo do passaporte Rota Biker: número do monumento. */
+  rotaBikerNumero?: number;
 };

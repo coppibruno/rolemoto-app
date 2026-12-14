@@ -53,7 +53,7 @@ export const useCheckinLocal = ({ local }: Props) => {
   const [checkinProprio, setCheckinProprio] = useState(local.checkinProprio);
   const [processando, setProcessando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const [seloNovo, setSeloNovo] = useState<string | null>(null);
+  const [seloNovo, setSeloNovo] = useState<{ nome: string; rotaBikerNumero: number | null } | null>(null);
 
   useEffect(() => {
     setCheckinProprio(local.checkinProprio);
@@ -89,7 +89,11 @@ export const useCheckinLocal = ({ local }: Props) => {
         accuracy,
       );
       setCheckinProprio(true);
-      setSeloNovo(resposta.seloNovo?.nome ?? null);
+      setSeloNovo(
+        resposta.seloNovo ?
+          { nome: resposta.seloNovo.nome, rotaBikerNumero: resposta.seloNovo.rotaBikerNumero ?? null } :
+          null,
+      );
       void recarregarPerfil();
     } catch (e) {
       const code = (e as GeolocationPositionError)?.code;

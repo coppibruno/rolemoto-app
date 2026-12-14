@@ -29,7 +29,11 @@ export const BlocoCheckinLocal = ({ local }: Props) => {
           {CHECKIN_FEITO}
         </p>
         {seloNovo ? (
-          <p className={styles.textoCheckin}>Selo desbloqueado: {seloNovo}</p>
+          <p className={styles.textoCheckin}>
+            {seloNovo.rotaBikerNumero ?
+              `Carimbo Rota Biker nº ${seloNovo.rotaBikerNumero} no seu passaporte!` :
+              `Selo desbloqueado: ${seloNovo.nome}`}
+          </p>
         ) : null}
         {!local.avaliado ? (
           <Link href={`/locais/${local.id}/avaliar`} className={styles.linkAvaliarCheckin}>
@@ -51,7 +55,7 @@ export const BlocoCheckinLocal = ({ local }: Props) => {
         <span className="material-symbols-outlined" aria-hidden>
           my_location
         </span>
-        {processando ? CHECKIN_PEDINDO_GPS : CTA_CHECKIN}
+        {processando ? CHECKIN_PEDINDO_GPS : local.rotaBiker ? "Estou aqui · pegar o carimbo" : CTA_CHECKIN}
       </button>
       {erro ? (
         <p className={styles.erroCheckin} role="alert">

@@ -941,3 +941,20 @@
   font-size: 14px;
   color: var(--secondary-container);
 }
+
+/* SPEC 082 — carimbo do passaporte Rota Biker (mesmo chip das paradas, em âmbar). */
+.chipCarimbo {
+  max-width: 220px;
+  border: 1px solid #f59e0b;
+  background: color-mix(in srgb, #f59e0b 14%, var(--surface-container-high));
+}
+
+.chipCarimbo .material-symbols-outlined {
+  color: #f59e0b;
+}
+
+.carimboNumero {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  color: #f59e0b;
+}

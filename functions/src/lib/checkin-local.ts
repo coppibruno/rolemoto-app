@@ -3,6 +3,7 @@ import {isCategoriaLocal} from "./tipo-local";
 import {
   agregadoCheckinVazio,
   aplicarCheckinUnico,
+  paraSeloDoLocal,
 } from "./selos";
 import {
   localRepository,
@@ -90,7 +91,12 @@ export const hidratarSelosSeVazio = async (
   return [...agregado.locaisVisitadosIds].reverse().flatMap((id) => {
     const local = porId.get(id);
     return local && isCategoriaLocal(local.categoria) ?
-      [{localId: local.id, nome: local.nome, categoria: local.categoria}] :
+      [paraSeloDoLocal(
+        local.id,
+        local.nome,
+        local.categoria,
+        local.rotaBiker === true ? local.rotaBikerNumero : null,
+      )] :
       [];
   });
 };
@@ -149,14 +155,17 @@ export const registrarCheckin = async (
     local.id,
     local.nome,
     isCategoriaLocal(local.categoria) ? local.categoria : "posto",
+    local.rotaBiker === true ? local.rotaBikerNumero : null,
   );
   if (proximo !== atual) {
     await usuarioRepository.salvarAgregadoCheckin(uid, proximo);
   }
 
+  const anterior = atual.selos.find((item) => item.localId === local.id);
+  const novoOuCarimbado = !anterior ||
+    (!anterior.rotaBikerNumero && Boolean(proximo.selos[0]?.rotaBikerNumero));
   const seloNovo =
-    proximo.selos[0]?.localId === local.id &&
-    !atual.selos.some((item) => item.localId === local.id) ?
+    proximo.selos[0]?.localId === local.id && novoOuCarimbado ?
       proximo.selos[0] :
       null;
 

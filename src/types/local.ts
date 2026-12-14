@@ -63,6 +63,9 @@ export interface Local {
   notaMedia: number;
   totalAvaliacoes: number;
   recomendacoesComboio: number;
+  /** SPEC 082 — monumento da Rota Biker (local comum com carimbo no check-in). */
+  rotaBiker?: boolean;
+  rotaBikerNumero?: number | null;
   createdAt: string;
   updatedAt: string;
   /** `GET /locais` e `GET /locais/:id`. `null` sem oferta no ar. */

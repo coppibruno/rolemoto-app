@@ -33,37 +33,55 @@ export const isSeloPublico = (valor: unknown): valor is SeloPublico => {
   );
 };
 
+/** Número do monumento só vale se for inteiro positivo. */
+export const numeroRotaBikerValido = (valor: unknown): number | null =>
+  typeof valor === "number" && Number.isInteger(valor) && valor > 0 && valor < 1000 ?
+    valor :
+    null;
+
 export const normalizarSelos = (valor: unknown): SeloPublico[] => {
   if (!Array.isArray(valor)) {
     return [];
   }
-  return valor.filter(isSeloPublico).map((item) => ({
-    localId: item.localId,
-    nome: item.nome.trim(),
-    categoria: item.categoria,
-  }));
+  return valor.filter(isSeloPublico).map((item) => {
+    const numero = numeroRotaBikerValido((item as {rotaBikerNumero?: unknown}).rotaBikerNumero);
+    return {
+      localId: item.localId,
+      nome: item.nome.trim(),
+      categoria: item.categoria,
+      ...(numero ? {rotaBikerNumero: numero} : {}),
+    };
+  });
 };
 
 export const paraSeloDoLocal = (
   localId: string,
   nome: string,
   categoria: CategoriaLocal,
-): SeloPublico => ({
-  localId,
-  nome: nome.trim(),
-  categoria,
-});
+  rotaBikerNumero?: number | null,
+): SeloPublico => {
+  const numero = numeroRotaBikerValido(rotaBikerNumero);
+  return {
+    localId,
+    nome: nome.trim(),
+    categoria,
+    ...(numero ? {rotaBikerNumero: numero} : {}),
+  };
+};
 
 export const aplicarCheckinUnico = (
   atual: AgregadoCheckinUsuario,
   localId: string,
   nome: string,
   categoria: CategoriaLocal,
+  rotaBikerNumero?: number | null,
 ): AgregadoCheckinUsuario => {
-  const selo = paraSeloDoLocal(localId, nome, categoria);
+  const selo = paraSeloDoLocal(localId, nome, categoria, rotaBikerNumero);
   const jaVisitou = atual.locaisVisitadosIds.includes(localId);
-  const jaTemSelo = atual.selos.some((item) => item.localId === localId);
-  if (jaVisitou && jaTemSelo) {
+  const existente = atual.selos.find((item) => item.localId === localId);
+  // Selo antigo de um ponto que depois virou Rota Biker ganha o número do carimbo.
+  const virouCarimbo = Boolean(existente && selo.rotaBikerNumero && !existente.rotaBikerNumero);
+  if (jaVisitou && existente && !virouCarimbo) {
     return atual;
   }
 
