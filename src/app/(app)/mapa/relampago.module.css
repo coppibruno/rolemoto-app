@@ -1,0 +1,394 @@
+/* SPEC 083 — rolê relâmpago: botão, sheet de criação e card. */
+
+.botao {
+  position: absolute;
+  z-index: 3;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 50%;
+  background: #ffc400;
+  color: #1a0d00;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.botao .material-symbols-outlined {
+  font-size: 30px;
+  font-variation-settings: "FILL" 1;
+}
+
+.aviso {
+  position: absolute;
+  z-index: 6;
+  left: 12px;
+  right: 12px;
+  bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-container-highest);
+  color: var(--on-surface);
+  font-size: 13px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
+.avisoBotao {
+  margin-left: 8px;
+  border: 0;
+  background: transparent;
+  color: #ffc400;
+  font-weight: 700;
+}
+
+/* Sheet de criação */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.folha {
+  width: 100%;
+  max-width: 560px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  padding: 12px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  border-radius: 20px 20px 0 0;
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+}
+
+.grip {
+  display: block;
+  width: 40px;
+  height: 4px;
+  margin: 0 auto 12px;
+  border-radius: 2px;
+  background: var(--outline-variant, #555);
+}
+
+.titulo {
+  margin: 0 0 4px;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.titulo .material-symbols-outlined {
+  color: #ffc400;
+  font-variation-settings: "FILL" 1;
+}
+
+.privacidade {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--on-surface-variant);
+}
+
+.campo {
+  display: block;
+  width: 100%;
+  margin: 0 0 4px;
+  padding: 12px;
+  border: 1px solid var(--outline-variant, #444);
+  border-radius: 10px;
+  background: var(--surface-container-lowest, #111);
+  color: var(--on-surface);
+  font: inherit;
+  font-size: 15px;
+  box-sizing: border-box;
+  resize: none;
+}
+
+.contador {
+  margin: 0 0 10px;
+  text-align: right;
+  font-size: 11px;
+  color: var(--on-surface-variant);
+}
+
+.fotoLinha {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+
+.secundario {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 42px;
+  border: 1px solid var(--outline-variant, #444);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--on-surface);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.secundario .material-symbols-outlined {
+  font-size: 20px;
+}
+
+.previa {
+  position: relative;
+  margin: 0 0 12px;
+}
+
+.previa img {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.previaRemover {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+}
+
+.rotulo {
+  margin: 4px 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--on-surface-variant);
+}
+
+.amigos {
+  max-height: 180px;
+  overflow-y: auto;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.amigo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--on-surface);
+  text-align: left;
+  font-size: 14px;
+}
+
+.amigoMarcado {
+  background: rgba(255, 196, 0, 0.18);
+}
+
+.avatar {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-container-highest);
+}
+
+.erro {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(220, 38, 38, 0.18);
+  color: #fca5a5;
+  font-size: 13px;
+}
+
+.publicar {
+  width: 100%;
+  height: 50px;
+  border: 0;
+  border-radius: 12px;
+  background: #ffc400;
+  color: #1a0d00;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.publicar:disabled {
+  opacity: 0.6;
+}
+
+/* Card */
+.card {
+  position: relative;
+  padding: 14px 16px 12px;
+  border-radius: 16px;
+  background: var(--surface-container-high);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+  border-top: 3px solid #ffc400;
+  max-height: 60dvh;
+  overflow-y: auto;
+}
+
+.cardTipo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #ffc400;
+}
+
+.cardTipo .material-symbols-outlined {
+  font-size: 16px;
+  font-variation-settings: "FILL" 1;
+}
+
+.fechar {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--on-surface-variant);
+}
+
+.cardTitulo {
+  margin: 4px 36px 4px 0;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 22px;
+  line-height: 24px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.cardFoto {
+  display: block;
+  width: 100%;
+  max-height: 120px;
+  margin: 6px 0;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.desc {
+  margin: 4px 0;
+  font-size: 14px;
+  line-height: 19px;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 3px 0;
+  font-size: 13px;
+  color: var(--on-surface-variant);
+}
+
+.meta .material-symbols-outlined {
+  font-size: 16px;
+}
+
+.pessoas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.pessoa {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px 2px 2px;
+  border-radius: 9999px;
+  background: var(--surface-container-highest);
+  font-size: 12px;
+}
+
+.pessoa .avatar {
+  width: 22px;
+  height: 22px;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.acao {
+  flex: 1 1 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 42px;
+  padding: 0 10px;
+  border: 1px solid #ffc400;
+  border-radius: 10px;
+  background: transparent;
+  color: #ffc400;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.acaoAtiva {
+  background: #ffc400;
+  color: #1a0d00;
+}
+
+.acaoNeutra {
+  border-color: var(--outline-variant, #555);
+  color: var(--on-surface);
+}
+
+.acao:disabled {
+  opacity: 0.55;
+}
+
+.denunciar {
+  margin-top: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-size: 12px;
+  text-decoration: underline;
+}
+
+.cardErro {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #fca5a5;
+}

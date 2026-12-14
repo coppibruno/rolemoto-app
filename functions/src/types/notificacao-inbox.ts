@@ -24,7 +24,10 @@ export type TipoNotificacaoInbox =
   | "sos"
   | "sos_resposta"
   | "organizador"
-  | "story_compartilhado";
+  | "story_compartilhado"
+  | "relampago_marcado"
+  | "relampago_perto"
+  | "relampago_cheguei";
 
 export type NotificacaoInbox = {
   id: string;

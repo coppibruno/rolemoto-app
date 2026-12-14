@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  COR_RELAMPAGO,
   COR_TIPO,
   JANELAS_MAPA_DIAS,
   RAIOS_MAPA_KM,
@@ -27,6 +28,9 @@ type Props = {
   onRodei: () => void;
   /** Rota Biker: o raio e o período não valem (todos os pontos do Brasil). */
   semRaio?: boolean;
+  /** SPEC 083 — interruptor "⚡ Relâmpago" (ligado por padrão). */
+  relampagoLigado: boolean;
+  onRelampago: () => void;
 };
 
 /** Topo (HTML sobre o mapa): "Ir para…", raio e chips de tipo. */
@@ -41,6 +45,8 @@ export const BarraFiltrosMapa = ({
   rodeiAtivo,
   onRodei,
   semRaio = false,
+  relampagoLigado,
+  onRelampago,
 }: Props) => {
   const [raioAberto, setRaioAberto] = useState(false);
   return (
@@ -100,6 +106,21 @@ export const BarraFiltrosMapa = ({
         </div>
       ) : null}
       <div className={styles.chips} role="group" aria-label="Tipos no mapa">
+        {rodeiAtivo ? null : (
+          <button
+            type="button"
+            aria-pressed={relampagoLigado}
+            className={styles.chip}
+            style={{
+              borderColor: COR_RELAMPAGO,
+              background: relampagoLigado ? COR_RELAMPAGO : "var(--surface-container-high)",
+              color: relampagoLigado ? "#1a0d00" : "var(--on-surface)",
+            }}
+            onClick={onRelampago}
+          >
+            ⚡ Relâmpago
+          </button>
+        )}
         {rodeiAtivo ? null : TIPOS_MAPA.map((t) => {
           const ativo = tipos.includes(t);
           return (

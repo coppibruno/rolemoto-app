@@ -9,12 +9,15 @@ import {
   validarBodyDenuncia,
 } from "../lib/moderacao";
 import {param} from "../lib/params";
+import {DENUNCIAS_PARA_OCULTAR} from "../lib/relampago";
+import {invalidarCacheRelampagos} from "../lib/relampago-servico";
 import {
   atividadeRepository,
   motoclubeRepository,
   bloqueioRepository,
   denunciaRepository,
   postFotoRepository,
+  relampagoRepository,
   seguirRepository,
   storyLocalRepository,
   usuarioRepository,
@@ -79,6 +82,10 @@ export const resolverAcusadoId = async (
     const clube = await motoclubeRepository.buscarPorId(alvoId);
     if (!clube || clube.status !== "ativo") return null;
     return clube.liderId ?? clube.criadoPor ?? null;
+  }
+  case "relampago": {
+    const relampago = await relampagoRepository.buscarPorId(alvoId);
+    return relampago?.criadorId ?? null;
   }
   default:
     return null;
@@ -210,6 +217,16 @@ denunciasRouter.post("/", async (req: Request, res: Response) => {
     if (resultado.tipo === "duplicada") {
       res.status(200).json({novo: false});
       return;
+    }
+    if (validado.alvoTipo === "relampago") {
+      // SPEC 083 Q9: 3 denunciantes distintos escondem o pin.
+      await relampagoRepository.denunciar(
+        validado.alvoId,
+        uid,
+        DENUNCIAS_PARA_OCULTAR,
+        new Date().toISOString(),
+      );
+      invalidarCacheRelampagos();
     }
     res.status(201).json({novo: true, id: resultado.id});
   } catch (error) {

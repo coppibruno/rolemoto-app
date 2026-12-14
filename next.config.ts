@@ -50,7 +50,7 @@ const nextConfig: NextConfig = {
     if (process.env.NEXT_PUBLIC_STORAGE_EMULATOR_HOST) {
       regras.push({
         source: "/v0/:path*",
-        destination: "http://127.0.0.1:9199/v0/:path*",
+        destination: `http://127.0.0.1:${process.env.STORAGE_EMULATOR_PROXY_PORT ?? "9199"}/v0/:path*`,
       });
     }
 

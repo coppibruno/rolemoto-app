@@ -35,6 +35,7 @@ import {
   conversaRepository,
   conviteEventoRepository,
   denunciaRepository,
+  relampagoRepository,
   dispositivoRepository,
   localRepository,
   notificacaoInboxRepository,
@@ -706,6 +707,15 @@ perfilRouter.delete("/", async (req: Request, res: Response) => {
       await bloqueioRepository.limparPorUsuario(uid);
     } catch (error) {
       log.warn("Perfil", "Falha ao remover bloqueios", {
+        uid,
+        ...erroDe(error),
+      });
+    }
+
+    try {
+      await relampagoRepository.limparPorUsuario(uid);
+    } catch (error) {
+      log.warn("Perfil", "Falha ao remover rolê relâmpago", {
         uid,
         ...erroDe(error),
       });

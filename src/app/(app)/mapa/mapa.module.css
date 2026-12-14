@@ -653,3 +653,24 @@
   font-size: 20px;
   color: var(--primary);
 }
+
+/* SPEC 083 — pino do rolê relâmpago pulsa (só no mapa web; o nativo usa ícone fixo). */
+@keyframes pulsoRelampago {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(255, 196, 0, 0.9)); }
+  50% { transform: scale(1.12); filter: drop-shadow(0 0 10px rgba(255, 196, 0, 0.95)); }
+}
+
+.pinoRelampago {
+  transform-origin: 50% 100%;
+  animation: pulsoRelampago 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pinoRelampago { animation: none; }
+}
+
+.chipRelampago {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

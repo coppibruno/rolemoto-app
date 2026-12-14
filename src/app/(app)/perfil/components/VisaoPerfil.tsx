@@ -12,6 +12,7 @@ import { SecaoAlertasSos } from "@/components/sos/SecaoAlertasSos";
 import { BotaoCriarSenha } from "./BotaoCriarSenha";
 import { BotaoExcluirConta } from "./BotaoExcluirConta";
 import { BotaoInstalarApp } from "./BotaoInstalarApp";
+import { AvisoRelampago } from "./AvisoRelampago";
 import { BotaoSair } from "./BotaoSair";
 import { CardCompletarPerfil } from "./CardCompletarPerfil";
 import { FaixaMeusPontos } from "./FaixaMeusPontos";
@@ -60,6 +61,7 @@ export const VisaoPerfil = ({ usuario, onEditar }: Props) => {
         {usuario.admin ? <Link href="/admin/motoclubes">Motoclubes — cadastro (admin)</Link> : null}
         {usuario.admin ? <LinkAdminOrganizadores /> : null}
         <SecaoAlertasSos sosSirene={usuario.sosSirene} />
+        {usuario.mapaLiberado ? <AvisoRelampago /> : null}
         <BotaoInstalarApp />
         <BotaoCriarSenha />
         <LinkMochilinha tipoConta={usuario.tipoConta} />

@@ -43,6 +43,9 @@ export type TipoPush =
   | "sos"
   | "sos_resposta"
   | "organizador"
+  | "relampago_marcado"
+  | "relampago_perto"
+  | "relampago_cheguei"
   | "mensagem";
 
 type PayloadPush = {
@@ -1049,5 +1052,68 @@ export const notificarOrganizador = async (
       eventoId: "",
       atorUid: dados.atorUid,
     });
+  });
+};
+
+const urlRelampago = (id: string): string => `/mapa?relampago=${encodeURIComponent(id)}`;
+
+/** SPEC 083 — "Fulano te marcou num rolê relâmpago". */
+export const notificarRelampagoMarcado = async (
+  marcadoId: string,
+  criadorId: string,
+  relampagoId: string,
+  nome: string,
+): Promise<ResultadoPush> => {
+  const frase = `${nome} te marcou num rolê relâmpago`;
+  return enviar(marcadoId, {
+    tipo: "relampago_marcado",
+    title: frase,
+    body: "Toque para ver no mapa",
+    url: urlRelampago(relampagoId),
+    roleId: "",
+    localId: "",
+    eventoId: "",
+    atorUid: criadorId,
+  });
+};
+
+/** SPEC 083 (E2) — "⚡ Rolê relâmpago a 2 km: [frase]". Sem foto. */
+export const notificarRelampagoPerto = async (
+  uid: string,
+  criadorId: string,
+  relampagoId: string,
+  distancia: string,
+  frase: string,
+): Promise<ResultadoPush> => {
+  const titulo = `⚡ Rolê relâmpago a ${distancia}${frase ? `: ${frase}` : ""}`;
+  return enviar(uid, {
+    tipo: "relampago_perto",
+    title: titulo,
+    body: "Toque para ver no mapa",
+    url: urlRelampago(relampagoId),
+    roleId: "",
+    localId: "",
+    eventoId: "",
+    atorUid: criadorId,
+  });
+};
+
+/** SPEC 083 — avisa o criador quando "Cheguei" passa de 0 para 1 e ao chegar a 5. */
+export const notificarRelampagoCheguei = async (
+  criadorId: string,
+  relampagoId: string,
+  total: number,
+): Promise<ResultadoPush> => {
+  const frase = total === 1 ?
+    "Alguém chegou no seu rolê relâmpago" :
+    `${total} pessoas chegaram no seu rolê relâmpago`;
+  return enviar(criadorId, {
+    tipo: "relampago_cheguei",
+    title: frase,
+    body: "Toque para ver no mapa",
+    url: urlRelampago(relampagoId),
+    roleId: "",
+    localId: "",
+    eventoId: "",
   });
 };

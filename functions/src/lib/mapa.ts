@@ -14,6 +14,7 @@ import {
 import {statusRole, type ConfigRoleAoVivo} from "./status-role";
 import {tipoDoDocumento} from "./tipo-local";
 import type {Evento} from "../types/evento";
+import type {RelampagoMapa} from "../types/relampago";
 import type {Local} from "../types/local";
 import type {Role} from "../types/role";
 
@@ -61,6 +62,8 @@ export type RespostaMapa = {
   pinos: PinoMapa[];
   geradoEm: string;
   truncado?: boolean;
+  /** SPEC 083 — rolês relâmpago ativos no raio (independem do filtro de tipo). */
+  relampagos?: RelampagoMapa[];
 };
 
 export type OrigemMapa = Coord & {raioKm: RaioMapaKm};

@@ -30,9 +30,56 @@ export type PinoMapa = {
   serieDia?: string;
   destino?: Coord;
   saidaOculta?: boolean;
+  /** SPEC 083 — pino sintético de um rolê relâmpago (`id` = `relampago:<id>`). */
+  relampago?: boolean;
 };
 
-export type RespostaMapa = { pinos: PinoMapa[]; geradoEm: string; truncado?: boolean };
+export type RespostaMapa = {
+  pinos: PinoMapa[];
+  geradoEm: string;
+  truncado?: boolean;
+  relampagos?: RelampagoMapa[];
+};
+
+/** SPEC 083 — rolê relâmpago (espelha `functions/src/types/relampago.ts`). */
+export type PessoaRelampago = { uid: string; nome: string; fotoUrl: string };
+
+export type RelampagoMapa = {
+  id: string;
+  lat: number;
+  lng: number;
+  frase: string;
+  descricao: string;
+  fotoUrl: string | null;
+  criadoEm: string;
+  expiraEm: string;
+  criador: PessoaRelampago;
+  marcados: PessoaRelampago[];
+  qtdIndo: number;
+  qtdCheguei: number;
+  minhaReacao: "indo" | "cheguei" | null;
+  souCriador: boolean;
+  souMarcado: boolean;
+  renovacoes: number;
+  reagentes?: Array<PessoaRelampago & { tipo: "indo" | "cheguei" }>;
+};
+
+export const PREFIXO_PINO_RELAMPAGO = "relampago:";
+export const ehPinoRelampago = (pino: Pick<PinoMapa, "id" | "relampago">): boolean =>
+  pino.relampago === true;
+
+/** O relâmpago entra no mapa como pino comum, por cima dos demais. */
+export const pinoDoRelampago = (r: RelampagoMapa): PinoMapa => ({
+  id: `${PREFIXO_PINO_RELAMPAGO}${r.id}`,
+  tipo: "role",
+  lat: r.lat,
+  lng: r.lng,
+  titulo: r.frase || "Rolê relâmpago",
+  aoVivo: true,
+  relampago: true,
+});
+
+export const COR_RELAMPAGO = "#FFC400";
 
 export type HorarioDiaLocal = {
   dia: string;
@@ -137,7 +184,9 @@ export const ZOOM_TRAJETOS = 12;
  * versão 17 do Android, então ele vem por URL (o plugin aceita `https:`): aparece sem exigir
  * versão nova do app e passa a ser lido do APK quando uma versão futura o incluir.
  */
-export const urlIconeNativo = (tipo: TipoMapa, aoVivo?: boolean): string =>
+export const urlIconeNativo = (tipo: TipoMapa, aoVivo?: boolean, relampago?: boolean): string =>
+  relampago ?
+    `${typeof window === "undefined" ? "https://www.rolemoto.com.br" : window.location.origin}/mapa/pino-relampago.png` :
   tipo === "rotabiker" ?
     "https://www.rolemoto.com.br/mapa/pino-rotabiker.png" :
     urlIconePino(tipo, aoVivo);

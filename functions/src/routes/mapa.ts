@@ -4,7 +4,8 @@ import {responderErro} from "../middleware/errors";
 import {rateLimitAutenticado} from "../middleware/rate-limit";
 import {exigirMapaLiberado} from "../middleware/mapa-liberado";
 import {carregarConfigRoleAoVivo} from "../lib/config-role-ao-vivo";
-import {log} from "../lib/log";
+import {erroDe, log} from "../lib/log";
+import {relampagosDoMapa} from "../lib/relampago-servico";
 import {distanciaViagemKm} from "../lib/mapa-viagem";
 import {
   criarCacheCurto,
@@ -173,8 +174,14 @@ mapaRouter.get("/", async (req: Request, res: Response) => {
     }
 
     const {pinos: finais, truncado} = limitarPinos(pinos, origem);
+    // SPEC 083: o relâmpago não segue o filtro de tipo. Falha dele não derruba o mapa.
+    const relampagos = await relampagosDoMapa(uid, origem, bloqueados, agora).catch((e) => {
+      log.warn("mapa", "falha ao ler relâmpagos", {...erroDe(e)});
+      return [];
+    });
     const resposta: RespostaMapa = {
       pinos: finais,
+      relampagos,
       geradoEm: new Date(agora).toISOString(),
       ...(truncado ? {truncado: true} : {}),
     };

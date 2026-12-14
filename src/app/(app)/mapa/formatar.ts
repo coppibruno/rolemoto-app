@@ -36,3 +36,18 @@ export const statusAberto = (card: CardLocal): string =>
   labelStatusAberto(card as never);
 
 export const estaAberto = (card: CardLocal): boolean => estaAbertoAgora(card as never);
+
+/** SPEC 083 — "há 7 min". */
+export const haMinutos = (iso: string, agora: number = Date.now()): string => {
+  const min = Math.max(0, Math.round((agora - Date.parse(iso)) / 60000));
+  if (min < 1) return "agora";
+  if (min < 60) return `há ${min} min`;
+  const h = Math.floor(min / 60);
+  return `há ${h} h${min % 60 ? ` ${min % 60} min` : ""}`;
+};
+
+export const restanteTexto = (iso: string, agora: number = Date.now()): string => {
+  const min = Math.max(0, Math.round((Date.parse(iso) - agora) / 60000));
+  if (min < 60) return `${min} min`;
+  return `${Math.floor(min / 60)} h ${min % 60} min`;
+};

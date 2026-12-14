@@ -44,6 +44,10 @@ export const iconeDoTipo = (tipo: TipoNotificacaoInbox): string => {
       return "how_to_reg";
     case "resposta_evento":
       return "event_available";
+    case "relampago_marcado":
+    case "relampago_perto":
+    case "relampago_cheguei":
+      return "bolt";
     case "sos":
       return "sos";
     case "sos_resposta":

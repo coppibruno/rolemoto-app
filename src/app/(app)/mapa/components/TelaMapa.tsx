@@ -18,11 +18,19 @@ import {
   type Coord,
   type PinoMapa,
   type TrajetoMapa,
+  PREFIXO_PINO_RELAMPAGO,
+  pinoDoRelampago,
+  type RelampagoMapa,
 } from "@/lib/mapa/tipos";
+import { relampagoService } from "@/lib/mapa/relampago.service";
 import { useLocalizacaoFeed } from "../../feed/hooks/useLocalizacaoFeed";
 import { SeletorLocalizacao } from "../../feed/components/SeletorLocalizacao";
 import { useFiltrosMapa } from "../hooks/useFiltrosMapa";
 import { usePinosMapa } from "../hooks/usePinosMapa";
+import { useRelampagos } from "../hooks/useRelampagos";
+import { CardRelampago } from "./CardRelampago";
+import { SheetCriarRelampago } from "./SheetCriarRelampago";
+import estilosRelampago from "../relampago.module.css";
 import type { ComandoCamera, PropsMapaTela } from "../tipos-mapa";
 import { useEstadoRetorno } from "@/hooks/useEstadoRetorno";
 import { BarraFiltrosMapa } from "./BarraFiltrosMapa";
@@ -125,6 +133,30 @@ export const TelaMapa = () => {
 
   // "Onde já rodei" (E2): camada pessoal no lugar dos pinos.
   const [rodei, setRodei] = useState(false);
+
+  // SPEC 083 — rolê relâmpago: sobreposição independente dos chips de tipo.
+  const [relampagoLigado, setRelampagoLigado] = useState(true);
+  const [criandoRelampago, setCriandoRelampago] = useState(false);
+  const [avisoGps, setAvisoGps] = useState(false);
+  const { relampagos, atualizar: atualizarRelampagos, adicionar: adicionarRelampago } = useRelampagos({
+    centro: centroBusca,
+    raioKm: filtros.raioKm,
+    ativo: pronto && !rodei && relampagoLigado,
+  });
+  const relampagosVisiveis = useMemo(
+    () => (relampagoLigado && !rodei ? relampagos : []),
+    [relampagoLigado, rodei, relampagos],
+  );
+  const pinosRelampago = useMemo(() => relampagosVisiveis.map(pinoDoRelampago), [relampagosVisiveis]);
+  const pinosNoMapa = useMemo(() => [...pinos, ...pinosRelampago], [pinos, pinosRelampago]);
+
+  // Última posição conhecida (para o push de proximidade): no máximo 1 vez por abertura do Mapa.
+  const posicaoEnviada = useRef(false);
+  useEffect(() => {
+    if (posicaoEnviada.current || !ponto || ponto.origem !== "gps") return;
+    posicaoEnviada.current = true;
+    relampagoService.posicao(ponto.lat, ponto.lng).catch(() => undefined);
+  }, [ponto]);
   const desbravado = useDesbravado(rodei);
   // Rota Biker: pontos fixos pelo Brasil, sem raio.
   const rotaBikerAtivo = !rodei && filtros.tipos.length === 1 && filtros.tipos[0] === "rotabiker";
@@ -195,6 +227,14 @@ export const TelaMapa = () => {
     (pino: PinoMapa) => {
       setLista(null);
       setSelecionado(pino);
+      if (pino.relampago) {
+        // O card do relâmpago já vem completo na lista: não há `/mapa/item`.
+        pedido.current += 1;
+        setCard(null);
+        setTrajeto(null);
+        setErroCard(false);
+        return;
+      }
       carregarCard(pino);
     },
     [carregarCard],
@@ -225,15 +265,69 @@ export const TelaMapa = () => {
       document.removeEventListener("touchstart", marcar, true);
     };
   }, []);
+  // Depois de publicar um relâmpago o card abre sozinho: toque atrasado do mapa não o fecha.
+  const protegerSelecaoAte = useRef(0);
   const tocarVazio = useCallback(() => {
     if (Date.now() - ultimoToqueHtml.current < 700) return;
+    if (Date.now() < protegerSelecaoAte.current) return;
     fechar();
   }, [fechar]);
 
   // Pino que sumiu da busca nova não fica com card órfão.
   useEffect(() => {
+    if (selecionado?.relampago) return;
     if (selecionado && carregou && !carregando && !pinos.some((p) => p.id === selecionado.id)) fechar();
   }, [pinos, carregando, carregou, selecionado, fechar]);
+
+  // Relâmpago que acabou (ou foi encerrado/escondido) some junto com o card.
+  const relampagoSelecionado: RelampagoMapa | null = selecionado?.relampago ?
+    relampagosVisiveis.find((r) => `${PREFIXO_PINO_RELAMPAGO}${r.id}` === selecionado.id) ?? null :
+    null;
+  const relampagosCarregados = useRef(false);
+  useEffect(() => {
+    if (relampagos.length > 0) relampagosCarregados.current = true;
+  }, [relampagos]);
+  useEffect(() => {
+    if (selecionado?.relampago && !relampagoSelecionado && relampagosCarregados.current) fechar();
+  }, [selecionado, relampagoSelecionado, fechar]);
+
+  // Link de push (`/mapa?relampago=ID`): abre o card do pin assim que ele chegar.
+  const relampagoDoLink = params.get("relampago");
+  const linkTratado = useRef<string | null>(null);
+  useEffect(() => {
+    if (!relampagoDoLink || linkTratado.current === relampagoDoLink) return;
+    const alvo = relampagos.find((r) => r.id === relampagoDoLink);
+    if (!alvo) return;
+    linkTratado.current = relampagoDoLink;
+    selecionar(pinoDoRelampago(alvo));
+    irPara({ lat: alvo.lat, lng: alvo.lng }, 15);
+  }, [relampagoDoLink, relampagos, selecionar, irPara]);
+
+  const aoCriarRelampago = useCallback(
+    (r: RelampagoMapa) => {
+      protegerSelecaoAte.current = Date.now() + 2500;
+      setCriandoRelampago(false);
+      setRelampagoLigado(true);
+      adicionarRelampago(r);
+      selecionar(pinoDoRelampago(r));
+      // Depois de publicar, o mapa centraliza no pin.
+      irPara({ lat: r.lat, lng: r.lng }, 15);
+    },
+    [adicionarRelampago, selecionar, irPara],
+  );
+
+  // GPS negado: aviso em vez da sheet. Consulta a permissão de agora, não a lembrada de antes.
+  const abrirCriarRelampago = async () => {
+    let negado = status === "negado";
+    try {
+      const estado = await navigator.permissions?.query({ name: "geolocation" });
+      if (estado) negado = estado.state === "denied";
+    } catch {
+      // Sem a API de permissões (WebView antigo): vale o que a tela já sabia.
+    }
+    setAvisoGps(negado);
+    setCriandoRelampago(!negado);
+  };
 
   // Altura do painel de baixo (card ou lista), para o `setPadding` do mapa.
   const painelRef = useRef<HTMLDivElement | null>(null);
@@ -303,7 +397,7 @@ export const TelaMapa = () => {
 
   const propsMapa: PropsMapaTela | null = inicial ?
     {
-      pinos: rodei ? [] : pinos,
+      pinos: rodei ? [] : pinosNoMapa,
       selecionadoId: selecionado?.id ?? null,
       centroInicial: inicial.centro,
       zoomInicial: inicial.zoom,
@@ -353,7 +447,7 @@ export const TelaMapa = () => {
       setRodei(salvo.rodei);
       if (salvo.selecionado && !salvo.rodei) {
         setSelecionado(salvo.selecionado);
-        carregarCard(salvo.selecionado, false);
+        if (!salvo.selecionado.relampago) carregarCard(salvo.selecionado, false);
       }
     },
   );
@@ -377,6 +471,8 @@ export const TelaMapa = () => {
         onRaio={trocarRaio}
         onIrPara={(lat, lng) => irPara({ lat, lng }, 11)}
         semRaio={rotaBikerAtivo}
+        relampagoLigado={relampagoLigado}
+        onRelampago={() => setRelampagoLigado((v) => !v)}
         rodeiAtivo={rodei}
         onRodei={() => {
           fechar();
@@ -417,6 +513,36 @@ export const TelaMapa = () => {
         <span className="material-symbols-outlined" aria-hidden>view_list</span>
         Lista
       </Link>
+
+      {rodei ? null : (
+        <button
+          type="button"
+          className={estilosRelampago.botao}
+          style={{ bottom: `calc(${paddingInferior || ALTURA_MENU_PX + (vazio ? 110 : 0)}px + 76px + env(safe-area-inset-bottom, 0px))` }}
+          onClick={() => void abrirCriarRelampago()}
+          aria-label="Criar rolê relâmpago"
+          data-card-mapa
+        >
+          <span className="material-symbols-outlined" aria-hidden>bolt</span>
+        </button>
+      )}
+
+      {avisoGps ? (
+        <div className={estilosRelampago.aviso} role="alert" data-card-mapa>
+          Para criar um rolê relâmpago o Rolemoto precisa da sua localização. Ative o GPS e permita o acesso
+          nos ajustes do aparelho.
+          <button type="button" className={estilosRelampago.avisoBotao} onClick={() => { setAvisoGps(false); setCriandoRelampago(true); }}>
+            Tentar de novo
+          </button>
+          <button type="button" className={estilosRelampago.avisoBotao} onClick={() => setAvisoGps(false)}>
+            Fechar
+          </button>
+        </div>
+      ) : null}
+
+      {criandoRelampago ? (
+        <SheetCriarRelampago onFechar={() => setCriandoRelampago(false)} onCriado={aoCriarRelampago} />
+      ) : null}
 
       {rodei ? null : (
       <button
@@ -470,7 +596,15 @@ export const TelaMapa = () => {
       ) : null}
 
       <div ref={painelRef} className={styles.painel}>
-        {selecionado ? (
+        {relampagoSelecionado ? (
+          <CardRelampago
+            relampago={relampagoSelecionado}
+            origem={ponto ? { lat: ponto.lat, lng: ponto.lng } : null}
+            onFechar={fechar}
+            onMudou={() => void atualizarRelampagos()}
+          />
+        ) : null}
+        {selecionado && !selecionado.relampago ? (
           <CardPreviaMapa
             pino={selecionado}
             card={card}

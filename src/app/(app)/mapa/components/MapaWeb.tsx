@@ -22,7 +22,8 @@ const agrupar = (map: Leaflet.Map, pinos: PinoMapa[]): Grupo[] => {
   const celulas = new Map<string, Grupo>();
   for (const pino of pinos) {
     const p = map.project([pino.lat, pino.lng]);
-    const chave = `${Math.floor(p.x / CELULA_PX)}:${Math.floor(p.y / CELULA_PX)}`;
+    // O relâmpago nunca entra num grupo: fica solto, por cima.
+    const chave = pino.relampago ? `r:${pino.id}` : `${Math.floor(p.x / CELULA_PX)}:${Math.floor(p.y / CELULA_PX)}`;
     const g = celulas.get(chave);
     if (g) g.pinos.push(pino);
     else celulas.set(chave, { pinos: [pino], x: p.x, y: p.y });
@@ -61,11 +62,11 @@ export const MapaWeb = (props: PropsMapaTela) => {
         const h = sel ? 68 : 52;
         const icone = L.divIcon({
           className: styles.pinoWeb,
-          html: `<img src="/${urlIconePino(pino.tipo, pino.aoVivo)}" width="${w}" height="${h}" alt="" draggable="false" />`,
+          html: `<img src="${pino.relampago ? "/mapa/pino-relampago.png" : `/${urlIconePino(pino.tipo, pino.aoVivo)}`}" class="${pino.relampago ? styles.pinoRelampago : ""}" width="${w}" height="${h}" alt="" draggable="false" />`,
           iconSize: [w, h],
           iconAnchor: [w / 2, h],
         });
-        L.marker([pino.lat, pino.lng], { icon: icone, zIndexOffset: sel ? 1000 : 0, keyboard: false })
+        L.marker([pino.lat, pino.lng], { icon: icone, zIndexOffset: pino.relampago ? 2000 : sel ? 1000 : 0, keyboard: false })
           .on("click", (e) => {
             L.DomEvent.stopPropagation(e);
             propsRef.current.onSelecionar(pino);

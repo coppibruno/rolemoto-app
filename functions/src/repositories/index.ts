@@ -32,6 +32,8 @@ import {
 import {
   FirestoreTelemetriaSessaoRepository,
 } from "./firestore/firestore-telemetria-sessao.repository";
+import {FirestoreRelampagoRepository} from "./firestore/firestore-relampago.repository";
+import type {RelampagoRepository} from "./interfaces/relampago.repository";
 import type {UsuarioRepository} from "./interfaces/usuario.repository";
 import type {ComentarioCurtidaRepository} from "./interfaces/comentario-curtida.repository";
 import {
@@ -267,3 +269,7 @@ export const presencaComboioRepository: PresencaComboioRepository =
 /** Curtidas de comentário (`comentariocurtida`), de foto e de item do Início. */
 export const comentarioCurtidaRepository: ComentarioCurtidaRepository =
   new FirestoreComentarioCurtidaRepository();
+
+/** SPEC 083 — rolê relâmpago (`relampagos`, `relampagosreacoes`, `usuariosposicao`). */
+export const relampagoRepository: RelampagoRepository =
+  new FirestoreRelampagoRepository();

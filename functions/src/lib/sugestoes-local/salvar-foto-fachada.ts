@@ -7,7 +7,8 @@ const urlDownload = (caminho: string, token: string): string => {
   const encoded = encodeURIComponent(caminho);
   const emulador = process.env.FIREBASE_STORAGE_EMULATOR_HOST?.trim();
   if (emulador) {
-    const host = emulador
+    // Só no emulador: o celular não alcança 127.0.0.1, então o host público pode ser outro.
+    const host = (process.env.FOTO_EMULADOR_HOST?.trim() || emulador)
       .replace(/^https?:\/\//, "")
       .replace(/^0\.0\.0\.0/, "127.0.0.1");
     return `http://${host}/v0/b/${BUCKET}/o/${encoded}?alt=media&token=${token}`;
@@ -22,7 +23,7 @@ const urlDownload = (caminho: string, token: string): string => {
   ].join("");
 };
 
-const gravarFoto = async (
+export const gravarFoto = async (
   caminho: string,
   bytes: Buffer,
   contentType: string,

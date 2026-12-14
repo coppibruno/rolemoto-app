@@ -173,10 +173,17 @@ import {meuMotoclubeRouter, motoclubesRouter} from "./routes/motoclubes";
 import {adminMotoclubesRouter} from "./routes/admin-motoclubes";
 import {sosRolesRouter, sosRouter} from "./routes/sos";
 import {corsOrigins} from "./lib/cors-origins";
+import {
+  relampagoFotoRouter,
+  relampagoInternoRouter,
+  relampagosRouter,
+} from "./routes/relampagos";
 
 setGlobalOptions({maxInstances: 10});
 
 const app = express();
+// SPEC 083: a foto do relâmpago é binária; precisa vir antes do parser JSON global.
+app.use("/relampagos/:id/foto", relampagoFotoRouter);
 app.use(express.json());
 
 app.get("/", (_req: Request, res: Response) => {
@@ -249,6 +256,7 @@ app.get("/", (_req: Request, res: Response) => {
       "/sugestoes-eventos",
       "/feed/contagens",
       "/mapa",
+      "/relampagos",
       "/mapa/item/:tipo/:id",
       "/desbravado",
       "/mapas/carga",
@@ -345,6 +353,8 @@ app.use("/atividades", atividadesRouter);
 app.use("/notificacoes", notificacoesRouter);
 app.use("/bloqueios", bloqueiosRouter);
 app.use("/denuncias", denunciasRouter);
+app.use("/relampagos", relampagosRouter);
+app.use("/interno/relampagos", relampagoInternoRouter);
 app.use("/mochilinha", mochilinhaRouter);
 app.use("/admin/usuarios", adminUsuariosRouter);
 app.use("/admin/organizadores", adminOrganizadoresRouter);
