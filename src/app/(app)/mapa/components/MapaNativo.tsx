@@ -218,8 +218,8 @@ export const MapaNativo = (props: PropsMapaTela) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const desenharPinos = () =>
-    fila(async () => {
+  /** Sem fila: quem chama já está dentro dela (ou usa `desenharPinos`). */
+  const redesenharPinosAgora = async () => {
       const mapa = mapaRef.current;
       if (!mapa) return;
       const antigos = [...marcadores.current.keys()];
@@ -237,7 +237,9 @@ export const MapaNativo = (props: PropsMapaTela) => {
       if (selecionadoId && marcadorDe.current.has(selecionadoId)) {
         selecionadoDesenhado.current = selecionadoId;
       }
-    });
+  };
+
+  const desenharPinos = () => fila(redesenharPinosAgora);
 
   const trocarSelecionado = () =>
     fila(async () => {
@@ -279,6 +281,9 @@ export const MapaNativo = (props: PropsMapaTela) => {
         agrupando.current = querAgrupar;
         if (querAgrupar) await mapa.enableClustering(3);
         else await mapa.disableClustering();
+        // Trocar o agrupamento recria os marcadores no plugin: os IDs que a tela guardou ficam
+        // velhos e o toque num segundo pino não achava o item. Redesenha para renovar os IDs.
+        await redesenharPinosAgora();
       }
       if (querAgrupar) return;
       if (!trajeto) return;

@@ -209,6 +209,9 @@
 }
 
 .chips {
+  /* No app nativo o mapa fica atrás: sem isto o gesto na horizontal vai para o mapa. */
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
   display: flex;
   gap: 6px;
   overflow-x: auto;
