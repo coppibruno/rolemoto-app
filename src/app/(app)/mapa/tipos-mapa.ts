@@ -5,6 +5,8 @@ export type ComandoCamera = {
   id: number;
   centro: Coord;
   zoom: number;
+  /** Se vier, a câmera enquadra todos estes pontos em vez de ir para `centro`/`zoom`. */
+  pontos?: Coord[];
 };
 
 /** "Onde já rodei" (E2): traçados e contornos das cidades desbravadas. */

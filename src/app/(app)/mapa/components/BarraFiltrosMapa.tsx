@@ -25,6 +25,8 @@ type Props = {
   /** E2: camada pessoal ligada esconde os tipos. */
   rodeiAtivo: boolean;
   onRodei: () => void;
+  /** Rota Biker: o raio e o período não valem (todos os pontos do Brasil). */
+  semRaio?: boolean;
 };
 
 /** Topo (HTML sobre o mapa): "Ir para…", raio e chips de tipo. */
@@ -38,12 +40,19 @@ export const BarraFiltrosMapa = ({
   onIrPara,
   rodeiAtivo,
   onRodei,
+  semRaio = false,
 }: Props) => {
   const [raioAberto, setRaioAberto] = useState(false);
   return (
     <div className={styles.topo} data-card-mapa>
       <div className={styles.topoLinha}>
         <BuscaMunicipio onEscolher={onIrPara} />
+        {semRaio ? (
+          <span className={styles.botaoRaio} role="status">
+            <span className="material-symbols-outlined" aria-hidden>public</span>
+            Todo o Brasil
+          </span>
+        ) : (
         <button
           type="button"
           className={styles.botaoRaio}
@@ -54,8 +63,9 @@ export const BarraFiltrosMapa = ({
           <span className="material-symbols-outlined" aria-hidden>radar</span>
           {raioKm} km · {dias} d
         </button>
+        )}
       </div>
-      {raioAberto ? (
+      {raioAberto && !semRaio ? (
         <div className={styles.filtroPainel}>
           <p className={styles.filtroRotulo}>Raio da busca</p>
           <div className={styles.raios} role="radiogroup" aria-label="Raio da busca">

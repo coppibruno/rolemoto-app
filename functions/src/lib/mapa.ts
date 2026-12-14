@@ -273,7 +273,10 @@ export const pinosDeLocais = (
       tipos.includes(doc);
     if (!incluir) continue;
     if (bloqueados.has(local.criadorId)) continue;
-    if (!dentro(origem, local)) continue;
+    // Com o filtro Rota Biker ligado o raio não vale: os monumentos são poucos e espalhados
+    // pelo Brasil, e a pessoa quer ver todos.
+    const semRaio = rota && tipos.includes("rotabiker");
+    if (!semRaio && !dentro(origem, local)) continue;
     pinos.push({
       id: local.id,
       tipo: rota ? "rotabiker" : doc,

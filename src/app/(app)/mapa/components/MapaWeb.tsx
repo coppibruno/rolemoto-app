@@ -222,6 +222,14 @@ export const MapaWeb = (props: PropsMapaTela) => {
     const mapa = mapaRef.current;
     if (!c || !mapa) return;
     programatico.current = Date.now() + 600;
+    const L = L_ref.current;
+    if (L && c.pontos && c.pontos.length > 1) {
+      mapa.fitBounds(
+        L.latLngBounds(c.pontos.map((p) => [p.lat, p.lng] as [number, number])),
+        { padding: [60, 60], animate: false },
+      );
+      return;
+    }
     mapa.setView([c.centro.lat, c.centro.lng], Math.round(c.zoom), { animate: false });
   }, [props.comando]);
 

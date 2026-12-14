@@ -283,6 +283,12 @@ describe("Rota Biker", () => {
     expect(pinosDeLocais([servico], origem, ["rotabiker"], new Set())).toHaveLength(0);
     expect(pinosDeLocais([servico], origem, ["servico"], new Set())[0].tipo).toBe("servico");
   });
+  it("no filtro Rota Biker o raio não vale: pega todos, inclusive de outro estado", () => {
+    const longe = local({id: "rb-ba", rotaBiker: true, rotaBikerNumero: 39, lat: -17.34, lng: -39.21});
+    expect(pinosDeLocais([longe], origem, ["rotabiker"], new Set())).toHaveLength(1);
+    // no filtro Locais o raio continua valendo
+    expect(pinosDeLocais([longe], origem, ["local"], new Set())).toHaveLength(0);
+  });
   it("a query aceita o tipo rotabiker", () => {
     expect(validarQueryMapa({lat: "1", lng: "1", tipos: "rotabiker"})).toMatchObject({tipos: ["rotabiker"]});
   });

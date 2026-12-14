@@ -418,6 +418,10 @@ export const MapaNativo = (props: PropsMapaTela) => {
     if (!c || !prontoRef.current) return;
     void fila(async () => {
       ignorarIdle();
+      if (c.pontos && c.pontos.length > 1) {
+        await mapaRef.current?.fitBounds(limites(c.pontos) as never, 60);
+        return;
+      }
       await mapaRef.current?.setCamera({
         coordinate: c.centro,
         zoom: c.zoom,

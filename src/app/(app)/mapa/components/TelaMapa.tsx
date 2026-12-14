@@ -126,7 +126,29 @@ export const TelaMapa = () => {
   // "Onde já rodei" (E2): camada pessoal no lugar dos pinos.
   const [rodei, setRodei] = useState(false);
   const desbravado = useDesbravado(rodei);
+  // Rota Biker: pontos fixos pelo Brasil, sem raio.
+  const rotaBikerAtivo = !rodei && filtros.tipos.length === 1 && filtros.tipos[0] === "rotabiker";
   const compartilharMapa = useCompartilharDesbravado(desbravado.dados, desbravado.malha);
+
+  // Ao escolher Rota Biker, a câmera enquadra todos os pontos que chegarem.
+  const enquadradoRB = useRef(false);
+  useEffect(() => {
+    if (!rotaBikerAtivo) {
+      enquadradoRB.current = false;
+      return;
+    }
+    // Só com pinos Rota Biker: logo após trocar de chip ainda estão na tela os do tipo anterior.
+    if (enquadradoRB.current || carregando || pinos.length < 2) return;
+    if (!pinos.every((p) => p.tipo === "rotabiker")) return;
+    enquadradoRB.current = true;
+    const centro = { lat: pinos[0].lat, lng: pinos[0].lng };
+    setComando({
+      id: ++contador.current,
+      centro,
+      zoom: ZOOM_SUL,
+      pontos: pinos.map((p) => ({ lat: p.lat, lng: p.lng })),
+    });
+  }, [rotaBikerAtivo, carregando, pinos]);
 
   // Seleção, card e trajeto.
   const [selecionado, setSelecionado] = useState<PinoMapa | null>(null);
@@ -238,6 +260,7 @@ export const TelaMapa = () => {
   // "Buscar nesta área" (Q2).
   const mostrarBuscarArea =
     !rodei &&
+    !rotaBikerAtivo &&
     Boolean(centroBusca && centroAtual) &&
     distanciaKm(centroAtual as Coord, centroBusca as Coord) > filtros.raioKm * FRACAO_BUSCAR_AREA;
 
@@ -287,7 +310,7 @@ export const TelaMapa = () => {
       comando,
       trajeto,
       paddingInferior,
-      circulo: rodei || !centroBusca ? null : { id: 0, centro: centroBusca, raioKm: filtros.raioKm },
+      circulo: rodei || rotaBikerAtivo || !centroBusca ? null : { id: 0, centro: centroBusca, raioKm: filtros.raioKm },
       camada: rodei ? desbravado.camada : null,
       onSelecionar: selecionar,
       onSelecionarGrupo: (grupo) => {
@@ -335,7 +358,7 @@ export const TelaMapa = () => {
     },
   );
 
-  const vazio = !rodei && !carregando && !erro && centroBusca !== null && pinos.length === 0;
+  const vazio = !rodei && !rotaBikerAtivo && !carregando && !erro && centroBusca !== null && pinos.length === 0;
 
   if (bloqueado || carregandoAuth) return null;
 
@@ -353,6 +376,7 @@ export const TelaMapa = () => {
         onAlternarTipo={alternarTipo}
         onRaio={trocarRaio}
         onIrPara={(lat, lng) => irPara({ lat, lng }, 11)}
+        semRaio={rotaBikerAtivo}
         rodeiAtivo={rodei}
         onRodei={() => {
           fechar();
