@@ -27,6 +27,8 @@ export const destinoDoCard = (pino: Pick<PinoMapa, "tipo" | "id">): string => {
       return `/eventos/${pino.id}`;
     case "servico":
       return `/servicos/${pino.id}`;
+    case "rotabiker":
+      return `/locais/${pino.id}`;
     default:
       return `/locais/${pino.id}`;
   }
@@ -79,6 +81,12 @@ const Linhas = ({ card, pino, origem }: { card: CardMapa; pino: PinoMapa; origem
   }
   return (
     <>
+      {card.tipo === "rotabiker" ? (
+        <p className={styles.linha}>
+          <span className="material-symbols-outlined" aria-hidden>flag</span>
+          {card.rotaBikerNumero ? `Monumento Rota Biker nº ${card.rotaBikerNumero}` : "Parada Rota Biker"}
+        </p>
+      ) : null}
       <p className={styles.linha}>
         <span className="material-symbols-outlined" aria-hidden>category</span>
         {LABELS_CATEGORIA_LOCAL[card.categoria as keyof typeof LABELS_CATEGORIA_LOCAL] ?? card.categoria}

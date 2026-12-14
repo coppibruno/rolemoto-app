@@ -6,27 +6,33 @@ import {
   JANELAS_MAPA_DIAS,
   RAIO_PADRAO_MAPA_KM,
   RAIOS_MAPA_KM,
+  TIPO_PADRAO_MAPA,
   TIPOS_MAPA,
   type JanelaMapaDias,
   type RaioMapaKm,
   type TipoMapa,
 } from "@/lib/mapa/tipos";
 
-const CHAVE = "rolemoto.mapa.filtros";
+// v2: padrões novos (50 km, 60 dias). Os tipos não ficam salvos: o Mapa sempre abre em Eventos.
+const CHAVE = "rolemoto.mapa.filtros.v2";
 
 export type FiltrosMapa = { raioKm: RaioMapaKm; tipos: TipoMapa[]; dias: JanelaMapaDias };
 
 const PADRAO: FiltrosMapa = {
   raioKm: RAIO_PADRAO_MAPA_KM,
-  tipos: [...TIPOS_MAPA],
+  tipos: [TIPO_PADRAO_MAPA],
   dias: JANELA_PADRAO_MAPA_DIAS,
 };
 
+/** Um tipo por vez: de uma lista (ex.: da URL) vale o primeiro válido. */
 const lerTipos = (bruto: unknown): TipoMapa[] | null => {
   if (!Array.isArray(bruto)) return null;
-  const validos = TIPOS_MAPA.filter((t) => bruto.includes(t));
-  return validos.length > 0 ? validos : null;
+  const primeiro = bruto.find((t): t is TipoMapa => (TIPOS_MAPA as readonly string[]).includes(t));
+  return primeiro ? [primeiro] : null;
 };
+
+/** Escolher um tipo troca o anterior (seleção única); tocar no que já está ligado não desliga. */
+export const escolherTipo = (_atual: readonly TipoMapa[], tipo: TipoMapa): TipoMapa[] => [tipo];
 
 const lerRaio = (bruto: unknown): RaioMapaKm | null =>
   RAIOS_MAPA_KM.find((r) => r === Number(bruto)) ?? null;
@@ -41,7 +47,7 @@ export const lerFiltrosSalvos = (): FiltrosMapa => {
     const salvo = JSON.parse(localStorage.getItem(CHAVE) ?? "null") as Partial<FiltrosMapa> | null;
     return {
       raioKm: lerRaio(salvo?.raioKm) ?? PADRAO.raioKm,
-      tipos: lerTipos(salvo?.tipos) ?? PADRAO.tipos,
+      tipos: PADRAO.tipos,
       dias: lerDias(salvo?.dias) ?? PADRAO.dias,
     };
   } catch {
@@ -53,6 +59,7 @@ const NOMES_URL: Record<string, TipoMapa> = {
   roles: "role",
   eventos: "evento",
   locais: "local",
+  rotabiker: "rotabiker",
   servicos: "servico",
 };
 
@@ -84,7 +91,8 @@ export const useFiltrosMapa = (params: { tipos?: string | null; raio?: string | 
 
   const salvar = (novo: FiltrosMapa) => {
     try {
-      localStorage.setItem(CHAVE, JSON.stringify(novo));
+      // Só raio e período persistem.
+      localStorage.setItem(CHAVE, JSON.stringify({ raioKm: novo.raioKm, dias: novo.dias }));
     } catch {
       /* sem armazenamento: segue sem persistir */
     }
@@ -100,13 +108,8 @@ export const useFiltrosMapa = (params: { tipos?: string | null; raio?: string | 
 
   const alternarTipo = useCallback((tipo: TipoMapa) => {
     setFiltros((atual) => {
-      const tem = atual.tipos.includes(tipo);
-      // Precisa ficar pelo menos um ligado.
-      if (tem && atual.tipos.length === 1) return atual;
-      const tipos = TIPOS_MAPA.filter((t) => (t === tipo ? !tem : atual.tipos.includes(t)));
-      const novo = { ...atual, tipos };
-      salvar(novo);
-      return novo;
+      if (atual.tipos.length === 1 && atual.tipos[0] === tipo) return atual;
+      return { ...atual, tipos: escolherTipo(atual.tipos, tipo) };
     });
   }, []);
 

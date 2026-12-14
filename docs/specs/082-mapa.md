@@ -23,7 +23,7 @@ E2 não bloqueia E1.
 |---|---------|
 | Q1 | **Aba própria "Mapa"** na barra inferior. As listas continuam. Cada vertente do Explorar ganha o atalho **"Ver no mapa"**, que abre o Mapa filtrado naquele tipo |
 | Q2 | O raio conta da **localização atual (GPS)**. A cidade do perfil **não** é usada (campo opcional e sem validação). Ao arrastar o mapa para longe, aparece **"Buscar nesta área"**, e o raio passa a contar do centro da tela |
-| Q3 | Raio em valores fixos: **25 / 50 / 100 / 250 / 500 km**. Padrão **100 km** |
+| Q3 | Raio em valores fixos: **25 / 50 / 100 / 250 / 500 km**. Padrão **50 km** |
 | Q4 | Rolês e eventos aparecem quando **ainda não terminaram** e **começam em até 10 dias**. Rolê ou evento em andamento ganha o selo **AO VIVO** |
 | Q5 | Visibilidade igual à de hoje. Rolê de motoclube `soMembros` some para quem não é membro. Rolê `fechado` e evento restrito seguem o sigilo atual: sem ponto de saída/horário para quem não foi aceito. Nunca existe pino "privado" vazio |
 | Q6 | Pinos próximos se **agrupam** numa bolinha com a contagem, na cor do tipo que mais aparece. Um toque aproxima o zoom |
@@ -42,7 +42,7 @@ E2 não bloqueia E1.
 | Q19 | Evento semanal mostra **um pino por série**, com a próxima ocorrência dentro da janela e o selo **"toda {dia}"** |
 | Q20 | Itens no mesmo ponto: com zoom máximo, o toque no grupo abre uma **lista** (bottom sheet), e cada item abre o próprio card |
 | Q21 | Raio vazio: "Nada por aqui nos próximos 10 dias", com os botões **Ampliar raio** e **Criar rolê** |
-| Q22 | Raio e tipos ficam **salvos no aparelho** (Preferences / localStorage). Na primeira vez: 100 km e os 4 tipos ligados |
+| Q22 | Raio e tipos ficam **salvos no aparelho** (Preferences / localStorage). Raio e período persistem; os tipos não: o Mapa abre sempre só em **Eventos**, e escolher outro tipo troca o anterior (seleção única). Padrões: 50 km e 60 dias (janela de 10/20/30/60 dias) |
 | Q23 | Uma **cidade é desbravada** quando algum traçado gravado da pessoa passa dentro do polígono do município (malha IBGE). O cálculo roda no servidor ao salvar a telemetria, e um script processa o que já foi gravado. % do estado = municípios desbravados ÷ total do estado. Contam **todos** os traçados da pessoa, inclusive os privados |
 | Q24 | Caixa **"Ir para…"** busca **municípios** numa lista local do IBGE (instantânea, offline, sem custo). Endereço de rua fica de fora do mapa |
 | Q25 | A imagem do "Onde já rodei" é um **pôster**: fundo escuro com o contorno dos estados, municípios desbravados pintados e traçados por cima, sem base de ruas. Usa o gerador em canvas que já existe |
@@ -301,4 +301,12 @@ Rota descartável `src/app/mapa-prova/page.tsx`, `@capacitor/google-maps@8.0.1`,
   3. Pôr `NEXT_PUBLIC_MAPA_NATIVO_IOS=1` e publicar o front.
   4. Conferir no aparelho: HTML (busca, chips, card) por cima do mapa nativo, toque no card, agrupamento, trajeto, `setPadding` e os ícones dos pinos (`UIImage(named: "public/mapa/pino-*.png")`).
 - Se o SDK nativo não abrir (Android ou iOS), a tela cai sozinha no mapa web, sem ficar vazia.
+
+## 13. Rota Biker (filtro e cadastro)
+
+- Os monumentos da Rota Biker (lista oficial em monumentobikers.com.br, 47 números) são **locais comuns marcados** (`rotaBiker: true`, `rotaBikerNumero`), com `categoria = bar_moto_point` e id `rota-biker-NN`.
+- Filtros do Mapa: o chip **Rota Biker** mostra só eles (pino âmbar, bandeira); o chip **Locais** mostra todos os locais, inclusive os Rota Biker (cada um com o seu pino). Serviço nunca é Rota Biker.
+- Dados em `scripts/dados/rota-biker.json`; `scripts/validar-rota-biker.mjs` confere as coordenadas contra a cidade; `scripts/cadastrar-rota-biker.mjs` cadastra (dry-run por padrão, `--executar --criador <uid>`, idempotente).
+- Só entram os `status: "ok"`. Ficam de fora: nº 2 (em atualização, sem dados), nº 13 (sem coordenada confiável), nº 30 (Paraguai) e os em construção (39–42, 45–47).
+- O ícone do pino do Rota Biker é carregado por URL no mapa nativo (não exige APK novo).
 

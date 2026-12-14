@@ -7,7 +7,7 @@ import { chaveMapaNativo } from "@/lib/mapa/plataforma";
 import {
   COR_TIPO,
   mesmoPonto,
-  urlIconePino,
+  urlIconeNativo,
   type Coord,
   type PinoMapa,
 } from "@/lib/mapa/tipos";
@@ -43,7 +43,7 @@ const marcadorDoPino = (pino: PinoMapa, selecionado: boolean) => {
   return {
     coordinate: { lat: pino.lat, lng: pino.lng },
     // Sem `title`: senão o balão nativo do Google aparece por cima do nosso card.
-    iconUrl: urlIconePino(pino.tipo, pino.aoVivo),
+    iconUrl: urlIconeNativo(pino.tipo, pino.aoVivo),
     iconSize: tam,
     iconAnchor: { x: tam.width / 2, y: tam.height },
     zIndex: selecionado ? 10 : 1,

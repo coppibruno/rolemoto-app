@@ -59,9 +59,9 @@ const ctx = (extra: Partial<ContextoRolesMapa> = {}): ContextoRolesMapa => ({
 });
 
 describe("validarQueryMapa", () => {
-  it("usa 100 km e os quatro tipos por padrão", () => {
+  it("usa 100 km e os cinco tipos por padrão", () => {
     expect(validarQueryMapa({lat: "-27.5", lng: "-48.5"})).toEqual({
-      lat: -27.5, lng: -48.5, raioKm: 100, dias: 10, tipos: ["role", "evento", "local", "servico"],
+      lat: -27.5, lng: -48.5, raioKm: 100, dias: 10, tipos: ["role", "evento", "local", "rotabiker", "servico"],
     });
   });
   it("recusa raio fora dos valores fixos, tipo inválido e coordenada ausente", () => {
@@ -259,6 +259,32 @@ describe("locais e serviços", () => {
   it("sem janela de tempo, mas com raio", () => {
     expect(pinosDeLocais([local({lat: -23.5, lng: -46.6})], origem, ["local"], new Set()))
       .toHaveLength(0);
+  });
+});
+
+describe("Rota Biker", () => {
+  const monumento = () => local({id: "rb12", nome: "Centro Cultural Movimento", rotaBiker: true, rotaBikerNumero: 12});
+  const comum = () => local({id: "l1"});
+
+  it("aparece no filtro Rota Biker, e só ele", () => {
+    const pinos = pinosDeLocais([monumento(), comum()], origem, ["rotabiker"], new Set());
+    expect(pinos.map((p) => [p.id, p.tipo])).toEqual([["rb12", "rotabiker"]]);
+  });
+  it("o filtro Locais mostra os dois, cada um com o seu pino", () => {
+    const pinos = pinosDeLocais([monumento(), comum()], origem, ["local"], new Set());
+    expect(pinos.map((p) => [p.id, p.tipo])).toEqual([["rb12", "rotabiker"], ["l1", "local"]]);
+  });
+  it("Rota Biker + Locais ligados não duplica o monumento", () => {
+    const pinos = pinosDeLocais([monumento()], origem, ["local", "rotabiker"], new Set());
+    expect(pinos).toHaveLength(1);
+  });
+  it("serviço nunca é Rota Biker, mesmo marcado; evento/rolê não entram nesse filtro", () => {
+    const servico = local({id: "s1", tipo: "servico", categoria: "pneus", rotaBiker: true});
+    expect(pinosDeLocais([servico], origem, ["rotabiker"], new Set())).toHaveLength(0);
+    expect(pinosDeLocais([servico], origem, ["servico"], new Set())[0].tipo).toBe("servico");
+  });
+  it("a query aceita o tipo rotabiker", () => {
+    expect(validarQueryMapa({lat: "1", lng: "1", tipos: "rotabiker"})).toMatchObject({tipos: ["rotabiker"]});
   });
 });
 

@@ -155,6 +155,14 @@ export const toLocal = (snap: DocumentSnapshot): Local => {
     notaMedia: totalAvaliacoes > 0 ? Number(data.notaMedia ?? 0) : 0,
     totalAvaliacoes,
     recomendacoesComboio: Number(data.recomendacoesComboio ?? 0),
+    ...(data.rotaBiker === true ?
+      {
+        rotaBiker: true,
+        rotaBikerNumero: Number.isFinite(Number(data.rotaBikerNumero)) ?
+          Number(data.rotaBikerNumero) :
+          null,
+      } :
+      {}),
     createdAt: toIso(data.createdAt),
     updatedAt: toIso(data.updatedAt),
   };

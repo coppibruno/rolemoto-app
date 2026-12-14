@@ -8,6 +8,7 @@ import {log} from "../lib/log";
 import {distanciaViagemKm} from "../lib/mapa-viagem";
 import {
   criarCacheCurto,
+  ehRotaBiker,
   eventosDaJanela,
   limitarPinos,
   pinosDeEventos,
@@ -128,7 +129,9 @@ mapaRouter.get("/", async (req: Request, res: Response) => {
     const origem = {lat: query.lat, lng: query.lng, raioKm: query.raioKm};
     const querRoles = query.tipos.includes("role");
     const querEventos = query.tipos.includes("evento");
-    const querLocais = query.tipos.includes("local") || query.tipos.includes("servico");
+    const querLocais = query.tipos.some(
+      (t) => t === "local" || t === "servico" || t === "rotabiker",
+    );
 
     const [bloqueados, config] = await Promise.all([
       bloqueioRepository.setDoPar(uid),
@@ -181,7 +184,7 @@ mapaRouter.get("/", async (req: Request, res: Response) => {
   }
 });
 
-const TIPOS_ITEM: readonly TipoMapa[] = ["role", "evento", "local", "servico"];
+const TIPOS_ITEM: readonly TipoMapa[] = ["role", "evento", "local", "rotabiker", "servico"];
 
 const naoEncontrado = (res: Response) =>
   res.status(404).json({erro: "Item não encontrado"});
@@ -312,13 +315,15 @@ mapaRouter.get("/item/:tipo/:id", async (req: Request, res: Response) => {
     const local = await localRepository.buscarPorId(id);
     const ehServico = tipo === "servico";
     const tipoDoc = local ? tipoDoDocumento(local) : "local";
+    // `rotabiker` é local marcado; o pino do mapa já diz qual dos dois é.
     if (!local || tipoDoc !== (ehServico ? "servico" : "local") ||
       estaNoParBloqueado(bloqueados, local.criadorId)) {
       naoEncontrado(res);
       return;
     }
     res.json({
-      tipo,
+      tipo: ehRotaBiker(local) ? "rotabiker" : tipo,
+      rotaBikerNumero: ehRotaBiker(local) ? local.rotaBikerNumero ?? null : null,
       id: local.id,
       titulo: local.nome,
       categoria: local.categoria,

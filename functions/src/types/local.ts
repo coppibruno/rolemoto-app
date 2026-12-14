@@ -64,6 +64,10 @@ export interface Local {
   notaMedia: number;
   totalAvaliacoes: number;
   recomendacoesComboio: number;
+  /** SPEC 082 — monumento/parada da Rota Biker (continua sendo um local comum). */
+  rotaBiker?: boolean;
+  /** Número oficial do monumento (1–47). */
+  rotaBikerNumero?: number | null;
   createdAt: string;
   updatedAt: string;
 }

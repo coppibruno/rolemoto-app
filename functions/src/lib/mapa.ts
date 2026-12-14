@@ -27,7 +27,8 @@ export const RAIOS_MAPA_KM = [25, 50, 100, 250, 500] as const;
 export type RaioMapaKm = (typeof RAIOS_MAPA_KM)[number];
 export const RAIO_PADRAO_MAPA_KM: RaioMapaKm = 100;
 
-export const TIPOS_MAPA = ["role", "evento", "local", "servico"] as const;
+/** `rotabiker` = locais marcados como Rota Biker; o filtro "Locais" também os mostra. */
+export const TIPOS_MAPA = ["role", "evento", "local", "rotabiker", "servico"] as const;
 export type TipoMapa = (typeof TIPOS_MAPA)[number];
 
 /** Rolê e evento entram quando começam em até N dias (padrão 10; a pessoa pode ampliar). */
@@ -250,6 +251,12 @@ export const pinosDeEventos = (
   return pinos;
 };
 
+/** Local marcado como Rota Biker (serviço nunca é). */
+export const ehRotaBiker = (
+  local: Pick<Local, "rotaBiker"> & {tipo?: unknown; categoria?: unknown},
+): boolean =>
+  local.rotaBiker === true && tipoDoDocumento(local) === "local";
+
 export const pinosDeLocais = (
   locais: readonly Local[],
   origem: OrigemMapa,
@@ -258,13 +265,18 @@ export const pinosDeLocais = (
 ): PinoMapa[] => {
   const pinos: PinoMapa[] = [];
   for (const local of locais) {
-    const tipo: TipoMapa = tipoDoDocumento(local) === "servico" ? "servico" : "local";
-    if (!tipos.includes(tipo)) continue;
+    const doc = tipoDoDocumento(local) === "servico" ? "servico" : "local";
+    const rota = ehRotaBiker(local);
+    // Rota Biker aparece em "Rota Biker" e também em "Locais" (é um local).
+    const incluir = rota ?
+      tipos.includes("rotabiker") || tipos.includes("local") :
+      tipos.includes(doc);
+    if (!incluir) continue;
     if (bloqueados.has(local.criadorId)) continue;
     if (!dentro(origem, local)) continue;
     pinos.push({
       id: local.id,
-      tipo,
+      tipo: rota ? "rotabiker" : doc,
       lat: local.lat,
       lng: local.lng,
       titulo: local.nome,

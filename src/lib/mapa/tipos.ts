@@ -1,16 +1,20 @@
 /** SPEC 082 — contrato do mapa (espelha `functions/src/lib/mapa.ts`). */
 
-export const TIPOS_MAPA = ["role", "evento", "local", "servico"] as const;
+/** `rotabiker` = locais marcados como Rota Biker; o filtro "Locais" também os mostra. */
+export const TIPOS_MAPA = ["role", "evento", "local", "rotabiker", "servico"] as const;
 export type TipoMapa = (typeof TIPOS_MAPA)[number];
 
 export const RAIOS_MAPA_KM = [25, 50, 100, 250, 500] as const;
 export type RaioMapaKm = (typeof RAIOS_MAPA_KM)[number];
-export const RAIO_PADRAO_MAPA_KM: RaioMapaKm = 100;
+export const RAIO_PADRAO_MAPA_KM: RaioMapaKm = 50;
 
 /** Janela de tempo de rolês e eventos: quantos dias à frente aparecem no mapa. */
 export const JANELAS_MAPA_DIAS = [10, 20, 30, 60] as const;
 export type JanelaMapaDias = (typeof JANELAS_MAPA_DIAS)[number];
-export const JANELA_PADRAO_MAPA_DIAS: JanelaMapaDias = 10;
+export const JANELA_PADRAO_MAPA_DIAS: JanelaMapaDias = 60;
+
+/** Ao abrir o Mapa só os Eventos aparecem; escolher outro tipo troca (um por vez). */
+export const TIPO_PADRAO_MAPA: TipoMapa = "evento";
 
 export type Coord = { lat: number; lng: number };
 
@@ -72,7 +76,9 @@ export type CardEvento = {
 };
 
 export type CardLocal = {
-  tipo: "local" | "servico";
+  tipo: "local" | "servico" | "rotabiker";
+  /** Número do monumento (só Rota Biker). */
+  rotaBikerNumero?: number | null;
   id: string;
   titulo: string;
   categoria: string;
@@ -100,6 +106,7 @@ export const COR_TIPO: Record<TipoMapa, string> = {
   role: "#FF6B1A",
   evento: "#8B5CF6",
   local: "#3B82F6",
+  rotabiker: "#F59E0B",
   servico: "#22C55E",
 };
 
@@ -107,6 +114,7 @@ export const ROTULO_TIPO: Record<TipoMapa, string> = {
   role: "Rolês",
   evento: "Eventos",
   local: "Locais",
+  rotabiker: "Rota Biker",
   servico: "Serviços",
 };
 
@@ -114,6 +122,7 @@ export const ICONE_TIPO: Record<TipoMapa, string> = {
   role: "two_wheeler",
   evento: "event",
   local: "location_on",
+  rotabiker: "flag",
   servico: "build",
 };
 
@@ -122,6 +131,16 @@ export const CENTRO_SUL: Coord = { lat: -27.6, lng: -51.0 };
 export const ZOOM_SUL = 6;
 /** Com zoom ≥ isso, desenha os trajetos já em cache (Q8/Q16). */
 export const ZOOM_TRAJETOS = 12;
+
+/**
+ * No SDK nativo os ícones são lidos de dentro do APK/IPA. O pino do Rota Biker nasceu depois da
+ * versão 17 do Android, então ele vem por URL (o plugin aceita `https:`): aparece sem exigir
+ * versão nova do app e passa a ser lido do APK quando uma versão futura o incluir.
+ */
+export const urlIconeNativo = (tipo: TipoMapa, aoVivo?: boolean): string =>
+  tipo === "rotabiker" ?
+    "https://www.rolemoto.com.br/mapa/pino-rotabiker.png" :
+    urlIconePino(tipo, aoVivo);
 
 export const urlIconePino = (tipo: TipoMapa, aoVivo?: boolean): string =>
   `mapa/pino-${tipo}${aoVivo ? "-aovivo" : ""}.png`;
