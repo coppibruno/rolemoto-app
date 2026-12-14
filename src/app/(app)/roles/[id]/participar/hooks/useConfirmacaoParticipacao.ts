@@ -56,6 +56,15 @@ export const useConfirmacaoParticipacao = (roleId: string) => {
           return;
         }
 
+        // Quem já está no comboio quer o detalhe (rota, quem vai, compartilhar), não a tela de
+        // "solicitação enviada": vai para a página do rolê. Pedido pendente ou recusado continua
+        // aqui porque é onde dá para cancelar o pedido.
+        const minha = obtido.minhaParticipacao;
+        if (minha?.aceito && !minha.recusadoEm) {
+          router.replace(`/r/${roleId}`);
+          return;
+        }
+
         if (obtido.minhaParticipacao) {
           setDetalhe(obtido);
           setEstado(derivarEstado(obtido.minhaParticipacao));

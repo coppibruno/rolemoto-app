@@ -66,3 +66,4 @@ public/swe-worker*
 .env.sentry-build-plugin
 .vercel
 /.emulator-data-local/
+.claude/celular.local

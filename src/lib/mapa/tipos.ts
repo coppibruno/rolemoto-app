@@ -1,0 +1,165 @@
+/** SPEC 082 — contrato do mapa (espelha `functions/src/lib/mapa.ts`). */
+
+export const TIPOS_MAPA = ["role", "evento", "local", "servico"] as const;
+export type TipoMapa = (typeof TIPOS_MAPA)[number];
+
+export const RAIOS_MAPA_KM = [25, 50, 100, 250, 500] as const;
+export type RaioMapaKm = (typeof RAIOS_MAPA_KM)[number];
+export const RAIO_PADRAO_MAPA_KM: RaioMapaKm = 100;
+
+/** Janela de tempo de rolês e eventos: quantos dias à frente aparecem no mapa. */
+export const JANELAS_MAPA_DIAS = [10, 20, 30, 60] as const;
+export type JanelaMapaDias = (typeof JANELAS_MAPA_DIAS)[number];
+export const JANELA_PADRAO_MAPA_DIAS: JanelaMapaDias = 10;
+
+export type Coord = { lat: number; lng: number };
+
+export type PinoMapa = {
+  id: string;
+  tipo: TipoMapa;
+  lat: number;
+  lng: number;
+  titulo: string;
+  categoria?: string;
+  inicio?: string;
+  aoVivo?: boolean;
+  serieDia?: string;
+  destino?: Coord;
+  saidaOculta?: boolean;
+};
+
+export type RespostaMapa = { pinos: PinoMapa[]; geradoEm: string; truncado?: boolean };
+
+export type HorarioDiaLocal = {
+  dia: string;
+  fechado: boolean;
+  abertura: string | null;
+  fechamento: string | null;
+};
+
+export type CardRole = {
+  tipo: "role";
+  id: string;
+  titulo: string;
+  inicio: string;
+  aoVivo: boolean;
+  saidaOculta: boolean;
+  saida: { lat: number; lng: number; nome: string; endereco: string };
+  destino: { lat: number; lng: number; nome: string };
+  paradas: { lat: number; lng: number; nome: string }[];
+  trajeto: Coord[];
+  rotaKm: number;
+  organizador: string;
+  motoclubeSigla: string | null;
+  confirmados: number;
+  participando: boolean;
+  acesso: "aberto" | "fechado";
+};
+
+export type CardEvento = {
+  tipo: "evento";
+  id: string;
+  titulo: string;
+  categoria: string;
+  inicio: string;
+  aoVivo: boolean;
+  serieDia: string | null;
+  local: { lat: number; lng: number; nome: string; endereco: string };
+  gratis: boolean;
+  confirmados: number;
+  participando: boolean;
+  motoclubeSigla: string | null;
+};
+
+export type CardLocal = {
+  tipo: "local" | "servico";
+  id: string;
+  titulo: string;
+  categoria: string;
+  endereco: string;
+  lat: number;
+  lng: number;
+  notaMedia: number;
+  totalAvaliacoes: number;
+  aberto24h: boolean;
+  horarios: HorarioDiaLocal[];
+};
+
+export type CardMapa = CardRole | CardEvento | CardLocal;
+
+/** Trajeto desenhado no mapa (rolê selecionado ou com zoom próximo). */
+export type TrajetoMapa = {
+  pontos: Coord[];
+  paradas: Coord[];
+  destino: Coord;
+  /** `false` ao restaurar a tela: a câmera já está onde a pessoa deixou. */
+  enquadrar?: boolean;
+};
+
+export const COR_TIPO: Record<TipoMapa, string> = {
+  role: "#FF6B1A",
+  evento: "#8B5CF6",
+  local: "#3B82F6",
+  servico: "#22C55E",
+};
+
+export const ROTULO_TIPO: Record<TipoMapa, string> = {
+  role: "Rolês",
+  evento: "Eventos",
+  local: "Locais",
+  servico: "Serviços",
+};
+
+export const ICONE_TIPO: Record<TipoMapa, string> = {
+  role: "two_wheeler",
+  evento: "event",
+  local: "location_on",
+  servico: "build",
+};
+
+/** Centro do Sul do Brasil, quando não há GPS (Q13). */
+export const CENTRO_SUL: Coord = { lat: -27.6, lng: -51.0 };
+export const ZOOM_SUL = 6;
+/** Com zoom ≥ isso, desenha os trajetos já em cache (Q8/Q16). */
+export const ZOOM_TRAJETOS = 12;
+
+export const urlIconePino = (tipo: TipoMapa, aoVivo?: boolean): string =>
+  `mapa/pino-${tipo}${aoVivo ? "-aovivo" : ""}.png`;
+
+/** Zoom do Google que enquadra um círculo de `raioKm` numa tela de ~360 px. */
+export const zoomParaRaio = (raioKm: number): number => {
+  if (raioKm <= 25) return 9;
+  if (raioKm <= 50) return 8;
+  if (raioKm <= 100) return 7.5;
+  if (raioKm <= 250) return 6;
+  return 5;
+};
+
+const KM_POR_GRAU = 111.32;
+
+/** Distância aproximada (km) entre dois pontos, boa para decidir "longe do centro". */
+export const distanciaKm = (a: Coord, b: Coord): number => {
+  const dLat = (a.lat - b.lat) * KM_POR_GRAU;
+  const dLng = (a.lng - b.lng) * KM_POR_GRAU * Math.cos(((a.lat + b.lat) / 2) * (Math.PI / 180));
+  return Math.hypot(dLat, dLng);
+};
+
+/** Pinos praticamente no mesmo ponto (≈ 30 m) abrem a lista (Q20). */
+export const mesmoPonto = (pinos: readonly Coord[]): boolean =>
+  pinos.length > 1 && pinos.every((p) => distanciaKm(p, pinos[0]) < 0.03);
+
+/** Tipo que mais aparece num grupo (a cor do grupo, Q6). */
+export const tipoPredominante = (tipos: readonly TipoMapa[]): TipoMapa => {
+  const contagem = new Map<TipoMapa, number>();
+  for (const t of tipos) contagem.set(t, (contagem.get(t) ?? 0) + 1);
+  let melhor: TipoMapa = tipos[0] ?? "role";
+  let max = 0;
+  for (const t of TIPOS_MAPA) {
+    const n = contagem.get(t) ?? 0;
+    if (n > max) {
+      max = n;
+      melhor = t;
+    }
+  }
+  return melhor;
+};

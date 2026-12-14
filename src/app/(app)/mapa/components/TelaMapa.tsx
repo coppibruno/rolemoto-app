@@ -1,0 +1,466 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useAuth } from "@/hooks/useAuth";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
+import { mapaService } from "@/lib/mapa/mapa.service";
+import {
+  CENTRO_SUL,
+  JANELAS_MAPA_DIAS,
+  RAIOS_MAPA_KM,
+  ZOOM_SUL,
+  distanciaKm,
+  zoomParaRaio,
+  type CardMapa,
+  type Coord,
+  type PinoMapa,
+  type TrajetoMapa,
+} from "@/lib/mapa/tipos";
+import { useLocalizacaoFeed } from "../../feed/hooks/useLocalizacaoFeed";
+import { SeletorLocalizacao } from "../../feed/components/SeletorLocalizacao";
+import { useFiltrosMapa } from "../hooks/useFiltrosMapa";
+import { usePinosMapa } from "../hooks/usePinosMapa";
+import type { ComandoCamera, PropsMapaTela } from "../tipos-mapa";
+import { useEstadoRetorno } from "@/hooks/useEstadoRetorno";
+import { BarraFiltrosMapa } from "./BarraFiltrosMapa";
+import { CardPreviaMapa } from "./CardPreviaMapa";
+import { EstadoVazioMapa } from "./EstadoVazioMapa";
+import { ListaItensPonto } from "./ListaItensPonto";
+import { PlacarDesbravado } from "./PlacarDesbravado";
+import { ModalCompartilharImagem } from "@/components/compartilhar-imagem/ModalCompartilharImagem";
+import { useDesbravado } from "../hooks/useDesbravado";
+import {
+  MODAL_COMPARTILHAR_DESBRAVADO,
+  useCompartilharDesbravado,
+} from "../hooks/useCompartilharDesbravado";
+import styles from "../mapa.module.css";
+
+const MapaNativo = dynamic(() => import("./MapaNativo").then((m) => m.MapaNativo), { ssr: false });
+const MapaWeb = dynamic(() => import("./MapaWeb").then((m) => m.MapaWeb), { ssr: false });
+
+/** Altura do menu inferior: o mapa vai até o fim da tela, por baixo dele. */
+const ALTURA_MENU_PX = 88;
+/** "Buscar nesta área" aparece quando o centro anda mais que 30% do raio. */
+const FRACAO_BUSCAR_AREA = 0.3;
+
+const numero = (v: string | null): number | null => {
+  if (v === null || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+export const TelaMapa = () => {
+  const router = useRouter();
+  const { usuario, loading: carregandoAuth } = useAuth();
+  // Liberação parcial (SPEC 082): quem não está na lista continua no Explorar.
+  const bloqueado = !carregandoAuth && Boolean(usuario) && usuario?.mapaLiberado !== true;
+  useEffect(() => {
+    if (bloqueado) router.replace("/explorar");
+  }, [bloqueado, router]);
+  const params = useSearchParams();
+  const localizacao = useLocalizacaoFeed();
+  const { filtros, pronto, alternarTipo, definirRaio, definirDias } = useFiltrosMapa({
+    tipos: params.get("tipos"),
+    raio: params.get("raio"),
+  });
+
+  const nativo = useMemo(() => typeof window !== "undefined" && Capacitor.isNativePlatform(), []);
+
+  // Centro da busca: GPS/ponto escolhido, ou o Sul quando não há permissão (Q13).
+  const [centroBusca, setCentroBusca] = useState<Coord | null>(null);
+  const [semPonto, setSemPonto] = useState(false);
+  const [centroAtual, setCentroAtual] = useState<Coord | null>(null);
+  const [inicial, setInicial] = useState<{ centro: Coord; zoom: number } | null>(null);
+  const [comando, setComando] = useState<ComandoCamera | null>(null);
+  const contador = useRef(0);
+
+  const irPara = useCallback((centro: Coord, zoom: number) => {
+    setCentroBusca(centro);
+    setCentroAtual(centro);
+    setComando({ id: ++contador.current, centro, zoom });
+  }, []);
+
+  const ponto = localizacao.ponto;
+  const status = localizacao.status;
+  useEffect(() => {
+    if (!pronto || centroBusca) return;
+    const urlLat = numero(params.get("lat"));
+    const urlLng = numero(params.get("lng"));
+    const base: Coord | null =
+      urlLat !== null && urlLng !== null ? { lat: urlLat, lng: urlLng } : ponto ? { lat: ponto.lat, lng: ponto.lng } : null;
+    if (base) {
+      setCentroBusca(base);
+      setCentroAtual(base);
+      setInicial({ centro: base, zoom: zoomParaRaio(filtros.raioKm) });
+      setSemPonto(false);
+      return;
+    }
+    if (status === "negado" || status === "indisponivel") {
+      setCentroBusca(CENTRO_SUL);
+      setCentroAtual(CENTRO_SUL);
+      setInicial({ centro: CENTRO_SUL, zoom: ZOOM_SUL });
+      setSemPonto(true);
+    }
+  }, [pronto, centroBusca, ponto, status, params, filtros.raioKm]);
+
+  // Quem escolheu um ponto depois (aviso sem GPS ou ◎) reposiciona o mapa.
+  const escolherEndereco = (lat: number, lng: number, label: string) => {
+    localizacao.escolherEndereco(lat, lng, label);
+    setSemPonto(false);
+    irPara({ lat, lng }, zoomParaRaio(filtros.raioKm));
+  };
+
+  const { pinos, carregando, erro, truncado, recarregar, carregou } = usePinosMapa({
+    centro: centroBusca,
+    raioKm: filtros.raioKm,
+    tipos: filtros.tipos,
+    dias: filtros.dias,
+    ativo: pronto,
+  });
+
+  // "Onde já rodei" (E2): camada pessoal no lugar dos pinos.
+  const [rodei, setRodei] = useState(false);
+  const desbravado = useDesbravado(rodei);
+  const compartilharMapa = useCompartilharDesbravado(desbravado.dados, desbravado.malha);
+
+  // Seleção, card e trajeto.
+  const [selecionado, setSelecionado] = useState<PinoMapa | null>(null);
+  const [card, setCard] = useState<CardMapa | null>(null);
+  const [erroCard, setErroCard] = useState(false);
+  const [trajeto, setTrajeto] = useState<TrajetoMapa | null>(null);
+  const [lista, setLista] = useState<PinoMapa[] | null>(null);
+  const [erroMapa, setErroMapa] = useState("");
+  const [tracando, setTracando] = useState(false);
+  const [camera, setCamera] = useState<{ centro: Coord; zoom: number } | null>(null);
+  const pedido = useRef(0);
+
+  const carregarCard = useCallback((pino: PinoMapa, enquadrar = true) => {
+    const numeroPedido = ++pedido.current;
+    setCard(null);
+    setErroCard(false);
+    setTrajeto(null);
+    setTracando(false);
+    mapaService
+      .item(pino.tipo, pino.id)
+      .then(async (item) => {
+        if (numeroPedido !== pedido.current) return;
+        setCard(item);
+        if (item.tipo !== "role") return;
+        // Só desenha quando a rota pelas ruas chegar: a linha reta antes dela "pulava" na tela.
+        // Sem rota (falha ou sem chave), cai na linha reta.
+        setTracando(true);
+        const rota = await mapaService.rota(pino.id).catch(() => []);
+        if (numeroPedido !== pedido.current) return;
+        setTracando(false);
+        setTrajeto({
+          pontos: rota.length >= 2 ? rota : item.trajeto,
+          paradas: item.paradas.map((p) => ({ lat: p.lat, lng: p.lng })),
+          destino: item.destino,
+          enquadrar,
+        });
+      })
+      .catch(() => {
+        if (numeroPedido === pedido.current) setErroCard(true);
+      });
+  }, []);
+
+  const selecionar = useCallback(
+    (pino: PinoMapa) => {
+      setLista(null);
+      setSelecionado(pino);
+      carregarCard(pino);
+    },
+    [carregarCard],
+  );
+
+  const fechar = useCallback(() => {
+    pedido.current += 1;
+    setSelecionado(null);
+    setCard(null);
+    setTrajeto(null);
+    setTracando(false);
+    setLista(null);
+  }, []);
+
+  // No app nativo o toque num elemento HTML também chega ao mapa que está atrás: sem este
+  // filtro, tocar no card fecharia o próprio card antes de navegar.
+  const ultimoToqueHtml = useRef(0);
+  useEffect(() => {
+    const marcar = (e: Event) => {
+      if ((e.target as HTMLElement | null)?.closest?.("[data-card-mapa]")) {
+        ultimoToqueHtml.current = Date.now();
+      }
+    };
+    document.addEventListener("pointerdown", marcar, true);
+    document.addEventListener("touchstart", marcar, true);
+    return () => {
+      document.removeEventListener("pointerdown", marcar, true);
+      document.removeEventListener("touchstart", marcar, true);
+    };
+  }, []);
+  const tocarVazio = useCallback(() => {
+    if (Date.now() - ultimoToqueHtml.current < 700) return;
+    fechar();
+  }, [fechar]);
+
+  // Pino que sumiu da busca nova não fica com card órfão.
+  useEffect(() => {
+    if (selecionado && carregou && !carregando && !pinos.some((p) => p.id === selecionado.id)) fechar();
+  }, [pinos, carregando, carregou, selecionado, fechar]);
+
+  // Altura do painel de baixo (card ou lista), para o `setPadding` do mapa.
+  const painelRef = useRef<HTMLDivElement | null>(null);
+  const [alturaPainel, setAlturaPainel] = useState(0);
+  const temPainel = Boolean(selecionado || lista);
+  useEffect(() => {
+    const el = painelRef.current;
+    if (!el || !temPainel) {
+      setAlturaPainel(0);
+      return;
+    }
+    const medir = () => setAlturaPainel(Math.round(el.getBoundingClientRect().height));
+    medir();
+    const obs = new ResizeObserver(medir);
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [temPainel, card, lista]);
+
+  // Com o placar do "Onde já rodei" (~170 px) o enquadramento também precisa deixar o espaço.
+  // Rolê: o card cresce quando os detalhes chegam; o enquadramento já reserva a altura final.
+  const alturaReservada = selecionado?.tipo === "role" ? Math.max(alturaPainel, 270) : alturaPainel;
+  const paddingInferior = rodei ? 170 + ALTURA_MENU_PX : temPainel ? alturaReservada + ALTURA_MENU_PX : 0;
+
+  // "Buscar nesta área" (Q2).
+  const mostrarBuscarArea =
+    !rodei &&
+    Boolean(centroBusca && centroAtual) &&
+    distanciaKm(centroAtual as Coord, centroBusca as Coord) > filtros.raioKm * FRACAO_BUSCAR_AREA;
+
+  const buscarNestaArea = () => {
+    if (!centroAtual) return;
+    setCentroBusca(centroAtual);
+  };
+
+  const recentrar = async () => {
+    if (ponto && ponto.origem === "gps") {
+      irPara({ lat: ponto.lat, lng: ponto.lng }, zoomParaRaio(filtros.raioKm));
+      return;
+    }
+    await localizacao.usarGps();
+  };
+
+  // GPS que chegou depois do clique em ◎: leva o mapa até lá.
+  const pontoAnterior = useRef<string | null>(null);
+  useEffect(() => {
+    if (!ponto || ponto.origem !== "gps") return;
+    const chave = `${ponto.lat},${ponto.lng}`;
+    if (pontoAnterior.current !== null && pontoAnterior.current !== chave && centroBusca) {
+      irPara({ lat: ponto.lat, lng: ponto.lng }, zoomParaRaio(filtros.raioKm));
+      setSemPonto(false);
+    }
+    pontoAnterior.current = chave;
+  }, [ponto, centroBusca, filtros.raioKm, irPara]);
+
+  const trocarRaio = (raio: (typeof RAIOS_MAPA_KM)[number]) => {
+    definirRaio(raio);
+    if (centroBusca) {
+      setComando({ id: ++contador.current, centro: centroBusca, zoom: zoomParaRaio(raio) });
+    }
+  };
+
+  const ampliar = () => {
+    const proximo = RAIOS_MAPA_KM.find((r) => r > filtros.raioKm);
+    if (proximo) trocarRaio(proximo);
+  };
+
+  const propsMapa: PropsMapaTela | null = inicial ?
+    {
+      pinos: rodei ? [] : pinos,
+      selecionadoId: selecionado?.id ?? null,
+      centroInicial: inicial.centro,
+      zoomInicial: inicial.zoom,
+      comando,
+      trajeto,
+      paddingInferior,
+      circulo: rodei || !centroBusca ? null : { id: 0, centro: centroBusca, raioKm: filtros.raioKm },
+      camada: rodei ? desbravado.camada : null,
+      onSelecionar: selecionar,
+      onSelecionarGrupo: (grupo) => {
+        setSelecionado(null);
+        setCard(null);
+        setTrajeto(null);
+        setLista(grupo);
+      },
+      onTocarVazio: tocarVazio,
+      onMoverCentro: setCentroAtual,
+      onCamera: (centro, zoom) => setCamera({ centro, zoom }),
+      onErro: setErroMapa,
+    } :
+    null;
+
+  // Voltar do detalhe (ou de outra aba) devolve o mapa como a pessoa deixou (SPEC 082 ajuste de uso).
+  type EstadoMapa = {
+    centroBusca: Coord | null;
+    camera: { centro: Coord; zoom: number } | null;
+    selecionado: PinoMapa | null;
+    rodei: boolean;
+    semPonto: boolean;
+  };
+  useEstadoRetorno<EstadoMapa>(
+    "mapa",
+    { centroBusca, camera, selecionado, rodei, semPonto },
+    (salvo) => {
+      if (!salvo?.centroBusca) return;
+      const cam = salvo.camera ?? { centro: salvo.centroBusca, zoom: ZOOM_SUL };
+      setCentroBusca(salvo.centroBusca);
+      // O centro "atual" volta igual ao da busca: restaurar não é a pessoa arrastando o mapa.
+      setCentroAtual(salvo.centroBusca);
+      setCamera(cam);
+      setInicial({ centro: cam.centro, zoom: cam.zoom });
+      setSemPonto(salvo.semPonto);
+      setRodei(salvo.rodei);
+      if (salvo.selecionado && !salvo.rodei) {
+        setSelecionado(salvo.selecionado);
+        carregarCard(salvo.selecionado, false);
+      }
+    },
+  );
+
+  const vazio = !rodei && !carregando && !erro && centroBusca !== null && pinos.length === 0;
+
+  if (bloqueado || carregandoAuth) return null;
+
+  return (
+    <div className={styles.tela}>
+      {propsMapa ? (nativo ? <MapaNativo {...propsMapa} /> : <MapaWeb {...propsMapa} />) : (
+        <div className={styles.carregandoMapa} role="status">Localizando você…</div>
+      )}
+
+      <BarraFiltrosMapa
+        tipos={filtros.tipos}
+        raioKm={filtros.raioKm}
+        dias={filtros.dias}
+        onDias={definirDias}
+        onAlternarTipo={alternarTipo}
+        onRaio={trocarRaio}
+        onIrPara={(lat, lng) => irPara({ lat, lng }, 11)}
+        rodeiAtivo={rodei}
+        onRodei={() => {
+          fechar();
+          setRodei((v) => !v);
+        }}
+      />
+
+      {semPonto && !rodei ? (
+        <div className={styles.aviso} role="status" data-card-mapa>
+          <span>Ative a localização ou escolha um ponto</span>
+          <button type="button" onClick={localizacao.abrirSeletor}>Escolher ponto</button>
+        </div>
+      ) : null}
+
+      {mostrarBuscarArea ? (
+        <button type="button" className={`${styles.buscarArea} ${semPonto && !rodei ? styles.buscarAreaAbaixo : ""}`} onClick={buscarNestaArea} data-card-mapa>
+          Buscar nesta área
+        </button>
+      ) : null}
+
+      {erroMapa ? <p className={styles.erroMapa} role="alert">{erroMapa}</p> : null}
+      {erro ? (
+        <button type="button" className={styles.erroBusca} onClick={recarregar} data-card-mapa>
+          {erro} Tentar de novo
+        </button>
+      ) : null}
+      {truncado ? (
+        <p className={styles.avisoTruncado} role="status">Mostrando os pontos mais próximos. Reduza o raio para ver todos.</p>
+      ) : null}
+      {carregando && pinos.length === 0 ? <p className={styles.carregandoPinos} role="status">Buscando…</p> : null}
+
+      <Link
+        href="/explorar"
+        className={styles.botaoLista}
+        style={{ bottom: `calc(${paddingInferior || ALTURA_MENU_PX + (vazio ? 110 : 0)}px + 16px + env(safe-area-inset-bottom, 0px))` }}
+        data-card-mapa
+      >
+        <span className="material-symbols-outlined" aria-hidden>view_list</span>
+        Lista
+      </Link>
+
+      {rodei ? null : (
+      <button
+        type="button"
+        className={styles.botaoGps}
+        style={{ bottom: `calc(${paddingInferior || ALTURA_MENU_PX + (vazio ? 110 : 0)}px + 16px + env(safe-area-inset-bottom, 0px))` }}
+        onClick={() => void recentrar()}
+        aria-label="Voltar para a minha localização"
+        data-card-mapa
+      >
+        <span className="material-symbols-outlined" aria-hidden>my_location</span>
+      </button>
+      )}
+
+      {vazio && !temPainel ? (
+        <EstadoVazioMapa
+          dias={filtros.dias}
+          podeAmpliar={filtros.raioKm < 500}
+          onAmpliar={ampliar}
+          proximaJanela={JANELAS_MAPA_DIAS.find((d) => d > filtros.dias) ?? null}
+          onMaisDias={() => {
+            const proxima = JANELAS_MAPA_DIAS.find((d) => d > filtros.dias);
+            if (proxima) definirDias(proxima);
+          }}
+        />
+      ) : null}
+
+      {rodei ? (
+        <div className={styles.painel}>
+          <PlacarDesbravado
+            dados={desbravado.dados}
+            carregando={desbravado.carregando}
+            erro={desbravado.erro}
+            onCompartilhar={compartilharMapa.abrir}
+            onTentarDeNovo={desbravado.recarregar}
+          />
+        </div>
+      ) : null}
+      {compartilharMapa.aberto ? (
+        <ModalCompartilharImagem
+          textos={MODAL_COMPARTILHAR_DESBRAVADO}
+          previewUrl={compartilharMapa.previewUrl}
+          ocupado={compartilharMapa.ocupado}
+          onCompartilhar={() => void compartilharMapa.compartilhar()}
+          onSalvar={() => void compartilharMapa.salvar()}
+          onFechar={compartilharMapa.fechar}
+        />
+      ) : null}
+      {compartilharMapa.feedback ? (
+        <p className={styles.erroMapa} role="status">{compartilharMapa.feedback}</p>
+      ) : null}
+
+      <div ref={painelRef} className={styles.painel}>
+        {selecionado ? (
+          <CardPreviaMapa
+            pino={selecionado}
+            card={card}
+            erro={erroCard}
+            origem={ponto ? { lat: ponto.lat, lng: ponto.lng } : null}
+            onFechar={fechar}
+            onTentarDeNovo={() => carregarCard(selecionado)}
+            tracando={tracando}
+          />
+        ) : null}
+        {lista ? <ListaItensPonto pinos={lista} onEscolher={selecionar} onFechar={() => setLista(null)} /> : null}
+      </div>
+
+      {localizacao.seletorAberto ? (
+        <SeletorLocalizacao
+          onFechar={localizacao.fecharSeletor}
+          onUsarGps={localizacao.usarGps}
+          onEscolher={escolherEndereco}
+        />
+      ) : null}
+    </div>
+  );
+};

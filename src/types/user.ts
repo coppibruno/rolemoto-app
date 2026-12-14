@@ -29,6 +29,8 @@ export interface Usuario {
   /** SPEC 078 — clube ativo (sempre visível). */
   motoclube?: MotoclubeUsuario | null;
   admin: boolean;
+  /** SPEC 082 — liberação parcial: o Mapa substitui o Explorar só para quem está liberado. */
+  mapaLiberado?: boolean;
   /** SPEC 079 (sirene) — ausente = true. */
   sosSirene?: boolean;
   /** SPEC 080 — pedido, aprovação e permissões de organizador. */

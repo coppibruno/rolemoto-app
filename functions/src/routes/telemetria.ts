@@ -1,3 +1,4 @@
+import {atualizarDesbravadoSilencioso} from "../lib/desbravado-servico";
 import {Router, Request, Response} from "express";
 import {autenticar} from "../middleware/auth";
 import {responderErro} from "../middleware/errors";
@@ -220,6 +221,7 @@ telemetriaRouter.post("/", async (req: Request, res: Response) => {
       parseAmostrasTrecho((req.body as Record<string, unknown>)?.amostrasTrecho),
     );
     await gravarMedalhas(criado.id, medalhas);
+    await atualizarDesbravadoSilencioso(uid);
     if (criado.publica) {
       await registrarAtividadeTelemetria(uid, criado.id, criado.createdAt);
     }
@@ -334,6 +336,7 @@ telemetriaRouter.delete("/:id", async (req: Request, res: Response) => {
 
     await roleTelemetriaRepository.excluir(id);
     await removerAtividade("telemetria", [id]);
+    await atualizarDesbravadoSilencioso(uid);
     res.status(204).send();
   } catch (error) {
     responderErro(res, error);

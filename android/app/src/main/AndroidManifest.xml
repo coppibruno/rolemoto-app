@@ -67,6 +67,12 @@
             </intent-filter>
         </service>
 
+        <!-- SPEC 082: SDK nativo do Google Maps (@capacitor/google-maps). Usa a chave Android do
+             google-services.json (recurso gerado pelo plugin com.google.gms.google-services). -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="@string/google_api_key" />
+
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="rolemoto_push"

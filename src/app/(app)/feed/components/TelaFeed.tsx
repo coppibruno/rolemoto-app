@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { CategoriaServico } from "@/types/local";
 import { useAuth } from "@/hooks/useAuth";
@@ -120,6 +121,16 @@ export const TelaFeed = () => {
           contagens={contagens.contagens}
           carregando={contagens.carregando}
         />
+
+        {usuario?.mapaLiberado ? (
+        <Link
+          href={`/mapa?tipos=${aba}${filtros.raioKm ? `&raio=${filtros.raioKm}` : ""}`}
+          className={styles.verNoMapa}
+        >
+          <span className="material-symbols-outlined" aria-hidden>map</span>
+          Ver no mapa
+        </Link>
+        ) : null}
 
         {mostrarQuando || mostrarRitmo || mostrarCategoria ? (
           <section id="filtros-feed" className={styles.chips} aria-label="Filtros">

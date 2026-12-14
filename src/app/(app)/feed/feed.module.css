@@ -2029,3 +2029,23 @@
 .badgeRestrito .material-symbols-outlined {
   font-size: 14px;
 }
+
+/* SPEC 082 — atalho da aba para o Mapa, já filtrado no tipo. */
+.verNoMapa {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  background: var(--surface-container-high);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.verNoMapa .material-symbols-outlined {
+  font-size: 18px;
+}

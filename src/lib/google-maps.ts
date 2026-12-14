@@ -155,7 +155,7 @@ const CHAVE_GOOGLE_MAPS = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 export const chaveGoogleMaps = (): string => CHAVE_GOOGLE_MAPS?.trim() ?? "";
 
 const lerNamespace = (): GoogleMapsNs | null => {
-  const maps = (window as JanelaMapa).google?.maps;
+  const maps = (window as unknown as JanelaMapa).google?.maps;
   if (!maps?.Map || !maps.Marker || !maps.Polyline || !maps.LatLngBounds || !maps.event) {
     return null;
   }
@@ -181,7 +181,7 @@ export const carregarGoogleMaps = (chave: string): Promise<GoogleMapsNs> => {
   if (pendente) return pendente;
 
   pendente = new Promise((resolve, reject) => {
-    const janela = window as JanelaMapa;
+    const janela = window as unknown as JanelaMapa;
     janela.gm_authFailure = () => {
       falhasAuth.forEach((ouvir) => ouvir());
     };

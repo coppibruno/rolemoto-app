@@ -55,6 +55,8 @@ export type PerfilCliente = Usuario & {
   totalFotos: number;
   /** SPEC 070 — vínculos `ativo` deste uid. */
   vinculos: VinculoPublico[];
+  /** SPEC 082 — o Mapa substitui o Explorar só para quem está liberado. */
+  mapaLiberado: boolean;
 };
 
 /** DTO público — sem admin, e-mail, ids de local ou dados sensíveis. */

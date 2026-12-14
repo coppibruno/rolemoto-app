@@ -1,3 +1,4 @@
+import {carregarConfigMapa, mapaLiberadoPara} from "../lib/mapa-acesso";
 import {encerrarMotoclubeDoUsuario} from "../lib/motoclube-servico";
 import {Router, Request, Response} from "express";
 import {adminAuth} from "../lib/firebase-admin";
@@ -93,6 +94,7 @@ const paraPerfilCliente = async (usuario: Usuario): Promise<PerfilCliente> => ({
   tipoConta: tipoContaDe(usuario.tipoConta),
   vinculos: (await vinculosPublicosDe([usuario.uid])).get(usuario.uid) ?? [],
   motoclube: usuario.motoclube ?? null,
+  mapaLiberado: mapaLiberadoPara(usuario, await carregarConfigMapa()),
 });
 
 /** Código desconhecido ou falha aqui não impedem o perfil. */

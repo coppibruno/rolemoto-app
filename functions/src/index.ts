@@ -100,6 +100,9 @@
  * - /afiliados/:codigo → PATCH (admin)
  * - /afiliados/:codigo/contas → GET (admin)
  * - /publico/afiliados/:codigo/clique → POST (público, sem Bearer)
+ * - /mapa → GET (SPEC 082)
+ * - /mapa/item/:tipo/:id → GET (SPEC 082)
+ * - /desbravado → GET (SPEC 082 E2, só o próprio usuário)
  * - /feed/amigos → GET
  * - /feed/amigos/novidades → GET
  * - /atividades/:id → GET
@@ -142,6 +145,8 @@ import {seriesEventoRouter} from "./routes/series-evento";
 import {locaisRouter} from "./routes/locais";
 import {servicosRouter} from "./routes/servicos";
 import {feedRouter} from "./routes/feed";
+import {mapaRouter} from "./routes/mapa";
+import {desbravadoRouter} from "./routes/desbravado";
 import {telemetriaRouter} from "./routes/telemetria";
 import {storiesAoVivoRouter} from "./routes/stories-ao-vivo";
 import {internoRouter} from "./routes/stories-expirar";
@@ -243,6 +248,9 @@ app.get("/", (_req: Request, res: Response) => {
       "/sugestoes-locais",
       "/sugestoes-eventos",
       "/feed/contagens",
+      "/mapa",
+      "/mapa/item/:tipo/:id",
+      "/desbravado",
       "/mapas/carga",
       "/conquistas",
       "/conquistas/admin",
@@ -317,6 +325,8 @@ app.use("/series-evento", seriesEventoRouter);
 app.use("/locais", locaisRouter);
 app.use("/servicos", servicosRouter);
 app.use("/feed", feedRouter);
+app.use("/mapa", mapaRouter);
+app.use("/desbravado", desbravadoRouter);
 app.use("/telemetria", telemetriaRouter);
 app.use("/stories", storiesAoVivoRouter);
 app.use("/sugestoes-locais", sugestoesLocaisRouter);
@@ -346,6 +356,8 @@ app.use("/admin/motoclubes", adminMotoclubesRouter);
 export const api = onRequest({
   cors: corsOrigins(),
   timeoutSeconds: 300,
+  // 256 MiB estourava na busca de sugestões de eventos (imagens do Instagram).
+  memory: "512MiB",
   // Evita cold start no 1º acesso (instância sempre aquecida; custo ocioso ~US$5–6/mês).
   minInstances: 1,
 }, app);
