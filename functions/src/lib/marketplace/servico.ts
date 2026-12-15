@@ -232,7 +232,6 @@ export const decidirComoAdmin = async (
   motivo: string,
   categoria: string | undefined,
 ): Promise<Anuncio | null> => {
-  const config = await carregarConfigMarketplace();
   const agora = Date.now();
   const agoraIso = new Date(agora).toISOString();
   const campos: Record<string, unknown> = {
