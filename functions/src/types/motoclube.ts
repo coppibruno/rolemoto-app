@@ -3,7 +3,9 @@ import type {TipoConta} from "./vinculo-mochilinha";
 
 export type StatusMotoclube = "ativo" | "arquivado";
 
-export type PapelMotoclube = "lider" | "membro";
+export type TipoClube = "motoclube" | "grupo";
+
+export type PapelMotoclube = "lider" | "admin" | "membro";
 
 export type StatusMembroMotoclube = "ativo" | "encerrado";
 
@@ -28,6 +30,9 @@ export type Motoclube = {
   nomeBusca: string;
   sigla: string;
   siglaBusca: string;
+  /** SPEC 086 — doc sem o campo vale `motoclube`. */
+  tipo: TipoClube;
+  chatAberto: boolean;
   brasaoUrl: string;
   capaUrl: string | null;
   cidade: string;
@@ -51,6 +56,7 @@ export type Motoclube = {
 
 /** Campos que o admin informa ao criar (já validados). */
 export type MotoclubeCreate = {
+  tipo?: TipoClube;
   slug: string;
   nome: string;
   sigla: string;
@@ -82,6 +88,8 @@ export type MotoclubePatch = Partial<Pick<
   | "anoFundacao"
   | "descricao"
   | "instagram"
+  | "tipo"
+  | "chatAberto"
 >>;
 
 /** Doc de `membrosmotoclube`. Id fixo `{motoclubeId}_{usuarioId}`. */
@@ -96,6 +104,9 @@ export type MembroMotoclube = {
   entrouEm: string;
   encerradoEm: string | null;
   nomeBusca: string;
+  /** SPEC 086 */
+  chatSilenciado: boolean;
+  ultimaLeituraChatEm: string | null;
 };
 
 /** Doc de `convitesmotoclube`. */
@@ -141,6 +152,7 @@ export type MotoclubeCard = {
   distanciaKm: number | null;
   semLider: boolean;
   status: StatusMotoclube;
+  tipo: TipoClube;
 };
 
 /** Pessoa na lista de membros e no card do líder. */
@@ -191,9 +203,93 @@ export type PaginaMotoclube = {
   membrosAmostra: MembroPublico[];
   proximosRoles: RoleMotoclubeResumo[];
   meuPapel: PapelMotoclube | null;
-  /** Eu já tenho clube (este ou outro). */
+  /** Eu já tenho um Motoclube (este ou outro). */
   tenhoClube: boolean;
   admin: boolean;
+  /** SPEC 086 */
+  tipo: TipoClube;
+  chatAberto: boolean;
+  minhaSolicitacao: {status: StatusSolicitacaoClube; podeSolicitarEm?: string} | null;
+  /** Solicitações pendentes (só líder e admin do Grupo). */
+  solicitacoesPendentes: number;
+};
+
+/** SPEC 086 — solicitação de entrada no Grupo. */
+export type StatusSolicitacaoClube =
+  | "pendente"
+  | "aprovada"
+  | "recusada"
+  | "cancelada"
+  | "expirada";
+
+export type SolicitacaoClube = {
+  id: string;
+  clubeId: string;
+  usuarioId: string;
+  mensagem: string | null;
+  status: StatusSolicitacaoClube;
+  respondidaPor: string | null;
+  criadaEm: string;
+  respondidaEm: string | null;
+  expiraEm: string;
+};
+
+export type TipoMensagemClube = "normal" | "aviso" | "sistema";
+
+export type EventoSistemaClube =
+  | "role_criado"
+  | "evento_criado"
+  | "entrou"
+  | "saiu"
+  | "chat_aberto"
+  | "chat_fechado";
+
+export type AnexoAviso = {
+  tipo: "role" | "evento";
+  id: string;
+  titulo: string;
+  capaUrl: string | null;
+  data: string;
+};
+
+/** Doc de `motoclubes/{id}/mensagens`. */
+export type MensagemClube = {
+  id: string;
+  tipo: TipoMensagemClube;
+  autorId: string | null;
+  texto: string;
+  evento: {tipo: EventoSistemaClube; refId?: string} | null;
+  anexo: AnexoAviso | null;
+  cientes: string[];
+  apagada: boolean;
+  apagadaPor: string | null;
+  criadaEm: string;
+};
+
+/** Doc `motoclubes/{id}/chat/estado`. */
+export type EstadoChatClube = {
+  ultimaMensagemEm: string | null;
+  ultimaMensagemTexto: string;
+  ultimaMensagemAutorId: string | null;
+  ultimaMensagemTipo: TipoMensagemClube | null;
+  ultimoAvisoId: string | null;
+  ultimoAvisoEm: string | null;
+  avisosHoje: {data: string; total: number};
+};
+
+/** Bloco `clubes` de `GET /conversas`. */
+export type ChatClubeResumo = {
+  clubeId: string;
+  slug: string;
+  nome: string;
+  sigla: string;
+  brasaoUrl: string;
+  tipo: TipoClube;
+  ultimaMensagemTexto: string;
+  ultimaMensagemEm: string | null;
+  naoLidas: number;
+  silenciado: boolean;
+  arquivado: boolean;
 };
 
 export type ConviteMotoclubeItem = {

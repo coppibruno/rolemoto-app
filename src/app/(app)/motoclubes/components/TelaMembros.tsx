@@ -6,7 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
 import { membroDesde, urlClube } from "@/lib/motoclube";
 import { BotaoSeguir } from "@/app/(app)/seguir/components/BotaoSeguir";
-import type { FiltroMembros, MembroPublico } from "@/types/motoclube";
+import type { FiltroMembros, MembroPublico, PapelMotoclube } from "@/types/motoclube";
 import { motoclubeService } from "../services/motoclube.service";
 import { Avatar, Cabecalho, FolhaConfirmar, MenuPontos, useToast } from "./Comuns";
 import styles from "../motoclubes.module.css";
@@ -20,7 +20,8 @@ const FILTROS: { valor: FiltroMembros; rotulo: string }[] = [
 type Acao =
   | { tipo: "cargo"; membro: MembroPublico }
   | { tipo: "remover"; membro: MembroPublico }
-  | { tipo: "transferir"; membro: MembroPublico };
+  | { tipo: "transferir"; membro: MembroPublico }
+  | { tipo: "papel"; membro: MembroPublico; papel: "admin" | "membro" };
 
 /** SPEC 078 (§7.2) — lista completa de membros; menu ⋮ só para o líder. */
 export const TelaMembros = ({ slug }: { slug: string }) => {
@@ -32,6 +33,7 @@ export const TelaMembros = ({ slug }: { slug: string }) => {
   const [total, setTotal] = useState(0);
   const [cursor, setCursor] = useState<string | null>(null);
   const [souLider, setSouLider] = useState(false);
+  const [meuPapel, setMeuPapel] = useState<PapelMotoclube | null>(null);
   const [estado, setEstado] = useState<"carregando" | "ok" | "erro">("carregando");
   const [acao, setAcao] = useState<Acao | null>(null);
   const [cargo, setCargo] = useState("");
@@ -52,6 +54,7 @@ export const TelaMembros = ({ slug }: { slug: string }) => {
       setTotal(r.total);
       setCursor(r.proximoCursor);
       setSouLider(r.souLider);
+      setMeuPapel(r.meuPapel);
       setEstado("ok");
     } catch {
       setEstado("erro");
@@ -77,6 +80,13 @@ export const TelaMembros = ({ slug }: { slug: string }) => {
       if (acao.tipo === "cargo") {
         await motoclubeService.editarCargo(slug, acao.membro.uid, cargo.trim() || null);
         toast.mostrar("Cargo atualizado");
+      } else if (acao.tipo === "papel") {
+        await motoclubeService.definirPapel(slug, acao.membro.uid, acao.papel);
+        toast.mostrar(
+          acao.papel === "admin"
+            ? `${acao.membro.apelido} agora é admin`
+            : `${acao.membro.apelido} não é mais admin`,
+        );
       } else if (acao.tipo === "remover") {
         await motoclubeService.remover(slug, acao.membro.uid);
         toast.mostrar(`${acao.membro.apelido} saiu do clube`);
@@ -153,6 +163,7 @@ export const TelaMembros = ({ slug }: { slug: string }) => {
                         Líder
                       </span>
                     ) : null}
+                    {m.papel === "admin" ? <span className={styles.seloCargo}>Admin</span> : null}
                     {m.cargo ? <span className={styles.seloCargo}>{m.cargo}</span> : null}
                     {m.tipoConta === "mochilinha" ? (
                       <span className={styles.seloMochilinha}>Mochilinha</span>
@@ -177,6 +188,18 @@ export const TelaMembros = ({ slug }: { slug: string }) => {
                       },
                     },
                     {
+                      rotulo: m.papel === "admin" ? "Remover admin" : "Tornar admin",
+                      icone: "admin_panel_settings",
+                      onClick: () => {
+                        setErroAcao(null);
+                        setAcao({
+                          tipo: "papel",
+                          membro: m,
+                          papel: m.papel === "admin" ? "membro" : "admin",
+                        });
+                      },
+                    },
+                    {
                       rotulo: "Transferir liderança",
                       icone: "workspace_premium",
                       onClick: () => {
@@ -184,6 +207,21 @@ export const TelaMembros = ({ slug }: { slug: string }) => {
                         setAcao({ tipo: "transferir", membro: m });
                       },
                     },
+                    {
+                      rotulo: "Remover do clube",
+                      icone: "person_remove",
+                      perigo: true,
+                      onClick: () => {
+                        setErroAcao(null);
+                        setAcao({ tipo: "remover", membro: m });
+                      },
+                    },
+                  ]}
+                />
+              ) : meuPapel === "admin" && m.uid !== usuario?.uid && m.papel === "membro" ? (
+                <MenuPontos
+                  rotulo={`Opções de ${m.apelido}`}
+                  itens={[
                     {
                       rotulo: "Remover do clube",
                       icone: "person_remove",
@@ -247,6 +285,22 @@ export const TelaMembros = ({ slug }: { slug: string }) => {
           texto={`${acao.membro.apelido} deixa de ser membro. Ele não recebe aviso e só volta com novo convite.`}
           confirmar="Remover"
           perigo
+          ocupado={ocupado}
+          onConfirmar={() => void executar()}
+          onFechar={() => setAcao(null)}
+        >
+          {erroAcao ? <p className={styles.erro}>{erroAcao}</p> : null}
+        </FolhaConfirmar>
+      ) : null}
+      {acao?.tipo === "papel" ? (
+        <FolhaConfirmar
+          titulo={acao.papel === "admin" ? "Tornar admin?" : "Remover admin?"}
+          texto={
+            acao.papel === "admin"
+              ? `${acao.membro.apelido} poderá convidar, aprovar solicitações, remover membros, escrever no chat fechado e enviar avisos. Não muda as configurações do clube.`
+              : `${acao.membro.apelido} volta a ser membro comum.`
+          }
+          confirmar={acao.papel === "admin" ? "Tornar admin" : "Remover admin"}
           ocupado={ocupado}
           onConfirmar={() => void executar()}
           onFechar={() => setAcao(null)}

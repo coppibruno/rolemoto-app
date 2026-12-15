@@ -1,4 +1,17 @@
 import app from "./firebase";
+import { avisarPushRecebido } from "./eventos-mensagens";
+
+/**
+ * SPEC 086 — mensagem normal do clube com o chat daquele clube aberto na tela:
+ * não mostra o aviso, só manda o chat buscar as novas. O AVISO sempre aparece.
+ */
+export const ehMensagemDoChatAberto = (
+  data: Record<string, unknown> | undefined | null,
+): boolean =>
+  typeof window !== "undefined" &&
+  data?.tipo === "clube_mensagem" &&
+  typeof data.clubeId === "string" &&
+  window.location.pathname === `/clubes/${data.clubeId}/chat`;
 
 export type ResultadoPermissao =
   | "granted"
@@ -120,6 +133,10 @@ export const ouvirForeground = async (
 
   const { onMessage } = await import("firebase/messaging");
   return onMessage(messaging, (payload) => {
+    if (ehMensagemDoChatAberto(payload.data)) {
+      avisarPushRecebido();
+      return;
+    }
     const { title, body } = tituloDoPayload(payload);
     if (!title) {
       return;

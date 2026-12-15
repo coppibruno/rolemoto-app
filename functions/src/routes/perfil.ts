@@ -97,6 +97,7 @@ const paraPerfilCliente = async (usuario: Usuario): Promise<PerfilCliente> => ({
   tipoConta: tipoContaDe(usuario.tipoConta),
   vinculos: (await vinculosPublicosDe([usuario.uid])).get(usuario.uid) ?? [],
   motoclube: usuario.motoclube ?? null,
+  grupos: usuario.grupos ?? [],
   mapaLiberado: true,
   marketplaceLiberado: marketplaceLiberadoPara(usuario, await carregarConfigMarketplace()),
 });

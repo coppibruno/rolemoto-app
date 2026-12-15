@@ -17,7 +17,9 @@ export const LinhaNotificacao = ({ item, onAbrir }: Props) => {
     <li>
       <button
         type="button"
-        className={`${styles.linha} ${naoLida ? styles.linhaNaoLida : ""}`}
+        className={`${styles.linha} ${naoLida ? styles.linhaNaoLida : ""} ${
+          item.tipo === "clube_aviso" ? styles.linhaAviso : ""
+        }`}
         onClick={() => onAbrir(item)}
       >
         {item.ator?.fotoUrl ? (
@@ -35,7 +37,10 @@ export const LinhaNotificacao = ({ item, onAbrir }: Props) => {
           </span>
         )}
         <div className={styles.corpo}>
-          <p className={styles.tituloLinha}>{item.title}</p>
+          <p className={styles.tituloLinha}>
+            {item.tipo === "clube_aviso" ? "⚠️ " : ""}
+            {item.title}
+          </p>
           {item.body && item.body !== item.title ? (
             <p className={styles.corpoLinha}>{item.body}</p>
           ) : null}

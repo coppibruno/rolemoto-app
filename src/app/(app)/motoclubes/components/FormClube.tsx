@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { api, ApiError } from "@/lib/api";
 import { geocodeService } from "@/lib/geocode";
 import { uploadImagemMotoclube } from "@/lib/storage";
-import type { MotoclubeAdmin, PessoaMin } from "@/types/motoclube";
+import type { MotoclubeAdmin, PessoaMin, TipoClube } from "@/types/motoclube";
 import { Avatar } from "./Comuns";
 import styles from "../motoclubes.module.css";
 
@@ -43,6 +43,8 @@ export const valoresDe = (c: MotoclubeAdmin | null): ValoresClube => ({
 type Props = {
   /** `organizador` (SPEC 080): cadastro completo, sem escolher o líder (é quem cria). */
   modo: "admin" | "lider" | "organizador";
+  /** SPEC 086 — no Grupo o brasão é opcional e o `tipo` vai no cadastro. */
+  tipo?: TipoClube;
   inicial: ValoresClube;
   salvarRotulo: string;
   onSalvar: (dados: Record<string, unknown>) => Promise<void>;
@@ -184,7 +186,8 @@ const BuscaLider = ({ valor, onEscolher }: { valor: PessoaMin | null; onEscolher
 };
 
 /** SPEC 078 — cadastro/edição. Admin edita tudo; o líder, brasão, capa, descrição e Instagram. */
-export const FormClube = ({ modo, inicial, salvarRotulo, onSalvar }: Props) => {
+export const FormClube = ({ modo, tipo, inicial, salvarRotulo, onSalvar }: Props) => {
+  const grupo = tipo === "grupo";
   const [v, setV] = useState<ValoresClube>(inicial);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -200,7 +203,7 @@ export const FormClube = ({ modo, inicial, salvarRotulo, onSalvar }: Props) => {
         setErro("Preencha nome, sigla e cidade.");
         return;
       }
-      if (!v.brasaoUrl) {
+      if (!v.brasaoUrl && !grupo) {
         setErro("Envie o brasão do clube.");
         return;
       }
@@ -219,6 +222,7 @@ export const FormClube = ({ modo, inicial, salvarRotulo, onSalvar }: Props) => {
       };
       if (completo) {
         Object.assign(dados, {
+          ...(tipo ? { tipo } : {}),
           nome: v.nome,
           sigla: v.sigla,
           cidade: v.cidade,
@@ -248,7 +252,7 @@ export const FormClube = ({ modo, inicial, salvarRotulo, onSalvar }: Props) => {
         <>
           <label className={styles.campo}>
             <span className={styles.rotulo}>Nome *</span>
-            <input className={styles.input} value={v.nome} maxLength={60} onChange={(e) => muda("nome", e.target.value)} placeholder="Ex.: Abutres Moto Clube" />
+            <input className={styles.input} value={v.nome} maxLength={60} onChange={(e) => muda("nome", e.target.value)} placeholder={grupo ? "Ex.: Trilheiros do Vale" : "Ex.: Abutres Moto Clube"} />
           </label>
           <div className={styles.linhaCampos}>
             <label className={styles.campo}>
@@ -279,7 +283,7 @@ export const FormClube = ({ modo, inicial, salvarRotulo, onSalvar }: Props) => {
           {admin ? <BuscaLider valor={v.lider} onEscolher={(p) => muda("lider", p)} /> : null}
         </>
       ) : null}
-      <CampoImagem rotulo={completo ? "Brasão *" : "Brasão"} valor={v.brasaoUrl} tipo="brasao" onMudar={(u) => muda("brasaoUrl", u)} />
+      <CampoImagem rotulo={completo && !grupo ? "Brasão *" : "Brasão"} valor={v.brasaoUrl} tipo="brasao" onMudar={(u) => muda("brasaoUrl", u)} />
       <CampoImagem rotulo="Capa" valor={v.capaUrl} tipo="capa" onMudar={(u) => muda("capaUrl", u)} />
       <label className={styles.campo}>
         <span className={styles.rotulo}>Descrição</span>

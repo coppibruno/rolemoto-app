@@ -1,3 +1,4 @@
+import {estaNoClube, type ClubesDoLeitor} from "./motoclube";
 import {diaDaSaida} from "./sigilo-saida";
 import type {Evento, ParticipacaoEvento} from "../types/evento";
 import type {Localizacao} from "../types/role";
@@ -46,8 +47,8 @@ export const aprovadorDoEvento = (
 
 export type ContextoLeitor = {
   uid: string | null;
-  /** Clube ativo de quem lê (`users.motoclube.id`). */
-  clubeDoLeitor: string | null;
+  /** Clubes de quem lê (Motoclube e Grupos). */
+  clubeDoLeitor: ClubesDoLeitor;
   inscrito: boolean;
   admin: boolean;
   /** Líder atual do clube organizador. */
@@ -56,8 +57,8 @@ export type ContextoLeitor = {
 
 export const ehMembroDoClube = (
   evento: Pick<Evento, "motoclubeId">,
-  clubeDoLeitor: string | null,
-): boolean => Boolean(evento.motoclubeId && clubeDoLeitor === evento.motoclubeId);
+  clubeDoLeitor: ClubesDoLeitor,
+): boolean => estaNoClube(clubeDoLeitor, evento.motoclubeId);
 
 /**
  * O que o leitor pode fazer ao tocar em participar:
@@ -68,7 +69,7 @@ export const ehMembroDoClube = (
 export const acaoDeEntrada = (
   evento: Pick<Evento, "participacao" | "motoclubeId" | "criadorId">,
   uid: string,
-  clubeDoLeitor: string | null,
+  clubeDoLeitor: ClubesDoLeitor,
 ): "entrar" | "pedir" | "bloqueado" => {
   const membro = ehMembroDoClube(evento, clubeDoLeitor);
   switch (evento.participacao) {

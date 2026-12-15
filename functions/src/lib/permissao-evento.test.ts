@@ -8,6 +8,10 @@ vi.mock("../repositories", () => ({
   usuarioRepository: {buscarPorId: vi.fn(async (uid: string) => usuarios.get(uid) ?? null)},
   motoclubeRepository: {
     membroAtivoDoUsuario: vi.fn(async (uid: string) => membros.get(uid) ?? null),
+    membrosAtivosDoUsuario: vi.fn(async (uid: string) => {
+      const m = membros.get(uid);
+      return m ? [m] : [];
+    }),
     buscarPorId: vi.fn(async (id: string) => clubes.get(id) ?? null),
   },
 }));

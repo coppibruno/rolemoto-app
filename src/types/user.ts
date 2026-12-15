@@ -28,6 +28,8 @@ export interface Usuario {
   vinculos?: VinculoPublico[];
   /** SPEC 078 — clube ativo (sempre visível). */
   motoclube?: MotoclubeUsuario | null;
+  /** SPEC 086 — Grupos em que a pessoa está. */
+  grupos?: MotoclubeUsuario[];
   admin: boolean;
   /** @deprecated SPEC 085 — o Mapa é de todos; sem uso no front. */
   mapaLiberado?: boolean;

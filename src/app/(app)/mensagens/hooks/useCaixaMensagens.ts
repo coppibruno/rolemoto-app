@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { ouvirPushRecebido } from "@/lib/eventos-mensagens";
 import type { ConversaItem } from "@/types/conversa";
+import type { ChatClubeResumo } from "@/types/motoclube";
 import { mensagensService } from "../services/mensagens.service";
 
 export const useCaixaMensagens = () => {
   const [itens, setItens] = useState<ConversaItem[]>([]);
+  const [clubes, setClubes] = useState<ChatClubeResumo[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [carregandoMais, setCarregandoMais] = useState(false);
@@ -18,6 +20,7 @@ export const useCaixaMensagens = () => {
     try {
       const pagina = await mensagensService.listarConversas();
       setItens(pagina.itens);
+      setClubes(pagina.clubes ?? []);
       setCursor(pagina.proximoCursor);
     } catch {
       setErro("Não deu para carregar as mensagens.");
@@ -37,6 +40,7 @@ export const useCaixaMensagens = () => {
           .listarConversas()
           .then((pagina) => {
             setItens(pagina.itens);
+            setClubes(pagina.clubes ?? []);
             setCursor(pagina.proximoCursor);
           })
           .catch(() => undefined);
@@ -60,6 +64,7 @@ export const useCaixaMensagens = () => {
 
   return {
     itens,
+    clubes,
     carregando,
     carregandoMais,
     erro,

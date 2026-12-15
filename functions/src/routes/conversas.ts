@@ -22,6 +22,7 @@ import {
   estaNoParBloqueado,
   omitirBloqueados,
 } from "../lib/moderacao";
+import {chatsDoUsuario} from "../lib/clube-chat-servico";
 import {erroDe, log} from "../lib/log";
 import {notificarMensagem} from "../lib/notificacoes";
 import {param} from "../lib/params";
@@ -126,7 +127,14 @@ conversasRouter.get("/", async (req: Request, res: Response) => {
       ultimaMensagemAutorId: conversa.ultimaMensagemAutorId,
       naoLida: conversa.naoLidaPor.includes(uid),
     }));
-    res.json({itens, proximoCursor: pagina.proximoCursor});
+    // SPEC 086 — chats de clube, só na primeira página.
+    const clubes = cursorDaQuery(req) ?
+      undefined :
+      await chatsDoUsuario(uid, {contar: true}).catch((error) => {
+        log.warn("Conversa", "Falha ao listar chats de clube", {uid, ...erroDe(error)});
+        return [];
+      });
+    res.json({itens, proximoCursor: pagina.proximoCursor, ...(clubes ? {clubes} : {})});
   } catch (error) {
     responderErro(res, error);
   }
@@ -139,7 +147,11 @@ conversasRouter.get("/nao-lidas", async (req: Request, res: Response) => {
       res.status(401).json({erro: "Não autenticado"});
       return;
     }
-    res.json({total: await conversaRepository.contarNaoLidas(uid)});
+    const [diretas, clubes] = await Promise.all([
+      conversaRepository.contarNaoLidas(uid),
+      chatsDoUsuario(uid, {contar: false}).catch(() => []),
+    ]);
+    res.json({total: diretas + clubes.filter((c) => c.naoLidas > 0 && !c.arquivado).length});
   } catch (error) {
     responderErro(res, error);
   }

@@ -14,8 +14,21 @@ import {
   ERRO_CONVITE_AUSENTE,
   ERRO_CONVITE_DECIDIDO,
   ERRO_CONVITE_EXPIRADO,
+  ERRO_JA_MEMBRO_CLUBE,
   ERRO_JA_TEM_CLUBE,
+  ERRO_LIMITE_GRUPOS,
+  ERRO_SO_DIRETORIA,
+  ERRO_SO_GRUPO,
   ERRO_SO_LIDER,
+  ERRO_SOLICITACAO_AUSENTE,
+  ERRO_SOLICITACAO_DECIDIDA,
+  ERRO_SOLICITACAO_PENDENTE,
+  LIMITE_GRUPOS_LIDER,
+  liberaSolicitacaoEm,
+  podeGerirMembros,
+  statusSolicitacaoEfetivo,
+  tipoValido,
+  validarMensagemSolicitacao,
   baseSlug,
   erroJaMembro,
   slugLivre,
@@ -37,16 +50,20 @@ import {
   type Falha,
 } from "../lib/motoclube";
 import {
+  aposEntrada,
   aposSaida,
   avisarMotoclube,
   nomeAtor,
   registrarEntrada,
+  registrarSistemaClube,
 } from "../lib/motoclube-servico";
+import {textoSistema} from "../lib/clube-chat";
+import {notificarSolicitacaoClube} from "../lib/notificacoes";
+import {temPermissao} from "../lib/organizador";
 import {
   avisarClubeCriadoPorOrganizador,
   sincronizarLiderOrganizador,
 } from "../lib/organizador-servico";
-import {exigirPermissao} from "../middleware/exigir-permissao";
 import {paraItemGrade} from "../lib/post-foto-publico";
 import {ehParticipanteAceito} from "../lib/participante-role";
 import {TEXTO_LOCAL_OCULTO, diaDaSaida, saidaReservada} from "../lib/sigilo-saida";
@@ -57,10 +74,12 @@ import {
   postFotoRepository,
   roleRepository,
   seguirRepository,
+  solicitacaoClubeRepository,
   usuarioRepository,
   usuarioRoleRepository,
 } from "../repositories";
 import type {
+  PapelMotoclube,
   ConviteMotoclubeItem,
   ConvitePendenteLider,
   MembroMotoclube,
@@ -68,6 +87,7 @@ import type {
   Motoclube,
   PaginaMotoclube,
   RoleMotoclubeResumo,
+  TipoClube,
 } from "../types/motoclube";
 import type {Role} from "../types/role";
 import type {Usuario} from "../types/usuario";
@@ -85,8 +105,12 @@ import type {Usuario} from "../types/usuario";
  * GET    /motoclubes/:slug/convites           (líder)
  * DELETE /motoclubes/:slug/convites/:id       (líder)
  * GET    /motoclubes/:slug/convidaveis?busca= (líder)
- * PATCH  /motoclubes/:slug/membros/:uid       (líder) {cargo}
- * DELETE /motoclubes/:slug/membros/:uid       (líder remove / o próprio sai)
+ * PATCH  /motoclubes/:slug/membros/:uid       (líder) {cargo?, papel?: admin|membro}
+ * DELETE /motoclubes/:slug/membros/:uid       (líder/admin removem / o próprio sai)
+ * POST   /motoclubes/:slug/solicitacoes       SPEC 086 (Grupo) {mensagem?}
+ * GET    /motoclubes/:slug/solicitacoes       (líder, admin)
+ * PATCH  /motoclubes/:slug/solicitacoes/:uid  (líder, admin) {acao: aprovar|recusar}
+ * DELETE /meu-motoclube/solicitacoes/:clubeId o solicitante cancela
  * POST   /motoclubes/:slug/lideranca          (líder) {usuarioId}
  *
  * GET    /motoclube/convites                  meus convites pendentes
@@ -162,6 +186,30 @@ const carregarComoLider = async (req: Request, res: Response): Promise<Carregado
   return c;
 };
 
+type CarregadoMembro = Carregado & {meuPapel: PapelMotoclube | null};
+
+/** Clube ativo + meu papel nele (`null` se não sou membro ativo). */
+const carregarComPapel = async (req: Request, res: Response): Promise<CarregadoMembro | null> => {
+  const c = await carregarClube(req, res);
+  if (!c) return null;
+  const m = await motoclubeRepository.membro(c.clube.id, c.uid);
+  return {...c, meuPapel: m && m.status === "ativo" ? m.papel : null};
+};
+
+/** Como `carregarComPapel`, mas exige líder ou admin do clube (403). */
+const carregarComoDiretoria = async (
+  req: Request,
+  res: Response,
+): Promise<CarregadoMembro | null> => {
+  const c = await carregarComPapel(req, res);
+  if (!c) return null;
+  if (!podeGerirMembros(c.meuPapel)) {
+    res.status(403).json({erro: ERRO_SO_DIRETORIA});
+    return null;
+  }
+  return c;
+};
+
 const paraMembroPublico = (
   membro: MembroMotoclube,
   usuario: Usuario | undefined,
@@ -223,8 +271,11 @@ const ehProximo = (role: Role, agora: number): boolean =>
   !role.encerradoEm && Date.parse(role.dataHoraSaida) > agora;
 
 /** Rolês do clube que o leitor pode ver (`soMembros` só para membros). */
+const ehMembroDe = (eu: Usuario | null, clubeId: string): boolean =>
+  eu?.motoclube?.id === clubeId || (eu?.grupos ?? []).some((g) => g.id === clubeId);
+
 const rolesVisiveis = async (clube: Motoclube, eu: Usuario | null): Promise<Role[]> => {
-  const membro = eu?.motoclube?.id === clube.id;
+  const membro = ehMembroDe(eu, clube.id);
   const roles = await roleRepository.listarPorMotoclube(clube.id);
   return roles.filter((r) => membro || r.soMembros !== true);
 };
@@ -238,57 +289,83 @@ const rolesVisiveis = async (clube: Motoclube, eu: Usuario | null): Promise<Role
  * Mesmo cadastro do admin, sem escolher o líder. Entra no ar na hora; os
  * admins são avisados. Quem já está em um clube recebe 409.
  */
-motoclubesRouter.post(
-  "/",
-  exigirPermissao("criarMotoclube"),
-  async (req: Request, res: Response) => {
-    try {
-      const uid = req.usuario?.uid as string;
-      const v = validarCadastro({...corpo(req), liderId: uid}, new Date());
-      if (!v.ok) {
-        res.status(v.status).json({erro: v.erro});
+motoclubesRouter.post("/", async (req: Request, res: Response) => {
+  try {
+    const uid = req.usuario?.uid as string;
+    const tipo: TipoClube = corpo(req).tipo === "grupo" ? "grupo" : "motoclube";
+    const eu = await usuarioRepository.buscarPorId(uid);
+    if (tipo === "motoclube" && !temPermissao(eu, "criarMotoclube")) {
+      res.status(403).json({erro: "Você não tem permissão para criar um motoclube"});
+      return;
+    }
+    if (tipo === "grupo") {
+      const lidera = await gruposLiderados(uid);
+      if (lidera >= LIMITE_GRUPOS_LIDER) {
+        res.status(409).json({erro: ERRO_LIMITE_GRUPOS});
         return;
       }
-      const base = baseSlug(v.dados.sigla, v.dados.nome);
-      for (let tentativa = 0; tentativa < 2; tentativa += 1) {
-        const slug = slugLivre(base, await motoclubeRepository.slugsComPrefixo(base));
-        const r = await motoclubeRepository.criar({...v.dados, slug, criadoPor: uid});
-        if (r.ok) {
-          await registrarEntrada(uid, r.clube.id);
+    }
+    const v = validarCadastro({...corpo(req), liderId: uid}, new Date(), {
+      brasaoOpcional: tipo === "grupo",
+    });
+    if (!v.ok) {
+      res.status(v.status).json({erro: v.erro});
+      return;
+    }
+    const base = baseSlug(v.dados.sigla, v.dados.nome);
+    for (let tentativa = 0; tentativa < 2; tentativa += 1) {
+      const slug = slugLivre(base, await motoclubeRepository.slugsComPrefixo(base));
+      const r = await motoclubeRepository.criar({...v.dados, tipo, slug, criadoPor: uid});
+      if (r.ok) {
+        await registrarEntrada(uid, r.clube.id);
+        if (tipo === "motoclube") {
           await sincronizarLiderOrganizador(uid, null, r.clube.nome);
           await avisarClubeCriadoPorOrganizador(uid, r.clube);
-          log.info("Motoclube", "Clube criado por organizador", {uid, clubeId: r.clube.id, slug});
-          res.status(201).json({
-            id: r.clube.id,
-            slug: r.clube.slug,
-            nome: r.clube.nome,
-            sigla: r.clube.sigla,
-          });
-          return;
         }
-        if (r.motivo === "lider_com_clube") {
-          res.status(409).json({erro: erroJaMembro(r.clubeDoLider ?? "outro clube")});
-          return;
-        }
-        if (r.motivo === "lider_ausente") {
-          res.status(404).json({erro: "Perfil não encontrado"});
-          return;
-        }
+        log.info("Motoclube", "Clube criado", {uid, clubeId: r.clube.id, slug, tipo});
+        res.status(201).json({
+          id: r.clube.id,
+          slug: r.clube.slug,
+          nome: r.clube.nome,
+          sigla: r.clube.sigla,
+          tipo,
+        });
+        return;
       }
-      res.status(409).json({erro: "slug em uso; tente de novo"});
-    } catch (error) {
-      responderErro(res, error);
+      if (r.motivo === "lider_com_clube") {
+        res.status(409).json({erro: erroJaMembro(r.clubeDoLider ?? "outro clube")});
+        return;
+      }
+      if (r.motivo === "lider_ausente") {
+        res.status(404).json({erro: "Perfil não encontrado"});
+        return;
+      }
     }
-  },
-);
+    res.status(409).json({erro: "slug em uso; tente de novo"});
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+/** Quantos Grupos a pessoa lidera hoje. */
+const gruposLiderados = async (uid: string): Promise<number> => {
+  const lidera = (await motoclubeRepository.membrosAtivosDoUsuario(uid))
+    .filter((m) => m.papel === "lider");
+  if (lidera.length === 0) return 0;
+  const clubes = await motoclubeRepository.buscarPorIds(lidera.map((m) => m.motoclubeId));
+  return clubes.filter((c) => c.tipo === "grupo" && c.status === "ativo").length;
+};
 
 motoclubesRouter.get("/", async (req: Request, res: Response) => {
   try {
     const busca = lerQuery(req, "busca");
     const ponto = pontoDaQuery(req);
     const offset = offsetDoCursor(req);
-    const clubes = (await motoclubeRepository.listar({status: "ativo"}))
-      .filter((c) => clubeBateBusca(c, busca));
+    const tipoPedido = lerQuery(req, "tipo");
+    const clubes = (await motoclubeRepository.listar({
+      status: "ativo",
+      ...(tipoValido(tipoPedido) ? {tipo: tipoPedido} : {}),
+    })).filter((c) => clubeBateBusca(c, busca));
     const ordenados = ordenarPorDistancia(clubes.map((c) => paraCard(c, ponto)));
     const pagina = ordenados.slice(offset, offset + PAGINA_CLUBES);
     const proximo = offset + PAGINA_CLUBES < ordenados.length ?
@@ -331,7 +408,18 @@ motoclubesRouter.get("/:slug", async (req: Request, res: Response) => {
     const proximos = (await rolesVisiveis(clube, eu))
       .filter((r) => ehProximo(r, agora))
       .slice(0, 3);
-    const meuPapel = eu?.motoclube?.id === clube.id ? eu.motoclube.papel : null;
+    const meuMembro = await motoclubeRepository.membro(clube.id, uid);
+    const meuPapel = meuMembro && meuMembro.status === "ativo" ? meuMembro.papel : null;
+    const diretoria = podeGerirMembros(meuPapel);
+    const [solicitacao, pendentes] = await Promise.all([
+      clube.tipo === "grupo" && !meuPapel ?
+        solicitacaoClubeRepository.buscar(clube.id, uid) : Promise.resolve(null),
+      clube.tipo === "grupo" && diretoria ?
+        solicitacaoClubeRepository.listarPendentes(clube.id, new Date()) : Promise.resolve([]),
+    ]);
+    const agoraSolic = new Date();
+    const efetiva = solicitacao ? statusSolicitacaoEfetivo(solicitacao, agoraSolic) : null;
+    const libera = liberaSolicitacaoEm(solicitacao, agoraSolic);
     const pagina: PaginaMotoclube = {
       id: clube.id,
       slug: clube.slug,
@@ -356,6 +444,15 @@ motoclubesRouter.get("/:slug", async (req: Request, res: Response) => {
       meuPapel,
       tenhoClube: Boolean(eu?.motoclube),
       admin: eu?.admin === true,
+      tipo: clube.tipo,
+      chatAberto: clube.chatAberto,
+      minhaSolicitacao: solicitacao && (efetiva === "pendente" || libera) ?
+        {
+          status: efetiva === "pendente" ? "pendente" : "recusada",
+          ...(libera ? {podeSolicitarEm: libera} : {}),
+        } :
+        null,
+      solicitacoesPendentes: pendentes.length,
     };
     res.json(pagina);
   } catch (error) {
@@ -391,6 +488,7 @@ motoclubesRouter.get("/:slug/membros", async (req: Request, res: Response) => {
       proximoCursor: offset + PAGINA_MEMBROS < hidratados.length ?
         String(offset + PAGINA_MEMBROS) : null,
       souLider: c.clube.liderId === c.uid,
+      meuPapel: (await motoclubeRepository.membro(c.clube.id, c.uid))?.papel ?? null,
     });
   } catch (error) {
     responderErro(res, error);
@@ -430,7 +528,7 @@ motoclubesRouter.get("/:slug/fotos", async (req: Request, res: Response) => {
     res.json({
       itens: pagina.itens.map((p) => ({...paraItemGrade(p), autorUid: p.usuarioId})),
       proximoCursor: pagina.proximoCursor,
-      possoPublicar: c.eu?.motoclube?.id === c.clube.id,
+      possoPublicar: ehMembroDe(c.eu, c.clube.id),
     });
   } catch (error) {
     responderErro(res, error);
@@ -450,10 +548,50 @@ motoclubesRouter.patch("/:slug", async (req: Request, res: Response) => {
       responderFalha(res, r);
       return;
     }
-    const atualizado = await motoclubeRepository.atualizar(c.clube.id, r.patch);
+    const b = corpo(req);
+    if (b.chatAberto !== undefined && typeof b.chatAberto !== "boolean") {
+      res.status(400).json({erro: "chatAberto inválido"});
+      return;
+    }
+    if (b.tipo !== undefined && !tipoValido(b.tipo)) {
+      res.status(400).json({erro: "tipo inválido"});
+      return;
+    }
+    if (b.tipo === "motoclube" && c.clube.tipo === "grupo" &&
+      !temPermissao(c.eu, "criarMotoclube")) {
+      res.status(403).json({erro: "Você não tem permissão para criar um motoclube"});
+      return;
+    }
+    if (tipoValido(b.tipo) && b.tipo !== c.clube.tipo) {
+      const t = await motoclubeRepository.trocarTipo(c.clube.id, b.tipo);
+      if (!t.ok) {
+        if (t.motivo === "impedidos") {
+          res.status(409).json({
+            erro: "Não dá para virar Motoclube: já estão em outro motoclube — " +
+              t.impedidos.map((i) => i.nome || i.uid).join(", "),
+            impedidos: t.impedidos,
+          });
+          return;
+        }
+        res.status(404).json({erro: ERRO_CLUBE_AUSENTE});
+        return;
+      }
+      if (b.tipo === "motoclube") {
+        await motoclubeRepository.cancelarSolicitacoesDoClube(
+          c.clube.id, "recusada", new Date().toISOString());
+      }
+      log.info("Motoclube", "Tipo do clube trocado", {clubeId: c.clube.id, tipo: b.tipo});
+    }
+    const mudouChat = typeof b.chatAberto === "boolean" && b.chatAberto !== c.clube.chatAberto;
+    const patch = {...r.patch, ...(mudouChat ? {chatAberto: b.chatAberto as boolean} : {})};
+    const atualizado = await motoclubeRepository.atualizar(c.clube.id, patch);
     if (!atualizado || atualizado === "slug") {
       res.status(409).json({erro: "o clube mudou; atualize a tela"});
       return;
+    }
+    if (mudouChat) {
+      const evento = b.chatAberto ? "chat_aberto" : "chat_fechado";
+      await registrarSistemaClube(c.clube.id, evento, textoSistema(evento, ""));
     }
     log.info("Motoclube", "Clube editado pelo líder", {uid: c.uid, clubeId: c.clube.id});
     res.json({ok: true, slug: atualizado.slug});
@@ -475,7 +613,7 @@ const pessoaMin = (u: Usuario | undefined, uid: string) => ({
 
 motoclubesRouter.post("/:slug/convites", async (req: Request, res: Response) => {
   try {
-    const c = await carregarComoLider(req, res);
+    const c = await carregarComoDiretoria(req, res);
     if (!c) return;
     const alvoUid = typeof corpo(req).usuarioId === "string" ?
       (corpo(req).usuarioId as string).trim() : "";
@@ -491,7 +629,10 @@ motoclubesRouter.post("/:slug/convites", async (req: Request, res: Response) => 
       liderUid: c.uid,
       convidadoUid: alvoUid,
       convidadoExiste: Boolean(alvo),
-      clubeDoConvidado: alvo?.motoclube?.nome ?? null,
+      papelConvidante: c.meuPapel,
+      clubeDoConvidado: c.clube.tipo === "motoclube" ?
+        alvo?.motoclube?.nome ?? null :
+        ((alvo?.grupos ?? []).some((g) => g.id === c.clube.id) ? c.clube.nome : null),
       bloqueado: estaNoParBloqueado(bloqueados, alvoUid),
       convitesDoClubeParaEle: convites.filter((x) => x.convidadoId === alvoUid),
       agora,
@@ -522,7 +663,7 @@ motoclubesRouter.post("/:slug/convites", async (req: Request, res: Response) => 
 
 motoclubesRouter.get("/:slug/convites", async (req: Request, res: Response) => {
   try {
-    const c = await carregarComoLider(req, res);
+    const c = await carregarComoDiretoria(req, res);
     if (!c) return;
     const agora = new Date();
     const pendentes = (await motoclubeRepository.listarConvitesDoClube(c.clube.id, "pendente"))
@@ -543,14 +684,14 @@ motoclubesRouter.get("/:slug/convites", async (req: Request, res: Response) => {
 
 motoclubesRouter.delete("/:slug/convites/:id", async (req: Request, res: Response) => {
   try {
-    const c = await carregarComoLider(req, res);
+    const c = await carregarComoDiretoria(req, res);
     if (!c) return;
     const convite = await motoclubeRepository.buscarConvite(lerParam(req, "id"));
     if (!convite || convite.motoclubeId !== c.clube.id) {
       res.status(404).json({erro: ERRO_CONVITE_AUSENTE});
       return;
     }
-    const t = transicaoConvite(convite, c.uid, "cancelar", new Date(), c.clube.liderId);
+    const t = transicaoConvite(convite, c.uid, "cancelar", new Date(), c.uid);
     if (!t.ok) {
       responderFalha(res, t);
       return;
@@ -564,7 +705,7 @@ motoclubesRouter.delete("/:slug/convites/:id", async (req: Request, res: Respons
 
 motoclubesRouter.get("/:slug/convidaveis", async (req: Request, res: Response) => {
   try {
-    const c = await carregarComoLider(req, res);
+    const c = await carregarComoDiretoria(req, res);
     if (!c) return;
     const termo = termoBusca(lerQuery(req, "busca"));
     let candidatos: {uid: string}[];
@@ -625,12 +766,32 @@ motoclubesRouter.patch("/:slug/membros/:uid", async (req: Request, res: Response
   try {
     const c = await carregarComoLider(req, res);
     if (!c) return;
-    const cargo = validarCargo(corpo(req).cargo);
+    const b = corpo(req);
+    const alvoUid = lerParam(req, "uid");
+    if (b.papel !== undefined) {
+      if (b.papel !== "admin" && b.papel !== "membro") {
+        res.status(400).json({erro: "papel inválido"});
+        return;
+      }
+      if (alvoUid === c.uid) {
+        res.status(400).json({erro: "O líder não pode mudar o próprio papel"});
+        return;
+      }
+      if (!(await motoclubeRepository.definirPapel(c.clube.id, alvoUid, b.papel))) {
+        res.status(404).json({erro: "Membro não encontrado"});
+        return;
+      }
+      if (b.cargo === undefined) {
+        res.json({papel: b.papel});
+        return;
+      }
+    }
+    const cargo = validarCargo(b.cargo);
     if (ehFalha(cargo)) {
       responderFalha(res, cargo);
       return;
     }
-    const ok = await motoclubeRepository.atualizarCargo(c.clube.id, lerParam(req, "uid"), cargo);
+    const ok = await motoclubeRepository.atualizarCargo(c.clube.id, alvoUid, cargo);
     if (!ok) {
       res.status(404).json({erro: "Membro não encontrado"});
       return;
@@ -663,7 +824,9 @@ motoclubesRouter.delete("/:slug/membros/:uid", async (req: Request, res: Respons
     if (decisao.tipo === "arquivar") {
       await motoclubeRepository.arquivar(c.clube.id, agora);
       await aposSaida(c.clube.id, c.uid);
-      await sincronizarLiderOrganizador(null, c.clube.liderId, c.clube.nome);
+      if (c.clube.tipo === "motoclube") {
+        await sincronizarLiderOrganizador(null, c.clube.liderId, c.clube.nome);
+      }
       log.info("Motoclube", "Último membro saiu; clube arquivado", {clubeId: c.clube.id});
       res.json({arquivado: true});
       return;
@@ -679,7 +842,7 @@ motoclubesRouter.delete("/:slug/membros/:uid", async (req: Request, res: Respons
       return;
     }
     await aposSaida(c.clube.id, alvoUid);
-    if (alvoUid === c.clube.liderId) {
+    if (alvoUid === c.clube.liderId && c.clube.tipo === "motoclube") {
       await sincronizarLiderOrganizador(null, alvoUid, c.clube.nome);
     }
     log.info("Motoclube", decisao.tipo === "sair" ? "Membro saiu" : "Membro removido", {
@@ -716,10 +879,169 @@ motoclubesRouter.post("/:slug/lideranca", async (req: Request, res: Response) =>
       res.status(409).json({erro: "o clube mudou; atualize a tela"});
       return;
     }
-    await sincronizarLiderOrganizador(paraUid, c.uid, c.clube.nome);
+    if (c.clube.tipo === "motoclube") {
+      await sincronizarLiderOrganizador(paraUid, c.uid, c.clube.nome);
+    }
     await avisarMotoclube(paraUid, "lideranca", c.clube, {uid: c.uid, nome: nomeAtor(c.eu)});
     log.info("Motoclube", "Liderança transferida", {clubeId: c.clube.id, de: c.uid, para: paraUid});
     res.json({liderId: paraUid});
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+/* ---------------------------------------------------------------------------
+ * Solicitações de entrada no Grupo (SPEC 086)
+ * ------------------------------------------------------------------------ */
+
+motoclubesRouter.post("/:slug/solicitacoes", async (req: Request, res: Response) => {
+  try {
+    const c = await carregarComPapel(req, res);
+    if (!c) return;
+    if (c.clube.tipo !== "grupo") {
+      res.status(409).json({erro: ERRO_SO_GRUPO});
+      return;
+    }
+    if (c.meuPapel) {
+      res.status(409).json({erro: ERRO_JA_MEMBRO_CLUBE});
+      return;
+    }
+    const mensagem = validarMensagemSolicitacao(corpo(req).mensagem);
+    if (ehFalha(mensagem)) {
+      responderFalha(res, mensagem);
+      return;
+    }
+    const agora = new Date();
+    const r = await solicitacaoClubeRepository.criar(
+      c.clube.id,
+      c.uid,
+      mensagem,
+      agora,
+      (anterior) => liberaSolicitacaoEm(anterior, agora),
+    );
+    if (!r.ok) {
+      res.status(409).json({
+        erro: r.motivo === "pendente" ?
+          ERRO_SOLICITACAO_PENDENTE :
+          "Você poderá solicitar de novo mais tarde",
+        ...(r.podeSolicitarEm ? {podeSolicitarEm: r.podeSolicitarEm} : {}),
+      });
+      return;
+    }
+    const diretoria = (await motoclubeRepository.listarMembrosAtivos(c.clube.id))
+      .filter((m) => podeGerirMembros(m.papel))
+      .map((m) => m.usuarioId);
+    await notificarSolicitacaoClube(diretoria, {
+      tipo: "clube_solicitacao",
+      nomeClube: c.clube.nome,
+      corpo: `${nomeAtor(c.eu)} quer entrar no grupo`,
+      url: `/motoclubes/${c.clube.slug}/solicitacoes`,
+      clubeId: c.clube.id,
+      atorUid: c.uid,
+    });
+    log.info("Motoclube", "Solicitação criada", {clubeId: c.clube.id, uid: c.uid});
+    res.status(201).json({status: "pendente", expiraEm: r.solicitacao.expiraEm});
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+motoclubesRouter.get("/:slug/solicitacoes", async (req: Request, res: Response) => {
+  try {
+    const c = await carregarComoDiretoria(req, res);
+    if (!c) return;
+    const pendentes = await solicitacaoClubeRepository.listarPendentes(c.clube.id, new Date());
+    const usuarios = await usuarioRepository.buscarPorIds(pendentes.map((p) => p.usuarioId));
+    const porUid = new Map(usuarios.map((u) => [u.uid, u]));
+    const itens = pendentes
+      .filter((p) => porUid.has(p.usuarioId))
+      .map((p) => {
+        const u = porUid.get(p.usuarioId) as Usuario;
+        return {
+          ...pessoaMin(u, p.usuarioId),
+          moto: u.moto,
+          tipoConta: tipoContaDe(u.tipoConta),
+          mensagem: p.mensagem,
+          criadaEm: p.criadaEm,
+          expiraEm: p.expiraEm,
+        };
+      });
+    res.json({itens});
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+motoclubesRouter.patch("/:slug/solicitacoes/:uid", async (req: Request, res: Response) => {
+  try {
+    const c = await carregarComoDiretoria(req, res);
+    if (!c) return;
+    const acao = corpo(req).acao;
+    if (acao !== "aprovar" && acao !== "recusar") {
+      res.status(400).json({erro: "acao inválida"});
+      return;
+    }
+    const alvoUid = lerParam(req, "uid");
+    const solicitacao = await solicitacaoClubeRepository.buscar(c.clube.id, alvoUid);
+    if (!solicitacao) {
+      res.status(404).json({erro: ERRO_SOLICITACAO_AUSENTE});
+      return;
+    }
+    const agora = new Date();
+    if (statusSolicitacaoEfetivo(solicitacao, agora) !== "pendente") {
+      res.status(409).json({erro: ERRO_SOLICITACAO_DECIDIDA});
+      return;
+    }
+    if (acao === "recusar") {
+      const ok = await solicitacaoClubeRepository.responder(
+        c.clube.id, alvoUid, "recusada", c.uid, agora);
+      if (!ok) {
+        res.status(409).json({erro: ERRO_SOLICITACAO_DECIDIDA});
+        return;
+      }
+      res.json({status: "recusada"});
+      return;
+    }
+    const r = await motoclubeRepository.aprovarSolicitacao(c.clube.id, alvoUid, c.uid, agora);
+    if (!r.ok) {
+      const mapa = {
+        ausente: [404, ERRO_SOLICITACAO_AUSENTE],
+        status: [409, ERRO_SOLICITACAO_DECIDIDA],
+        expirada: [409, "Essa solicitação expirou"],
+        ja_membro: [409, ERRO_JA_MEMBRO_CLUBE],
+        clube_inativo: [404, ERRO_CLUBE_AUSENTE],
+      } as const;
+      const [status, erro] = mapa[r.motivo];
+      res.status(status).json({erro});
+      return;
+    }
+    await registrarEntrada(alvoUid, c.clube.id);
+    await aposEntrada(c.clube.id, alvoUid);
+    await notificarSolicitacaoClube([alvoUid], {
+      tipo: "clube_solicitacao_aprovada",
+      nomeClube: c.clube.nome,
+      corpo: "Sua entrada no grupo foi aprovada",
+      url: `/motoclubes/${c.clube.slug}`,
+      clubeId: c.clube.id,
+      atorUid: c.uid,
+    });
+    log.info("Motoclube", "Solicitação aprovada", {clubeId: c.clube.id, alvoUid, por: c.uid});
+    res.json({status: "aprovada"});
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+meuMotoclubeRouter.delete("/solicitacoes/:clubeId", async (req: Request, res: Response) => {
+  try {
+    const uid = req.usuario?.uid as string;
+    const ok = await solicitacaoClubeRepository.responder(
+      lerParam(req, "clubeId"), uid, "cancelada", uid, new Date());
+    if (!ok) {
+      res.status(404).json({erro: ERRO_SOLICITACAO_AUSENTE});
+      return;
+    }
+    res.status(204).send();
   } catch (error) {
     responderErro(res, error);
   }
@@ -800,6 +1122,7 @@ meuMotoclubeRouter.patch("/convites/:id", async (req: Request, res: Response) =>
     }
     const eu = await usuarioRepository.buscarPorId(uid);
     await registrarEntrada(uid, aceite.clube.id);
+    await aposEntrada(aceite.clube.id, uid);
     if (aceite.clube.liderId) {
       await avisarMotoclube(aceite.clube.liderId, "aceito", aceite.clube, {
         uid,
@@ -822,7 +1145,7 @@ meuMotoclubeRouter.get("/", async (req: Request, res: Response) => {
   try {
     const uid = req.usuario?.uid as string;
     const eu = await usuarioRepository.buscarPorId(uid);
-    res.json({motoclube: eu?.motoclube ?? null});
+    res.json({motoclube: eu?.motoclube ?? null, grupos: eu?.grupos ?? []});
   } catch (error) {
     responderErro(res, error);
   }

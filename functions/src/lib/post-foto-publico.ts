@@ -1,4 +1,4 @@
-import {brasaoDe} from "./motoclube";
+import {brasaoDe, clubesDoUsuario} from "./motoclube";
 import {ehLiderDaMarca, podeInteragirComPost} from "./motoclube-servico";
 import {apelidoExibicao} from "./apelido";
 import {paraComentariosPublicos} from "./comentario-interacao";
@@ -97,7 +97,7 @@ export const paraDetalhe = async (
       motoclube: brasaoDe(usuario?.motoclube),
     },
     podeInteragir: post.marcaTipo !== "motoclube" ||
-      (tokenUid === post.usuarioId && usuario?.motoclube?.id === post.marcaId) ||
+      (tokenUid === post.usuarioId && clubesDoUsuario(usuario).includes(post.marcaId as string)) ||
       (await podeInteragirComPost(post, tokenUid)),
     podeApagar: tokenUid === post.usuarioId || (await ehLiderDaMarca(post, tokenUid)),
   };

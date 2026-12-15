@@ -1,7 +1,7 @@
 import {resumirTracado} from "./atividade";
 import {eventoEncerrouParaAvaliacao} from "./avaliacao-experiencia";
 import {carregarConfigRoleAoVivo} from "./config-role-ao-vivo";
-import {roleVisivelPara} from "./motoclube";
+import {clubesDoUsuario, roleVisivelPara} from "./motoclube";
 import {ehMembroDoClube} from "./participacao-evento";
 import {TEXTO_LOCAL_OCULTO, diaDaSaida, saidaReservada} from "./sigilo-saida";
 import {statusRole} from "./status-role";
@@ -49,7 +49,7 @@ const paraRole = (
   aceito: boolean,
   encerrado: boolean,
 ): ConteudoStory | null => {
-  if (!roleVisivelPara(role, leitor.usuario?.motoclube?.id ?? null)) {
+  if (!roleVisivelPara(role, clubesDoUsuario(leitor.usuario))) {
     return null;
   }
   const oculta = saidaReservada(role, leitor.uid, aceito);
@@ -215,7 +215,7 @@ export const validarAlvoConteudo = async (
       return {ok: false, status: 404};
     }
     const usuario = await usuarioRepository.buscarPorId(uid);
-    if (!roleVisivelPara(role, usuario?.motoclube?.id ?? null)) {
+    if (!roleVisivelPara(role, clubesDoUsuario(usuario))) {
       return {ok: false, status: 403};
     }
     return {ok: true, alvo: {autorUid: role.criadorId, rotulo: "rolê"}};

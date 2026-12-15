@@ -20,7 +20,7 @@ import {
   type RespostaMapa,
   type TipoMapa,
 } from "../lib/mapa";
-import {roleVisivelPara} from "../lib/motoclube";
+import {clubesDoUsuario, roleVisivelPara} from "../lib/motoclube";
 import {param} from "../lib/params";
 import {enriquecerParticipantesEventos, enriquecerParticipantesRoles} from "../lib/participantes";
 import {leitorDe, aplicarSigiloEventos} from "../lib/sigilo-evento";
@@ -109,8 +109,8 @@ const carregarEventos = async (agora: number, dias: number): Promise<Evento[]> =
   return eventos;
 };
 
-const clubeDoUsuario = async (uid: string): Promise<string | null> =>
-  (await usuarioRepository.buscarPorId(uid))?.motoclube?.id ?? null;
+const clubeDoUsuario = async (uid: string): Promise<string[]> =>
+  clubesDoUsuario(await usuarioRepository.buscarPorId(uid));
 
 mapaRouter.get("/", async (req: Request, res: Response) => {
   try {

@@ -214,3 +214,16 @@
   outline: 2px solid var(--primary-container);
   outline-offset: 2px;
 }
+
+/* SPEC 086 — AVISO do clube em destaque no inbox. */
+.linhaAviso {
+  border: 1px solid var(--error);
+  background: var(--error-container);
+  color: var(--on-error-container);
+}
+
+.linhaAviso .tituloLinha,
+.linhaAviso .corpoLinha,
+.linhaAviso .tempo {
+  color: inherit;
+}

@@ -54,6 +54,7 @@ import {avisarNovoEventoDoClube} from "../lib/motoclube-servico";
 import {aplicarSigiloEventos, leitorDe} from "../lib/sigilo-evento";
 import {aprovadorDoEvento, validarModoComClube} from "../lib/participacao-evento";
 import type {Evento} from "../types/evento";
+import {clubesDoUsuario} from "../lib/motoclube";
 
 /**
  * REST de eventos (destino fixo).
@@ -393,7 +394,7 @@ eventosRouter.get("/:id", async (req: Request, res: Response) => {
     const possoAprovar = aprovadorDoEvento(evento, liderAtual) === uid;
     const [comSigiloDetalhe] = await aplicarSigiloEventos(
       [resposta],
-      {uid, clubeDoLeitor: perfil?.motoclube?.id ?? null, admin},
+      {uid, clubeDoLeitor: clubesDoUsuario(perfil), admin},
       new Set(inscricao ? [evento.id] : []),
     );
     res.json({

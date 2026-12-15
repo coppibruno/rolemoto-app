@@ -14,6 +14,7 @@ import { FaixaConquistas } from "./FaixaConquistas";
 import { FaixaSelos } from "./FaixaSelos";
 import { SelosVinculo } from "./SelosVinculo";
 import { SeloMotoclube } from "@/components/motoclube/SeloMotoclube";
+import { ListaGrupos } from "@/components/motoclube/ListaGrupos";
 import { TagOrganizador } from "@/components/organizador/TagOrganizador";
 import { BotaoConvidarClube } from "@/app/(app)/motoclubes/components/BotaoConvidarClube";
 import styles from "../perfil-publico.module.css";
@@ -60,6 +61,7 @@ export const CartaoPiloto = ({ perfil, proprio = false }: Props) => {
       </div>
       <TagOrganizador organizador={perfil.organizador} />
       {perfil.motoclube ? <SeloMotoclube motoclube={perfil.motoclube} /> : null}
+      <ListaGrupos grupos={perfil.grupos ?? []} />
       {vinculos.length > 0 ? <SelosVinculo vinculos={vinculos} /> : null}
 
       <div className={styles.contadores}>

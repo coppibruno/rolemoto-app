@@ -174,6 +174,7 @@ const paraPerfilPublico = async (
     tipoConta: tipoContaDe(usuario.tipoConta),
     vinculos: await vinculosVisiveis(usuario.uid, tokenUid),
     motoclube: usuario.motoclube ?? null,
+    grupos: usuario.grupos ?? [],
     organizador: organizadorPublico(usuario.organizador),
   };
 };

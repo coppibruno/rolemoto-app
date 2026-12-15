@@ -2,19 +2,25 @@ import {apelidoExibicao} from "./apelido";
 import {registrarAtividade, removerAtividade} from "./atividade-gancho";
 import {erroDe, log} from "./log";
 import {distanciaViagemKm} from "./mapa-viagem";
-import {calcularEstatisticas, type RoleParaEstatistica} from "./motoclube";
+import {calcularEstatisticas, clubesDoUsuario, type RoleParaEstatistica} from "./motoclube";
 import {
   notificarEventoMotoclube,
   notificarMotoclube,
   notificarRoleMotoclube,
 } from "./notificacoes";
+import {diaSaoPaulo, LIMITE_AVISOS_DIA, textoSistema} from "./clube-chat";
 import {
+  clubeChatRepository,
   motoclubeRepository,
   roleRepository,
   usuarioRepository,
   usuarioRoleRepository,
 } from "../repositories";
-import type {Motoclube, SubtipoNotificacaoMotoclube} from "../types/motoclube";
+import type {
+  EventoSistemaClube,
+  Motoclube,
+  SubtipoNotificacaoMotoclube,
+} from "../types/motoclube";
 import type {Evento} from "../types/evento";
 import type {Role} from "../types/role";
 
@@ -97,13 +103,50 @@ export const removerDosRolesExclusivos = async (
   return removidos;
 };
 
+/** SPEC 086 — linha cinza no chat do clube (sem push). Nunca derruba a rota. */
+export const registrarSistemaClube = async (
+  clubeId: string,
+  evento: EventoSistemaClube,
+  texto: string,
+  refId?: string,
+): Promise<void> => {
+  try {
+    await clubeChatRepository.criarMensagem(
+      clubeId,
+      {tipo: "sistema", autorId: null, texto, evento: {tipo: evento, ...(refId ? {refId} : {})}},
+      {dia: diaSaoPaulo(new Date()), limiteAvisos: LIMITE_AVISOS_DIA, agora: new Date()},
+    );
+  } catch (error) {
+    log.warn("Motoclube", "Falha ao registrar mensagem de sistema", {
+      clubeId,
+      evento,
+      ...erroDe(error),
+    });
+  }
+};
+
+const nomeDe = async (uid: string): Promise<string> =>
+  nomeAtor(await usuarioRepository.buscarPorId(uid));
+
+/** SPEC 086 — "Fulano entrou no clube" (convite aceito ou solicitação aprovada). */
+export const aposEntrada = async (clubeId: string, uid: string): Promise<void> => {
+  await registrarSistemaClube(clubeId, "entrou", textoSistema("entrou", await nomeDe(uid)));
+};
+
 /** Efeitos de quem deixou o clube (saiu, removido, conta apagada). */
-export const aposSaida = async (clubeId: string, uid: string): Promise<void> => {
+export const aposSaida = async (
+  clubeId: string,
+  uid: string,
+  opcoes: {semMensagem?: boolean} = {},
+): Promise<void> => {
   try {
     await Promise.all([
       removerEntrada(uid, clubeId),
       removerDosRolesExclusivos(clubeId, uid),
     ]);
+    if (!opcoes.semMensagem) {
+      await registrarSistemaClube(clubeId, "saiu", textoSistema("saiu", await nomeDe(uid)));
+    }
   } catch (error) {
     log.warn("Motoclube", "Falha nos efeitos da saída", {clubeId, uid, ...erroDe(error)});
   }
@@ -152,6 +195,12 @@ export const avisarNovoRoleDoClube = async (role: Role): Promise<void> => {
       body: role.soMembros ? `${role.titulo} · exclusivo para membros` : role.titulo,
       atorUid: role.criadorId,
     });
+    await registrarSistemaClube(
+      clube.id,
+      "role_criado",
+      textoSistema("role_criado", "", role.titulo),
+      role.id,
+    );
   } catch (error) {
     log.warn("Motoclube", "Falha ao avisar novo rolê", {roleId: role.id, ...erroDe(error)});
   }
@@ -173,6 +222,12 @@ export const avisarNovoEventoDoClube = async (evento: Evento): Promise<void> => 
       body: evento.titulo,
       atorUid: evento.criadorId,
     });
+    await registrarSistemaClube(
+      clube.id,
+      "evento_criado",
+      textoSistema("evento_criado", "", evento.titulo),
+      evento.id,
+    );
   } catch (error) {
     log.warn("Motoclube", "Falha ao avisar novo evento", {eventoId: evento.id, ...erroDe(error)});
   }
@@ -182,21 +237,22 @@ export const avisarNovoEventoDoClube = async (evento: Evento): Promise<void> => 
 export const encerrarMotoclubeDoUsuario = async (uid: string): Promise<void> => {
   const agora = new Date().toISOString();
   await motoclubeRepository.cancelarConvitesDe(uid, agora);
-  const membro = await motoclubeRepository.membroAtivoDoUsuario(uid);
-  if (!membro) return;
-  const r = await motoclubeRepository.encerrarMembro(
-    membro.motoclubeId,
-    uid,
-    "conta_apagada",
-    agora,
-  );
-  if (r.ok) {
-    await aposSaida(membro.motoclubeId, uid);
-    log.info("Motoclube", "Vínculo encerrado por conta apagada", {
+  const membros = await motoclubeRepository.membrosAtivosDoUsuario(uid);
+  for (const membro of membros) {
+    const r = await motoclubeRepository.encerrarMembro(
+      membro.motoclubeId,
       uid,
-      clubeId: membro.motoclubeId,
-      eraLider: r.eraLider,
-    });
+      "conta_apagada",
+      agora,
+    );
+    if (r.ok) {
+      await aposSaida(membro.motoclubeId, uid, {semMensagem: true});
+      log.info("Motoclube", "Vínculo encerrado por conta apagada", {
+        uid,
+        clubeId: membro.motoclubeId,
+        eraLider: r.eraLider,
+      });
+    }
   }
 };
 
@@ -213,7 +269,7 @@ export const podeInteragirComPost = async (
 ): Promise<boolean> => {
   if (post.marcaTipo !== "motoclube" || !post.marcaId) return true;
   const eu = await usuarioRepository.buscarPorId(uid);
-  return eu?.motoclube?.id === post.marcaId;
+  return clubesDoUsuario(eu).includes(post.marcaId);
 };
 
 /** O líder do clube apaga qualquer foto com a marca do clube. */

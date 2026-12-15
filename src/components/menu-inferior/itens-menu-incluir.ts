@@ -11,6 +11,7 @@ export type ItemMenuIncluirConfig = {
     | "metricas"
     | "motoclube"
     | "motoclube-novo"
+    | "grupo-novo"
     | "marketplace"
     | "marketplace-fila";
   href: string | null;
@@ -105,8 +106,15 @@ export const ITENS_MENU_INCLUIR: ItemMenuIncluirConfig[] = [
     soAdmin: true,
   },
   {
+    id: "grupo-novo",
+    href: "/motoclubes/novo?tipo=grupo",
+    icone: "groups",
+    titulo: "Grupo",
+    subtitulo: "Crie um grupo com chat e avisos",
+  },
+  {
     id: "motoclube-novo",
-    href: "/motoclubes/novo",
+    href: "/motoclubes/novo?tipo=motoclube",
     icone: "shield",
     titulo: "Motoclube",
     subtitulo: "Cadastre o seu clube",

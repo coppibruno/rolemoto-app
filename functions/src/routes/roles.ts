@@ -64,7 +64,7 @@ import {
 } from "../lib/participantes";
 import {omitirBloqueados} from "../lib/moderacao";
 import {filtrarAoVivoPerto, janelaBuscaAoVivo} from "../lib/ao-vivo-perto";
-import {roleVisivelPara, validarCamposRoleClube} from "../lib/motoclube";
+import {clubesDoUsuario, roleVisivelPara, validarCamposRoleClube} from "../lib/motoclube";
 import {avisarNovoRoleDoClube, recalcularEstatisticas} from "../lib/motoclube-servico";
 import {
   bloqueioRepository,
@@ -132,8 +132,8 @@ const brasoesDosClubes = async (roles: Role[]): Promise<Map<string, BrasaoClube>
 };
 
 /** Clube ativo do uid (id), para rolê `soMembros`. */
-const clubeDoUsuario = async (uid: string): Promise<string | null> =>
-  (await usuarioRepository.buscarPorId(uid))?.motoclube?.id ?? null;
+const clubeDoUsuario = async (uid: string): Promise<string[]> =>
+  clubesDoUsuario(await usuarioRepository.buscarPorId(uid));
 
 /**
  * SPEC 078 (MC18) — `motoclubeId`/`soMembros` no criar e editar.
@@ -148,7 +148,10 @@ const camposClubeDoBody = async (
   {ok: false; status: number; erro: string}
 > => {
   const eu = await usuarioRepository.buscarPorId(uid);
-  const resumo = eu?.motoclube ?? null;
+  // SPEC 086 — o líder de um Grupo também marca o rolê com o clube dele.
+  const pedido = typeof body.motoclubeId === "string" ? body.motoclubeId.trim() : "";
+  const resumo = (pedido ? (eu?.grupos ?? []).find((g) => g.id === pedido) : null) ??
+    eu?.motoclube ?? null;
   return validarCamposRoleClube(
     body,
     resumo ? {id: resumo.id, papel: resumo.papel} : null,

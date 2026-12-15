@@ -4,6 +4,7 @@ import {cronSecretConfere} from "../lib/cron-secret";
 import {gerarHorizonteAtivas} from "../lib/serie-evento-operacao";
 import {expirarStoriesLote} from "../lib/story-local";
 import {responderErro} from "../middleware/errors";
+import {solicitacaoClubeRepository} from "../repositories";
 import {responderBuscaSugestoes} from "./sugestoes-locais";
 import {responderBuscaEventos} from "./sugestoes-eventos";
 
@@ -88,6 +89,22 @@ internoRouter.post("/feed/carga", async (req: Request, res: Response) => {
   }
   try {
     res.json(await cargaInicialFeed());
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+/**
+ * SPEC 086 — solicitações de entrada vencidas (30 dias) viram `expirada`.
+ * Cloud Scheduler diário: POST {FUNCTIONS_BASE_URL}/interno/clubes/solicitacoes/expirar
+ */
+internoRouter.post("/clubes/solicitacoes/expirar", async (req: Request, res: Response) => {
+  if (!cronSecretConfere(req.get("x-cron-secret"))) {
+    res.status(404).json({erro: "Não encontrado"});
+    return;
+  }
+  try {
+    res.json({expiradas: await solicitacaoClubeRepository.expirarVencidas(new Date())});
   } catch (error) {
     responderErro(res, error);
   }

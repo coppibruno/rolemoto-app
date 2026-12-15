@@ -24,7 +24,7 @@ import type {
 import type {UsuarioRepository} from "../interfaces/usuario.repository";
 import {toIso, toIsoOrNull} from "./mapper";
 import {tipoContaDe} from "../../lib/vinculo-mochilinha";
-import {brasaoDe, lerResumoUsuario} from "../../lib/motoclube";
+import {brasaoDe, lerGrupos, lerResumoUsuario} from "../../lib/motoclube";
 import {lerOrganizador} from "../../lib/organizador";
 import type {Organizador, StatusOrganizador} from "../../types/organizador";
 
@@ -145,6 +145,7 @@ const toUsuario = (snap: DocumentSnapshot): Usuario => {
     verificadoLocalizacaoAoVivoPor: typeof data.verificadoLocalizacaoAoVivoPor === "string" ?
       data.verificadoLocalizacaoAoVivoPor : null,
     motoclube: lerResumoUsuario(data.motoclube),
+    grupos: lerGrupos(data.grupos),
     organizador: lerOrganizador(data.organizador, toIsoOrNull),
     locaisVisitadosUnicos: agregado.locaisVisitadosUnicos,
     selos: agregado.selos,

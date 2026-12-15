@@ -20,6 +20,7 @@ import {
   usuarioRepository,
 } from "../repositories";
 import type {Evento} from "../types/evento";
+import {clubesDoUsuario} from "../lib/motoclube";
 
 /**
  * REST de inscrição em evento (coleção `usersevento`).
@@ -146,7 +147,7 @@ inscricaoEventoRouter.post(
 
       if (evento.participacao !== "aberto") {
         const perfil = await usuarioRepository.buscarPorId(uid);
-        const acao = acaoDeEntrada(evento, uid, perfil?.motoclube?.id ?? null);
+        const acao = acaoDeEntrada(evento, uid, clubesDoUsuario(perfil));
         const {lider, sigla} = await liderAtualDe(evento);
         if (acao === "bloqueado") {
           res.status(403).json({erro: erroSoMembros(sigla)});

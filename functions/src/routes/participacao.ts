@@ -13,7 +13,7 @@ import {agendarLembrete, cancelarLembrete} from "../lib/lembretes";
 import {notificarEntradaRole, notificarPedidoVaga} from "../lib/notificacoes";
 import {carregarConfigRoleAoVivo} from "../lib/config-role-ao-vivo";
 import {statusRole} from "../lib/status-role";
-import {ERRO_NAO_MEMBRO, roleVisivelPara} from "../lib/motoclube";
+import {clubesDoUsuario, ERRO_NAO_MEMBRO, roleVisivelPara} from "../lib/motoclube";
 import {recalcularEstatisticas} from "../lib/motoclube-servico";
 import type {UsuarioRole} from "../types/usuario-role";
 
@@ -91,7 +91,7 @@ participacaoRouter.post(
       // SPEC 078 (MC18): rolê exclusivo do clube só aceita membro.
       if (role.soMembros === true && role.motoclubeId) {
         const eu = await usuarioRepository.buscarPorId(uid);
-        if (!roleVisivelPara(role, eu?.motoclube?.id ?? null)) {
+        if (!roleVisivelPara(role, clubesDoUsuario(eu))) {
           res.status(403).json({erro: ERRO_NAO_MEMBRO});
           return;
         }

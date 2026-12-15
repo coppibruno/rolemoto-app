@@ -34,9 +34,16 @@ export const podeCriarEventoSemClube = async (uid: string): Promise<boolean> =>
 
 /** Clube que o uid lidera hoje (ativo), ou `null`. */
 export const clubeLideradoPor = async (uid: string): Promise<Motoclube | null> => {
+  // Motoclube primeiro; senão o Grupo que a pessoa lidera (SPEC 086).
   const membro = await motoclubeRepository.membroAtivoDoUsuario(uid);
-  if (!membro || membro.papel !== "lider") return null;
-  const clube = await clubeAtivo(membro.motoclubeId);
+  if (membro && membro.papel === "lider") {
+    const clube = await clubeAtivo(membro.motoclubeId);
+    if (clube && clube.liderId === uid) return clube;
+  }
+  const lidera = (await motoclubeRepository.membrosAtivosDoUsuario(uid))
+    .find((m) => m.papel === "lider");
+  if (!lidera) return null;
+  const clube = await clubeAtivo(lidera.motoclubeId);
   return clube && clube.liderId === uid ? clube : null;
 };
 

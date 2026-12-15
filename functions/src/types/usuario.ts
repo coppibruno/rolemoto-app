@@ -36,6 +36,8 @@ export interface Usuario {
   verificadoLocalizacaoAoVivoPor?: string | null;
   /** SPEC 078 — resumo denormalizado do clube ativo. */
   motoclube?: MotoclubeUsuario | null;
+  /** SPEC 086 — resumos dos Grupos em que a pessoa está. */
+  grupos?: MotoclubeUsuario[];
   /** SPEC 080 — papel de organizador (pedido, aprovação e permissões). */
   organizador?: Organizador | null;
   locaisVisitadosUnicos: number;
@@ -90,6 +92,8 @@ export type PerfilPublico = {
   vinculos: VinculoPublico[];
   /** SPEC 078 — clube ativo (sempre visível). */
   motoclube: MotoclubeUsuario | null;
+  /** SPEC 086 — Grupos (lista menor no perfil). */
+  grupos: MotoclubeUsuario[];
   /** SPEC 080 — só organizador aprovado; vira a tag "Organizador". */
   organizador: OrganizadorPublico | null;
 };
@@ -107,6 +111,7 @@ export type UsuarioCreate = Omit<
   | "verificadoLocalizacaoAoVivoEm"
   | "verificadoLocalizacaoAoVivoPor"
   | "motoclube"
+  | "grupos"
 >;
 
 export type UsuarioUpdate = Partial<Omit<UsuarioCreate, "admin" | "organizador">>;

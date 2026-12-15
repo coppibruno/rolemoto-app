@@ -1,5 +1,5 @@
 import {haversineKm} from "./geo";
-import {roleVisivelPara} from "./motoclube";
+import {roleVisivelPara, type ClubesDoLeitor} from "./motoclube";
 import {
   diaDaSaida,
   primeiroPontoVisivel,
@@ -130,7 +130,7 @@ export type ContextoRolesMapa = {
   origem: OrigemMapa;
   /** Rolês em que o leitor foi aceito (o líder entra pelo `criadorId`). */
   aceitos: ReadonlySet<string>;
-  meuClubeId: string | null;
+  meuClubeId: ClubesDoLeitor;
   bloqueados: ReadonlySet<string>;
   /** Janela de tempo; ausente = 10 dias. */
   dias?: number;

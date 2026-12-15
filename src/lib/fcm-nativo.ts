@@ -11,7 +11,7 @@ import {
   avisarRoleComecou,
   TIPO_SINAL_LOCALIZACAO,
 } from "./eventos-mensagens";
-import type { PayloadForeground, ResultadoPermissao } from "./fcm";
+import { ehMensagemDoChatAberto, type PayloadForeground, type ResultadoPermissao } from "./fcm";
 
 const CANAL_ID = "rolemoto_push";
 /** SPEC 073 — mesmo id usado pelo backend (`lib/notificacoes.ts`). */
@@ -132,6 +132,10 @@ const instalarListenersAndroid = async () => {
       avisarRoleComecou();
       return;
     }
+    if (ehMensagemDoChatAberto(data)) {
+      avisarPushRecebido();
+      return;
+    }
     const { title, body } = tituloDoPayload(notificacao, data);
     if (!title || !onForeground) {
       return;
@@ -163,6 +167,10 @@ const instalarListenersIos = async () => {
     const data = (notificacao.data ?? {}) as Record<string, unknown>;
     if (data.tipo === TIPO_SINAL_LOCALIZACAO) {
       avisarRoleComecou();
+      return;
+    }
+    if (ehMensagemDoChatAberto(data)) {
+      avisarPushRecebido();
       return;
     }
     const { title, body } = tituloDoPayload(

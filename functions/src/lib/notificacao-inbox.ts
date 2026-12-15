@@ -36,6 +36,9 @@ const NA_INBOX = new Set<string>([
   "marketplace_recusado",
   "marketplace_expirando",
   "marketplace_analise_admin",
+  "clube_aviso",
+  "clube_solicitacao",
+  "clube_solicitacao_aprovada",
 ]);
 
 /** `null` quando o tipo não entra na caixa (mensagem, story_local, desconhecido). */

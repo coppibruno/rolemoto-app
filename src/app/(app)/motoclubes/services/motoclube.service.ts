@@ -11,6 +11,8 @@ import type {
   PaginaMembros,
   PaginaMotoclube,
   RoleMotoclubeResumo,
+  SolicitacaoClubeItem,
+  TipoClube,
 } from "@/types/motoclube";
 
 const base = (slug: string) => `/motoclubes/${encodeURIComponent(slug)}`;
@@ -26,9 +28,14 @@ const qs = (params: Record<string, string | number | null | undefined>): string 
 
 /** SPEC 078 — `/motoclubes`, `/motoclube` e `/admin/motoclubes`. */
 export const motoclubeService = {
-  listar: (busca: string, ponto: { lat: number; lng: number } | null, cursor?: string | null) =>
+  listar: (
+    busca: string,
+    ponto: { lat: number; lng: number } | null,
+    cursor?: string | null,
+    tipo?: TipoClube,
+  ) =>
     api<{ itens: MotoclubeCard[]; proximoCursor: string | null }>(
-      `/motoclubes${qs({ busca, lat: ponto?.lat, lng: ponto?.lng, cursor })}`,
+      `/motoclubes${qs({ busca, lat: ponto?.lat, lng: ponto?.lng, cursor, tipo })}`,
     ),
 
   slugPorId: (id: string) => api<{ slug: string }>(`/motoclubes/id/${encodeURIComponent(id)}`),
@@ -64,6 +71,33 @@ export const motoclubeService = {
   convidaveis: (slug: string, busca: string) =>
     api<{ itens: Convidavel[] }>(`${base(slug)}/convidaveis${qs({ busca })}`),
 
+  /** SPEC 086 — líder promove/rebaixa admin. */
+  definirPapel: (slug: string, uid: string, papel: "admin" | "membro") =>
+    api<{ papel: string }>(`${base(slug)}/membros/${encodeURIComponent(uid)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ papel }),
+    }),
+
+  solicitar: (slug: string, mensagem: string) =>
+    api<{ status: "pendente"; expiraEm: string }>(`${base(slug)}/solicitacoes`, {
+      method: "POST",
+      body: JSON.stringify({ mensagem: mensagem.trim() || null }),
+    }),
+
+  solicitacoes: (slug: string) =>
+    api<{ itens: SolicitacaoClubeItem[] }>(`${base(slug)}/solicitacoes`),
+
+  responderSolicitacao: (slug: string, uid: string, acao: "aprovar" | "recusar") =>
+    api<{ status: string }>(`${base(slug)}/solicitacoes/${encodeURIComponent(uid)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ acao }),
+    }),
+
+  cancelarSolicitacao: (clubeId: string) =>
+    api<void>(`/meu-motoclube/solicitacoes/${encodeURIComponent(clubeId)}`, {
+      method: "DELETE",
+    }),
+
   editarCargo: (slug: string, uid: string, cargo: string | null) =>
     api<{ cargo: string | null }>(`${base(slug)}/membros/${encodeURIComponent(uid)}`, {
       method: "PATCH",
@@ -81,7 +115,8 @@ export const motoclubeService = {
       body: JSON.stringify({ usuarioId }),
     }),
 
-  meu: () => api<{ motoclube: MotoclubeUsuario | null }>("/motoclube"),
+  meu: () =>
+    api<{ motoclube: MotoclubeUsuario | null; grupos: MotoclubeUsuario[] }>("/motoclube"),
 
   meusConvites: () => api<{ itens: ConviteMotoclubeItem[] }>("/motoclube/convites"),
 
@@ -93,7 +128,7 @@ export const motoclubeService = {
 
   /** SPEC 080 — organizador com `criarMotoclube` cadastra o clube e vira o líder. */
   criarComoOrganizador: (dados: Record<string, unknown>) =>
-    api<{ id: string; slug: string; nome: string; sigla: string }>("/motoclubes", {
+    api<{ id: string; slug: string; nome: string; sigla: string; tipo: TipoClube }>("/motoclubes", {
       method: "POST",
       body: JSON.stringify(dados),
     }),

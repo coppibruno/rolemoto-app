@@ -3,9 +3,12 @@ import {FieldValue, Timestamp} from "firebase-admin/firestore";
 import {firestore} from "../../lib/firebase-admin";
 import {
   camposBuscaClube,
+  gruposCom,
+  lerGrupos,
   lerResumoUsuario,
   resumoUsuario,
   statusEfetivo,
+  tipoDe,
 } from "../../lib/motoclube";
 import {normalizarBusca} from "../../lib/busca-piloto";
 import type {
@@ -17,6 +20,7 @@ import type {
   MotoclubePatch,
   PapelMotoclube,
   StatusConviteMotoclube,
+  TipoClube,
 } from "../../types/motoclube";
 import type {
   MotoclubeRepository,
@@ -26,9 +30,14 @@ import type {
 } from "../interfaces/motoclube.repository";
 import {toIso, toIsoOrNull} from "./mapper";
 
+type ResultadoAprovar =
+  | {ok: true; clube: Motoclube}
+  | {ok: false; motivo: "ausente" | "status" | "expirada" | "ja_membro" | "clube_inativo"};
+
 const CLUBES = "motoclubes";
 const MEMBROS = "membrosmotoclube";
 const CONVITES = "convitesmotoclube";
+const SOLICITACOES = "solicitacoesclube";
 const USERS = "users";
 
 const idMembro = (clubeId: string, uid: string): string => `${clubeId}_${uid}`;
@@ -46,6 +55,8 @@ const toClube = (snap: DocumentSnapshot): Motoclube => {
     nomeBusca: String(d.nomeBusca ?? ""),
     sigla: String(d.sigla ?? ""),
     siglaBusca: String(d.siglaBusca ?? ""),
+    tipo: tipoDe(d.tipo),
+    chatAberto: d.chatAberto === true,
     brasaoUrl: String(d.brasaoUrl ?? ""),
     capaUrl: typeof d.capaUrl === "string" && d.capaUrl ? d.capaUrl : null,
     cidade: String(d.cidade ?? ""),
@@ -74,7 +85,7 @@ const toMembro = (snap: DocumentSnapshot): MembroMotoclube => {
     id: snap.id,
     motoclubeId: String(d.motoclubeId ?? ""),
     usuarioId: String(d.usuarioId ?? ""),
-    papel: d.papel === "lider" ? "lider" : "membro",
+    papel: d.papel === "lider" ? "lider" : d.papel === "admin" ? "admin" : "membro",
     cargo: typeof d.cargo === "string" && d.cargo ? d.cargo : null,
     status: d.status === "ativo" ? "ativo" : "encerrado",
     motivoEncerramento: typeof d.motivoEncerramento === "string" ?
@@ -82,6 +93,8 @@ const toMembro = (snap: DocumentSnapshot): MembroMotoclube => {
     entrouEm: toIso(d.entrouEm),
     encerradoEm: toIsoOrNull(d.encerradoEm),
     nomeBusca: String(d.nomeBusca ?? ""),
+    chatSilenciado: d.chatSilenciado === true,
+    ultimaLeituraChatEm: toIsoOrNull(d.ultimaLeituraChatEm),
   };
 };
 
@@ -109,6 +122,31 @@ const nomeBuscaDoUsuario = (snap: DocumentSnapshot): string => {
 
 const ts = (iso: string): Timestamp => Timestamp.fromDate(new Date(iso));
 
+/** Doc `chat/estado` de um clube sem mensagens. */
+const estadoVazio = (): Record<string, unknown> => ({
+  ultimaMensagemEm: null,
+  ultimaMensagemTexto: "",
+  ultimaMensagemAutorId: null,
+  ultimaMensagemTipo: null,
+  ultimoAvisoId: null,
+  ultimoAvisoEm: null,
+  avisosHoje: {data: "", total: 0},
+});
+
+/**
+ * SPEC 086 — grava (ou remove, com `resumo = null`) o resumo do clube no
+ * doc do usuário: `motoclube` para Motoclube, `grupos` para Grupo.
+ */
+const dadosResumoUsuario = (
+  clube: Pick<Motoclube, "id" | "tipo">,
+  user: DocumentSnapshot,
+  resumo: ReturnType<typeof resumoUsuario> | null,
+): Record<string, unknown> => {
+  if (clube.tipo === "grupo") return {grupos: gruposCom(user.get("grupos"), clube.id, resumo)};
+  if (resumo) return {motoclube: resumo};
+  return lerResumoUsuario(user.get("motoclube"))?.id === clube.id ? {motoclube: null} : {};
+};
+
 /** Campos que entram no resumo de `users.motoclube`. */
 const CAMPOS_RESUMO = ["nome", "sigla", "brasaoUrl", "slug"] as const;
 
@@ -126,7 +164,8 @@ export class FirestoreMotoclubeRepository implements MotoclubeRepository {
       ]);
       if (!slugSnap.empty) return {ok: false as const, motivo: "slug" as const};
       if (!liderSnap.exists) return {ok: false as const, motivo: "lider_ausente" as const};
-      const atual = lerResumoUsuario(liderSnap.get("motoclube"));
+      const tipo: TipoClube = dados.tipo === "grupo" ? "grupo" : "motoclube";
+      const atual = tipo === "motoclube" ? lerResumoUsuario(liderSnap.get("motoclube")) : null;
       if (atual) {
         return {ok: false as const, motivo: "lider_com_clube" as const, clubeDoLider: atual.nome};
       }
@@ -134,6 +173,8 @@ export class FirestoreMotoclubeRepository implements MotoclubeRepository {
       const doc = {
         id: ref.id,
         ...dados,
+        tipo,
+        chatAberto: false,
         ...camposBuscaClube(dados.nome, dados.sigla),
         semLider: false,
         totalMembros: 1,
@@ -156,10 +197,15 @@ export class FirestoreMotoclubeRepository implements MotoclubeRepository {
         entrouEm: agora,
         encerradoEm: null,
         nomeBusca: nomeBuscaDoUsuario(liderSnap),
+        chatSilenciado: false,
+        ultimaLeituraChatEm: null,
       });
-      tx.update(liderSnap.ref, {
-        motoclube: resumoUsuario({id: ref.id, ...dados}, "lider", null),
-      });
+      tx.set(ref.collection("chat").doc("estado"), estadoVazio());
+      tx.update(liderSnap.ref, dadosResumoUsuario(
+        {id: ref.id, tipo},
+        liderSnap,
+        resumoUsuario({id: ref.id, ...dados}, "lider", null),
+      ));
       return {ok: true as const, clube: null as unknown as Motoclube};
     }).then(async (r) => {
       if (!r.ok) return r;
@@ -194,12 +240,14 @@ export class FirestoreMotoclubeRepository implements MotoclubeRepository {
     return snap.docs.map((d) => String(d.get("slug") ?? ""));
   }
 
-  async listar(filtro: {status?: "ativo" | "arquivado"}): Promise<Motoclube[]> {
+  async listar(filtro: {status?: "ativo" | "arquivado"; tipo?: TipoClube}): Promise<Motoclube[]> {
     const consulta = filtro.status ?
       this.col(CLUBES).where("status", "==", filtro.status) :
       this.col(CLUBES);
     const snap = await consulta.get();
-    return snap.docs.map(toClube);
+    const todos = snap.docs.map(toClube);
+    // Doc antigo sem `tipo` vale `motoclube` (toClube), então o filtro é em memória.
+    return filtro.tipo ? todos.filter((c) => c.tipo === filtro.tipo) : todos;
   }
 
   async atualizar(id: string, patch: MotoclubePatch): Promise<Motoclube | null | "slug"> {
@@ -221,13 +269,7 @@ export class FirestoreMotoclubeRepository implements MotoclubeRepository {
     const mudouResumo = CAMPOS_RESUMO.some(
       (c) => patch[c] !== undefined && patch[c] !== atual[c],
     );
-    if (mudouResumo) {
-      const membros = await this.listarMembrosAtivos(id);
-      await this.gravarEmLote(membros.map((m) => ({
-        ref: this.col(USERS).doc(m.usuarioId),
-        dados: {motoclube: resumoUsuario(depois, m.papel, m.cargo)},
-      })));
-    }
+    if (mudouResumo) await this.sincronizarResumos(id);
     return depois;
   }
 
@@ -241,6 +283,44 @@ export class FirestoreMotoclubeRepository implements MotoclubeRepository {
       }
       await batch.commit();
     }
+  }
+
+  /**
+   * SPEC 086 — idempotente: faz o resumo do clube nos `users` dos membros
+   * ativos refletir o estado atual (tipo, papel, cargo, nome, brasão).
+   * Com `remover`, tira o resumo dos `uids` dados.
+   */
+  async sincronizarResumos(
+    clubeId: string,
+    opcoes: {remover?: string[]} = {},
+  ): Promise<void> {
+    const clube = await this.buscarPorId(clubeId);
+    if (!clube) return;
+    const remover = opcoes.remover ?? [];
+    const membros = remover.length > 0 ? [] : await this.listarMembrosAtivos(clubeId);
+    const uids = remover.length > 0 ? remover : membros.map((m) => m.usuarioId);
+    if (uids.length === 0) return;
+    const porUid = new Map(membros.map((m) => [m.usuarioId, m]));
+    const snaps = await firestore.getAll(...uids.map((u) => this.col(USERS).doc(u)));
+    const itens: {ref: FirebaseFirestore.DocumentReference; dados: Record<string, unknown>}[] = [];
+    for (const snap of snaps) {
+      if (!snap.exists) continue;
+      const m = porUid.get(snap.id);
+      const resumo = m && clube.status === "ativo" ? resumoUsuario(clube, m.papel, m.cargo) : null;
+      const dados: Record<string, unknown> = {};
+      const ehGrupo = clube.tipo === "grupo";
+      // Resumo no campo certo para o tipo atual…
+      Object.assign(dados, dadosResumoUsuario(clube, snap, resumo));
+      // …e fora do campo do outro tipo (troca de tipo).
+      if (resumo && ehGrupo && lerResumoUsuario(snap.get("motoclube"))?.id === clubeId) {
+        dados.motoclube = null;
+      }
+      if (resumo && !ehGrupo && lerGrupos(snap.get("grupos")).some((g) => g.id === clubeId)) {
+        dados.grupos = gruposCom(snap.get("grupos"), clubeId, null);
+      }
+      if (Object.keys(dados).length > 0) itens.push({ref: snap.ref, dados});
+    }
+    await this.gravarEmLote(itens);
   }
 
   async arquivar(id: string, agoraIso: string): Promise<Motoclube | null> {
@@ -257,7 +337,6 @@ export class FirestoreMotoclubeRepository implements MotoclubeRepository {
           ref: this.col(MEMBROS).doc(m.id),
           dados: {status: "encerrado", motivoEncerramento: "arquivado", encerradoEm: quando},
         },
-        {ref: this.col(USERS).doc(m.usuarioId), dados: {motoclube: null}},
       ]),
       ...convites.map((c) => ({
         ref: this.col(CONVITES).doc(c.id),
@@ -270,6 +349,8 @@ export class FirestoreMotoclubeRepository implements MotoclubeRepository {
       totalMembros: 0,
       updatedAt: FieldValue.serverTimestamp(),
     });
+    await this.sincronizarResumos(id, {remover: membros.map((m) => m.usuarioId)});
+    await this.cancelarSolicitacoesDoClube(id, "recusada", agoraIso);
     return this.buscarPorId(id);
   }
 
@@ -281,14 +362,34 @@ export class FirestoreMotoclubeRepository implements MotoclubeRepository {
     await this.col(CLUBES).doc(id).update(valores);
   }
 
-  async membroAtivoDoUsuario(uid: string): Promise<MembroMotoclube | null> {
-    if (!idValido(uid)) return null;
+  /** Vínculos ativos em qualquer tipo de clube (Motoclube e Grupos). */
+  async membrosAtivosDoUsuario(uid: string): Promise<MembroMotoclube[]> {
+    if (!idValido(uid)) return [];
     const snap = await this.col(MEMBROS)
       .where("usuarioId", "==", uid)
       .where("status", "==", "ativo")
-      .limit(1)
       .get();
-    return snap.empty ? null : toMembro(snap.docs[0]);
+    return snap.docs.map(toMembro);
+  }
+
+  /** Vínculos encerrados porque o clube foi arquivado (chat só leitura). */
+  async membrosArquivadosDoUsuario(uid: string): Promise<MembroMotoclube[]> {
+    if (!idValido(uid)) return [];
+    const snap = await this.col(MEMBROS)
+      .where("usuarioId", "==", uid)
+      .where("motivoEncerramento", "==", "arquivado")
+      .limit(20)
+      .get();
+    return snap.docs.map(toMembro);
+  }
+
+  /** O vínculo com o (único) Motoclube. Grupos não contam. */
+  async membroAtivoDoUsuario(uid: string): Promise<MembroMotoclube | null> {
+    const todos = await this.membrosAtivosDoUsuario(uid);
+    if (todos.length === 0) return null;
+    const clubes = await this.buscarPorIds(todos.map((m) => m.motoclubeId));
+    const motoclubes = new Set(clubes.filter((c) => c.tipo === "motoclube").map((c) => c.id));
+    return todos.find((m) => motoclubes.has(m.motoclubeId)) ?? null;
   }
 
   async membro(clubeId: string, uid: string): Promise<MembroMotoclube | null> {
@@ -347,8 +448,9 @@ export class FirestoreMotoclubeRepository implements MotoclubeRepository {
       }
       tx.update(refClube, patchClube);
       // Conta já apagada: não recria o doc de `users`.
-      if (su.exists && lerResumoUsuario(su.get("motoclube"))?.id === clubeId) {
-        tx.update(refUser, {motoclube: null});
+      if (su.exists) {
+        const dados = dadosResumoUsuario(toClube(sc), su, null);
+        if (Object.keys(dados).length > 0) tx.update(refUser, dados);
       }
       return {ok: true as const, eraLider};
     });
@@ -361,14 +463,8 @@ export class FirestoreMotoclubeRepository implements MotoclubeRepository {
     const clube = await this.buscarPorId(clubeId);
     const membro = await this.membro(clubeId, uid);
     if (!clube || !membro || membro.status !== "ativo") return false;
-    const batch = firestore.batch();
-    batch.update(this.col(MEMBROS).doc(membro.id), {cargo});
-    batch.set(
-      this.col(USERS).doc(uid),
-      {motoclube: resumoUsuario(clube, membro.papel, cargo)},
-      {merge: true},
-    );
-    await batch.commit();
+    await this.col(MEMBROS).doc(membro.id).update({cargo});
+    await this.sincronizarResumos(clubeId);
     return true;
   }
 
@@ -380,16 +476,32 @@ export class FirestoreMotoclubeRepository implements MotoclubeRepository {
     cargo: string | null,
   ): void {
     tx.update(this.col(MEMBROS).doc(idMembro(clube.id, uid)), {papel});
-    tx.set(
-      this.col(USERS).doc(uid),
-      {motoclube: resumoUsuario(clube, papel, cargo)},
-      {merge: true},
-    );
+    // Grupo: o resumo em `users.grupos` é refeito por `sincronizarResumos` depois.
+    if (clube.tipo === "motoclube") {
+      tx.set(
+        this.col(USERS).doc(uid),
+        {motoclube: resumoUsuario(clube, papel, cargo)},
+        {merge: true},
+      );
+    }
+  }
+
+  /** Líder define `admin` ou `membro` para outro membro ativo. */
+  async definirPapel(
+    clubeId: string,
+    uid: string,
+    papel: "admin" | "membro",
+  ): Promise<boolean> {
+    const membro = await this.membro(clubeId, uid);
+    if (!membro || membro.status !== "ativo" || membro.papel === "lider") return false;
+    await this.col(MEMBROS).doc(membro.id).update({papel});
+    await this.sincronizarResumos(clubeId);
+    return true;
   }
 
   async transferirLideranca(clubeId: string, deUid: string, paraUid: string): Promise<boolean> {
     const refClube = this.col(CLUBES).doc(clubeId);
-    return firestore.runTransaction(async (tx) => {
+    const ok = await firestore.runTransaction(async (tx) => {
       const [sc, sDe, sPara] = await Promise.all([
         tx.get(refClube),
         tx.get(this.col(MEMBROS).doc(idMembro(clubeId, deUid))),
@@ -410,6 +522,8 @@ export class FirestoreMotoclubeRepository implements MotoclubeRepository {
       });
       return true;
     });
+    if (ok) await this.sincronizarResumos(clubeId);
+    return ok;
   }
 
   async definirLiderAdmin(
@@ -418,7 +532,7 @@ export class FirestoreMotoclubeRepository implements MotoclubeRepository {
     agoraIso: string,
   ): Promise<{ok: true} | {ok: false; motivo: "ausente" | "outro_clube"; clubeDoUsuario?: string}> {
     const refClube = this.col(CLUBES).doc(clubeId);
-    return firestore.runTransaction(async (tx) => {
+    const r = await firestore.runTransaction(async (tx) => {
       const [sc, su, sm] = await Promise.all([
         tx.get(refClube),
         tx.get(this.col(USERS).doc(novoUid)),
@@ -429,7 +543,7 @@ export class FirestoreMotoclubeRepository implements MotoclubeRepository {
       if (clube.liderId === novoUid) return {ok: true as const};
       const resumo = lerResumoUsuario(su.get("motoclube"));
       const jaMembro = sm.exists && toMembro(sm).status === "ativo";
-      if (resumo && resumo.id !== clubeId) {
+      if (clube.tipo === "motoclube" && resumo && resumo.id !== clubeId) {
         return {ok: false as const, motivo: "outro_clube" as const, clubeDoUsuario: resumo.nome};
       }
       let liderAntigo: MembroMotoclube | null = null;
@@ -459,13 +573,163 @@ export class FirestoreMotoclubeRepository implements MotoclubeRepository {
           entrouEm: ts(agoraIso),
           encerradoEm: null,
           nomeBusca: nomeBuscaDoUsuario(su),
+          chatSilenciado: false,
+          ultimaLeituraChatEm: null,
         });
-        tx.update(su.ref, {motoclube: resumoUsuario(clube, "lider", null)});
+        tx.update(su.ref, dadosResumoUsuario(clube, su, resumoUsuario(clube, "lider", null)));
         patchClube.totalMembros = FieldValue.increment(1);
       }
       tx.update(refClube, patchClube);
       return {ok: true as const};
     });
+    if (r.ok) await this.sincronizarResumos(clubeId);
+    return r;
+  }
+
+  /** Vínculo novo (membro comum): doc do membro, total e resumo no usuário. */
+  private escreverEntrada(
+    tx: Transaction,
+    refMembro: FirebaseFirestore.DocumentReference,
+    clube: Motoclube,
+    refUser: FirebaseFirestore.DocumentReference,
+    sUser: DocumentSnapshot,
+    uid: string,
+    agoraIso: string,
+  ): void {
+    tx.set(refMembro, {
+      id: refMembro.id,
+      motoclubeId: clube.id,
+      usuarioId: uid,
+      papel: "membro",
+      cargo: null,
+      status: "ativo",
+      motivoEncerramento: null,
+      entrouEm: ts(agoraIso),
+      encerradoEm: null,
+      nomeBusca: nomeBuscaDoUsuario(sUser),
+      chatSilenciado: false,
+      ultimaLeituraChatEm: null,
+    });
+    tx.update(this.col(CLUBES).doc(clube.id), {
+      totalMembros: FieldValue.increment(1),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    tx.update(refUser, dadosResumoUsuario(clube, sUser, resumoUsuario(clube, "membro", null)));
+  }
+
+  /**
+   * SPEC 086 — aprovar solicitação: cria o membro, fecha a solicitação como
+   * `aprovada` e cancela convites pendentes do mesmo clube. Tudo numa transação.
+   */
+  async aprovarSolicitacao(
+    clubeId: string,
+    uid: string,
+    aprovadaPor: string,
+    agora: Date,
+  ): Promise<ResultadoAprovar> {
+    if (!idValido(clubeId) || !idValido(uid)) return {ok: false, motivo: "ausente"};
+    const agoraIso = agora.toISOString();
+    const refSolic = this.col(SOLICITACOES).doc(idMembro(clubeId, uid));
+    const refClube = this.col(CLUBES).doc(clubeId);
+    const refUser = this.col(USERS).doc(uid);
+    const refMembro = this.col(MEMBROS).doc(idMembro(clubeId, uid));
+    const r = await firestore.runTransaction(async (tx) => {
+      const [sSolic, sClube, sUser, sMembro, convites] = await Promise.all([
+        tx.get(refSolic),
+        tx.get(refClube),
+        tx.get(refUser),
+        tx.get(refMembro),
+        tx.get(this.col(CONVITES)
+          .where("convidadoId", "==", uid)
+          .where("status", "==", "pendente")),
+      ]);
+      if (!sSolic.exists || !sUser.exists) return {ok: false as const, motivo: "ausente" as const};
+      if (sSolic.get("status") !== "pendente") {
+        return {ok: false as const, motivo: "status" as const};
+      }
+      const expira = toIso(sSolic.get("expiraEm"));
+      if (Date.parse(expira) <= agora.getTime()) {
+        tx.update(refSolic, {status: "expirada"});
+        return {ok: false as const, motivo: "expirada" as const};
+      }
+      if (!sClube.exists || sClube.get("status") !== "ativo") {
+        return {ok: false as const, motivo: "clube_inativo" as const};
+      }
+      if (sMembro.exists && toMembro(sMembro).status === "ativo") {
+        return {ok: false as const, motivo: "ja_membro" as const};
+      }
+      const clube = toClube(sClube);
+      this.escreverEntrada(tx, refMembro, clube, refUser, sUser, uid, agoraIso);
+      tx.update(refSolic, {
+        status: "aprovada",
+        respondidaPor: aprovadaPor,
+        respondidaEm: ts(agoraIso),
+      });
+      for (const c of convites.docs) {
+        if (c.get("motoclubeId") === clubeId) {
+          tx.update(c.ref, {status: "cancelado", respondidoEm: ts(agoraIso)});
+        }
+      }
+      return {ok: true as const};
+    });
+    if (!r.ok) return r;
+    return {ok: true, clube: (await this.buscarPorId(clubeId)) as Motoclube};
+  }
+
+  /**
+   * SPEC 086 §4.4 — troca o tipo do clube. Grupo → Motoclube é bloqueada se
+   * algum membro já estiver em outro Motoclube (devolve quem impede).
+   */
+  async trocarTipo(
+    clubeId: string,
+    novo: TipoClube,
+  ): Promise<
+    | {ok: true; mudou: boolean}
+    | {ok: false; motivo: "ausente"}
+    | {ok: false; motivo: "impedidos"; impedidos: {uid: string; nome: string}[]}
+  > {
+    const clube = await this.buscarPorId(clubeId);
+    if (!clube) return {ok: false, motivo: "ausente"};
+    if (clube.tipo === novo) {
+      await this.sincronizarResumos(clubeId);
+      return {ok: true, mudou: false};
+    }
+    if (novo === "motoclube") {
+      const membros = await this.listarMembrosAtivos(clubeId);
+      const snaps = membros.length === 0 ? [] :
+        await firestore.getAll(...membros.map((m) => this.col(USERS).doc(m.usuarioId)));
+      const impedidos = snaps
+        .filter((u) => {
+          const r = lerResumoUsuario(u.get("motoclube"));
+          return u.exists && r !== null && r.id !== clubeId;
+        })
+        .map((u) => ({uid: u.id, nome: String(u.get("nome") ?? "")}));
+      if (impedidos.length > 0) return {ok: false, motivo: "impedidos", impedidos};
+    }
+    await this.col(CLUBES).doc(clubeId).update({
+      tipo: novo,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    await this.sincronizarResumos(clubeId);
+    return {ok: true, mudou: true};
+  }
+
+  /** Recusa as solicitações pendentes do clube (sem push). */
+  async cancelarSolicitacoesDoClube(
+    clubeId: string,
+    status: "recusada" | "cancelada",
+    agoraIso: string,
+  ): Promise<number> {
+    if (!idValido(clubeId)) return 0;
+    const snap = await this.col(SOLICITACOES)
+      .where("clubeId", "==", clubeId)
+      .where("status", "==", "pendente")
+      .get();
+    await this.gravarEmLote(snap.docs.map((d) => ({
+      ref: d.ref,
+      dados: {status, respondidaEm: ts(agoraIso)},
+    })));
+    return snap.size;
   }
 
   async criarConvite(dados: {
@@ -545,43 +809,46 @@ export class FirestoreMotoclubeRepository implements MotoclubeRepository {
       if (efetivo !== "pendente") return {ok: false as const, motivo: "status" as const};
       const refClube = this.col(CLUBES).doc(convite.motoclubeId);
       const refUser = this.col(USERS).doc(convite.convidadoId);
-      const [sClube, sUser, outros] = await Promise.all([
+      const refMembro = this.col(MEMBROS).doc(idMembro(convite.motoclubeId, convite.convidadoId));
+      const refSolic = this.col(SOLICITACOES)
+        .doc(idMembro(convite.motoclubeId, convite.convidadoId));
+      const [sClube, sUser, outros, sMembro, sSolic] = await Promise.all([
         tx.get(refClube),
         tx.get(refUser),
         tx.get(this.col(CONVITES)
           .where("convidadoId", "==", convite.convidadoId)
           .where("status", "==", "pendente")),
+        tx.get(refMembro),
+        tx.get(refSolic),
       ]);
       if (!sClube.exists || sClube.get("status") !== "ativo") {
         return {ok: false as const, motivo: "clube_inativo" as const};
       }
       if (!sUser.exists) return {ok: false as const, motivo: "ausente" as const};
-      if (lerResumoUsuario(sUser.get("motoclube"))) {
+      const clube = toClube(sClube);
+      if (clube.tipo === "motoclube" && lerResumoUsuario(sUser.get("motoclube"))) {
         return {ok: false as const, motivo: "ja_tem_clube" as const};
       }
-      const clube = toClube(sClube);
-      const refMembro = this.col(MEMBROS).doc(idMembro(clube.id, convite.convidadoId));
-      tx.set(refMembro, {
-        id: refMembro.id,
-        motoclubeId: clube.id,
-        usuarioId: convite.convidadoId,
-        papel: "membro",
-        cargo: null,
-        status: "ativo",
-        motivoEncerramento: null,
-        entrouEm: ts(agoraIso),
-        encerradoEm: null,
-        nomeBusca: nomeBuscaDoUsuario(sUser),
-      });
-      tx.update(refClube, {
-        totalMembros: FieldValue.increment(1),
-        updatedAt: FieldValue.serverTimestamp(),
-      });
-      tx.update(refUser, {motoclube: resumoUsuario(clube, "membro", null)});
+      if (sMembro.exists && toMembro(sMembro).status === "ativo") {
+        return {ok: false as const, motivo: "ja_tem_clube" as const};
+      }
+      // Entrar num Motoclube cancela os outros convites a Motoclubes (Grupos seguem).
+      const clubesOutros = clube.tipo === "motoclube" ?
+        await tx.getAll(...outros.docs
+          .filter((d) => d.id !== id)
+          .map((d) => this.col(CLUBES).doc(String(d.get("motoclubeId") ?? "_")))) :
+        [];
+      const tipoPorClube = new Map(clubesOutros.map((c) => [c.id, tipoDe(c.get("tipo"))]));
+      this.escreverEntrada(tx, refMembro, clube, refUser, sUser, convite.convidadoId, agoraIso);
       tx.update(ref, {status: "aceito", respondidoEm: ts(agoraIso)});
+      if (sSolic.exists && sSolic.get("status") === "pendente") {
+        tx.update(refSolic, {status: "aprovada", respondidaEm: ts(agoraIso)});
+      }
       const cancelados: string[] = [];
       for (const doc of outros.docs) {
         if (doc.id === id) continue;
+        if (clube.tipo !== "motoclube") continue;
+        if (tipoPorClube.get(String(doc.get("motoclubeId"))) !== "motoclube") continue;
         tx.update(doc.ref, {status: "cancelado", respondidoEm: ts(agoraIso)});
         cancelados.push(doc.id);
       }

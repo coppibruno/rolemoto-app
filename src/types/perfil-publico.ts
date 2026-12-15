@@ -35,6 +35,8 @@ export type PerfilPublico = {
   vinculos?: VinculoPublico[];
   /** SPEC 078 — clube ativo (sempre visível). */
   motoclube?: MotoclubeUsuario | null;
+  /** SPEC 086 — Grupos em que a pessoa está. */
+  grupos?: MotoclubeUsuario[];
   /** SPEC 080 — organizador aprovado: vira a tag "Organizador". */
   organizador?: OrganizadorPublico | null;
 };

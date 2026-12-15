@@ -51,7 +51,11 @@ export type TipoPush =
   | "marketplace_aprovado"
   | "marketplace_recusado"
   | "marketplace_expirando"
-  | "marketplace_analise_admin";
+  | "marketplace_analise_admin"
+  | "clube_aviso"
+  | "clube_mensagem"
+  | "clube_solicitacao"
+  | "clube_solicitacao_aprovada";
 
 type PayloadPush = {
   tipo: TipoPush;
@@ -63,6 +67,10 @@ type PayloadPush = {
   eventoId: string;
   /** Quem gerou a ação; avatar na inbox. */
   atorUid?: string | null;
+  /** SPEC 086 — mesma `tag` substitui a notificação anterior na bandeja. */
+  tag?: string;
+  clubeId?: string;
+  mensagemId?: string;
 };
 
 const COPY = {
@@ -227,6 +235,8 @@ const mensagemWeb = (
     title: payload.title,
     body: payload.body,
     icon,
+    ...(payload.tag ? {tag: payload.tag} : {}),
+    ...(payload.clubeId ? {clubeId: payload.clubeId, mensagemId: payload.mensagemId ?? ""} : {}),
   },
   webpush: {
     headers: {
@@ -258,6 +268,7 @@ export const mensagemNativa = (
     eventoId: payload.eventoId,
     title: payload.title,
     body: payload.body,
+    ...(payload.clubeId ? {clubeId: payload.clubeId, mensagemId: payload.mensagemId ?? ""} : {}),
     ...(variante.somenteDados ? {alertaNativo: "1"} : {}),
   },
   android: variante.somenteDados ? {priority: "high", ttl: 10 * 60 * 1000} : {
@@ -266,6 +277,7 @@ export const mensagemNativa = (
       // SPEC 073: canal `sos` (importância máxima, com som) criado no app.
       // SPEC 079: `sos_alerta` define a sirene; o payload não manda `sound`.
       channelId: payload.tipo === "sos" ? variante.canal : CANAL_NATIVO,
+      ...(payload.tag ? {tag: payload.tag} : {}),
       ...(payload.tipo === "sos" ?
         {priority: "max" as const, ...(variante.sirene ? {} : {defaultSound: true})} :
         {}),
@@ -273,6 +285,7 @@ export const mensagemNativa = (
   },
   apns: {
     ...(payload.tipo === "sos" ? {headers: {"apns-priority": "10"}} : {}),
+    ...(payload.tag ? {headers: {"apns-collapse-id": payload.tag.slice(0, 64)}} : {}),
     payload: {
       aps: {
         sound: payload.tipo === "sos" ? variante.somIos : "default",
@@ -1202,4 +1215,92 @@ export const notificarAdminsAnuncio = async (
     "Toque para abrir a fila do Marketplace",
     "/moderacao/marketplace",
   )));
+};
+
+/**
+ * SPEC 086 — AVISO do clube: todos os membros (menos o autor), inclusive quem
+ * silenciou. Título chamativo, uma notificação por aviso (sem `tag`) e inbox.
+ */
+export const notificarAvisoClube = async (
+  destinatarios: string[],
+  dados: {
+    clubeId: string;
+    mensagemId: string;
+    nomeClube: string;
+    corpo: string;
+    atorUid: string;
+  },
+): Promise<void> => {
+  await emLote(destinatarios, LOTE_PUSH_LARGO, async (uid) => {
+    await enviar(uid, {
+      tipo: "clube_aviso",
+      title: `Alerta (${dados.nomeClube})`,
+      body: dados.corpo,
+      url: `/clubes/${dados.clubeId}/chat?mensagem=${dados.mensagemId}`,
+      roleId: "",
+      localId: "",
+      eventoId: "",
+      atorUid: dados.atorUid,
+      clubeId: dados.clubeId,
+      mensagemId: dados.mensagemId,
+    });
+  });
+};
+
+/**
+ * SPEC 086 — mensagem normal: título = nome do clube; corpo calculado por
+ * destinatário (`corpoDe`); a `tag` do clube substitui a notificação anterior.
+ */
+export const notificarMensagemClube = async (
+  destinatarios: string[],
+  dados: {
+    clubeId: string;
+    mensagemId: string;
+    nomeClube: string;
+    atorUid: string;
+    corpoDe: (uid: string) => Promise<string>;
+  },
+): Promise<void> => {
+  await emLote(destinatarios, LOTE_PUSH_LARGO, async (uid) => {
+    await enviar(uid, {
+      tipo: "clube_mensagem",
+      title: dados.nomeClube,
+      body: await dados.corpoDe(uid),
+      url: `/clubes/${dados.clubeId}/chat`,
+      roleId: "",
+      localId: "",
+      eventoId: "",
+      atorUid: dados.atorUid,
+      tag: `clube_${dados.clubeId}`,
+      clubeId: dados.clubeId,
+      mensagemId: dados.mensagemId,
+    });
+  });
+};
+
+/** SPEC 086 — solicitação nova (diretoria) e aprovada (solicitante). */
+export const notificarSolicitacaoClube = async (
+  destinatarios: string[],
+  dados: {
+    tipo: "clube_solicitacao" | "clube_solicitacao_aprovada";
+    nomeClube: string;
+    corpo: string;
+    url: string;
+    clubeId: string;
+    atorUid: string | null;
+  },
+): Promise<void> => {
+  await emLote(destinatarios, LOTE_PUSH_LARGO, async (uid) => {
+    await enviar(uid, {
+      tipo: dados.tipo,
+      title: dados.nomeClube,
+      body: dados.corpo,
+      url: dados.url,
+      roleId: "",
+      localId: "",
+      eventoId: "",
+      atorUid: dados.atorUid,
+      clubeId: dados.clubeId,
+    });
+  });
 };

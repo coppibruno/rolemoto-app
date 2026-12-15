@@ -6,6 +6,7 @@ import type {
   MotoclubeCreate,
   MotoclubePatch,
   StatusConviteMotoclube,
+  TipoClube,
 } from "../../types/motoclube";
 
 export type ResultadoCriarClube =
@@ -32,7 +33,7 @@ export interface MotoclubeRepository {
   buscarPorIds(ids: string[]): Promise<Motoclube[]>;
   /** Slugs já usados que começam com `base`. */
   slugsComPrefixo(base: string): Promise<string[]>;
-  listar(filtro: {status?: "ativo" | "arquivado"}): Promise<Motoclube[]>;
+  listar(filtro: {status?: "ativo" | "arquivado"; tipo?: TipoClube}): Promise<Motoclube[]>;
   /**
    * Grava o patch. Se nome, sigla, brasão ou slug mudaram, atualiza o
    * `users.motoclube` de todos os membros ativos. `null` se o slug colidiu.
@@ -45,7 +46,36 @@ export interface MotoclubeRepository {
     valores: {totalRolesRealizados: number; kmJuntos: number},
   ): Promise<void>;
 
+  /** O vínculo com o (único) Motoclube. Grupos não contam. */
   membroAtivoDoUsuario(uid: string): Promise<MembroMotoclube | null>;
+  /** SPEC 086 — todos os vínculos ativos (Motoclube e Grupos). */
+  membrosAtivosDoUsuario(uid: string): Promise<MembroMotoclube[]>;
+  membrosArquivadosDoUsuario(uid: string): Promise<MembroMotoclube[]>;
+  /** SPEC 086 — refaz o resumo do clube nos `users` (idempotente). */
+  sincronizarResumos(clubeId: string, opcoes?: {remover?: string[]}): Promise<void>;
+  definirPapel(clubeId: string, uid: string, papel: "admin" | "membro"): Promise<boolean>;
+  aprovarSolicitacao(
+    clubeId: string,
+    uid: string,
+    aprovadaPor: string,
+    agora: Date,
+  ): Promise<
+    | {ok: true; clube: Motoclube}
+    | {ok: false; motivo: "ausente" | "status" | "expirada" | "ja_membro" | "clube_inativo"}
+  >;
+  trocarTipo(
+    clubeId: string,
+    novo: TipoClube,
+  ): Promise<
+    | {ok: true; mudou: boolean}
+    | {ok: false; motivo: "ausente"}
+    | {ok: false; motivo: "impedidos"; impedidos: {uid: string; nome: string}[]}
+  >;
+  cancelarSolicitacoesDoClube(
+    clubeId: string,
+    status: "recusada" | "cancelada",
+    agoraIso: string,
+  ): Promise<number>;
   membro(clubeId: string, uid: string): Promise<MembroMotoclube | null>;
   listarMembrosAtivos(clubeId: string): Promise<MembroMotoclube[]>;
   /** Todos os uids que já foram membros (para estatística). */

@@ -174,6 +174,7 @@ import {adminOrganizadoresRouter} from "./routes/admin-organizadores";
 import {adminMetricasRouter} from "./routes/admin-metricas";
 import {meuMotoclubeRouter, motoclubesRouter} from "./routes/motoclubes";
 import {adminMotoclubesRouter} from "./routes/admin-motoclubes";
+import {clubeChatRouter} from "./routes/clube-chat";
 import {sosRolesRouter, sosRouter} from "./routes/sos";
 import {corsOrigins} from "./lib/cors-origins";
 import {
@@ -317,6 +318,7 @@ app.get("/", (_req: Request, res: Response) => {
       "/motoclubes",
       "/motoclubes/:slug",
       "/motoclube/convites",
+      "/clubes/:clubeId/chat",
       "/admin/motoclubes",
       "/marketplace",
       "/admin/marketplace",
@@ -375,6 +377,9 @@ app.use("/admin/organizadores", adminOrganizadoresRouter);
 app.use("/admin/metricas", adminMetricasRouter);
 app.use("/motoclubes", motoclubesRouter);
 app.use("/motoclube", meuMotoclubeRouter);
+// SPEC 086 — mesmo router, no caminho da spec; chat do clube.
+app.use("/meu-motoclube", meuMotoclubeRouter);
+app.use("/clubes/:clubeId/chat", clubeChatRouter);
 app.use("/admin/motoclubes", adminMotoclubesRouter);
 // SPEC 084 — Marketplace.
 app.use("/marketplace", marketplaceRouter);

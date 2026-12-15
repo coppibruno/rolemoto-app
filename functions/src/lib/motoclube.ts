@@ -32,8 +32,9 @@ export const UFS = [
   "SP", "SE", "TO",
 ] as const;
 
-export const ERRO_CLUBE_AUSENTE = "Motoclube não encontrado";
+export const ERRO_CLUBE_AUSENTE = "Clube não encontrado";
 export const ERRO_SO_LIDER = "Só o líder do clube pode fazer isso";
+export const ERRO_SO_DIRETORIA = "Só o líder ou os admins do clube podem fazer isso";
 export const ERRO_LIDER_SAIR = "Transfira a liderança antes de sair";
 export const ERRO_CONVITE_AUSENTE = "Convite não encontrado";
 export const ERRO_CONVITE_PENDENTE = "Essa pessoa já tem um convite pendente do clube";
@@ -208,12 +209,13 @@ export type CadastroValidado = {
 export const validarCadastro = (
   body: Record<string, unknown>,
   agora: Date,
+  opcoes: {brasaoOpcional?: boolean} = {},
 ): {ok: true; dados: CadastroValidado} | Falha => {
   const nome = validarNome(body.nome);
   if (ehFalha(nome)) return nome;
   const sigla = validarSigla(body.sigla);
   if (ehFalha(sigla)) return sigla;
-  const brasaoUrl = validarUrlImagem(body.brasaoUrl, "brasão", true);
+  const brasaoUrl = validarUrlImagem(body.brasaoUrl, "brasão", !opcoes.brasaoOpcional);
   if (ehFalha(brasaoUrl)) return brasaoUrl;
   const capaUrl = validarUrlImagem(body.capaUrl, "capa", false);
   if (ehFalha(capaUrl)) return capaUrl;
@@ -234,7 +236,7 @@ export const validarCadastro = (
     dados: {
       nome,
       sigla,
-      brasaoUrl: brasaoUrl as string,
+      brasaoUrl: (brasaoUrl as string | null) ?? "",
       capaUrl,
       cidade,
       uf,
@@ -322,7 +324,9 @@ export type EntradaConvite = {
   convidadoUid: string;
   /** `null` quando o perfil não existe. */
   convidadoExiste: boolean;
-  /** Nome do clube do convidado, quando já tem um. */
+  /** SPEC 086 — papel de quem convida; ausente = só o líder convida. */
+  papelConvidante?: PapelMotoclube | null;
+  /** Nome do clube do convidado que impede o convite (Motoclube, ou este mesmo clube). */
   clubeDoConvidado: string | null;
   bloqueado: boolean;
   convitesDoClubeParaEle: readonly Pick<ConviteMotoclube, "status" | "expiraEm">[];
@@ -332,7 +336,11 @@ export type EntradaConvite = {
 /** `POST /motoclubes/:slug/convites` (§4.1). */
 export const validarConvite = (entrada: EntradaConvite): {ok: true} | Falha => {
   if (entrada.clube.status !== "ativo") return falha(404, ERRO_CLUBE_AUSENTE);
-  if (entrada.clube.liderId !== entrada.liderUid) return falha(403, ERRO_SO_LIDER);
+  if (entrada.papelConvidante !== undefined) {
+    if (!podeGerirMembros(entrada.papelConvidante)) return falha(403, ERRO_SO_DIRETORIA);
+  } else if (entrada.clube.liderId !== entrada.liderUid) {
+    return falha(403, ERRO_SO_LIDER);
+  }
   if (!entrada.convidadoUid) return falha(400, "usuarioId é obrigatório");
   if (entrada.convidadoUid === entrada.liderUid) return falha(400, ERRO_CONVIDAR_SI);
   if (!entrada.convidadoExiste || entrada.bloqueado) {
@@ -387,7 +395,10 @@ export const ordenarMembros = <T extends Pick<MembroMotoclube, "papel" | "cargo"
   membros: readonly T[],
 ): T[] =>
     [...membros].sort((a, b) => {
-      if (a.papel !== b.papel) return a.papel === "lider" ? -1 : 1;
+      if (a.papel !== b.papel) {
+        const peso = {lider: 0, admin: 1, membro: 2} as const;
+        return peso[a.papel] - peso[b.papel];
+      }
       const ca = a.cargo ? 0 : 1;
       const cb = b.cargo ? 0 : 1;
       if (ca !== cb) return ca - cb;
@@ -417,7 +428,7 @@ export const decidirSaida = (
     }
     return {ok: true, tipo: "sair"};
   }
-  if (ator.papel !== "lider") return falha(403, ERRO_SO_LIDER);
+  if (!podeRemover(ator.papel, alvo.papel)) return falha(403, ERRO_SO_LIDER);
   return {ok: true, tipo: "remover"};
 };
 
@@ -447,9 +458,72 @@ export const resumoUsuario = (
   cargo,
 });
 
-/** Texto do selo: cargo, ou "Líder", ou "Membro". */
+/** Texto do selo: cargo, ou "Líder", "Admin" ou "Membro". */
 export const rotuloPapel = (papel: PapelMotoclube, cargo: string | null): string =>
-  cargo || (papel === "lider" ? "Líder" : "Membro");
+  cargo || (papel === "lider" ? "Líder" : papel === "admin" ? "Admin" : "Membro");
+
+/* ----------------------------------------------------------------------------
+ * SPEC 086 — tipo (Motoclube × Grupo), diretoria e solicitação
+ * ------------------------------------------------------------------------- */
+
+export const LIMITE_GRUPOS_LIDER = 3;
+export const LIMITE_MENSAGEM_SOLICITACAO = 200;
+export const VALIDADE_SOLICITACAO_MS = 30 * 24 * 60 * 60 * 1000;
+export const CARENCIA_RECUSA_MS = 7 * 24 * 60 * 60 * 1000;
+
+export const ERRO_SO_GRUPO = "Só dá para solicitar entrada em Grupos";
+export const ERRO_JA_MEMBRO_CLUBE = "Você já é membro deste clube";
+export const ERRO_LIMITE_GRUPOS = `Você pode liderar até ${LIMITE_GRUPOS_LIDER} grupos`;
+export const ERRO_SOLICITACAO_PENDENTE = "Você já tem uma solicitação pendente";
+export const ERRO_SOLICITACAO_AUSENTE = "Solicitação não encontrada";
+export const ERRO_SOLICITACAO_DECIDIDA = "Essa solicitação já foi respondida";
+
+export const tipoDe = (valor: unknown): "motoclube" | "grupo" =>
+  valor === "grupo" ? "grupo" : "motoclube";
+
+/** Líder e admin gerem membros, convites e solicitações. */
+export const podeGerirMembros = (papel: PapelMotoclube | null | undefined): boolean =>
+  papel === "lider" || papel === "admin";
+
+export const tipoValido = (valor: unknown): valor is "motoclube" | "grupo" =>
+  valor === "motoclube" || valor === "grupo";
+
+/** Remover: o líder remove qualquer um; o admin só membros comuns. */
+export const podeRemover = (
+  ator: PapelMotoclube | null | undefined,
+  alvo: PapelMotoclube,
+): boolean => ator === "lider" || (ator === "admin" && alvo === "membro");
+
+export const validarMensagemSolicitacao = (valor: unknown): string | null | Falha => {
+  if (valor === null || valor === undefined) return null;
+  if (typeof valor !== "string") return falha(400, "mensagem inválida");
+  const m = valor.trim();
+  if (!m) return null;
+  if (m.length > LIMITE_MENSAGEM_SOLICITACAO) {
+    return falha(400, `mensagem até ${LIMITE_MENSAGEM_SOLICITACAO} caracteres`);
+  }
+  return m;
+};
+
+/** Pendente com `expiraEm` no passado vale `expirada` na leitura. */
+export const statusSolicitacaoEfetivo = (
+  s: {status: string; expiraEm: string},
+  agora: Date,
+): string => {
+  if (s.status !== "pendente") return s.status;
+  const e = Date.parse(s.expiraEm);
+  return Number.isFinite(e) && e <= agora.getTime() ? "expirada" : "pendente";
+};
+
+/** ISO da data a partir da qual quem foi recusado pode pedir de novo, ou `null`. */
+export const liberaSolicitacaoEm = (
+  anterior: {status: string; respondidaEm: string | null} | null,
+  agora: Date,
+): string | null => {
+  if (!anterior || anterior.status !== "recusada" || !anterior.respondidaEm) return null;
+  const libera = Date.parse(anterior.respondidaEm) + CARENCIA_RECUSA_MS;
+  return libera > agora.getTime() ? new Date(libera).toISOString() : null;
+};
 
 /* ----------------------------------------------------------------------------
  * Busca e distância
@@ -507,6 +581,7 @@ export const paraCard = (
   distanciaKm: distanciaClubeKm(clube, ponto),
   semLider: clube.semLider,
   status: clube.status,
+  tipo: clube.tipo,
 });
 
 /* ----------------------------------------------------------------------------
@@ -577,11 +652,46 @@ export const validarCamposRoleClube = (
 /** Quem não é membro não vê rolê `soMembros`. */
 export const roleVisivelPara = (
   role: {motoclubeId?: string | null; soMembros?: boolean; criadorId?: string},
-  clubeDoLeitorId: string | null,
+  clubeDoLeitorId: ClubesDoLeitor,
 ): boolean => {
   if (!role.motoclubeId || role.soMembros !== true) return true;
-  return clubeDoLeitorId === role.motoclubeId;
+  return estaNoClube(clubeDoLeitorId, role.motoclubeId);
 };
+
+/** SPEC 086 — clube(s) do leitor: o Motoclube e os Grupos (ou um id só). */
+export type ClubesDoLeitor = string | readonly string[] | null;
+
+export const estaNoClube = (
+  clubes: ClubesDoLeitor,
+  clubeId: string | null | undefined,
+): boolean => {
+  if (!clubeId || !clubes) return false;
+  return typeof clubes === "string" ? clubes === clubeId : clubes.includes(clubeId);
+};
+
+/** Ids dos clubes do usuário (Motoclube + Grupos), para visibilidade "só membros". */
+export const clubesDoUsuario = (
+  u: {motoclube?: {id: string} | null; grupos?: readonly {id: string}[]} | null | undefined,
+): string[] => [
+  ...(u?.motoclube ? [u.motoclube.id] : []),
+  ...(u?.grupos ?? []).map((g) => g.id),
+];
+
+/** Lê `users.grupos` do doc (tolerante a lixo). */
+export const lerGrupos = (valor: unknown): MotoclubeUsuario[] =>
+  Array.isArray(valor) ?
+    valor.map(lerResumoUsuario).filter((g): g is MotoclubeUsuario => g !== null) :
+    [];
+
+/** `users.grupos` com o resumo do clube trocado (ou removido, se `resumo` for `null`). */
+export const gruposCom = (
+  atual: unknown,
+  clubeId: string,
+  resumo: MotoclubeUsuario | null,
+): MotoclubeUsuario[] => [
+  ...lerGrupos(atual).filter((g) => g.id !== clubeId),
+  ...(resumo ? [resumo] : []),
+];
 
 /** Lê `users.motoclube` do doc (tolerante a lixo). */
 export const lerResumoUsuario = (valor: unknown): MotoclubeUsuario | null => {
@@ -594,7 +704,7 @@ export const lerResumoUsuario = (valor: unknown): MotoclubeUsuario | null => {
     nome: String(b.nome ?? ""),
     sigla: String(b.sigla ?? ""),
     brasaoUrl: String(b.brasaoUrl ?? ""),
-    papel: b.papel === "lider" ? "lider" : "membro",
+    papel: b.papel === "lider" ? "lider" : b.papel === "admin" ? "admin" : "membro",
     cargo: typeof b.cargo === "string" && b.cargo ? b.cargo : null,
   };
 };

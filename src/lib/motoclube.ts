@@ -4,7 +4,7 @@ import { HORA_OCULTA } from "./sigilo-saida";
 /** SPEC 078 — textos e formatos do motoclube. */
 
 export const rotuloPapel = (papel: PapelMotoclube, cargo: string | null): string =>
-  cargo || (papel === "lider" ? "Líder" : "Membro");
+  cargo || (papel === "lider" ? "Líder" : papel === "admin" ? "Admin" : "Membro");
 
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 

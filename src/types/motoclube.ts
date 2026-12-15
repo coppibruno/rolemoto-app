@@ -1,7 +1,9 @@
 import type { TipoConta } from "./vinculo-mochilinha";
 /** SPEC 078 — motoclube (espelho dos DTOs da API). */
 
-export type PapelMotoclube = "lider" | "membro";
+export type TipoClube = "motoclube" | "grupo";
+
+export type PapelMotoclube = "lider" | "admin" | "membro";
 
 /** `users.motoclube` — resumo do clube ativo. */
 export type MotoclubeUsuario = {
@@ -33,6 +35,7 @@ export type MotoclubeCard = {
   distanciaKm: number | null;
   semLider: boolean;
   status: "ativo" | "arquivado";
+  tipo: TipoClube;
 };
 
 export type MembroPublico = {
@@ -83,6 +86,11 @@ export type PaginaMotoclube = {
   meuPapel: PapelMotoclube | null;
   tenhoClube: boolean;
   admin: boolean;
+  /** SPEC 086 */
+  tipo: TipoClube;
+  chatAberto: boolean;
+  minhaSolicitacao: { status: "pendente" | "recusada"; podeSolicitarEm?: string } | null;
+  solicitacoesPendentes: number;
 };
 
 export type PessoaMin = { uid: string; nome: string; apelido: string; fotoUrl: string };
@@ -116,6 +124,74 @@ export type PaginaMembros = {
   total: number;
   proximoCursor: string | null;
   souLider: boolean;
+  meuPapel: PapelMotoclube | null;
+};
+
+/** SPEC 086 — pedido de entrada num Grupo. */
+export type SolicitacaoClubeItem = PessoaMin & {
+  moto: string;
+  tipoConta: TipoConta;
+  mensagem: string | null;
+  criadaEm: string;
+  expiraEm: string;
+};
+
+export type TipoMensagemClube = "normal" | "aviso" | "sistema";
+
+export type AnexoAviso = {
+  tipo: "role" | "evento";
+  id: string;
+  titulo: string;
+  capaUrl: string | null;
+  data: string;
+};
+
+export type MensagemClube = {
+  id: string;
+  tipo: TipoMensagemClube;
+  autor: (PessoaMin & { papel: PapelMotoclube | null; cargo: string | null }) | null;
+  texto: string;
+  evento: { tipo: string; refId?: string } | null;
+  anexo: AnexoAviso | null;
+  apagada: boolean;
+  criadaEm: string;
+  cienteEu?: boolean;
+  totalCientes?: number | null;
+  totalMembros?: number | null;
+};
+
+export type EstadoChatClube = {
+  clube: {
+    id: string;
+    slug: string;
+    nome: string;
+    sigla: string;
+    brasaoUrl: string;
+    tipo: TipoClube;
+    totalMembros: number;
+  };
+  chatAberto: boolean;
+  arquivado: boolean;
+  meuPapel: PapelMotoclube;
+  podeEscrever: boolean;
+  podeAvisar: boolean;
+  podeGerir: boolean;
+  silenciado: boolean;
+  ultimoAviso: { id: string; texto: string; criadaEm: string } | null;
+};
+
+export type ChatClubeResumo = {
+  clubeId: string;
+  slug: string;
+  nome: string;
+  sigla: string;
+  brasaoUrl: string;
+  tipo: TipoClube;
+  ultimaMensagemTexto: string;
+  ultimaMensagemEm: string | null;
+  naoLidas: number;
+  silenciado: boolean;
+  arquivado: boolean;
 };
 
 export type FiltroMembros = "todos" | "sigo" | "nao_sigo";

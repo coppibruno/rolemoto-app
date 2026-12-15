@@ -31,7 +31,10 @@ export type TipoNotificacaoInbox =
   | "marketplace_aprovado"
   | "marketplace_recusado"
   | "marketplace_expirando"
-  | "marketplace_analise_admin";
+  | "marketplace_analise_admin"
+  | "clube_aviso"
+  | "clube_solicitacao"
+  | "clube_solicitacao_aprovada";
 
 export type NotificacaoInbox = {
   id: string;

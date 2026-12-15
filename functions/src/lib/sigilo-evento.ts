@@ -6,6 +6,7 @@ import {
   ocultarEvento,
   type ContextoLeitor,
 } from "./participacao-evento";
+import {clubesDoUsuario} from "./motoclube";
 
 /** Situação de quem lê diante do evento (o botão de participar segue ela). */
 export type SituacaoEvento =
@@ -27,7 +28,7 @@ export const leitorDe = async (uid: string | null): Promise<LeitorBase> => {
   const perfil = await usuarioRepository.buscarPorId(uid);
   return {
     uid,
-    clubeDoLeitor: perfil?.motoclube?.id ?? null,
+    clubeDoLeitor: clubesDoUsuario(perfil),
     admin: perfil?.admin === true,
   };
 };

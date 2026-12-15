@@ -141,6 +141,14 @@ import {
   FirestorePresencaComboioRepository,
 } from "./firestore/firestore-presenca.repository";
 
+import {
+  FirestoreSolicitacaoClubeRepository,
+} from "./firestore/firestore-solicitacao-clube.repository";
+import {FirestoreClubeChatRepository} from "./firestore/firestore-clube-chat.repository";
+
+export const solicitacaoClubeRepository = new FirestoreSolicitacaoClubeRepository();
+export const clubeChatRepository = new FirestoreClubeChatRepository();
+
 export const usuarioRepository: UsuarioRepository =
   new FirestoreUsuarioRepository();
 

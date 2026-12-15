@@ -3,7 +3,13 @@ import {agruparCompactos, ehCompacto, resumirTracado} from "./atividade";
 import {eventoEncerrouParaAvaliacao} from "./avaliacao-experiencia";
 import {ehMembroDoClube} from "./participacao-evento";
 import {erroDe, log} from "./log";
-import {brasaoDe, roleVisivelPara} from "./motoclube";
+import {
+  brasaoDe,
+  clubesDoUsuario,
+  estaNoClube,
+  roleVisivelPara,
+  type ClubesDoLeitor,
+} from "./motoclube";
 import {TEXTO_LOCAL_OCULTO, diaDaSaida, saidaReservada} from "./sigilo-saida";
 import type {Motoclube} from "../types/motoclube";
 import {
@@ -60,7 +66,7 @@ type Contexto = {
   /** SPEC 078 — clubes citados (marca de foto, entrada, rolê do clube). */
   motoclubes: Map<string, Motoclube>;
   /** Clube ativo do leitor, para rolê `soMembros`. */
-  meuClubeId: string | null;
+  meuClubeId: ClubesDoLeitor;
 };
 
 const porId = <T extends {id: string}>(itens: T[]): Map<string, T> =>
@@ -170,7 +176,7 @@ const carregarContexto = async (atividades: Atividade[], tokenUid: string): Prom
     avaliacoesEvento: porId(avalEvento),
     curtidas,
     motoclubes: porId(clubes),
-    meuClubeId: eu?.motoclube?.id ?? null,
+    meuClubeId: clubesDoUsuario(eu),
   };
 };
 
@@ -369,7 +375,7 @@ const montarItem = (
   const exibidos = autores.slice(0, MAX_AUTORES_EXIBIDOS);
   const post = atividade.tipo === "foto" ? ctx.posts.get(atividade.alvoId) : undefined;
   const podeInteragir = !post || post.marcaTipo !== "motoclube" ||
-    post.marcaId === ctx.meuClubeId;
+    estaNoClube(ctx.meuClubeId, post.marcaId);
   return {
     id: atividade.id,
     tipo: atividade.tipo,

@@ -5,6 +5,7 @@ import { COPY_CAIXA_VAZIA } from "../constants";
 import { useCaixaMensagens } from "../hooks/useCaixaMensagens";
 import { CabecalhoMensagens } from "./CabecalhoMensagens";
 import { LinhaConversa } from "./LinhaConversa";
+import { LinhaChatClube } from "./LinhaChatClube";
 import styles from "../mensagens.module.css";
 
 export const TelaMensagens = () => {
@@ -25,7 +26,16 @@ export const TelaMensagens = () => {
           </button>
         </div>
       ) : null}
-      {!caixa.carregando && !caixa.erro && caixa.itens.length === 0 ? (
+      {caixa.clubes.length > 0 ? (
+        <ul className={styles.lista} aria-label="Chats dos clubes">
+          {caixa.clubes.map((clube) => (
+            <li key={clube.clubeId}>
+              <LinhaChatClube clube={clube} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {!caixa.carregando && !caixa.erro && caixa.itens.length === 0 && caixa.clubes.length === 0 ? (
         <p className={styles.aviso}>{COPY_CAIXA_VAZIA}</p>
       ) : null}
       {caixa.itens.length > 0 ? (

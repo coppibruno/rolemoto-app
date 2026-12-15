@@ -1,8 +1,11 @@
+import { Suspense } from "react";
 import { TelaMotoclubes } from "./components/TelaMotoclubes";
 
 const MotoclubesPage = () => (
   <main>
-    <TelaMotoclubes />
+    <Suspense fallback={null}>
+      <TelaMotoclubes />
+    </Suspense>
   </main>
 );
 

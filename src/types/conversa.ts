@@ -1,3 +1,4 @@
+import type { ChatClubeResumo } from "./motoclube";
 export type ReacaoStory = "riso" | "assustado" | "apaixonado" | "triste" | "palmas" | "fogo";
 
 export type PessoaConversa = {
@@ -38,6 +39,8 @@ export type ConversaItem = {
 export type PaginaConversas = {
   itens: ConversaItem[];
   proximoCursor: string | null;
+  /** SPEC 086 — chats de clube, só na primeira página. */
+  clubes?: ChatClubeResumo[];
 };
 
 export type PaginaMensagens = {

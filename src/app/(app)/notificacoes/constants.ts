@@ -40,6 +40,11 @@ export const iconeDoTipo = (tipo: TipoNotificacaoInbox): string => {
       return "two_wheeler";
     case "evento_motoclube":
       return "flag";
+    case "clube_aviso":
+      return "campaign";
+    case "clube_solicitacao":
+    case "clube_solicitacao_aprovada":
+      return "how_to_reg";
     case "pedido_evento":
       return "how_to_reg";
     case "resposta_evento":

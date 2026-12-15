@@ -31,6 +31,8 @@ export const TelaClube = ({ slug }: Props) => {
   const [denunciar, setDenunciar] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [erroAcao, setErroAcao] = useState<string | null>(null);
+  const [pedindo, setPedindo] = useState(false);
+  const [mensagemPedido, setMensagemPedido] = useState("");
   const toast = useToast();
 
   const carregar = useCallback(async () => {
@@ -74,6 +76,33 @@ export const TelaClube = ({ slug }: Props) => {
       toast.mostrar("Link do clube copiado");
     } catch {
       toast.mostrar(url);
+    }
+  };
+
+  const solicitar = async () => {
+    setOcupado(true);
+    setErroAcao(null);
+    try {
+      await motoclubeService.solicitar(slug, mensagemPedido);
+      setPedindo(false);
+      setMensagemPedido("");
+      toast.mostrar("Solicitação enviada");
+      await carregar();
+    } catch (e) {
+      setErroAcao(e instanceof ApiError ? e.message : "Não foi possível enviar a solicitação.");
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const cancelarPedido = async () => {
+    if (!pagina) return;
+    try {
+      await motoclubeService.cancelarSolicitacao(pagina.id);
+      toast.mostrar("Solicitação cancelada");
+      await carregar();
+    } catch {
+      toast.mostrar("Não foi possível cancelar");
     }
   };
 
@@ -121,15 +150,31 @@ export const TelaClube = ({ slug }: Props) => {
   }
 
   const lider = pagina.meuPapel === "lider";
+  const diretoria = pagina.meuPapel === "lider" || pagina.meuPapel === "admin";
   const membro = pagina.meuPapel !== null;
+  const grupo = pagina.tipo === "grupo";
+  const dataLiberada = pagina.minhaSolicitacao?.podeSolicitarEm
+    ? new Date(pagina.minhaSolicitacao.podeSolicitarEm).toLocaleDateString("pt-BR")
+    : null;
   const itensMenu: ItemMenu[] = [
     { rotulo: "Compartilhar", icone: "share", onClick: () => void compartilhar() },
   ];
   if (lider) {
-    itensMenu.push(
-      { rotulo: "Editar clube", icone: "edit", href: `${urlClube(slug)}/editar` },
-      { rotulo: "Gerenciar membros", icone: "manage_accounts", href: `${urlClube(slug)}/membros` },
-    );
+    itensMenu.push({ rotulo: "Editar clube", icone: "edit", href: `${urlClube(slug)}/editar` });
+  }
+  if (diretoria) {
+    itensMenu.push({
+      rotulo: "Gerenciar membros",
+      icone: "manage_accounts",
+      href: `${urlClube(slug)}/membros`,
+    });
+    if (grupo) {
+      itensMenu.push({
+        rotulo: `Solicitações${pagina.solicitacoesPendentes ? ` (${pagina.solicitacoesPendentes})` : ""}`,
+        icone: "how_to_reg",
+        href: `${urlClube(slug)}/solicitacoes`,
+      });
+    }
   }
   if (membro) {
     itensMenu.push({
@@ -161,7 +206,12 @@ export const TelaClube = ({ slug }: Props) => {
           {pagina.brasaoUrl ? (
             <img src={pagina.brasaoUrl} alt={`Brasão do ${pagina.sigla}`} className={styles.brasaoGrande} />
           ) : null}
-          <h1 className={styles.nomeClube}>{pagina.nome}</h1>
+          <h1 className={styles.nomeClube}>
+            {pagina.nome}
+            <span className={styles.seloCargo} style={{ marginLeft: 8, verticalAlign: "middle" }}>
+              {grupo ? "Grupo" : "Motoclube"}
+            </span>
+          </h1>
           <div className={styles.linhaSigla}>
             <span className={styles.sigla}>{pagina.sigla}</span>
             <span>
@@ -187,37 +237,91 @@ export const TelaClube = ({ slug }: Props) => {
         </div>
       </div>
 
-      {lider ? (
+      {membro ? (
         <div className={styles.acoes}>
-          <Link href={`${urlClube(slug)}/convidar`} className={styles.botaoPrimario}>
+          <Link href={`/clubes/${pagina.id}/chat`} className={styles.botaoPrimario}>
+            <span className="material-symbols-outlined" aria-hidden>
+              forum
+            </span>
+            Chat do clube
+          </Link>
+        </div>
+      ) : grupo ? (
+        <div className={styles.acoes}>
+          {pagina.minhaSolicitacao?.status === "pendente" ? (
+            <>
+              <p className={styles.aviso}>Solicitação enviada. Aguarde a resposta da diretoria.</p>
+              <button type="button" className={styles.botaoSecundario} onClick={() => void cancelarPedido()}>
+                Cancelar solicitação
+              </button>
+            </>
+          ) : dataLiberada ? (
+            <p className={styles.aviso}>Você poderá solicitar de novo em {dataLiberada}.</p>
+          ) : (
+            <button
+              type="button"
+              className={styles.botaoPrimario}
+              onClick={() => {
+                setErroAcao(null);
+                setPedindo(true);
+              }}
+            >
+              <span className="material-symbols-outlined" aria-hidden>
+                how_to_reg
+              </span>
+              Solicitar participação
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className={styles.acoes}>
+          <p className={styles.aviso}>Entrada só por convite</p>
+        </div>
+      )}
+
+      {diretoria ? (
+        <div className={styles.acoes}>
+          <Link href={`${urlClube(slug)}/convidar`} className={styles.botaoSecundario}>
             <span className="material-symbols-outlined" aria-hidden>
               person_add
             </span>
             Convidar membros
           </Link>
-          <Link href={`${urlClube(slug)}/editar`} className={styles.botaoSecundario}>
-            <span className="material-symbols-outlined" aria-hidden>
-              edit
-            </span>
-            Editar clube
-          </Link>
-          <Link href="/criar-evento" className={styles.botaoSecundario}>
-            <span className="material-symbols-outlined" aria-hidden>
-              flag
-            </span>
-            Criar evento
-          </Link>
+          {grupo ? (
+            <Link href={`${urlClube(slug)}/solicitacoes`} className={styles.botaoSecundario}>
+              <span className="material-symbols-outlined" aria-hidden>
+                how_to_reg
+              </span>
+              Solicitações{pagina.solicitacoesPendentes ? ` (${pagina.solicitacoesPendentes})` : ""}
+            </Link>
+          ) : null}
+          {lider ? (
+            <Link href={`${urlClube(slug)}/editar`} className={styles.botaoSecundario}>
+              <span className="material-symbols-outlined" aria-hidden>
+                edit
+              </span>
+              Editar clube
+            </Link>
+          ) : null}
+          {lider ? (
+            <Link href="/criar-evento" className={styles.botaoSecundario}>
+              <span className="material-symbols-outlined" aria-hidden>
+                flag
+              </span>
+              Criar evento
+            </Link>
+          ) : null}
         </div>
-      ) : (
-        <div className={styles.acoes}>
-          <button type="button" className={styles.botaoSecundario} onClick={() => void compartilhar()}>
-            <span className="material-symbols-outlined" aria-hidden>
-              share
-            </span>
-            Compartilhar
-          </button>
-        </div>
-      )}
+      ) : null}
+
+      <div className={styles.acoes}>
+        <button type="button" className={styles.botaoSecundario} onClick={() => void compartilhar()}>
+          <span className="material-symbols-outlined" aria-hidden>
+            share
+          </span>
+          Compartilhar
+        </button>
+      </div>
 
       <section className={styles.secao} aria-label="Líder">
         <h2 className={styles.tituloSecao}>Líder</h2>
@@ -380,6 +484,26 @@ export const TelaClube = ({ slug }: Props) => {
         </section>
       ) : null}
 
+      {pedindo ? (
+        <FolhaConfirmar
+          titulo="Solicitar participação"
+          texto={`A diretoria do ${pagina.nome} vai analisar seu pedido. Você recebe um aviso só se for aprovado.`}
+          confirmar="Enviar solicitação"
+          ocupado={ocupado}
+          onConfirmar={() => void solicitar()}
+          onFechar={() => setPedindo(false)}
+        >
+          <textarea
+            className={styles.textarea}
+            value={mensagemPedido}
+            maxLength={200}
+            placeholder="Conte quem você é (opcional)"
+            aria-label="Mensagem para a diretoria"
+            onChange={(e) => setMensagemPedido(e.target.value)}
+          />
+          {erroAcao ? <p className={styles.erro}>{erroAcao}</p> : null}
+        </FolhaConfirmar>
+      ) : null}
       {confirmarSaida ? (
         <FolhaConfirmar
           titulo="Sair do clube?"
