@@ -131,7 +131,7 @@ const camposEvento = (dados: AprovarSugestaoEvento) => ({
   fotografoId: null,
   albuns: [],
   albumNotificado: false,
-    ultimoAlbumEm: null,
+  ultimoAlbumEm: null,
   notaMedia: 0,
   totalAvaliacoes: 0,
   recomendacoesComboio: 0,

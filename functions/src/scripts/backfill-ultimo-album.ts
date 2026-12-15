@@ -18,7 +18,8 @@ const main = async () => {
   const snap = await firestore.collection("eventos").get();
   let total = 0;
   for (const doc of snap.docs) {
-    const albuns = Array.isArray(doc.get("albuns")) ? doc.get("albuns") as {createdAt: unknown}[] : [];
+    const bruto = doc.get("albuns");
+    const albuns = Array.isArray(bruto) ? bruto as {createdAt: unknown}[] : [];
     const maior = albuns.map((a) => toIso(a.createdAt)).filter(Boolean).sort().pop() ?? null;
     if (maior && doc.get("ultimoAlbumEm") !== maior) {
       total += 1;
