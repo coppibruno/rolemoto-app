@@ -184,6 +184,7 @@ const evento = (extra: Partial<Evento> = {}): Evento => ({
   fotografoId: null,
   albuns: [],
   albumNotificado: false,
+  ultimoAlbumEm: null,
   notaMedia: 0,
   totalAvaliacoes: 0,
   recomendacoesComboio: 0,

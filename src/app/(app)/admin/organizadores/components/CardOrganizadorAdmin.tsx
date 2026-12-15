@@ -28,7 +28,13 @@ export const CardOrganizadorAdmin = ({ item, onSalvo }: Props) => {
   const [empresa, setEmpresa] = useState(org.empresa);
   const [instagram, setInstagram] = useState(org.instagram ?? "");
   const [permissoes, setPermissoes] = useState<PermissaoOrganizador[]>(
-    org.status === "aprovado" ? org.permissoes : [],
+    org.status === "aprovado"
+      ? org.pedeFotografo && !org.permissoes.includes("fotografo")
+        ? [...org.permissoes, "fotografo"]
+        : org.permissoes
+      : org.pedeFotografo
+        ? ["fotografo"]
+        : [],
   );
   const [aoVivo, setAoVivo] = useState(item.aoVivo);
   const [motivo, setMotivo] = useState(org.motivo ?? "");
@@ -146,6 +152,7 @@ export const CardOrganizadorAdmin = ({ item, onSalvo }: Props) => {
           <label key={p} className={styles.permissao}>
             <input type="checkbox" checked={permissoes.includes(p)} onChange={() => alternar(p)} />
             {ROTULO_PERMISSAO[p]}
+            {p === "fotografo" && org.pedeFotografo ? " (pediu)" : ""}
           </label>
         ))}
         <label className={styles.permissao}>

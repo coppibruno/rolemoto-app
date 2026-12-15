@@ -1,0 +1,98 @@
+.secao {
+  margin: 8px 0;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+
+.botaoCartao {
+  width: 100%;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.busca {
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: 0 14px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 0.75rem;
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  font-size: 16px;
+}
+
+.link {
+  color: var(--primary);
+}
+
+.fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.painel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 20px var(--gutter-md) calc(20px + env(safe-area-inset-bottom, 0px));
+  border-radius: 1rem 1rem 0 0;
+  background: var(--surface-container);
+}
+
+.painelTitulo {
+  margin: 0;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 20px;
+  text-transform: uppercase;
+  color: var(--on-surface);
+}
+
+.acoes {
+  display: flex;
+  gap: 10px;
+}
+
+.primario,
+.secundario {
+  flex: 1;
+  min-height: var(--touch-min);
+  border: none;
+  border-radius: 9999px;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.primario {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.primario:disabled {
+  opacity: 0.5;
+}
+
+.secundario {
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+}
+
+.sucesso {
+  margin: 0;
+  color: var(--primary);
+  font-weight: 700;
+}

@@ -1,10 +1,15 @@
 import {Router, Request, Response} from "express";
 import {apelidoExibicao} from "../lib/apelido";
 import {
+  autorFicouSemAlbum,
+  foraDaJanela,
   fraseAlbum,
   podePublicarAlbum,
+  podeRemoverAlbum,
+  primeiroDoAutor,
   validarUrlAlbum,
 } from "../lib/album-evento";
+import {ehFotografo} from "../lib/organizador";
 import {registrarAtividade, removerAtividade} from "../lib/atividade-gancho";
 import {erroDe, log} from "../lib/log";
 import {notificarAlbumEvento} from "../lib/notificacoes";
@@ -38,7 +43,7 @@ const albumPublico = (album: {
   id: string;
   url: string;
   createdAt: string;
-}): AlbumEventoPublico => ({
+}): Pick<AlbumEventoPublico, "id" | "url" | "createdAt"> => ({
   id: album.id,
   url: album.url,
   createdAt: album.createdAt,
@@ -137,8 +142,21 @@ albumEventoRouter.post("/:id/albuns", async (req: Request, res: Response) => {
 
     const perfil = await usuarioRepository.buscarPorId(uid);
     const admin = perfil?.admin === true;
-    if (!podePublicarAlbum(uid, evento.fotografoId, admin)) {
-      res.status(403).json({erro: "sem permissão para o álbum"});
+    const fotografo = ehFotografo(perfil);
+    if (
+      !podePublicarAlbum({
+        uid,
+        fotografoId: evento.fotografoId,
+        admin,
+        fotografo,
+        dataEvento: evento.dataHoraAbertura,
+        agora: new Date(),
+      })
+    ) {
+      const janela = foraDaJanela({uid, fotografoId: evento.fotografoId, admin, fotografo});
+      res.status(403).json({
+        erro: janela ? "evento fora da janela de publicação" : "sem permissão para o álbum",
+      });
       return;
     }
 
@@ -152,7 +170,7 @@ albumEventoRouter.post("/:id/albuns", async (req: Request, res: Response) => {
       return;
     }
     if (resultado.tipo === "limite") {
-      res.status(400).json({erro: "limite de 5 álbuns"});
+      res.status(400).json({erro: "limite de 10 álbuns"});
       return;
     }
     if (resultado.tipo === "duplicado") {
@@ -160,7 +178,8 @@ albumEventoRouter.post("/:id/albuns", async (req: Request, res: Response) => {
       return;
     }
 
-    if (resultado.notificou) {
+    const antes = resultado.evento.albuns.filter((a) => a.id !== resultado.album.id);
+    if (primeiroDoAutor(antes, uid)) {
       await registrarAtividade({
         tipo: "album_evento",
         autorId: uid,
@@ -168,9 +187,11 @@ albumEventoRouter.post("/:id/albuns", async (req: Request, res: Response) => {
         alvoId: evento.id,
         refId: evento.id,
         createdAt: resultado.album.createdAt,
-        partes: [evento.id],
+        partes: [evento.id, uid],
       });
+    }
 
+    if (resultado.notificou) {
       const vinculos = await usuarioEventoRepository.listarPorEvento(evento.id);
       const destinatarios = vinculos
         .map((v) => v.usuarioId)
@@ -212,14 +233,27 @@ albumEventoRouter.delete(
 
       const perfil = await usuarioRepository.buscarPorId(uid);
       const admin = perfil?.admin === true;
-      if (!podePublicarAlbum(uid, evento.fotografoId, admin)) {
+      const albumAlvo = evento.albuns.find((a) => a.id === param(req, "albumId"));
+      if (!albumAlvo) {
+        res.status(404).json({erro: "álbum não encontrado"});
+        return;
+      }
+      if (
+        !podeRemoverAlbum({
+          uid,
+          album: albumAlvo,
+          admin,
+          fotografoAtivo: ehFotografo(perfil),
+          fotografoId: evento.fotografoId,
+        })
+      ) {
         res.status(403).json({erro: "sem permissão para o álbum"});
         return;
       }
 
       const resultado = await eventoRepository.removerAlbum(
         evento.id,
-        param(req, "albumId"),
+        albumAlvo.id,
       );
       if (!resultado) {
         res.status(404).json({erro: "Evento não encontrado"});
@@ -230,6 +264,9 @@ albumEventoRouter.delete(
         return;
       }
 
+      if (autorFicouSemAlbum(resultado.evento.albuns, resultado.album.criadoPor)) {
+        await removerAtividade("album_evento", [evento.id, resultado.album.criadoPor]);
+      }
       if (resultado.zerou) {
         await removerAtividade("album_evento", [evento.id]);
       }

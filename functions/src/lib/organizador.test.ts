@@ -41,7 +41,7 @@ describe("validarPedidoOrganizador", () => {
   it("exige empresa", () => {
     expect(validarPedidoOrganizador({empresa: " "}).ok).toBe(false);
     expect(validarPedidoOrganizador({empresa: "RidersBnu", instagram: "@ridersblumenau"}))
-      .toEqual({ok: true, valor: {empresa: "RidersBnu", instagram: "ridersblumenau"}});
+      .toEqual({ok: true, valor: {empresa: "RidersBnu", instagram: "ridersblumenau", fotografo: false}});
   });
 });
 
@@ -131,7 +131,7 @@ describe("liderança", () => {
 
 describe("organizadorPublico", () => {
   it("só aprovado vira tag", () => {
-    expect(organizadorPublico(base)).toEqual({empresa: "Binski Detail", instagram: "binskidetail"});
+    expect(organizadorPublico(base)).toEqual({empresa: "Binski Detail", instagram: "binskidetail", fotografo: false});
     expect(organizadorPublico({...base, status: "pendente"})).toBeNull();
   });
 });

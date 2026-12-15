@@ -1,7 +1,7 @@
 import {Router, Request, Response} from "express";
 import {autenticar} from "../middleware/auth";
 import {exigirAdmin} from "../middleware/exigir-admin";
-import {temPermissao} from "../lib/organizador";
+import {ehFotografo, temPermissao} from "../lib/organizador";
 import {responderErro} from "../middleware/errors";
 import {rateLimitAutenticado} from "../middleware/rate-limit";
 import {apagarEvento} from "../lib/apagar-catalogo";
@@ -44,7 +44,7 @@ import {albumEventoRouter} from "./album-evento";
 import {avaliacaoEventoRouter} from "./avaliacao-evento";
 import {storiesEventoRouter} from "./stories-evento";
 import {apelidoExibicao} from "../lib/apelido";
-import {podePublicarAlbum} from "../lib/album-evento";
+import {podePublicarAlbum, podeRemoverAlbum} from "../lib/album-evento";
 import {
   ERRO_GERENCIAR_EVENTO,
   podeGerenciarEvento,
@@ -367,6 +367,12 @@ eventosRouter.get("/:id", async (req: Request, res: Response) => {
       } :
       null;
 
+    const autoresAlbum = new Map(
+      (await usuarioRepository.buscarPorIds(
+        [...new Set(evento.albuns.map((a) => a.criadoPor).filter(Boolean))],
+      )).map((u) => [u.uid, u]),
+    );
+
     const [resposta] = await anexarRecorrencia([{
       ...evento,
       inscrito: inscricao !== null,
@@ -376,8 +382,32 @@ eventosRouter.get("/:id", async (req: Request, res: Response) => {
       storiesAtivas: stories.storiesAtivas,
       podePostarStory: stories.podePostarStory,
       fotografo,
-      albuns: evento.albuns.map(({id, url, createdAt}) => ({id, url, createdAt})),
-      possoPublicarAlbum: podePublicarAlbum(uid, evento.fotografoId, admin),
+      albuns: evento.albuns.map((a) => {
+        const autor = autoresAlbum.get(a.criadoPor);
+        return {
+          id: a.id,
+          url: a.url,
+          createdAt: a.createdAt,
+          autor: autor ?
+            {uid: autor.uid, apelido: apelidoExibicao(autor), fotoUrl: autor.fotoUrl} :
+            null,
+          possoRemover: podeRemoverAlbum({
+            uid,
+            album: a,
+            admin,
+            fotografoAtivo: ehFotografo(perfil),
+            fotografoId: evento.fotografoId,
+          }),
+        };
+      }),
+      possoPublicarAlbum: podePublicarAlbum({
+        uid,
+        fotografoId: evento.fotografoId,
+        admin,
+        fotografo: ehFotografo(perfil),
+        dataEvento: evento.dataHoraAbertura,
+        agora: new Date(),
+      }),
       possoGerenciarFotografo: admin,
       possoGerenciar,
       motoclube: clube ?

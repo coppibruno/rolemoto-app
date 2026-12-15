@@ -22,10 +22,18 @@ export type AtracaoEvento =
   | "bancada_ferramentas"
   | "area_coberta";
 
+export type AutorAlbumPublico = {
+  uid: string;
+  apelido: string;
+  fotoUrl: string;
+};
+
 export type AlbumEventoPublico = {
   id: string;
   url: string;
   createdAt: string;
+  autor?: AutorAlbumPublico | null;
+  possoRemover?: boolean;
 };
 
 export type FotografoEventoPublico = {

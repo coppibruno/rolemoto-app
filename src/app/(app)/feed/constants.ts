@@ -52,6 +52,12 @@ export const ABAS_FEED: {
     painelId: "painel-eventos",
   },
   {
+    id: "fotos",
+    label: "Fotos",
+    icone: "photo_camera",
+    painelId: "painel-fotos",
+  },
+  {
     id: "locais",
     label: "Locais",
     icone: "near_me",
@@ -84,6 +90,11 @@ export const ESTADOS_VAZIOS: Record<
       "Não encontramos eventos com esses filtros. Aumente o raio ou mude a data.",
     textoSemLimite:
       "Nenhum evento com esses filtros. Mude a data ou acompanhe o + para novos encontros.",
+  },
+  fotos: {
+    titulo: "Nenhum álbum por aqui ainda",
+    texto: "Ainda não tem álbum de evento nesse raio. Aumente o raio ou limpe a busca.",
+    textoSemLimite: "Ainda não tem álbum de evento por aqui.",
   },
   locais: {
     titulo: "Nenhum local por aqui",

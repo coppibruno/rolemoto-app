@@ -4,7 +4,8 @@ export type PermissaoOrganizador =
   | "criarLocal"
   | "criarServico"
   | "criarEvento"
-  | "criarMotoclube";
+  | "criarMotoclube"
+  | "fotografo";
 
 export type StatusOrganizador = "pendente" | "aprovado" | "recusado";
 
@@ -19,12 +20,14 @@ export type Organizador = {
   decididoEm: string | null;
   decididoPor: string | null;
   origemLider: boolean;
+  pedeFotografo?: boolean;
 };
 
 /** Perfil público: só organizador aprovado. */
 export type OrganizadorPublico = {
   empresa: string;
   instagram: string | null;
+  fotografo?: boolean;
 };
 
 /** Item da tela `/admin/organizadores`. */

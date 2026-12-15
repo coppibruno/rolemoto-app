@@ -8,13 +8,15 @@ export type PermissaoOrganizador =
   | "criarLocal"
   | "criarServico"
   | "criarEvento"
-  | "criarMotoclube";
+  | "criarMotoclube"
+  | "fotografo";
 
 export const PERMISSOES_ORGANIZADOR: readonly PermissaoOrganizador[] = [
   "criarLocal",
   "criarServico",
   "criarEvento",
   "criarMotoclube",
+  "fotografo",
 ];
 
 export type StatusOrganizador = "pendente" | "aprovado" | "recusado";
@@ -43,6 +45,8 @@ export interface Organizador {
    * permissão; qualquer edição do admin zera a marca (vira manual).
    */
   origemLider: boolean;
+  /** Pediu a permissão `fotografo` (SPEC 087); some quando o admin decide. */
+  pedeFotografo?: boolean;
 }
 
 /** O que vai para o Firestore (datas como string ISO ou timestamp). */
@@ -55,4 +59,5 @@ export type OrganizadorGravado = Omit<Organizador, "pedidoEm" | "decididoEm"> & 
 export type OrganizadorPublico = {
   empresa: string;
   instagram: string | null;
+  fotografo: boolean;
 };

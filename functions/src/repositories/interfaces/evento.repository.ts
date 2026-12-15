@@ -16,7 +16,7 @@ export type ResultadoAdicionarAlbum =
   | {tipo: "duplicado"};
 
 export type ResultadoRemoverAlbum =
-  | {tipo: "ok"; zerou: boolean; evento: Evento}
+  | {tipo: "ok"; zerou: boolean; album: AlbumEvento; evento: Evento}
   | {tipo: "ausente"};
 
 /**
@@ -67,4 +67,6 @@ export interface EventoRepository {
     criadoPor: string,
   ): Promise<ResultadoAdicionarAlbum | null>;
   removerAlbum(id: string, albumId: string): Promise<ResultadoRemoverAlbum | null>;
+  /** Eventos com álbum, álbum mais recente primeiro (SPEC 087). */
+  listarComAlbum(limite: number): Promise<Evento[]>;
 }

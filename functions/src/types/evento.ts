@@ -34,7 +34,7 @@ export type AtracaoEvento =
   | "bancada_ferramentas"
   | "area_coberta";
 
-/** Link externo do álbum (SPEC 065). Até 5 por ocorrência. */
+/** Link externo do álbum (SPEC 065). Até 10 por ocorrência (SPEC 087). */
 export interface AlbumEvento {
   id: string;
   url: string;
@@ -42,10 +42,18 @@ export interface AlbumEvento {
   criadoPor: string;
 }
 
+export type AutorAlbumPublico = {
+  uid: string;
+  apelido: string;
+  fotoUrl: string;
+};
+
 export type AlbumEventoPublico = {
   id: string;
   url: string;
   createdAt: string;
+  autor: AutorAlbumPublico | null;
+  possoRemover: boolean;
 };
 
 export type FotografoEventoPublico = {
@@ -88,6 +96,8 @@ export interface Evento {
   albuns: AlbumEvento[];
   /** Já disparou o push da 1ª publicação. Docs antigos = `false`. */
   albumNotificado: boolean;
+  /** ISO do álbum mais recente (SPEC 087). Docs antigos = `null`. */
+  ultimoAlbumEm: string | null;
   notaMedia: number;
   totalAvaliacoes: number;
   recomendacoesComboio: number;
@@ -113,6 +123,7 @@ export type EventoPublicacao = Omit<
   | "fotografoId"
   | "albuns"
   | "albumNotificado"
+  | "ultimoAlbumEm"
 >;
 
 export type EventoCreate = EventoPublicacao & {criadorId: string};

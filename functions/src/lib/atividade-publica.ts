@@ -281,7 +281,8 @@ const alvoDe = (atividade: Atividade, ctx: Contexto): AlvoAtividade | null => {
     if (atividade.tipo === "album_evento" && evento.albuns.length === 0) {
       return null;
     }
-    const albumRecente = evento.albuns[evento.albuns.length - 1];
+    const doAutor = evento.albuns.filter((a) => a.criadoPor === atividade.autorId);
+    const albumRecente = (doAutor.length > 0 ? doAutor : evento.albuns).slice(-1)[0];
     // Evento restrito: quem vê o card no Início e ainda não entrou fica sem horário/local.
     const reservado = evento.participacao !== "aberto" && !ctx.inscritos.has(evento.id) &&
       !(evento.participacao !== "fechado" && ehMembroDoClube(evento, ctx.meuClubeId)) &&

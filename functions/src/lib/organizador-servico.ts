@@ -33,11 +33,24 @@ const avisarAdmins = async (pedinte: Usuario, empresa: string): Promise<void> =>
  */
 export const registrarPedidoOrganizador = async (
   usuario: Usuario,
-  pedido: {empresa: string; instagram: string | null},
+  pedido: {empresa: string; instagram: string | null; fotografo?: boolean},
   agora: Date = new Date(),
 ): Promise<Usuario | null> => {
-  if (usuario.organizador?.status === "aprovado") {
-    return null;
+  const atualOrg = usuario.organizador;
+  if (atualOrg?.status === "aprovado") {
+    // SPEC 087: já organizador pode pedir só a permissão de fotógrafo.
+    if (!pedido.fotografo || atualOrg.permissoes.includes("fotografo")) {
+      return null;
+    }
+    if (atualOrg.pedeFotografo) {
+      return usuario;
+    }
+    const salvoFoto = await usuarioRepository.definirOrganizador(usuario.uid, {
+      ...atualOrg,
+      pedeFotografo: true,
+    });
+    await avisarAdmins(usuario, atualOrg.empresa);
+    return salvoFoto;
   }
   const org: Organizador = {
     status: "pendente",
@@ -49,6 +62,7 @@ export const registrarPedidoOrganizador = async (
     decididoEm: null,
     decididoPor: null,
     origemLider: false,
+    ...(pedido.fotografo ? {pedeFotografo: true} : {}),
   };
   const salvo = await usuarioRepository.definirOrganizador(usuario.uid, org);
   log.info("Organizador", "Pedido registrado", {uid: usuario.uid, empresa: pedido.empresa});

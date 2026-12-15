@@ -61,13 +61,20 @@ export const validarEmpresa = (valor: unknown): Validado<string> => {
 /** Corpo do pedido (cadastro ou perfil): empresa obrigatória, Instagram opcional. */
 export const validarPedidoOrganizador = (
   body: unknown,
-): Validado<{empresa: string; instagram: string | null}> => {
+): Validado<{empresa: string; instagram: string | null; fotografo: boolean}> => {
   const bruto = body && typeof body === "object" ? body as Record<string, unknown> : {};
   const empresa = validarEmpresa(bruto.empresa);
   if (!empresa.ok) return empresa;
   const instagram = normalizarInstagram(bruto.instagram);
   if (!instagram.ok) return instagram;
-  return {ok: true, valor: {empresa: empresa.valor, instagram: instagram.valor}};
+  return {
+    ok: true,
+    valor: {
+      empresa: empresa.valor,
+      instagram: instagram.valor,
+      fotografo: bruto.fotografo === true,
+    },
+  };
 };
 
 export type DecisaoAdmin = {
@@ -128,6 +135,7 @@ export const lerOrganizador = (
     decididoEm: data(bruto.decididoEm),
     decididoPor: typeof bruto.decididoPor === "string" ? bruto.decididoPor : null,
     origemLider: bruto.origemLider === true,
+    ...(bruto.pedeFotografo === true ? {pedeFotografo: true} : {}),
   };
 };
 
@@ -147,11 +155,23 @@ export const temPermissao = (
   return Boolean(org && org.status === "aprovado" && org.permissoes.includes(permissao));
 };
 
+/** Organizador aprovado com a permissão `fotografo` (SPEC 087). */
+export const ehFotografo = (usuario: ComPapel | null | undefined): boolean =>
+  Boolean(
+    usuario?.organizador &&
+    usuario.organizador.status === "aprovado" &&
+    usuario.organizador.permissoes.includes("fotografo"),
+  );
+
 export const organizadorPublico = (
   org: Organizador | null | undefined,
 ): OrganizadorPublico | null =>
   org && org.status === "aprovado" ?
-    {empresa: org.empresa, instagram: org.instagram} :
+    {
+      empresa: org.empresa,
+      instagram: org.instagram,
+      fotografo: org.permissoes.includes("fotografo"),
+    } :
     null;
 
 /**

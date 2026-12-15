@@ -143,7 +143,16 @@ export const BlocoAlbumEvento = ({ evento, destacar, onMudou }: Props) => {
               >
                 Abrir álbum · {dominioDe(album.url)}
               </a>
-              {evento.possoPublicarAlbum ? (
+              {album.autor ? (
+                <Link href={`/perfil/${album.autor.uid}`} className={styles.autorAlbum}>
+                  {album.autor.fotoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={album.autor.fotoUrl} alt="" className={styles.autorAlbumFoto} />
+                  ) : null}
+                  {album.autor.apelido}
+                </Link>
+              ) : null}
+              {album.possoRemover ? (
                 <button
                   type="button"
                   className={styles.linkSecundario}
@@ -161,7 +170,7 @@ export const BlocoAlbumEvento = ({ evento, destacar, onMudou }: Props) => {
         <p className={styles.texto}>Ainda sem link de álbum.</p>
       )}
 
-      {evento.possoPublicarAlbum && evento.albuns.length < 5 ? (
+      {evento.possoPublicarAlbum && evento.albuns.length < 10 ? (
         <form
           className={styles.formAlbum}
           onSubmit={(e) => {

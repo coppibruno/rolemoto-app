@@ -9,6 +9,7 @@ import {
   roleIdsRecusadosUsuario,
 } from "../lib/feed-filtros";
 import {escolherUmaPorSerie} from "../lib/serie-evento";
+import {albunsVisiveis} from "./fotos";
 import { validarQueryRoles } from "../lib/roles-query";
 import { resolverIntervaloQuando } from "../lib/quando";
 import {
@@ -68,7 +69,7 @@ feedRouter.get("/contagens", async (req: Request, res: Response) => {
       raioKm: query.raioKm,
     };
 
-    const [roles, eventos, locais, pedidosUsuario] = await Promise.all([
+    const [roles, eventos, locais, pedidosUsuario, albuns] = await Promise.all([
       roleRepository.listar({
         dataInicioIso: intervalo.dataInicioIso,
         dataFimIso: intervalo.dataFimIso,
@@ -80,6 +81,7 @@ feedRouter.get("/contagens", async (req: Request, res: Response) => {
       }),
       localRepository.listar(),
       usuarioRoleRepository.listarPorUsuario(uid),
+      albunsVisiveis(uid, origem, query.q),
     ]);
 
     const vinculos = roleIdsRecusadosUsuario(pedidosUsuario);
@@ -91,6 +93,7 @@ feedRouter.get("/contagens", async (req: Request, res: Response) => {
       ).length,
       locais: filtrarLocaisFeed(filtrarPorTipo(locais, "local"), origem, query.q).length,
       servicos: filtrarLocaisFeed(filtrarPorTipo(locais, "servico"), origem, query.q).length,
+      fotos: albuns.length,
     };
 
     res.json(contagens);

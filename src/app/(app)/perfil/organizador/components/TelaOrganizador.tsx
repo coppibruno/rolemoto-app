@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { BotaoDirectOrganizador } from "@/components/organizador/BotaoDirectOrganizador";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
@@ -12,21 +12,27 @@ import styles from "../organizador.module.css";
 /** SPEC 080 — `/perfil/organizador`: pedir, acompanhar ou ver as permissões. */
 export const TelaOrganizador = () => {
   const router = useRouter();
+  const params = useSearchParams();
   const { usuario, recarregarPerfil } = useAuth();
   const org = usuario?.organizador ?? null;
   const [empresa, setEmpresa] = useState(org?.empresa ?? "");
   const [instagram, setInstagram] = useState(org?.instagram ? `@${org.instagram}` : "");
+  const [souFotografo, setSouFotografo] = useState(params.get("fotografo") === "1");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
   if (!usuario) return null;
 
-  const enviar = async (e: FormEvent) => {
+  const enviar = async (e: FormEvent, fotografoForcado = false) => {
     e.preventDefault();
     setErro(null);
     setEnviando(true);
     try {
-      await organizadorService.pedir({ empresa: empresa.trim(), instagram: instagram.trim() });
+      await organizadorService.pedir({
+        empresa: empresa.trim(),
+        instagram: instagram.trim(),
+        fotografo: souFotografo || fotografoForcado,
+      });
       await recarregarPerfil();
     } catch (falha) {
       setErro(falha instanceof ApiError ? falha.message : "Não deu para enviar. Tente de novo.");
@@ -63,6 +69,15 @@ export const TelaOrganizador = () => {
         spellCheck={false}
         disabled={enviando}
       />
+      <label className={styles.permissaoPedido}>
+        <input
+          type="checkbox"
+          checked={souFotografo}
+          onChange={(e) => setSouFotografo(e.target.checked)}
+          disabled={enviando}
+        />
+        Sou fotógrafo (quero publicar álbuns de eventos)
+      </label>
       {erro ? (
         <p className={styles.erro} role="alert">
           {erro}
@@ -122,6 +137,33 @@ export const TelaOrganizador = () => {
           {org.permissoes.length === 0 ? (
             <p className={styles.texto}>Nenhuma permissão liberada no momento.</p>
           ) : null}
+          {!org.permissoes.includes("fotografo") ? (
+            org.pedeFotografo ? (
+              <p className={styles.alerta}>
+                <span className="material-symbols-outlined" aria-hidden>
+                  hourglass_top
+                </span>
+                Pedido de fotógrafo aguardando a equipe.
+              </p>
+            ) : (
+              <form
+                className={styles.formulario}
+                onSubmit={(e) => {
+                  setSouFotografo(true);
+                  void enviar(e, true);
+                }}
+              >
+                {erro ? (
+                  <p className={styles.erro} role="alert">
+                    {erro}
+                  </p>
+                ) : null}
+                <button type="submit" className={styles.botaoPrimario} disabled={enviando}>
+                  {enviando ? "Enviando…" : "Sou fotógrafo · pedir acesso"}
+                </button>
+              </form>
+            )
+          ) : null}
         </section>
       ) : org?.status === "pendente" ? (
         <section className={styles.secao}>
@@ -131,6 +173,9 @@ export const TelaOrganizador = () => {
             </span>
             Aguardando aprovação da equipe para <strong>{org.empresa}</strong>.
           </p>
+          {org.pedeFotografo ? (
+            <p className={styles.texto}>Você pediu também a permissão de fotógrafo.</p>
+          ) : null}
           <p className={styles.texto}>
             Se ainda não mandou, envie uma mensagem para a gente no Instagram. Isso agiliza a
             aprovação.

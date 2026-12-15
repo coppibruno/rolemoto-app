@@ -17,6 +17,7 @@ export const ROTULO_PERMISSAO: Record<PermissaoOrganizador, string> = {
   criarServico: "Criar serviço",
   criarEvento: "Criar evento",
   criarMotoclube: "Criar motoclube",
+  fotografo: "Fotógrafo",
 };
 
 export const PERMISSOES_ORGANIZADOR: PermissaoOrganizador[] = [
@@ -24,6 +25,7 @@ export const PERMISSOES_ORGANIZADOR: PermissaoOrganizador[] = [
   "criarServico",
   "criarEvento",
   "criarMotoclube",
+  "fotografo",
 ];
 
 type ComPapel = Pick<Usuario, "admin" | "organizador"> | null | undefined;
@@ -35,6 +37,10 @@ export const temPermissao = (usuario: ComPapel, permissao: PermissaoOrganizador)
   const org = usuario.organizador;
   return Boolean(org && org.status === "aprovado" && org.permissoes.includes(permissao));
 };
+
+/** SPEC 087 — organizador aprovado com a permissão de fotógrafo. */
+export const ehFotografo = (usuario: ComPapel): boolean =>
+  temPermissao({ admin: false, organizador: usuario?.organizador }, "fotografo");
 
 export const ehOrganizadorAprovado = (usuario: ComPapel): boolean =>
   usuario?.organizador?.status === "aprovado";

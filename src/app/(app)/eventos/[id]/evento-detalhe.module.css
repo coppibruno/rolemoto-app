@@ -724,3 +724,19 @@
   color: var(--on-surface-variant);
   font-size: 14px;
 }
+
+.autorAlbum {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--on-surface-variant);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.autorAlbumFoto {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+}

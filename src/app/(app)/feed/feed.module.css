@@ -342,16 +342,26 @@
 }
 
 .abas {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  display: flex;
   gap: 2px;
   padding: 4px;
   border-radius: 0.75rem;
   background: var(--surface-container-lowest);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.abas::-webkit-scrollbar {
+  display: none;
 }
 
 .aba,
 .abaAtiva {
+  flex: 1 0 auto;
+  min-width: 76px;
+  scroll-snap-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1890,4 +1900,81 @@
 
 .badgeRestrito .material-symbols-outlined {
   font-size: 14px;
+}
+
+/* SPEC 087 — aba Fotos */
+.fotosTopo {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.botaoPublicarAlbum,
+.linkPecaAcesso {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch-min);
+  padding: 0 16px;
+  border-radius: 9999px;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.botaoPublicarAlbum {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.linkPecaAcesso {
+  background: transparent;
+  color: var(--primary);
+  padding: 0 4px;
+}
+
+.albumFotografo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--on-surface-variant);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.albumAvatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-container-high);
+  flex: none;
+}
+
+.albumAcessar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--touch-min);
+  padding: 0 18px;
+  border-radius: 9999px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  margin-left: auto;
+}
+
+.albumRodape {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }

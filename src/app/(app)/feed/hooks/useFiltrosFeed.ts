@@ -46,6 +46,7 @@ export const lerEstadoFeed = (valor: unknown): EstadoFeedRetorno | null => {
   if (
     bruto.aba !== "roles" &&
     bruto.aba !== "eventos" &&
+    bruto.aba !== "fotos" &&
     bruto.aba !== "locais" &&
     bruto.aba !== "servicos"
   ) {

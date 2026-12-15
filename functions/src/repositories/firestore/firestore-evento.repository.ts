@@ -15,7 +15,7 @@ import type {
   ResultadoAdicionarAlbum,
   ResultadoRemoverAlbum,
 } from "../interfaces/evento.repository";
-import {TETO_ALBUNS_EVENTO, deveNotificarAlbum} from "../../lib/album-evento";
+import {TETO_ALBUNS_EVENTO, deveNotificarAlbum, ultimoAlbumEmDe} from "../../lib/album-evento";
 import {toIso, toIsoOrNull, toTimestamp} from "./mapper";
 import {reservarYmd} from "./reservar-ymd";
 
@@ -108,6 +108,8 @@ const toEvento = (snap: DocumentSnapshot): Evento => {
         null,
     albuns: lerAlbuns(data.albuns),
     albumNotificado: data.albumNotificado === true,
+    ultimoAlbumEm:
+      data.ultimoAlbumEm ? toIso(data.ultimoAlbumEm) : null,
     notaMedia: totalAvaliacoes > 0 ? Number(data.notaMedia ?? 0) : 0,
     totalAvaliacoes,
     recomendacoesComboio: Number(data.recomendacoesComboio ?? 0),
@@ -145,6 +147,7 @@ const documentoNovo = (dados: EventoCreate) => ({
   fotografoId: null,
   albuns: [],
   albumNotificado: false,
+  ultimoAlbumEm: null,
   notaMedia: 0,
   totalAvaliacoes: 0,
   recomendacoesComboio: 0,
@@ -429,6 +432,7 @@ export class FirestoreEventoRepository implements EventoRepository {
       tx.update(ref, {
         albuns,
         albumNotificado: notificou ? true : atual.albumNotificado,
+        ultimoAlbumEm: album.createdAt,
         updatedAt: FieldValue.serverTimestamp(),
       });
       return {
@@ -439,6 +443,7 @@ export class FirestoreEventoRepository implements EventoRepository {
           ...atual,
           albuns,
           albumNotificado: notificou ? true : atual.albumNotificado,
+          ultimoAlbumEm: album.createdAt,
           updatedAt: agora,
         },
       };
@@ -456,20 +461,34 @@ export class FirestoreEventoRepository implements EventoRepository {
         return null;
       }
       const atual = toEvento(snap);
-      if (!atual.albuns.some((item) => item.id === albumId)) {
+      const removido = atual.albuns.find((item) => item.id === albumId);
+      if (!removido) {
         return {tipo: "ausente" as const};
       }
       const albuns = atual.albuns.filter((item) => item.id !== albumId);
       const agora = new Date().toISOString();
+      const ultimoAlbumEm = ultimoAlbumEmDe(albuns);
       tx.update(ref, {
         albuns,
+        ultimoAlbumEm,
         updatedAt: FieldValue.serverTimestamp(),
       });
       return {
         tipo: "ok" as const,
         zerou: albuns.length === 0,
-        evento: {...atual, albuns, updatedAt: agora},
+        album: removido,
+        evento: {...atual, albuns, ultimoAlbumEm, updatedAt: agora},
       };
     });
+  }
+
+  async listarComAlbum(limite: number): Promise<Evento[]> {
+    const snap = await firestore
+      .collection(COLECAO)
+      .where("ultimoAlbumEm", "!=", null)
+      .orderBy("ultimoAlbumEm", "desc")
+      .limit(limite)
+      .get();
+    return snap.docs.map(toEvento);
   }
 }

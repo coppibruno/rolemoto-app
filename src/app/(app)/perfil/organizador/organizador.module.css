@@ -155,3 +155,12 @@
   opacity: 0.5;
   cursor: default;
 }
+
+.permissaoPedido {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch-min);
+  color: var(--on-surface);
+  font-size: 14px;
+}

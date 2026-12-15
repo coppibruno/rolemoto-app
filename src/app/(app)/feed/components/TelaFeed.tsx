@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 import { publicarContextoExplorar } from "@/lib/botao-mapa/botao-mapa";
 import type { CategoriaServico } from "@/types/local";
 import { useAuth } from "@/hooks/useAuth";
+import { ehFotografo } from "@/lib/organizador";
 import { useEstadoRetorno } from "@/hooks/useEstadoRetorno";
 import { useAbaFeed } from "../hooks/useAbaFeed";
 import { useContagensFeed } from "../hooks/useContagensFeed";
 import { lerEstadoFeed, useFiltrosFeed } from "../hooks/useFiltrosFeed";
 import { useListaEventos } from "../hooks/useListaEventos";
+import { useListaFotos } from "../hooks/useListaFotos";
 import { useListaLocais } from "../hooks/useListaLocais";
 import { useListaServicos } from "../hooks/useListaServicos";
 import { useListaRoles } from "../hooks/useListaRoles";
@@ -22,6 +24,7 @@ import { CabecalhoFeed } from "./CabecalhoFeed";
 import { FiltrosData } from "./FiltrosData";
 import { FiltrosRitmo } from "./FiltrosRitmo";
 import { ListaEventos } from "./ListaEventos";
+import { ListaFotos } from "./ListaFotos";
 import { ListaLocais } from "./ListaLocais";
 import { ListaServicos } from "./ListaServicos";
 import { FiltrosServicosFeed } from "./FiltrosServicosFeed";
@@ -57,7 +60,7 @@ export const TelaFeed = () => {
 
   // SPEC 085: o botão flutuante do Mapa abre com a aba e o raio atuais.
   useEffect(() => {
-    publicarContextoExplorar({ aba, raioKm: filtros.raioKm });
+    publicarContextoExplorar({ aba: aba === "fotos" ? "eventos" : aba, raioKm: filtros.raioKm });
   }, [aba, filtros.raioKm]);
 
   const filtrosBase = {
@@ -80,6 +83,12 @@ export const TelaFeed = () => {
     quando: filtros.quando,
     busca: filtros.buscaDebounced,
     ativo: retornoPronto && aba === "eventos",
+  });
+  const listaFotos = useListaFotos({
+    ponto: localizacao.ponto,
+    raioKm: filtros.raioKm,
+    busca: filtros.buscaDebounced,
+    ativo: retornoPronto && aba === "fotos",
   });
   const listaLocais = useListaLocais({
     ponto: localizacao.ponto,
@@ -175,6 +184,21 @@ export const TelaFeed = () => {
             ponto={localizacao.ponto}
             raioKm={filtros.raioKm}
             onTentarDeNovo={listaEventos.recarregar}
+          />
+        ) : null}
+
+        {aba === "fotos" ? (
+          <ListaFotos
+            itens={listaFotos.itens}
+            carregando={listaFotos.carregando}
+            carregandoMais={listaFotos.carregandoMais}
+            erro={listaFotos.erro}
+            semPonto={semPonto}
+            raioKm={filtros.raioKm}
+            podePublicar={usuario?.admin === true || ehFotografo(usuario)}
+            temMais={listaFotos.temMais}
+            onCarregarMais={listaFotos.carregarMais}
+            onTentarDeNovo={listaFotos.recarregar}
           />
         ) : null}
 

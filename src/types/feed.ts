@@ -3,4 +3,6 @@ export type ContagensFeed = {
   eventos: number;
   locais: number;
   servicos: number;
+  /** SPEC 087 — álbuns de evento. */
+  fotos: number;
 };

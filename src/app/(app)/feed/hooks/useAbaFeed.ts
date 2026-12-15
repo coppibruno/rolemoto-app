@@ -7,6 +7,7 @@ import type { AbaFeed } from "../types";
 const isAbaFeed = (valor: string): valor is AbaFeed =>
   valor === "roles" ||
   valor === "eventos" ||
+  valor === "fotos" ||
   valor === "locais" ||
   valor === "servicos";
 
