@@ -1,4 +1,6 @@
 import {carregarConfigMapa, mapaLiberadoPara} from "../lib/mapa-acesso";
+import {carregarConfigMarketplace} from "../lib/marketplace/config";
+import {marketplaceLiberadoPara} from "../lib/marketplace/regras";
 import {encerrarMotoclubeDoUsuario} from "../lib/motoclube-servico";
 import {Router, Request, Response} from "express";
 import {adminAuth} from "../lib/firebase-admin";
@@ -36,6 +38,7 @@ import {
   conviteEventoRepository,
   denunciaRepository,
   relampagoRepository,
+  marketplaceRepository,
   dispositivoRepository,
   localRepository,
   notificacaoInboxRepository,
@@ -96,6 +99,7 @@ const paraPerfilCliente = async (usuario: Usuario): Promise<PerfilCliente> => ({
   vinculos: (await vinculosPublicosDe([usuario.uid])).get(usuario.uid) ?? [],
   motoclube: usuario.motoclube ?? null,
   mapaLiberado: mapaLiberadoPara(usuario, await carregarConfigMapa()),
+  marketplaceLiberado: marketplaceLiberadoPara(usuario, await carregarConfigMarketplace()),
 });
 
 /** Código desconhecido ou falha aqui não impedem o perfil. */
@@ -479,17 +483,35 @@ perfilRouter.patch("/preferencias", async (req: Request, res: Response) => {
       res.status(401).json({erro: "Não autenticado"});
       return;
     }
-    const valor = (req.body as {sosSirene?: unknown} | undefined)?.sosSirene;
-    if (typeof valor !== "boolean") {
-      res.status(400).json({erro: "sosSirene deve ser booleano"});
+    const body = (req.body ?? {}) as {sosSirene?: unknown; marketplaceMensagens?: unknown};
+    const temSirene = body.sosSirene !== undefined;
+    const temMarketplace = body.marketplaceMensagens !== undefined;
+    if (
+      (!temSirene && !temMarketplace) ||
+      (temSirene && typeof body.sosSirene !== "boolean") ||
+      (temMarketplace && typeof body.marketplaceMensagens !== "boolean")
+    ) {
+      res.status(400).json({erro: "sosSirene/marketplaceMensagens devem ser booleanos"});
       return;
     }
-    const atualizado = await usuarioRepository.definirSosSirene(uid, valor);
+    let atualizado = temSirene ?
+      await usuarioRepository.definirSosSirene(uid, body.sosSirene as boolean) :
+      null;
+    if (temMarketplace) {
+      // SPEC 084 — interruptor "Mensagens do marketplace".
+      atualizado = await usuarioRepository.definirMarketplaceMensagens(
+        uid,
+        body.marketplaceMensagens as boolean,
+      );
+    }
     if (!atualizado) {
       res.status(404).json({erro: "Perfil não encontrado"});
       return;
     }
-    res.json({sosSirene: atualizado.sosSirene !== false});
+    res.json({
+      sosSirene: atualizado.sosSirene !== false,
+      marketplaceMensagens: atualizado.marketplaceMensagens !== false,
+    });
   } catch (error) {
     responderErro(res, error);
   }
@@ -710,6 +732,12 @@ perfilRouter.delete("/", async (req: Request, res: Response) => {
         uid,
         ...erroDe(error),
       });
+    }
+
+    try {
+      await marketplaceRepository.limparPorUsuario(uid);
+    } catch (error) {
+      log.warn("Perfil", "Falha ao remover anúncios do marketplace", {uid, ...erroDe(error)});
     }
 
     try {

@@ -22,6 +22,8 @@ export const ALVOS_DENUNCIA = [
   "comentario_atividade",
   "motoclube",
   "relampago",
+  "marketplace_anuncio",
+  "marketplace_conversa",
 ] as const;
 
 export type AlvoDenuncia = (typeof ALVOS_DENUNCIA)[number];

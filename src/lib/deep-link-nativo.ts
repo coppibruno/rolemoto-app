@@ -8,20 +8,26 @@ const HOSTS_APP = new Set(["www.rolemoto.com.br", "rolemoto.com.br"]);
 
 let iniciado = false;
 
+/** SPEC 084 (E3) — o link mágico `/m/{id}` abre o anúncio dentro do app. */
+export const rotaNoApp = (caminho: string): string => {
+  const anuncio = /^\/m\/([^/?#]+)\/?([?#].*)?$/.exec(caminho);
+  return anuncio ? `/marketplace/${anuncio[1]}${anuncio[2] ?? ""}` : caminho;
+};
+
 export const caminhoRelativo = (url: unknown): string => {
   if (typeof url !== "string" || !url.trim()) {
     return "/";
   }
   const trimmed = url.trim();
   if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
-    return trimmed;
+    return rotaNoApp(trimmed);
   }
   try {
     const parsed = new URL(trimmed, window.location.origin);
     const mesmoApp =
       parsed.origin === window.location.origin || HOSTS_APP.has(parsed.hostname);
     if (mesmoApp) {
-      return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+      return rotaNoApp(`${parsed.pathname}${parsed.search}${parsed.hash}`);
     }
   } catch {
     // URL absoluta de outro origin — ignora

@@ -32,6 +32,10 @@ const NA_INBOX = new Set<string>([
   "relampago_marcado",
   "relampago_perto",
   "relampago_cheguei",
+  "marketplace_aprovado",
+  "marketplace_recusado",
+  "marketplace_expirando",
+  "marketplace_analise_admin",
 ]);
 
 /** `null` quando o tipo não entra na caixa (mensagem, story_local, desconhecido). */

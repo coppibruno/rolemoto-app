@@ -1,6 +1,7 @@
 "use client";
 
 import type { RefObject } from "react";
+import { useAuth } from "@/hooks/useAuth";
 import type { PermissaoOrganizador } from "@/types/organizador";
 import { ItemMenuIncluir } from "./ItemMenuIncluir";
 import { itensMenuIncluirPara } from "./itens-menu-incluir";
@@ -26,6 +27,7 @@ export const MenuIncluir = ({
   permissoes,
   onFechar,
 }: Props) => {
+  const { usuario } = useAuth();
   if (!aberto) return null;
 
   return (
@@ -36,7 +38,12 @@ export const MenuIncluir = ({
       role="menu"
       aria-label="Incluir"
     >
-      {itensMenuIncluirPara(admin === true, lider === true, permissoes).map((item) => (
+      {itensMenuIncluirPara(
+        admin === true,
+        lider === true,
+        permissoes,
+        usuario?.marketplaceLiberado === true,
+      ).map((item) => (
         <ItemMenuIncluir
           key={item.id}
           href={item.href ?? undefined}

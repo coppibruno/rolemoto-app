@@ -4,6 +4,7 @@
  * Rotas dependem das interfaces, não do Firestore.
  * Para trocar o banco, substitua as implementações neste arquivo.
  */
+import {FirestoreMarketplaceRepository} from "./firestore/firestore-marketplace.repository";
 import {FirestoreUsuarioRepository} from "./firestore/firestore-usuario.repository";
 import {FirestoreRoleRepository} from "./firestore/firestore-role.repository";
 import {FirestoreUsuarioRoleRepository} from "./firestore/firestore-usuario-role.repository";
@@ -273,3 +274,6 @@ export const comentarioCurtidaRepository: ComentarioCurtidaRepository =
 /** SPEC 083 — rolê relâmpago (`relampagos`, `relampagosreacoes`, `usuariosposicao`). */
 export const relampagoRepository: RelampagoRepository =
   new FirestoreRelampagoRepository();
+
+/** SPEC 084 — Marketplace (anúncios, conversas, salvos, catálogo FIPE). */
+export const marketplaceRepository = new FirestoreMarketplaceRepository();

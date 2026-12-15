@@ -2,6 +2,7 @@ const CAMINHOS = [
   "/r/*",
   "/e/*",
   "/l/*",
+  "/m/*",
   "/perfil/*",
   "/eventos/*",
   "/locais/*",

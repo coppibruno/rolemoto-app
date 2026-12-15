@@ -46,7 +46,12 @@ export type TipoPush =
   | "relampago_marcado"
   | "relampago_perto"
   | "relampago_cheguei"
-  | "mensagem";
+  | "mensagem"
+  | "marketplace_mensagem"
+  | "marketplace_aprovado"
+  | "marketplace_recusado"
+  | "marketplace_expirando"
+  | "marketplace_analise_admin";
 
 type PayloadPush = {
   tipo: TipoPush;
@@ -1116,4 +1121,85 @@ export const notificarRelampagoCheguei = async (
     localId: "",
     eventoId: "",
   });
+};
+
+// ---------- SPEC 084 — Marketplace ----------
+
+const pushMarketplace = (
+  uid: string,
+  tipo: TipoPush,
+  title: string,
+  body: string,
+  url: string,
+  atorUid?: string,
+): Promise<ResultadoPush> => enviar(uid, {
+  tipo,
+  title,
+  body,
+  url,
+  roleId: "",
+  localId: "",
+  eventoId: "",
+  ...(atorUid ? {atorUid} : {}),
+});
+
+/** Respeita o interruptor "Mensagens do marketplace" (ausente = ligado). */
+export const notificarMensagemMarketplace = async (
+  destinatarioId: string,
+  autorId: string,
+  conversaId: string,
+  nome: string,
+  trecho: string,
+): Promise<ResultadoPush | null> => {
+  const destinatario = await usuarioRepository.buscarPorId(destinatarioId);
+  if (!destinatario || destinatario.marketplaceMensagens === false) return null;
+  return pushMarketplace(
+    destinatarioId,
+    "marketplace_mensagem",
+    `${nome}: ${trecho}`,
+    trecho,
+    `/marketplace/mensagens/${conversaId}`,
+    autorId,
+  );
+};
+
+export const notificarAnuncioAprovado = (vendedorId: string, anuncioId: string, titulo: string) =>
+  pushMarketplace(
+    vendedorId,
+    "marketplace_aprovado",
+    `Seu anúncio está no ar: ${titulo}`,
+    "Toque para ver o anúncio",
+    `/marketplace/${anuncioId}`,
+  );
+
+export const notificarAnuncioRecusado = (vendedorId: string, anuncioId: string, motivo: string) =>
+  pushMarketplace(
+    vendedorId,
+    "marketplace_recusado",
+    `Seu anúncio não foi aprovado: ${motivo}`,
+    "Toque para editar e reenviar",
+    "/marketplace/meus-anuncios?estado=recusado",
+  );
+
+export const notificarAnuncioExpirando = (vendedorId: string, anuncioId: string, titulo: string) =>
+  pushMarketplace(
+    vendedorId,
+    "marketplace_expirando",
+    `${titulo} expira em 3 dias. Toque para renovar`,
+    "Renove em 1 toque para manter o anúncio no ar",
+    `/marketplace/${anuncioId}`,
+  );
+
+export const notificarAdminsAnuncio = async (
+  adminIds: string[],
+  titulo: string,
+  motivoFila: string,
+): Promise<void> => {
+  await Promise.all(adminIds.map((uid) => pushMarketplace(
+    uid,
+    "marketplace_analise_admin",
+    `Anúncio para analisar: ${titulo} (${motivoFila})`,
+    "Toque para abrir a fila do Marketplace",
+    "/moderacao/marketplace",
+  )));
 };

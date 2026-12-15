@@ -32,6 +32,7 @@ export interface UsuarioRepository {
   ): Promise<Usuario | null>;
   /** SPEC 079 (sirene) — liga/desliga a sirene do push `sos`. */
   definirSosSirene(uid: string, valor: boolean): Promise<Usuario | null>;
+  definirMarketplaceMensagens(uid: string, valor: boolean): Promise<Usuario | null>;
   remover(uid: string): Promise<boolean>;
   /** SPEC 076 — só o admin chama. */
   definirVerificadoLocalizacao(

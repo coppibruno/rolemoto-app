@@ -26,6 +26,13 @@ export const perfilService = {
       body: JSON.stringify({ sosSirene }),
     }),
 
+  /** SPEC 084 — push de mensagens do marketplace (ausente = ligado). */
+  definirMarketplaceMensagens: (marketplaceMensagens: boolean) =>
+    api<{ marketplaceMensagens: boolean }>("/perfil/preferencias", {
+      method: "PATCH",
+      body: JSON.stringify({ marketplaceMensagens }),
+    }),
+
   excluir: () =>
     api<void>("/perfil", {
       method: "DELETE",

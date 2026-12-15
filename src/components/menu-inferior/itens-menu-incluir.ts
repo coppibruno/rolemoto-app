@@ -10,7 +10,9 @@ export type ItemMenuIncluirConfig = {
     | "telemetria"
     | "metricas"
     | "motoclube"
-    | "motoclube-novo";
+    | "motoclube-novo"
+    | "marketplace"
+    | "marketplace-fila";
   href: string | null;
   icone: string;
   titulo: string;
@@ -23,9 +25,19 @@ export type ItemMenuIncluirConfig = {
   permissao?: PermissaoOrganizador;
   /** Admin tem a própria entrada (`/admin/motoclubes`); esta é só do organizador. */
   naoParaAdmin?: boolean;
+  /** SPEC 084 — só com o Marketplace liberado (`usuario.marketplaceLiberado`). */
+  soMarketplace?: boolean;
 };
 
 export const ITENS_MENU_INCLUIR: ItemMenuIncluirConfig[] = [
+  {
+    id: "marketplace",
+    href: "/marketplace/novo",
+    icone: "sell",
+    titulo: "Vender um item",
+    subtitulo: "Moto, capacete, jaqueta, peça…",
+    soMarketplace: true,
+  },
   {
     id: "role",
     href: "/criar-role",
@@ -102,16 +114,26 @@ export const ITENS_MENU_INCLUIR: ItemMenuIncluirConfig[] = [
     permissao: "criarMotoclube",
     naoParaAdmin: true,
   },
+  {
+    id: "marketplace-fila",
+    href: "/moderacao/marketplace",
+    icone: "storefront",
+    titulo: "Fila do Marketplace",
+    subtitulo: "Anúncios para analisar e denúncias",
+    soAdmin: true,
+  },
 ];
 
 export const itensMenuIncluirPara = (
   admin: boolean,
   lider = false,
   permissoes: readonly PermissaoOrganizador[] = [],
+  marketplace = false,
 ): ItemMenuIncluirConfig[] =>
   ITENS_MENU_INCLUIR.filter(
     (item) =>
       !(admin && item.naoParaAdmin) &&
+      (!item.soMarketplace || marketplace) &&
       (admin ||
       !item.soAdmin ||
       (lider && item.tambemLider === true) ||

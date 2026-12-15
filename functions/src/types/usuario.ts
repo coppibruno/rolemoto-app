@@ -28,6 +28,8 @@ export interface Usuario {
   admin: boolean;
   /** SPEC 079 (sirene) — ausente = true. */
   sosSirene?: boolean;
+  /** SPEC 084 — push de mensagens do marketplace. Ausente = true. */
+  marketplaceMensagens?: boolean;
   /** SPEC 076 — ligado só pelo admin. Libera criar rolê com localização ao vivo. */
   verificadoLocalizacaoAoVivo?: boolean;
   verificadoLocalizacaoAoVivoEm?: string | null;
@@ -57,6 +59,8 @@ export type PerfilCliente = Usuario & {
   vinculos: VinculoPublico[];
   /** SPEC 082 — o Mapa substitui o Explorar só para quem está liberado. */
   mapaLiberado: boolean;
+  /** SPEC 084 — `config/marketplace.ativo` ou admin. */
+  marketplaceLiberado: boolean;
 };
 
 /** DTO público — sem admin, e-mail, ids de local ou dados sensíveis. */

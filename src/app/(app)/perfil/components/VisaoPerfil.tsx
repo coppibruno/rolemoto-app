@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SecaoNotificacaoMarketplace } from "./SecaoNotificacaoMarketplace";
 import { LinhaTema } from "@/components/tema/BotaoTema";
 import type { Usuario } from "@/types/user";
 import { CartaoPiloto } from "../[uid]/components/CartaoPiloto";
@@ -61,6 +62,10 @@ export const VisaoPerfil = ({ usuario, onEditar }: Props) => {
         {usuario.admin ? <Link href="/admin/motoclubes">Motoclubes — cadastro (admin)</Link> : null}
         {usuario.admin ? <LinkAdminOrganizadores /> : null}
         <SecaoAlertasSos sosSirene={usuario.sosSirene} />
+        {usuario.marketplaceLiberado ? (
+          <SecaoNotificacaoMarketplace ligado={usuario.marketplaceMensagens !== false} />
+        ) : null}
+        {usuario.admin ? <Link href="/moderacao/marketplace">Marketplace — fila de moderação</Link> : null}
         {usuario.mapaLiberado ? <AvisoRelampago /> : null}
         <BotaoInstalarApp />
         <BotaoCriarSenha />

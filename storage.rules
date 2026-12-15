@@ -88,5 +88,27 @@ service firebase.storage {
         && request.auth.uid == uid
         && imagemValida();
     }
+
+    // SPEC 084 — fotos do Marketplace (comprimidas no aparelho, ~1600 px).
+    function fotoMarketplace() {
+      return request.resource.size < 3 * 1024 * 1024
+        && request.resource.contentType.matches('image/jpeg|image/webp');
+    }
+
+    match /marketplace/anuncios/{uid}/{arquivo} {
+      allow read: if autenticado();
+      allow create: if autenticado()
+        && request.auth.uid == uid
+        && fotoMarketplace();
+      allow delete: if autenticado() && request.auth.uid == uid;
+    }
+
+    // A API confere que quem envia participa da conversa.
+    match /marketplace/conversas/{conversaId}/{uid}/{arquivo} {
+      allow read: if autenticado();
+      allow create: if autenticado()
+        && request.auth.uid == uid
+        && fotoMarketplace();
+    }
   }
 }

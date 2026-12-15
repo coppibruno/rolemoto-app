@@ -9,6 +9,7 @@ import {
   validarBodyDenuncia,
 } from "../lib/moderacao";
 import {param} from "../lib/params";
+import {registrarDenunciaAnuncio} from "../lib/marketplace/servico";
 import {DENUNCIAS_PARA_OCULTAR} from "../lib/relampago";
 import {invalidarCacheRelampagos} from "../lib/relampago-servico";
 import {
@@ -18,6 +19,7 @@ import {
   denunciaRepository,
   postFotoRepository,
   relampagoRepository,
+  marketplaceRepository,
   seguirRepository,
   storyLocalRepository,
   usuarioRepository,
@@ -86,6 +88,15 @@ export const resolverAcusadoId = async (
   case "relampago": {
     const relampago = await relampagoRepository.buscarPorId(alvoId);
     return relampago?.criadorId ?? null;
+  }
+  case "marketplace_anuncio": {
+    const anuncio = await marketplaceRepository.buscarAnuncio(alvoId);
+    return anuncio?.vendedorId ?? null;
+  }
+  case "marketplace_conversa": {
+    // O acusado é o outro lado; quem denuncia é resolvido na rota (ver abaixo).
+    const conversa = await marketplaceRepository.buscarConversa(alvoId);
+    return conversa ? conversa.participantes.join(",") : null;
   }
   default:
     return null;
@@ -195,7 +206,14 @@ denunciasRouter.post("/", async (req: Request, res: Response) => {
       return;
     }
 
-    const acusadoId = await resolverAcusadoId(validado.alvoTipo, validado.alvoId);
+    let acusadoId = await resolverAcusadoId(validado.alvoTipo, validado.alvoId);
+    if (validado.alvoTipo === "marketplace_conversa" && acusadoId) {
+      // SPEC 084: só participante denuncia a conversa; o acusado é o outro lado.
+      const participantes = acusadoId.split(",");
+      acusadoId = participantes.includes(uid) ?
+        participantes.find((p) => p !== uid) ?? null :
+        null;
+    }
     if (!acusadoId) {
       res.status(404).json({erro: "alvo não encontrado"});
       return;
@@ -217,6 +235,10 @@ denunciasRouter.post("/", async (req: Request, res: Response) => {
     if (resultado.tipo === "duplicada") {
       res.status(200).json({novo: false});
       return;
+    }
+    if (validado.alvoTipo === "marketplace_anuncio") {
+      // SPEC 084 Q20: vai para a fila do admin sem auto-ocultar.
+      await registrarDenunciaAnuncio(validado.alvoId);
     }
     if (validado.alvoTipo === "relampago") {
       // SPEC 083 Q9: 3 denunciantes distintos escondem o pin.

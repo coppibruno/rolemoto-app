@@ -11,7 +11,8 @@
     "logs": "firebase functions:log",
     "fotos:locais": "npm run build && node lib/scripts/completar-fotos-locais.js",
     "migrar:servicos": "npm run build && node lib/scripts/migrar-servicos.js",
-    "mover:estetica": "npm run build && node lib/scripts/mover-servico-estetica.js"
+    "mover:estetica": "npm run build && node lib/scripts/mover-servico-estetica.js",
+    "fipe:motos": "npm run build && node lib/scripts/importar-fipe-motos.js"
   },
   "engines": {
     "node": "22"

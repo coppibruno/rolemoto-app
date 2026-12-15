@@ -56,6 +56,11 @@ export const iconeDoTipo = (tipo: TipoNotificacaoInbox): string => {
       return "auto_stories";
     case "organizador":
       return "storefront";
+    case "marketplace_aprovado":
+    case "marketplace_recusado":
+    case "marketplace_expirando":
+    case "marketplace_analise_admin":
+      return "storefront";
     default:
       return "notifications";
   }

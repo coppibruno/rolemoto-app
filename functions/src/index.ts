@@ -118,6 +118,9 @@
  * - /motoclubes, /motoclubes/:slug/... → SPEC 078 (página, membros, convites)
  * - /motoclube/convites → GET, PATCH (meus convites de motoclube)
  * - /admin/motoclubes → GET, POST, PATCH, arquivar (admin)
+ * - /marketplace/... → SPEC 084 (anúncios, salvos, chat); /admin/marketplace (fila)
+ * - /publico/marketplace/:id → GET (público, sem Bearer)
+ * - /interno/marketplace/{expirar,limpeza,importar-fipe,reprocessar-ia} → Scheduler
  *
  * Local:  http://127.0.0.1:5001/rolemoto-bc47f/us-central1/api
  * Prod:   https://us-central1-rolemoto-bc47f.cloudfunctions.net/api
@@ -173,6 +176,15 @@ import {meuMotoclubeRouter, motoclubesRouter} from "./routes/motoclubes";
 import {adminMotoclubesRouter} from "./routes/admin-motoclubes";
 import {sosRolesRouter, sosRouter} from "./routes/sos";
 import {corsOrigins} from "./lib/cors-origins";
+import {
+  adminMarketplaceRouter,
+  marketplaceInternoRouter,
+  marketplacePublicoRouter,
+  marketplaceRouter,
+} from "./routes/marketplace";
+import {defineSecret} from "firebase-functions/params";
+import {onDocumentWritten} from "firebase-functions/firestore";
+import {processarModeracao} from "./lib/marketplace/servico";
 import {
   relampagoFotoRouter,
   relampagoInternoRouter,
@@ -307,6 +319,9 @@ app.get("/", (_req: Request, res: Response) => {
       "/motoclubes/:slug",
       "/motoclube/convites",
       "/admin/motoclubes",
+      "/marketplace",
+      "/admin/marketplace",
+      "/publico/marketplace/:id",
     ],
   });
 });
@@ -362,6 +377,11 @@ app.use("/admin/metricas", adminMetricasRouter);
 app.use("/motoclubes", motoclubesRouter);
 app.use("/motoclube", meuMotoclubeRouter);
 app.use("/admin/motoclubes", adminMotoclubesRouter);
+// SPEC 084 — Marketplace.
+app.use("/marketplace", marketplaceRouter);
+app.use("/admin/marketplace", adminMarketplaceRouter);
+app.use("/publico/marketplace", marketplacePublicoRouter);
+app.use("/interno/marketplace", marketplaceInternoRouter);
 
 export const api = onRequest({
   cors: corsOrigins(),
@@ -371,3 +391,25 @@ export const api = onRequest({
   // Evita cold start no 1º acesso (instância sempre aquecida; custo ocioso ~US$5–6/mês).
   minInstances: 1,
 }, app);
+
+const OPENAI_API_KEY = defineSecret("OPENAI_API_KEY");
+
+/**
+ * SPEC 084 §4 — moderação por IA. Roda a cada pedido novo de análise
+ * (`moderacao.pendenteIa` com `solicitacaoId` diferente do anterior).
+ */
+export const marketplaceModerar = onDocumentWritten({
+  document: "marketplaceanuncios/{id}",
+  secrets: [OPENAI_API_KEY],
+  timeoutSeconds: 120,
+  memory: "256MiB",
+}, async (evento) => {
+  const depois = evento.data?.after.data() as
+    {moderacao?: {pendenteIa?: boolean; solicitacaoId?: string}} | undefined;
+  const antes = evento.data?.before.data() as
+    {moderacao?: {solicitacaoId?: string}} | undefined;
+  const pedido = depois?.moderacao;
+  if (!pedido?.pendenteIa || !pedido.solicitacaoId) return;
+  if (antes?.moderacao?.solicitacaoId === pedido.solicitacaoId) return;
+  await processarModeracao(evento.params.id, pedido.solicitacaoId);
+});

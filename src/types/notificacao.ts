@@ -26,7 +26,11 @@ export type TipoNotificacaoInbox =
   | "story_compartilhado"
   | "relampago_marcado"
   | "relampago_perto"
-  | "relampago_cheguei";
+  | "relampago_cheguei"
+  | "marketplace_aprovado"
+  | "marketplace_recusado"
+  | "marketplace_expirando"
+  | "marketplace_analise_admin";
 
 export type AtorNotificacao = {
   uid: string;

@@ -4,451 +4,1034 @@
       "collectionGroup": "membrosmotoclube",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "motoclubeId", "order": "ASCENDING" },
-        { "fieldPath": "status", "order": "ASCENDING" }
+        {
+          "fieldPath": "motoclubeId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "membrosmotoclube",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "usuarioId", "order": "ASCENDING" },
-        { "fieldPath": "status", "order": "ASCENDING" }
+        {
+          "fieldPath": "usuarioId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "convitesmotoclube",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "convidadoId", "order": "ASCENDING" },
-        { "fieldPath": "status", "order": "ASCENDING" }
+        {
+          "fieldPath": "convidadoId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "convitesmotoclube",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "convidadoPor", "order": "ASCENDING" },
-        { "fieldPath": "status", "order": "ASCENDING" }
+        {
+          "fieldPath": "convidadoPor",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "convitesmotoclube",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "motoclubeId", "order": "ASCENDING" },
-        { "fieldPath": "status", "order": "ASCENDING" }
+        {
+          "fieldPath": "motoclubeId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "userspostfoto",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "marcaTipo", "order": "ASCENDING" },
-        { "fieldPath": "marcaId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "marcaTipo",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "marcaId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "rolessos",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "roleId", "order": "ASCENDING" },
-        { "fieldPath": "status", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "roleId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "rolessos",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "roleId", "order": "ASCENDING" },
-        { "fieldPath": "usuarioId", "order": "ASCENDING" }
+        {
+          "fieldPath": "roleId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "usuarioId",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "locais",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "tipo", "order": "ASCENDING" },
-        { "fieldPath": "categoria", "order": "ASCENDING" }
+        {
+          "fieldPath": "tipo",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "categoria",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "locais",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "tipo", "order": "ASCENDING" },
-        { "fieldPath": "nome", "order": "ASCENDING" }
+        {
+          "fieldPath": "tipo",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "nome",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "locais",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "tipo", "order": "ASCENDING" },
-        { "fieldPath": "categoria", "order": "ASCENDING" },
-        { "fieldPath": "nome", "order": "ASCENDING" }
+        {
+          "fieldPath": "tipo",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "categoria",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "nome",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "vinculosmochilinha",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "mochilinhaId", "order": "ASCENDING" },
-        { "fieldPath": "status", "order": "ASCENDING" }
+        {
+          "fieldPath": "mochilinhaId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "vinculosmochilinha",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "pilotoId", "order": "ASCENDING" },
-        { "fieldPath": "status", "order": "ASCENDING" }
+        {
+          "fieldPath": "pilotoId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "atividades",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "autorId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" },
-        { "fieldPath": "__name__", "order": "DESCENDING" }
+        {
+          "fieldPath": "autorId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "atividadecurtida",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "atividadeId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "atividadeId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "atividadecomentario",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "atividadeId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "atividadeId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "roles",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "ritmo", "order": "ASCENDING" },
-        { "fieldPath": "dataHoraSaida", "order": "ASCENDING" }
+        {
+          "fieldPath": "ritmo",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "dataHoraSaida",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "usersrole",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "roleId", "order": "ASCENDING" },
-        { "fieldPath": "aceito", "order": "ASCENDING" }
+        {
+          "fieldPath": "roleId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "aceito",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "roles",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "criadorId", "order": "ASCENDING" },
-        { "fieldPath": "dataHoraSaida", "order": "DESCENDING" }
+        {
+          "fieldPath": "criadorId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "dataHoraSaida",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "usersrole",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "criadorId", "order": "ASCENDING" },
-        { "fieldPath": "aceito", "order": "ASCENDING" },
-        { "fieldPath": "recusadoEm", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "ASCENDING" }
+        {
+          "fieldPath": "criadorId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "aceito",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "recusadoEm",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "usersrole",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "criadorId", "order": "ASCENDING" },
-        { "fieldPath": "aceito", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "ASCENDING" }
+        {
+          "fieldPath": "criadorId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "aceito",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "usersrolefeedback",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "roleId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "roleId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "userslocalfeedback",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "localId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "localId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "userseventofeedback",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "eventoId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "eventoId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "userslocalfavorito",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "usuarioId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "usuarioId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "userslocalcheckin",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "usuarioId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "usuarioId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "userslocalcheckin",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "usuarioId", "order": "ASCENDING" },
-        { "fieldPath": "localId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "usuarioId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "localId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "userslocalcheckin",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "localId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "localId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "usersofertacupom",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "localId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "localId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "userslocalfavorito",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "localId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "localId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "eventos",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "localId", "order": "ASCENDING" },
-        { "fieldPath": "dataHoraAbertura", "order": "DESCENDING" }
+        {
+          "fieldPath": "localId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "dataHoraAbertura",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "eventos",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "serieId", "order": "ASCENDING" },
-        { "fieldPath": "dataHoraAbertura", "order": "ASCENDING" }
+        {
+          "fieldPath": "serieId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "dataHoraAbertura",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "userslocalstory",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "album", "order": "ASCENDING" },
-        { "fieldPath": "localId", "order": "ASCENDING" },
-        { "fieldPath": "expiresAt", "order": "ASCENDING" }
+        {
+          "fieldPath": "album",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "localId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "expiresAt",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "userslocalstory",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "album", "order": "ASCENDING" },
-        { "fieldPath": "eventoId", "order": "ASCENDING" },
-        { "fieldPath": "expiresAt", "order": "ASCENDING" }
+        {
+          "fieldPath": "album",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "eventoId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "expiresAt",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "userslocalstory",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "album", "order": "ASCENDING" },
-        { "fieldPath": "localId", "order": "ASCENDING" },
-        { "fieldPath": "expiresAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "album",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "localId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "expiresAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "userslocalstory",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "album", "order": "ASCENDING" },
-        { "fieldPath": "eventoId", "order": "ASCENDING" },
-        { "fieldPath": "expiresAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "album",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "eventoId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "expiresAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "userslocalstory",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "usuarioId", "order": "ASCENDING" },
-        { "fieldPath": "localId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "usuarioId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "localId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "userslocalstory",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "usuarioId", "order": "ASCENDING" },
-        { "fieldPath": "eventoId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "usuarioId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "eventoId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "userslocalstory",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "usuarioId", "order": "ASCENDING" },
-        { "fieldPath": "postId", "order": "ASCENDING" },
-        { "fieldPath": "expiresAt", "order": "ASCENDING" }
+        {
+          "fieldPath": "usuarioId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "postId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "expiresAt",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "userspostfoto",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "usuarioId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "usuarioId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "userspostcomentario",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "postId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "postId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "rolestelemetria",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "usuarioId", "order": "ASCENDING" },
-        { "fieldPath": "encerradoEm", "order": "DESCENDING" }
+        {
+          "fieldPath": "usuarioId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "encerradoEm",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "rolestelemetria",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "usuarioId", "order": "ASCENDING" },
-        { "fieldPath": "roleId", "order": "ASCENDING" },
-        { "fieldPath": "encerradoEm", "order": "DESCENDING" }
+        {
+          "fieldPath": "usuarioId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "roleId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "encerradoEm",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "usersseguir",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "seguidorId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "seguidorId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "usersseguir",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "seguidoId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "seguidoId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "usersbloqueio",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "bloqueadorId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "bloqueadorId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "usersbloqueio",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "bloqueadoId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "bloqueadoId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "usersdenuncia",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "denuncianteId", "order": "ASCENDING" },
-        { "fieldPath": "alvoTipo", "order": "ASCENDING" },
-        { "fieldPath": "alvoId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "denuncianteId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "alvoTipo",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "alvoId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "usersdenuncia",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "status", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "roles",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "criadorId", "order": "ASCENDING" },
-        { "fieldPath": "fixado", "order": "ASCENDING" },
-        { "fieldPath": "dataHoraSaida", "order": "DESCENDING" }
+        {
+          "fieldPath": "criadorId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "fixado",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "dataHoraSaida",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "conversas",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "participantes", "arrayConfig": "CONTAINS" },
-        { "fieldPath": "ultimaMensagemEm", "order": "DESCENDING" }
+        {
+          "fieldPath": "participantes",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "ultimaMensagemEm",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "mensagens",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "conversaId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "conversaId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "usersnotificacao",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "usuarioId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "usuarioId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "usersnotificacao",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "usuarioId", "order": "ASCENDING" },
-        { "fieldPath": "lida", "order": "ASCENDING" }
+        {
+          "fieldPath": "usuarioId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "lida",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "marketplaceanuncios",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "estado",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "publicadoEm",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "marketplaceanuncios",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "estado",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "categoria",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "publicadoEm",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "marketplaceanuncios",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "palavras",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "estado",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "publicadoEm",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "marketplaceanuncios",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "palavras",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "estado",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "categoria",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "publicadoEm",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "marketplaceanuncios",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "vendedorId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "atualizadoEm",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "marketplaceanuncios",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "vendedorId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "estado",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "atualizadoEm",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "marketplaceanuncios",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "moderacao.pendenteAdmin",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "atualizadoEm",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "marketplaceanuncios",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "estado",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "expiraEm",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "marketplaceanuncios",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "moderacao.pendenteIa",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "moderacao.solicitadaEm",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "marketplaceconversas",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "vendedorId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "ultimaMensagemEm",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "marketplaceconversas",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "compradorId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "ultimaMensagemEm",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "marketplacesalvos",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "uid",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "criadoEm",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "marketplacemodelos",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "marcaId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "nomeNormalizado",
+          "order": "ASCENDING"
+        }
       ]
     }
   ],
