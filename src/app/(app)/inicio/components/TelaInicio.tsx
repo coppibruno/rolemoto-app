@@ -24,7 +24,6 @@ import { LinhaAtividade } from "./LinhaAtividade";
 import { PilulaNovidades } from "./PilulaNovidades";
 import styles from "../inicio.module.css";
 import { CardOrganizadorPendente } from "@/components/organizador/CardOrganizadorPendente";
-import { AtalhoMarketplace } from "./AtalhoMarketplace";
 
 export const TelaInicio = () => {
   const { usuario } = useAuth();
@@ -92,7 +91,6 @@ export const TelaInicio = () => {
         {resumoAprovacoes ? <BannerCockpitLider resumo={resumoAprovacoes} /> : null}
         <CardOrganizadorPendente />
 
-        <AtalhoMarketplace />
         <CarrosselStories geracao={geracaoStories} />
         <FaixaPertoDeVoce />
         <FaixaConhecer />
