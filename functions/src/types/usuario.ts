@@ -57,7 +57,7 @@ export type PerfilCliente = Usuario & {
   totalFotos: number;
   /** SPEC 070 — vínculos `ativo` deste uid. */
   vinculos: VinculoPublico[];
-  /** @deprecated SPEC 085 — o Mapa é de todos; sempre `true`, só por compatibilidade com front em cache. */
+  /** @deprecated SPEC 085 — o Mapa é de todos; sempre `true`, só p/ front em cache. */
   mapaLiberado: boolean;
   /** SPEC 084 — `config/marketplace.ativo` ou admin. */
   marketplaceLiberado: boolean;
