@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { CarrosselFotos } from "@/app/(app)/components/CarrosselFotos";
 import styles from "@/app/(app)/marketplace/marketplace.module.css";
 import { useAuth } from "@/hooks/useAuth";
 import { urlLoginComNext } from "@/lib/destino-pos-auth";
@@ -41,12 +42,12 @@ export const TelaAnuncioPublico = ({ id, dados }: Props) => {
 
   return (
     <div className={styles.tela} style={{ paddingTop: "calc(12px + env(safe-area-inset-top, 0px))" }}>
-      <div className={styles.carrossel} aria-label="Fotos do anúncio">
-        {anuncio.fotos.map((f, i) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={f.url} src={f.url} alt={`Foto ${i + 1}`} />
-        ))}
-      </div>
+      <CarrosselFotos
+        fotos={anuncio.fotos.map((f) => f.url)}
+        alt={anuncio.titulo}
+        ajuste="contain"
+        className={styles.fotoAnuncio}
+      />
       <div className={styles.selos}>
         {anuncio.estado !== "ativo" ? (
           <span className={styles.seloInfo} style={{ background: "var(--secondary-container)", color: "#1c1917" }}>

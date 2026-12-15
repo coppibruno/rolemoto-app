@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { SheetDenuncia } from "@/app/(app)/moderacao/components/SheetDenuncia";
+import { CarrosselFotos } from "@/app/(app)/components/CarrosselFotos";
 import { ApiError } from "@/lib/api";
-import { compartilharConteudo } from "@/lib/compartilhar";
 import { desdeQuando, formatarKm, formatarPreco } from "@/lib/marketplace/formato";
 import { origemConvite } from "@/lib/origem-convite";
 import {
@@ -43,6 +43,7 @@ export const TelaAnuncio = ({ anuncioId }: Props) => {
   const [aviso, setAviso] = useState<string | null>(null);
   const [denunciando, setDenunciando] = useState(false);
   const [vendendo, setVendendo] = useState(false);
+  const [compartilhando, setCompartilhando] = useState(false);
 
   const carregar = useCallback(async () => {
     try {
@@ -97,14 +98,25 @@ export const TelaAnuncio = ({ anuncioId }: Props) => {
     }
   };
 
-  const compartilhar = async () => {
-    const url = `${origemConvite()}/m/${anuncio.id}`;
-    const r = await compartilharConteudo({
-      title: anuncio.titulo,
-      text: `${anuncio.titulo} por ${formatarPreco(anuncio.preco)} no Rolemoto`,
-      url,
-    });
-    if (r === "copiado") setAviso("Link copiado");
+  const urlAnuncio = `${origemConvite()}/m/${anuncio.id}`;
+  const textoCompartilhar = `${anuncio.titulo} por ${formatarPreco(anuncio.preco)} no Rolemoto\n${urlAnuncio}`;
+
+  const copiarLink = async () => {
+    setCompartilhando(false);
+    try {
+      await navigator.clipboard.writeText(urlAnuncio);
+      setAviso("Link copiado");
+    } catch {
+      setAviso("Não foi possível copiar o link");
+    }
+  };
+
+  const abrirWhatsapp = () => {
+    setCompartilhando(false);
+    const wa = `https://wa.me/?text=${encodeURIComponent(textoCompartilhar)}`;
+    if (!window.open(wa, "_blank", "noopener,noreferrer")) {
+      window.location.assign(wa);
+    }
   };
 
   const tenhoInteresse = async () => {
@@ -189,7 +201,7 @@ export const TelaAnuncio = ({ anuncioId }: Props) => {
               </button>
             ) : null}
             {disponivel ? (
-              <button type="button" className={styles.botaoRedondo} aria-label="Compartilhar" onClick={() => void compartilhar()}>
+              <button type="button" className={styles.botaoRedondo} aria-label="Compartilhar" onClick={() => setCompartilhando(true)}>
                 <span className="material-symbols-outlined" aria-hidden>share</span>
               </button>
             ) : null}
@@ -197,15 +209,13 @@ export const TelaAnuncio = ({ anuncioId }: Props) => {
         }
       />
 
-      <div className={styles.carrossel} aria-label="Fotos do anúncio">
-        {anuncio.fotos.map((f, i) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={f.path} src={f.url} alt={`Foto ${i + 1} de ${anuncio.fotos.length}`} />
-        ))}
-      </div>
-      {anuncio.fotos.length > 1 ? (
-        <span className={styles.contadorFotos}>{anuncio.fotos.length} fotos · deslize para ver</span>
-      ) : null}
+      {/* Mesmo carrossel do feed (pontos, contador e setas); a foto aparece inteira, sem corte. */}
+      <CarrosselFotos
+        fotos={anuncio.fotos.map((f) => f.url)}
+        alt={anuncio.titulo}
+        ajuste="contain"
+        className={styles.fotoAnuncio}
+      />
 
       <div className={styles.selos}>
         {anuncio.estado !== "ativo" ? (
@@ -384,6 +394,38 @@ export const TelaAnuncio = ({ anuncioId }: Props) => {
         <button type="button" className={styles.botaoTexto} onClick={() => setDenunciando(true)}>
           Denunciar anúncio
         </button>
+      ) : null}
+
+      {compartilhando ? (
+        <div className={styles.folhaFundo} onClick={() => setCompartilhando(false)}>
+          <div
+            className={styles.folha}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titulo-compartilhar"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="titulo-compartilhar" className={styles.folhaTitulo}>
+              Compartilhar anúncio
+              <button
+                type="button"
+                className={styles.botaoRedondo}
+                aria-label="Fechar"
+                onClick={() => setCompartilhando(false)}
+              >
+                <span className="material-symbols-outlined" aria-hidden>close</span>
+              </button>
+            </h2>
+            <button type="button" className={styles.itemMenu} onClick={() => void copiarLink()}>
+              <span className="material-symbols-outlined" aria-hidden>link</span>
+              Copiar link
+            </button>
+            <button type="button" className={styles.itemMenu} onClick={abrirWhatsapp}>
+              <span className="material-symbols-outlined" aria-hidden>chat</span>
+              Enviar pelo WhatsApp
+            </button>
+          </div>
+        </div>
       ) : null}
 
       {denunciando ? (

@@ -1192,3 +1192,12 @@ textarea.campo {
   font-size: 13px;
   line-height: 18px;
 }
+
+/* Foto do anúncio inteira, como no feed: quadro 4:5 com a imagem sem corte. */
+.fotoAnuncio {
+  aspect-ratio: 4 / 5;
+  max-height: 75vh;
+  margin: 0 calc(-1 * var(--gutter-md));
+  width: calc(100% + 2 * var(--gutter-md));
+  background: var(--surface-container-lowest);
+}
