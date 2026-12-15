@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { avisarNaoLidasMudaram, ouvirPushRecebido } from "@/lib/eventos-mensagens";
 import type { EstadoChatClube, MensagemClube } from "@/types/motoclube";
+import { motoclubeService } from "@/app/(app)/motoclubes/services/motoclube.service";
 import { clubeChatService } from "../services/clube-chat.service";
 
 const INTERVALO_MS = 8000;
@@ -165,7 +166,16 @@ export const useChatClube = (clubeId: string) => {
     setEstado((e) => (e ? { ...e, silenciado } : e));
   };
 
+  /** Só o líder (PATCH do clube); recarrega o estado para refletir o novo `podeEscrever`. */
+  const definirChatAberto = async (aberto: boolean): Promise<void> => {
+    const slug = estado?.clube.slug;
+    if (!slug) return;
+    await motoclubeService.editar(slug, { chatAberto: aberto });
+    setEstado(await clubeChatService.estado(clubeId));
+  };
+
   return {
+    definirChatAberto,
     estado,
     mensagens,
     carregando,

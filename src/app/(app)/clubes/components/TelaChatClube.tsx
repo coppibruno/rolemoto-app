@@ -167,6 +167,23 @@ export const TelaChatClube = ({ clubeId }: { clubeId: string }) => {
                             )
                             .catch(() => toast.mostrar("Não foi possível alterar")),
                       },
+                  chat.estado.meuPapel === "lider" && !chat.estado.arquivado
+                    ? {
+                        rotulo: chat.estado.chatAberto ? "Desativar chat" : "Ativar chat",
+                        icone: chat.estado.chatAberto ? "speaker_notes_off" : "forum",
+                        onClick: () =>
+                          void chat
+                            .definirChatAberto(!chat.estado?.chatAberto)
+                            .then(() =>
+                              toast.mostrar(
+                                chat.estado?.chatAberto
+                                  ? "Chat aberto para todos os membros"
+                                  : "Chat fechado. Só a diretoria escreve",
+                              ),
+                            )
+                            .catch(() => toast.mostrar("Não foi possível alterar o chat")),
+                      }
+                    : null,
                   { rotulo: "Ver clube", icone: "groups", href: urlClube(chat.estado.clube.slug) },
                 ].filter((i): i is NonNullable<typeof i> => i !== null)}
               />
