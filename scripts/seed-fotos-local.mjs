@@ -62,4 +62,18 @@ await db.collection("eventos").doc("ev-087-a").set(evento("a", "Moto Point da Be
 await db.collection("eventos").doc("ev-087-b").set(evento("b", "Track Day Antigo", -90, [["alb3", "outro-087", 2000]]));
 await db.collection("eventos").doc("ev-087-c").set(evento("c", "Café de Pilotos Sem Álbum", -20, []));
 await db.collection("eventos").doc("ev-087-d").set(evento("d", "Encontro Futuro", 5, []));
+const ponto = (nome) => ({lat: -27.5954, lng: -48.548, endereco: `${nome}, SC`, nome});
+const role = (titulo, dias, acesso, albuns) => ({
+  titulo, descricao: "Rolê de teste", fotoCapaUrl: "", ritmo: "tranquila",
+  dataHoraSaida: Timestamp.fromMillis(Date.now() + dias * DIA),
+  localSaida: ponto("Praça central"), paradas: [], destinoFinal: ponto("Mirante"),
+  acesso, fixado: false, localizacaoAoVivo: false, criadorId: "admin-087", encerradoEm: null,
+  albuns: albuns.map(([aid, por, horas]) => ({id: aid, url: `https://photos.example.com/${aid}`, createdAt: new Date(Date.now() - horas * 3600_000).toISOString(), criadoPor: por})),
+  ultimoAlbumEm: albuns.length ? new Date(Date.now() - Math.min(...albuns.map((a) => a[2])) * 3600_000).toISOString() : null,
+  createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+});
+for (const d of (await db.collection("roles").where("criadorId", "==", "admin-087").get()).docs) await d.ref.delete();
+await db.collection("roles").doc("rl-087-a").set(role("Motociata de Natal", -3, "aberto", [["alr1", "foto-087", 30]]));
+await db.collection("roles").doc("rl-087-b").set(role("Rolê Fechado Secreto", -3, "fechado", []));
+await db.collection("roles").doc("rl-087-c").set(role("Rolê Aberto Sem Álbum", -6, "aberto", []));
 console.log("seed ok");

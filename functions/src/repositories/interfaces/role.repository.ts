@@ -1,4 +1,14 @@
+import type {AlbumEvento} from "../../types/evento";
 import type {Role, RoleCreate, RoleUpdate, RitmoRole} from "../../types/role";
+
+export type ResultadoAdicionarAlbumRole =
+  | {tipo: "ok"; album: AlbumEvento; role: Role}
+  | {tipo: "limite"}
+  | {tipo: "duplicado"};
+
+export type ResultadoRemoverAlbumRole =
+  | {tipo: "ok"; album: AlbumEvento; role: Role}
+  | {tipo: "ausente"};
 
 export type CriteriosListagemRoles = {
   dataInicioIso: string;
@@ -28,4 +38,12 @@ export interface RoleRepository {
     teto: number,
   ): Promise<"ok" | "teto" | "ausente">;
   remover(id: string): Promise<boolean>;
+  adicionarAlbum(
+    id: string,
+    url: string,
+    criadoPor: string,
+  ): Promise<ResultadoAdicionarAlbumRole | null>;
+  removerAlbum(id: string, albumId: string): Promise<ResultadoRemoverAlbumRole | null>;
+  /** Rolês com álbum, álbum mais recente primeiro (SPEC 087). */
+  listarComAlbum(limite: number): Promise<Role[]>;
 }

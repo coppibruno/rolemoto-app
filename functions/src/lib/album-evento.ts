@@ -92,6 +92,10 @@ export const ultimoAlbumEmDe = (albuns: {createdAt: string}[]): string | null =>
     null,
   );
 
+/** Rolê só recebe álbum se for público: aberto e não restrito a membros. */
+export const roleAceitaAlbum = (role: {acesso: string; soMembros?: boolean}): boolean =>
+  role.acesso === "aberto" && role.soMembros !== true;
+
 export const dominioAlbum = (url: string): string => {
   try {
     return new URL(url).hostname.replace(/^www\./, "");

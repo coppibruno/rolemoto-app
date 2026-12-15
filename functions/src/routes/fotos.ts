@@ -8,15 +8,18 @@ import {validarQueryGeoOpcional} from "../lib/feed-query";
 import {
   LIMITE_EVENTOS_FOTOS,
   achatarAlbuns,
+  deEvento,
+  deRole,
   paginarFotos,
 } from "../lib/fotos";
-import {JANELA_PUBLICACAO_DIAS} from "../lib/album-evento";
+import {JANELA_PUBLICACAO_DIAS, roleAceitaAlbum} from "../lib/album-evento";
 import {ehFotografo} from "../lib/organizador";
 import {aplicarSigiloEventos, leitorDe} from "../lib/sigilo-evento";
 import {omitirBloqueados} from "../lib/moderacao";
 import {
   bloqueioRepository,
   eventoRepository,
+  roleRepository,
   usuarioEventoRepository,
   usuarioRepository,
 } from "../repositories";
@@ -34,30 +37,35 @@ fotosRouter.use(rateLimitAutenticado);
 
 const TETO_SECAO = 50;
 
-/** Eventos com álbum que o leitor pode ver (sem bloqueados), já com sigilo. */
+/** Eventos e rolês com álbum que o leitor pode ver (sem bloqueados), eventos com sigilo. */
 export const albunsVisiveis = async (
   uid: string,
   origem: {lat: number; lng: number; raioKm?: 25 | 50 | 100} | null,
   q?: string,
 ) => {
-  const [eventos, bloqueados, inscricoes] = await Promise.all([
+  const [eventos, roles, bloqueados, inscricoes] = await Promise.all([
     eventoRepository.listarComAlbum(LIMITE_EVENTOS_FOTOS),
+    roleRepository.listarComAlbum(LIMITE_EVENTOS_FOTOS),
     bloqueioRepository.setDoPar(uid),
     usuarioEventoRepository.listarPorUsuario(uid),
   ]);
-  const visiveis = omitirBloqueados(eventos, bloqueados, (e) => e.criadorId);
-  const itens = achatarAlbuns(visiveis, origem, q).filter(
-    (i) => !bloqueados.has(i.criadoPor),
-  );
-  const ids = [...new Set(itens.map((i) => i.evento.id))];
-  const proprios = visiveis.filter((e) => ids.includes(e.id));
+  const eventosVisiveis = omitirBloqueados(eventos, bloqueados, (e) => e.criadorId);
+  const rolesVisiveis = omitirBloqueados(roles, bloqueados, (r) => r.criadorId)
+    .filter(roleAceitaAlbum);
   const sigilosos = await aplicarSigiloEventos(
-    proprios,
+    eventosVisiveis,
     await leitorDe(uid),
     new Set(inscricoes.map((i) => i.eventoId)),
   );
-  const porId = new Map(sigilosos.map((e) => [e.id, e]));
-  return itens.map((i) => ({...i, eventoLeitura: porId.get(i.evento.id) ?? i.evento}));
+  const fontes = [
+    ...sigilosos.map((e) => ({
+      ...deEvento(eventosVisiveis.find((x) => x.id === e.id) as Evento),
+      dataInicio: e.dataHoraAbertura,
+      cidade: e.local.nome,
+    })),
+    ...rolesVisiveis.map(deRole),
+  ];
+  return achatarAlbuns(fontes, origem, q).filter((i) => !bloqueados.has(i.criadoPor));
 };
 
 fotosRouter.get("/", async (req: Request, res: Response) => {
@@ -95,11 +103,12 @@ fotosRouter.get("/", async (req: Request, res: Response) => {
           url: i.url,
           createdAt: i.createdAt,
           evento: {
-            id: i.evento.id,
-            titulo: i.evento.titulo,
-            capaUrl: i.evento.fotoCapaUrl,
-            dataInicio: i.eventoLeitura.dataHoraAbertura,
-            cidade: i.eventoLeitura.local.nome,
+            tipo: i.fonte.tipo,
+            id: i.fonte.id,
+            titulo: i.fonte.titulo,
+            capaUrl: i.fonte.capaUrl,
+            dataInicio: i.fonte.dataInicio,
+            cidade: i.fonte.cidade,
             distanciaKm: i.distanciaKm,
           },
           fotografo: autor ?
@@ -115,6 +124,7 @@ fotosRouter.get("/", async (req: Request, res: Response) => {
 });
 
 type EventoPublicavel = {
+  tipo: "evento" | "role";
   id: string;
   titulo: string;
   capaUrl: string;
@@ -135,25 +145,48 @@ fotosRouter.get("/eventos-publicaveis", async (req: Request, res: Response) => {
 
     const agora = new Date();
     const desde = new Date(agora.getTime() - JANELA_PUBLICACAO_DIAS * 24 * 60 * 60 * 1000);
-    const [passadosBrutos, proximosBrutos] = await Promise.all([
+    const [passadosBrutos, proximosBrutos, rolesBrutos] = await Promise.all([
       eventoRepository.listarEncerradosRecentes(desde.toISOString(), agora.toISOString(), 100),
       eventoRepository.listarFuturos({dataInicioIso: agora.toISOString()}),
+      roleRepository.listar({dataInicioIso: desde.toISOString()}),
     ]);
+    const doEvento = (e: Evento): EventoPublicavel => ({
+      tipo: "evento",
+      id: e.id,
+      titulo: e.titulo,
+      capaUrl: e.fotoCapaUrl,
+      dataInicio: e.dataHoraAbertura,
+      cidade: e.local.nome,
+      meusAlbuns: e.albuns.filter((a) => a.criadoPor === uid).length,
+    });
     const filtrar = (lista: Evento[]) =>
       lista
         .filter((e) => !e.cancelada && (!busca || bateBuscaEvento(e, busca)))
-        .slice(0, TETO_SECAO)
-        .map((e): EventoPublicavel => ({
-          id: e.id,
-          titulo: e.titulo,
-          capaUrl: e.fotoCapaUrl,
-          dataInicio: e.dataHoraAbertura,
-          cidade: e.local.nome,
-          meusAlbuns: e.albuns.filter((a) => a.criadoPor === uid).length,
-        }));
+        .map(doEvento);
+    const rolesAbertos = rolesBrutos
+      .filter((r) => roleAceitaAlbum(r) &&
+        (!busca || deRole(r).bate(busca)))
+      .map((r): EventoPublicavel => ({
+        tipo: "role",
+        id: r.id,
+        titulo: r.titulo,
+        capaUrl: r.fotoCapaUrl,
+        dataInicio: r.dataHoraSaida,
+        cidade: r.localSaida.nome || r.localSaida.endereco,
+        meusAlbuns: (r.albuns ?? []).filter((a) => a.criadoPor === uid).length,
+      }));
+    const agoraMs = agora.getTime();
+    const passados = [
+      ...filtrar(passadosBrutos),
+      ...rolesAbertos.filter((r) => Date.parse(r.dataInicio) < agoraMs),
+    ].sort((a, b) => b.dataInicio.localeCompare(a.dataInicio));
+    const proximos = [
+      ...filtrar(proximosBrutos),
+      ...rolesAbertos.filter((r) => Date.parse(r.dataInicio) >= agoraMs),
+    ].sort((a, b) => a.dataInicio.localeCompare(b.dataInicio));
     res.json({
-      passados: filtrar(passadosBrutos),
-      proximos: filtrar(proximosBrutos),
+      passados: passados.slice(0, TETO_SECAO),
+      proximos: proximos.slice(0, TETO_SECAO),
     });
   } catch (error) {
     responderErro(res, error);

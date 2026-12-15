@@ -8,6 +8,7 @@ import { SeloAoVivo } from "@/components/roles/SeloAoVivo";
 import { COPY_AO_VIVO } from "../constants";
 import { useRoleLiberado } from "../hooks/useRoleLiberado";
 import { AberturaConvite } from "./AberturaConvite";
+import { BlocoAlbumRole } from "./BlocoAlbumRole";
 import { CabecalhoConviteRole } from "./CabecalhoConviteRole";
 import { CapaRota } from "./CapaRota";
 import { QuemVaiRole } from "./QuemVaiRole";
@@ -82,6 +83,7 @@ export const TelaConviteRole = ({ role: publico }: Props) => {
           destaques={role.participantes.destaques}
           alvo={{ tipo: "role", id: role.id }}
         />
+        {oculta ? null : <BlocoAlbumRole roleId={role.id} />}
       </div>
       <RodapeConversao role={role} />
     </div>

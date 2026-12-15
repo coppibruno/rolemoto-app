@@ -1,9 +1,12 @@
+import {albumRoleRouter} from "./album-role";
 import {Router, Request, Response} from "express";
 import {autenticar} from "../middleware/auth";
 import {isDonoOuAdmin} from "../middleware/authorize";
 import {responderErro} from "../middleware/errors";
 import {rateLimitAutenticado} from "../middleware/rate-limit";
 import {apelidoExibicao} from "../lib/apelido";
+import {podePublicarAlbum, podeRemoverAlbum, roleAceitaAlbum} from "../lib/album-evento";
+import {ehFotografo} from "../lib/organizador";
 import {param} from "../lib/params";
 import {haversineKm} from "../lib/geo";
 import {parseLocalizacao} from "../lib/localizacao-role";
@@ -114,6 +117,7 @@ rolesRouter.use(autenticar);
 rolesRouter.use(rateLimitAutenticado);
 rolesRouter.use(participacaoRouter);
 rolesRouter.use(feedbackRoleRouter);
+rolesRouter.use(albumRoleRouter);
 
 const RITMOS: RitmoRole[] = ["tranquila", "moderada", "agressiva"];
 
@@ -675,7 +679,40 @@ rolesRouter.get("/:id", async (req: Request, res: Response) => {
       uid,
       req.usuario ? isDonoOuAdmin(req.usuario, role.criadorId) : false,
     );
-    res.json({...detalhe, motoclube: brasao});
+    const perfilLeitor = await usuarioRepository.buscarPorId(uid);
+    const admin = perfilLeitor?.admin === true;
+    const autores = new Map(
+      (await usuarioRepository.buscarPorIds(
+        [...new Set((role.albuns ?? []).map((a) => a.criadoPor).filter(Boolean))],
+      )).map((u) => [u.uid, u]),
+    );
+    const albuns = roleAceitaAlbum(role) ? (role.albuns ?? []).map((a) => {
+      const autor = autores.get(a.criadoPor);
+      return {
+        id: a.id,
+        url: a.url,
+        createdAt: a.createdAt,
+        autor: autor ?
+          {uid: autor.uid, apelido: apelidoExibicao(autor), fotoUrl: autor.fotoUrl} :
+          null,
+        possoRemover: podeRemoverAlbum({
+          uid, album: a, admin, fotografoAtivo: ehFotografo(perfilLeitor), fotografoId: null,
+        }),
+      };
+    }) : [];
+    res.json({
+      ...detalhe,
+      motoclube: brasao,
+      albuns,
+      possoPublicarAlbum: roleAceitaAlbum(role) && podePublicarAlbum({
+        uid,
+        fotografoId: null,
+        admin,
+        fotografo: ehFotografo(perfilLeitor),
+        dataEvento: role.dataHoraSaida,
+        agora: new Date(),
+      }),
+    });
   } catch (error) {
     responderErro(res, error);
   }

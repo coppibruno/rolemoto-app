@@ -9,9 +9,14 @@ import type {
 } from "../../types/role";
 import type {
   CriteriosListagemRoles,
+  ResultadoAdicionarAlbumRole,
+  ResultadoRemoverAlbumRole,
   RoleRepository,
 } from "../interfaces/role.repository";
 import {toIso, toIsoOrNull, toTimestamp} from "./mapper";
+import {randomUUID} from "node:crypto";
+import {TETO_ALBUNS_EVENTO, ultimoAlbumEmDe} from "../../lib/album-evento";
+import type {AlbumEvento} from "../../types/evento";
 
 const COLECAO = "roles";
 const LIMITE_LISTAGEM = 200;
@@ -27,6 +32,25 @@ const emChunks = <T>(itens: T[]): T[][] => {
 };
 
 type PontoBruto = {lat?: number; lng?: number; endereco?: unknown; nome?: unknown};
+
+const lerAlbuns = (bruto: unknown): AlbumEvento[] => {
+  if (!Array.isArray(bruto)) return [];
+  const saida: AlbumEvento[] = [];
+  for (const item of bruto) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as Record<string, unknown>;
+    const id = typeof row.id === "string" ? row.id : "";
+    const url = typeof row.url === "string" ? row.url : "";
+    if (!id || !url) continue;
+    saida.push({
+      id,
+      url,
+      createdAt: toIso(row.createdAt),
+      criadoPor: typeof row.criadoPor === "string" ? row.criadoPor : "",
+    });
+  }
+  return saida;
+};
 
 const toLocalizacao = (ponto: PontoBruto | undefined): Localizacao => ({
   lat: ponto?.lat ?? 0,
@@ -59,6 +83,8 @@ const toRole = (snap: DocumentSnapshot): Role => {
     motoclubeId: typeof data.motoclubeId === "string" && data.motoclubeId ?
       data.motoclubeId : null,
     soMembros: data.soMembros === true,
+    albuns: lerAlbuns(data.albuns),
+    ultimoAlbumEm: data.ultimoAlbumEm ? toIso(data.ultimoAlbumEm) : null,
     createdAt: toIso(data.createdAt),
     updatedAt: toIso(data.updatedAt),
   };
@@ -238,5 +264,70 @@ export class FirestoreRoleRepository implements RoleRepository {
     }
     await ref.delete();
     return true;
+  }
+
+  async adicionarAlbum(
+    id: string,
+    url: string,
+    criadoPor: string,
+  ): Promise<ResultadoAdicionarAlbumRole | null> {
+    const ref = firestore.collection(COLECAO).doc(id);
+    return firestore.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) return null;
+      const atual = toRole(snap);
+      const lista = atual.albuns ?? [];
+      if (lista.length >= TETO_ALBUNS_EVENTO) return {tipo: "limite" as const};
+      if (lista.some((a) => a.url === url)) return {tipo: "duplicado" as const};
+      const album: AlbumEvento = {
+        id: randomUUID().replace(/-/g, "").slice(0, 16),
+        url,
+        createdAt: new Date().toISOString(),
+        criadoPor,
+      };
+      const albuns = [...lista, album];
+      tx.update(ref, {
+        albuns,
+        ultimoAlbumEm: album.createdAt,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      return {
+        tipo: "ok" as const,
+        album,
+        role: {...atual, albuns, ultimoAlbumEm: album.createdAt},
+      };
+    });
+  }
+
+  async removerAlbum(
+    id: string,
+    albumId: string,
+  ): Promise<ResultadoRemoverAlbumRole | null> {
+    const ref = firestore.collection(COLECAO).doc(id);
+    return firestore.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) return null;
+      const atual = toRole(snap);
+      const removido = (atual.albuns ?? []).find((a) => a.id === albumId);
+      if (!removido) return {tipo: "ausente" as const};
+      const albuns = (atual.albuns ?? []).filter((a) => a.id !== albumId);
+      const ultimoAlbumEm = ultimoAlbumEmDe(albuns);
+      tx.update(ref, {
+        albuns,
+        ultimoAlbumEm,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      return {tipo: "ok" as const, album: removido, role: {...atual, albuns, ultimoAlbumEm}};
+    });
+  }
+
+  async listarComAlbum(limite: number): Promise<Role[]> {
+    const snap = await firestore
+      .collection(COLECAO)
+      .where("ultimoAlbumEm", "!=", null)
+      .orderBy("ultimoAlbumEm", "desc")
+      .limit(limite)
+      .get();
+    return snap.docs.map(toRole);
   }
 }

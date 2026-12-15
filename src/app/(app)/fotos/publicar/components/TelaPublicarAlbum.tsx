@@ -8,10 +8,10 @@ import { ehFotografo } from "@/lib/organizador";
 import { formatarPeriodoEvento } from "@/app/(app)/feed/formatar-horario";
 import { STORAGE_ABA } from "@/app/(app)/feed/constants";
 import {
+  albumService,
   fotosService,
   type EventoPublicavel,
 } from "@/app/(app)/feed/services/fotos.service";
-import { eventoDetalheService } from "@/app/(app)/eventos/[id]/services/evento-detalhe.service";
 import styles from "@/app/(app)/eventos-passados/eventos-passados.module.css";
 import extra from "../publicar.module.css";
 
@@ -65,7 +65,7 @@ export const TelaPublicarAlbum = () => {
     setErroEnvio(null);
     setEnviando(true);
     try {
-      await eventoDetalheService.adicionarAlbum(escolhido.id, url.trim());
+      await albumService.adicionar(escolhido.tipo, escolhido.id, url.trim());
       setOk(true);
       try {
         sessionStorage.setItem(STORAGE_ABA, "fotos");
@@ -86,7 +86,7 @@ export const TelaPublicarAlbum = () => {
         <h2 className={extra.secao}>{titulo}</h2>
         <ul className={styles.lista}>
           {itens.map((item) => (
-            <li key={item.id}>
+            <li key={`${item.tipo}-${item.id}`}>
               <button
                 type="button"
                 className={`${styles.cartao} ${extra.botaoCartao}`}
@@ -105,7 +105,10 @@ export const TelaPublicarAlbum = () => {
                   </span>
                 )}
                 <span className={styles.textos}>
-                  <span className={styles.nome}>{item.titulo}</span>
+                  <span className={styles.nome}>
+                    {item.tipo === "role" ? "Rolê · " : ""}
+                    {item.titulo}
+                  </span>
                   <span className={styles.meta}>
                     {formatarPeriodoEvento(item.dataInicio, null)}
                     {item.cidade ? ` · ${item.cidade}` : ""}
@@ -143,13 +146,13 @@ export const TelaPublicarAlbum = () => {
       ) : (
         <>
           <p className={styles.apoio}>
-            Escolha o evento e cole o link do álbum (Google Fotos, Drive, Instagram…).
+            Escolha o evento ou rolê e cole o link do álbum (Google Fotos, Drive, Instagram…).
           </p>
           <input
             type="search"
             className={extra.busca}
-            placeholder="Buscar evento"
-            aria-label="Buscar evento"
+            placeholder="Buscar evento ou rolê"
+            aria-label="Buscar evento ou rolê"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
           />
@@ -167,7 +170,7 @@ export const TelaPublicarAlbum = () => {
               {lista("Já aconteceram", secoes.passados)}
               {lista("Próximos", secoes.proximos)}
               {!carregando && secoes.passados.length === 0 && secoes.proximos.length === 0 ? (
-                <p className={styles.vazio}>Nenhum evento encontrado.</p>
+                <p className={styles.vazio}>Nenhum evento ou rolê encontrado.</p>
               ) : null}
             </>
           ) : null}

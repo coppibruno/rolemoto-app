@@ -1,5 +1,6 @@
 import type {ParticipantesBloco} from "./participante";
 import type {UsuarioRole} from "./usuario-role";
+import type {AlbumEvento} from "./evento";
 
 export type RitmoRole = "tranquila" | "moderada" | "agressiva";
 
@@ -46,6 +47,10 @@ export interface Role {
   motoclubeId?: string | null;
   /** SPEC 078 — só membros do clube veem e participam. */
   soMembros?: boolean;
+  /** Álbuns externos (SPEC 087 estendida): só rolê aberto e sem clube. Ausente = `[]`. */
+  albuns?: AlbumEvento[];
+  /** ISO do álbum mais recente. Ausente/`null` = sem álbum. */
+  ultimoAlbumEm?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -103,6 +108,8 @@ export type RolePublicacao = Omit<
   | "encerradoEm"
   | "iniciadoEm"
   | "iniciadoPor"
+  | "albuns"
+  | "ultimoAlbumEm"
 >;
 
 /** DTO de clone — GET /roles/:id/modelo. Sem participação nem timestamps. */

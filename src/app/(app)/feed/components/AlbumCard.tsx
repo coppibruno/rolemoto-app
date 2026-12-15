@@ -9,7 +9,7 @@ import styles from "../feed.module.css";
 /** SPEC 087 — um card por álbum: capa do evento, fotógrafo e Acessar. */
 export const AlbumCard = ({ item }: { item: ItemFoto }) => {
   const { evento, fotografo } = item;
-  const href = `/eventos/${evento.id}`;
+  const href = evento.tipo === "role" ? `/r/${evento.id}` : `/eventos/${evento.id}`;
   return (
     <article className={styles.card}>
       <Link
@@ -19,7 +19,7 @@ export const AlbumCard = ({ item }: { item: ItemFoto }) => {
       />
       <CapaCard
         fotoUrl={evento.capaUrl}
-        iconePlaceholder="photo_camera"
+        iconePlaceholder={evento.tipo === "role" ? "two_wheeler" : "photo_camera"}
         titulo={evento.titulo}
         subtitulo={
           <>

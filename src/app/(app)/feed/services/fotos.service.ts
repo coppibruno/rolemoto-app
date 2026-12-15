@@ -6,6 +6,7 @@ export type ItemFoto = {
   url: string;
   createdAt: string;
   evento: {
+    tipo: "evento" | "role";
     id: string;
     titulo: string;
     capaUrl: string;
@@ -19,6 +20,7 @@ export type ItemFoto = {
 export type PaginaFotos = { itens: ItemFoto[]; proximoCursor: string | null };
 
 export type EventoPublicavel = {
+  tipo: "evento" | "role";
   id: string;
   titulo: string;
   capaUrl: string;
@@ -39,6 +41,19 @@ export const filtrosParaFotos = (
   if (filtros.busca.trim()) qs.set("q", filtros.busca.trim());
   if (cursor) qs.set("cursor", cursor);
   return qs.toString();
+};
+
+export const albumService = {
+  adicionar: (tipo: "evento" | "role", id: string, url: string) =>
+    api<{ album: { id: string; url: string; createdAt: string } }>(
+      `/${tipo === "role" ? "roles" : "eventos"}/${encodeURIComponent(id)}/albuns`,
+      { method: "POST", body: JSON.stringify({ url }) },
+    ),
+  remover: (tipo: "evento" | "role", id: string, albumId: string) =>
+    api<void>(
+      `/${tipo === "role" ? "roles" : "eventos"}/${encodeURIComponent(id)}/albuns/${encodeURIComponent(albumId)}`,
+      { method: "DELETE" },
+    ),
 };
 
 export const fotosService = {
