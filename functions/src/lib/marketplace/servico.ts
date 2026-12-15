@@ -124,7 +124,7 @@ const avisarAdmins = async (titulo: string, motivo: MotivoFila): Promise<void> =
 };
 
 // Anúncios não expiram: sem `expiraEm`.
-const publicar = (agora: number, _dias?: number): Record<string, unknown> => ({
+const publicar = (agora: number): Record<string, unknown> => ({
   estado: "ativo",
   publicadoEm: new Date(agora).toISOString(),
   expiraEm: undefined,
@@ -195,7 +195,7 @@ export const processarModeracao = async (
     if (veredito === "aprovado") {
       // Edição aprovada: nada muda. Criação aprovada: vai ao ar.
       if (!edicao && atual.estado === "em_analise") {
-        Object.assign(campos, publicar(agora, config.diasExpiracao));
+        Object.assign(campos, publicar(agora));
         // Mantém na fila se houver denúncia aberta; senão sai.
         if (atual.moderacao.motivoFila !== "denuncia") {
           campos["moderacao.pendenteAdmin"] = false;
@@ -253,7 +253,7 @@ export const decidirComoAdmin = async (
   if (decisao === "aprovar" || decisao === "manter") {
     campos["moderacao.veredito"] = "aprovado";
     if (anuncio.estado === "em_analise") {
-      Object.assign(campos, publicar(agora, config.diasExpiracao));
+      Object.assign(campos, publicar(agora));
     }
     await marketplaceRepository.atualizarAnuncio(anuncio.id, campos);
     if (anuncio.estado === "em_analise") {
@@ -337,9 +337,8 @@ export const camposDeEstado = (
 // ---------- Tarefas agendadas ----------
 
 /** Anúncios não expiram mais automaticamente; mantida só para o Scheduler não falhar. */
-export const expirarAnuncios = async (
-  _agora = Date.now(),
-): Promise<{expirados: number; avisados: number}> => ({expirados: 0, avisados: 0});
+export const expirarAnuncios = async (): Promise<{expirados: number; avisados: number}> =>
+  ({expirados: 0, avisados: 0});
 
 export const limparMarketplace = async (agora = Date.now()) => {
   const agoraIso = new Date(agora).toISOString();
