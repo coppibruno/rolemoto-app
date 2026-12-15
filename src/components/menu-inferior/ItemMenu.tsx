@@ -19,7 +19,7 @@ export const ItemMenu = ({ item, ativo }: Props) => {
         {item.icone}
       </span>
       <span
-        className={`${styles.label} ${item.href === "/meus-roles" ? styles.labelLongo : ""}`}
+        className={`${styles.label} ${item.href === "/meus-roles" || item.href === "/marketplace" ? styles.labelLongo : ""}`}
       >
         {item.label}
       </span>

@@ -263,3 +263,31 @@
   color: var(--on-surface-variant);
   flex-shrink: 0;
 }
+
+/* Perfil abre um menu para cima (Meu perfil / Meus rolês). */
+.perfilSlot {
+  position: relative;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.itemBotao {
+  border: none;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.menuPerfil {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.menuPerfil::after {
+  left: auto;
+  right: 28px;
+  transform: translate(0, -6px) rotate(45deg);
+}

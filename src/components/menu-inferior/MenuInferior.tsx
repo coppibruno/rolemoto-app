@@ -3,8 +3,9 @@
 import { useAuth } from "@/hooks/useAuth";
 import { ehLiderDeClube } from "@/lib/permissao-evento";
 import { ItemMenu } from "./ItemMenu";
+import { ItemPerfilMenu } from "./ItemPerfilMenu";
 import { BotaoIncluir } from "./BotaoIncluir";
-import { ITENS_MENU } from "./itens-menu";
+import { ITEM_MENU_MARKETPLACE, ITENS_MENU } from "./itens-menu";
 import { useItemMenuAtivo } from "./hooks/useItemMenuAtivo";
 import styles from "./menu-inferior.module.css";
 
@@ -12,6 +13,8 @@ export const MenuInferior = () => {
   const { estaAtivo } = useItemMenuAtivo();
   const { usuario } = useAuth();
   const [inicio, explorar, incluir, meusRoles, perfil] = ITENS_MENU;
+  // Com o Marketplace liberado ele ocupa o lugar de "Meus Rolês", que passa a abrir pelo Perfil.
+  const comMarketplace = usuario?.marketplaceLiberado === true;
 
   return (
     <nav className={styles.nav} aria-label="Navegação principal">
@@ -30,8 +33,15 @@ export const MenuInferior = () => {
           }
         />
         <div className={styles.grupo}>
-          <ItemMenu item={meusRoles} ativo={estaAtivo(meusRoles.href)} />
-          <ItemMenu item={perfil} ativo={estaAtivo(perfil.href)} />
+          {comMarketplace ? (
+            <ItemMenu item={ITEM_MENU_MARKETPLACE} ativo={estaAtivo(ITEM_MENU_MARKETPLACE.href)} />
+          ) : (
+            <ItemMenu item={meusRoles} ativo={estaAtivo(meusRoles.href)} />
+          )}
+          <ItemPerfilMenu
+            item={perfil}
+            ativo={estaAtivo(perfil.href) || (comMarketplace && estaAtivo(meusRoles.href))}
+          />
         </div>
       </div>
     </nav>
