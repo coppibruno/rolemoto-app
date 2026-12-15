@@ -354,7 +354,8 @@ describe("seguidoPorMim no card — CG6", () => {
     );
     expect(porCriador.get("bia")).toBe(true);
     expect(porCriador.get("caio")).toBe(false);
-    expect(porCriador.has("ana")).toBe(false);
+    // Meus próprios rolês também aparecem no Explorar.
+    expect(porCriador.has("ana")).toBe(true);
   });
 });
 

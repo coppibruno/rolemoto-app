@@ -33,10 +33,11 @@
 .capaScrim {
   position: absolute;
   inset: 0;
+  /* Escuro nos dois temas: o título (branco) precisa de contraste sobre qualquer foto. */
   background: linear-gradient(
     to top,
-    var(--surface-container),
-    color-mix(in srgb, var(--surface-container) 30%, transparent),
+    rgba(0, 0, 0, 0.82),
+    rgba(0, 0, 0, 0.45) 45%,
     transparent
   );
   pointer-events: none;
@@ -108,8 +109,8 @@
   line-height: 28px;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: var(--on-surface);
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+  color: #fff;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
 }
 
 .capaHorario {
@@ -119,7 +120,7 @@
   margin-top: 2px;
   font-size: 12px;
   line-height: 16px;
-  color: var(--primary);
+  color: #ffb27a;
 }
 
 .capaHorario .material-symbols-outlined {

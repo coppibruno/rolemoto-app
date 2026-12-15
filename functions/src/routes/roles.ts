@@ -374,6 +374,14 @@ const validarBodyCriacao = (
   };
 };
 
+/** Quem criou o rolê conta como confirmado (vê a saída, mesmo em rolê fechado). */
+const minhaParticipacaoNoRole = (
+  role: Role,
+  uid: string,
+  participacoes: Map<string, "confirmado" | "pendente">,
+): "confirmado" | "pendente" | null =>
+  role.criadorId === uid ? "confirmado" : participacoes.get(role.id) ?? null;
+
 rolesRouter.get("/", async (req: Request, res: Response) => {
   try {
     const uid = req.usuario?.uid;
@@ -436,9 +444,9 @@ rolesRouter.get("/", async (req: Request, res: Response) => {
         participantesPorRole.get(role.id) ?? blocoVazio(),
         agora,
         config,
-        participacoes.get(role.id) ?? null,
+        minhaParticipacaoNoRole(role, uid, participacoes),
       ),
-      minhaParticipacao: participacoes.get(role.id) ?? null,
+      minhaParticipacao: minhaParticipacaoNoRole(role, uid, participacoes),
       motoclube: role.motoclubeId ? brasoes.get(role.motoclubeId) ?? null : null,
     }));
     res.json(itens);

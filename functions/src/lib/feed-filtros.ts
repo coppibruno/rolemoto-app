@@ -45,7 +45,7 @@ export const roleIdsComVinculoUsuario = (
   pedidos: UsuarioRole[],
 ): Set<string> => new Set(pedidos.map((p) => p.roleId));
 
-/** Rolês em que o pedido do piloto foi recusado: só esses (e os próprios) saem do Explorar. */
+/** Rolês em que o pedido do piloto foi recusado: só esses saem do Explorar. */
 export const roleIdsRecusadosUsuario = (
   pedidos: UsuarioRole[],
 ): Set<string> =>
@@ -63,10 +63,9 @@ export const participacaoNoRole = (
 
 export const deveOcultarRoleFeedDescoberta = (
   role: Role,
-  uid: string,
-  roleIdsComVinculo: Set<string>,
-): boolean =>
-  role.criadorId === uid || roleIdsComVinculo.has(role.id);
+  _uid: string,
+  roleIdsRecusados: Set<string>,
+): boolean => roleIdsRecusados.has(role.id);
 
 const filtrarRolesPorGeoBusca = (
   roles: Role[],
