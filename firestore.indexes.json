@@ -1035,16 +1035,6 @@
       ]
     },
     {
-      "collectionGroup": "mensagens",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "criadaEm",
-          "order": "DESCENDING"
-        }
-      ]
-    },
-    {
       "collectionGroup": "solicitacoesclube",
       "queryScope": "COLLECTION",
       "fields": [
