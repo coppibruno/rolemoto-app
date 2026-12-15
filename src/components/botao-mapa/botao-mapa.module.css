@@ -13,6 +13,8 @@
 
 .botao {
   display: flex;
+  flex-direction: column;
+  gap: 1px;
   align-items: center;
   justify-content: center;
   width: 56px;
@@ -25,7 +27,16 @@
 }
 
 .botao .material-symbols-outlined {
-  font-size: 28px;
+  font-size: 24px;
+}
+
+.rotulo {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 /* Círculo de 24 px com área de toque de 44 px (pseudo-elemento). */

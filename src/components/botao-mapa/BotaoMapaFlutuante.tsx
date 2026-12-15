@@ -78,6 +78,7 @@ export const BotaoMapaFlutuante = () => {
     >
       <Link href={destinoBotaoMapa(pathname, contexto)} className={styles.botao} aria-label="Abrir mapa">
         <span className="material-symbols-outlined" aria-hidden>map</span>
+        <span className={styles.rotulo} aria-hidden>Mapa</span>
       </Link>
       <button
         type="button"

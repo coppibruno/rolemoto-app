@@ -6,7 +6,7 @@ import {
   contarRolesFeed,
   filtrarEventosFeed,
   filtrarLocaisFeed,
-  roleIdsComVinculoUsuario,
+  roleIdsRecusadosUsuario,
 } from "../lib/feed-filtros";
 import {escolherUmaPorSerie} from "../lib/serie-evento";
 import { validarQueryRoles } from "../lib/roles-query";
@@ -82,7 +82,7 @@ feedRouter.get("/contagens", async (req: Request, res: Response) => {
       usuarioRoleRepository.listarPorUsuario(uid),
     ]);
 
-    const vinculos = roleIdsComVinculoUsuario(pedidosUsuario);
+    const vinculos = roleIdsRecusadosUsuario(pedidosUsuario);
     const contagens: ContagensFeed = {
       roles: contarRolesFeed(roles, origem, uid, vinculos, query.q),
       eventos: escolherUmaPorSerie(

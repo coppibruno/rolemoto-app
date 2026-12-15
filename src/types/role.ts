@@ -79,6 +79,8 @@ export type RoleFeedItem = Omit<Role, "paradas"> & {
   motoclube?: BrasaoMotoclube | null;
   /** Rolê fechado e piloto não aceito: hora e local de saída escondidos. */
   saidaOculta?: boolean;
+  /** Situação do piloto neste rolê (Explorar mantém o card e mostra o estado). */
+  minhaParticipacao?: "confirmado" | "pendente" | null;
 };
 
 export type RoleDetalhe = Role & {

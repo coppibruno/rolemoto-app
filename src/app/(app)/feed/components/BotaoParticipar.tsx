@@ -10,9 +10,10 @@ type Props = {
   id: string;
   criadorId: string;
   acesso: AcessoRole;
+  participacao?: "confirmado" | "pendente" | null;
 };
 
-export const BotaoParticipar = ({ id, criadorId, acesso }: Props) => {
+export const BotaoParticipar = ({ id, criadorId, acesso, participacao }: Props) => {
   const { firebaseUser } = useAuth();
   const souLider = firebaseUser?.uid === criadorId;
 
@@ -21,6 +22,18 @@ export const BotaoParticipar = ({ id, criadorId, acesso }: Props) => {
       <Link href={`/roles/${id}/gerenciar`} className={styles.botaoParticipar}>
         <span className="material-symbols-outlined">how_to_reg</span>
         Gerenciar rolê
+      </Link>
+    );
+  }
+
+  if (participacao) {
+    const confirmado = participacao === "confirmado";
+    return (
+      <Link href={`/roles/${id}/participar`} className={styles.botaoParticipar}>
+        <span className="material-symbols-outlined">
+          {confirmado ? "check_circle" : "hourglass_top"}
+        </span>
+        {confirmado ? "Você está dentro" : "Pedido enviado"}
       </Link>
     );
   }

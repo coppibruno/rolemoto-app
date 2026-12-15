@@ -45,6 +45,22 @@ export const roleIdsComVinculoUsuario = (
   pedidos: UsuarioRole[],
 ): Set<string> => new Set(pedidos.map((p) => p.roleId));
 
+/** Rolês em que o pedido do piloto foi recusado: só esses (e os próprios) saem do Explorar. */
+export const roleIdsRecusadosUsuario = (
+  pedidos: UsuarioRole[],
+): Set<string> =>
+  new Set(pedidos.filter((p) => !p.aceito && p.recusadoEm).map((p) => p.roleId));
+
+/** Situação do piloto no rolê, para o card do Explorar. */
+export const participacaoNoRole = (
+  pedidos: UsuarioRole[],
+): Map<string, "confirmado" | "pendente"> =>
+  new Map(
+    pedidos
+      .filter((p) => p.aceito || !p.recusadoEm)
+      .map((p) => [p.roleId, p.aceito ? "confirmado" : "pendente"] as const),
+  );
+
 export const deveOcultarRoleFeedDescoberta = (
   role: Role,
   uid: string,

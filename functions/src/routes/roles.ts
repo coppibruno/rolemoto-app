@@ -52,6 +52,8 @@ import {notificarCancelamentoRole} from "../lib/notificacoes";
 import {
   filtrarRolesFeedDescoberta,
   roleIdsComVinculoUsuario,
+  roleIdsRecusadosUsuario,
+  participacaoNoRole,
 } from "../lib/feed-filtros";
 import {horaSaoPaulo, resolverIntervaloQuando} from "../lib/quando";
 import {validarQueryRoles} from "../lib/roles-query";
@@ -183,9 +185,10 @@ const paraFeedItem = (
   participantes: ParticipantesBloco,
   agora: number,
   config: ConfigRoleAoVivo,
+  participacao: "confirmado" | "pendente" | null = null,
 ): RoleFeedItem => {
-  // Feed não lista rolê com vínculo nem do próprio criador: fechado vai sempre em sigilo.
-  const reservada = saidaReservada(role, null, false);
+  // Piloto confirmado vê a saída; os demais, em rolê fechado, seguem em sigilo.
+  const reservada = saidaReservada(role, null, participacao === "confirmado");
   const partida = reservada ? primeiroPontoVisivel(role) : role.localSaida;
   const distanciaPartidaKm = Math.round(
     haversineKm(origem.lat, origem.lng, partida.lat, partida.lng),
@@ -396,7 +399,8 @@ rolesRouter.get("/", async (req: Request, res: Response) => {
     ]);
 
     const origem = {lat: query.lat, lng: query.lng, raioKm: query.raioKm};
-    const vinculos = roleIdsComVinculoUsuario(pedidosUsuario);
+    const vinculos = roleIdsRecusadosUsuario(pedidosUsuario);
+    const participacoes = participacaoNoRole(pedidosUsuario);
     const bloqueados = await bloqueioRepository.setDoPar(uid);
     const filtrados = omitirBloqueados(
       filtrarRolesFeedDescoberta(
@@ -432,7 +436,9 @@ rolesRouter.get("/", async (req: Request, res: Response) => {
         participantesPorRole.get(role.id) ?? blocoVazio(),
         agora,
         config,
+        participacoes.get(role.id) ?? null,
       ),
+      minhaParticipacao: participacoes.get(role.id) ?? null,
       motoclube: role.motoclubeId ? brasoes.get(role.motoclubeId) ?? null : null,
     }));
     res.json(itens);

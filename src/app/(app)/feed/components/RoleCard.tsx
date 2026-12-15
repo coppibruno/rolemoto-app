@@ -69,7 +69,12 @@ export const RoleCard = ({ role }: Props) => {
           />
         </div>
         <div className={`${styles.cardAcoes} ${styles.cardDetalheAcao}`}>
-          <BotaoParticipar id={role.id} criadorId={role.criadorId} acesso={role.acesso} />
+          <BotaoParticipar
+            id={role.id}
+            criadorId={role.criadorId}
+            acesso={role.acesso}
+            participacao={role.minhaParticipacao}
+          />
         </div>
       </div>
     </article>
