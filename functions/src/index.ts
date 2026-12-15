@@ -182,7 +182,6 @@ import {
   marketplacePublicoRouter,
   marketplaceRouter,
 } from "./routes/marketplace";
-import {defineSecret} from "firebase-functions/params";
 import {onDocumentWritten} from "firebase-functions/firestore";
 import {processarModeracao} from "./lib/marketplace/servico";
 import {
@@ -392,15 +391,14 @@ export const api = onRequest({
   minInstances: 1,
 }, app);
 
-const OPENAI_API_KEY = defineSecret("OPENAI_API_KEY");
-
 /**
  * SPEC 084 §4 — moderação por IA. Roda a cada pedido novo de análise
  * (`moderacao.pendenteIa` com `solicitacaoId` diferente do anterior).
+ * A chave vem de `OPENAI_API_KEY` em `functions/.env` (como as outras chaves do projeto).
+ * Sem ela, todo anúncio vai para a fila do admin com `ia_falhou`.
  */
 export const marketplaceModerar = onDocumentWritten({
   document: "marketplaceanuncios/{id}",
-  secrets: [OPENAI_API_KEY],
   timeoutSeconds: 120,
   memory: "256MiB",
 }, async (evento) => {
