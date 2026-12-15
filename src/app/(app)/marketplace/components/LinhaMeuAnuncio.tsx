@@ -14,9 +14,6 @@ export const LinhaMeuAnuncio = ({ anuncio, children }: { anuncio: Anuncio; child
         <span className={styles.preco}>{formatarPreco(anuncio.preco)}</span>
         <span className={styles.meta}>
           {ROTULO_ESTADO[anuncio.estado]}
-          {anuncio.expiraEm && (anuncio.estado === "ativo" || anuncio.estado === "reservado")
-            ? ` · expira ${new Date(anuncio.expiraEm).toLocaleDateString("pt-BR")}`
-            : ""}
           {anuncio.qtdConversas ? ` · ${anuncio.qtdConversas} conversa(s)` : ""}
         </span>
       </span>

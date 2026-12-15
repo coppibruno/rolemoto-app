@@ -139,13 +139,13 @@ export const TelaMeusAnuncios = () => {
               Reativar
             </button>
           ) : null}
-          {["ativo", "reservado", "expirado"].includes(a.estado) ? (
+          {a.estado === "expirado" ? (
             <button
               type="button"
               className={styles.botaoSecundario}
               onClick={() => void executar(() => marketplaceService.renovar(a.id))}
             >
-              Renovar
+              Reativar
             </button>
           ) : null}
         </LinhaMeuAnuncio>

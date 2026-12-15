@@ -8,7 +8,6 @@ import {erroDe, log} from "../log";
 import {
   notificarAdminsAnuncio,
   notificarAnuncioAprovado,
-  notificarAnuncioExpirando,
   notificarAnuncioRecusado,
 } from "../notificacoes";
 import {carregarConfigMarketplace} from "./config";
@@ -16,7 +15,6 @@ import {moderarComIa} from "./moderacao-ia";
 import {
   DIA_MS,
   DIAS_APAGAR,
-  DIAS_AVISO_EXPIRACAO,
   normalizar,
   visivelPeloLink,
 } from "./regras";
@@ -125,10 +123,11 @@ const avisarAdmins = async (titulo: string, motivo: MotivoFila): Promise<void> =
   }
 };
 
-const publicar = (agora: number, dias: number): Record<string, unknown> => ({
+// Anúncios não expiram: sem `expiraEm`.
+const publicar = (agora: number, _dias?: number): Record<string, unknown> => ({
   estado: "ativo",
   publicadoEm: new Date(agora).toISOString(),
-  expiraEm: new Date(agora + dias * DIA_MS).toISOString(),
+  expiraEm: undefined,
   motivoRecusa: undefined,
   apagarEm: undefined,
   avisoExpiracaoEm: undefined,
@@ -337,34 +336,10 @@ export const camposDeEstado = (
 
 // ---------- Tarefas agendadas ----------
 
+/** Anúncios não expiram mais automaticamente; mantida só para o Scheduler não falhar. */
 export const expirarAnuncios = async (
-  agora = Date.now(),
-): Promise<{expirados: number; avisados: number}> => {
-  const agoraIso = new Date(agora).toISOString();
-  let expirados = 0;
-  for (const estado of ["ativo", "reservado"] as EstadoAnuncio[]) {
-    for (const a of await marketplaceRepository.listarExpirandoAte(estado, agoraIso)) {
-      await marketplaceRepository.atualizarAnuncio(a.id, {
-        estado: "expirado",
-        atualizadoEm: agoraIso,
-        apagarEm: new Date(agora + DIAS_APAGAR * DIA_MS).toISOString(),
-      });
-      await sincronizarConversas({...a, estado: "expirado"}, undefined);
-      expirados++;
-    }
-  }
-  let avisados = 0;
-  const limiteAviso = new Date(agora + DIAS_AVISO_EXPIRACAO * DIA_MS).toISOString();
-  for (const estado of ["ativo", "reservado"] as EstadoAnuncio[]) {
-    for (const a of await marketplaceRepository.listarExpirandoAte(estado, limiteAviso)) {
-      if (a.avisoExpiracaoEm) continue;
-      await marketplaceRepository.atualizarAnuncio(a.id, {avisoExpiracaoEm: agoraIso});
-      await notificarAnuncioExpirando(a.vendedorId, a.id, a.titulo);
-      avisados++;
-    }
-  }
-  return {expirados, avisados};
-};
+  _agora = Date.now(),
+): Promise<{expirados: number; avisados: number}> => ({expirados: 0, avisados: 0});
 
 export const limparMarketplace = async (agora = Date.now()) => {
   const agoraIso = new Date(agora).toISOString();

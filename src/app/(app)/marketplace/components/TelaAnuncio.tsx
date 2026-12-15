@@ -265,9 +265,8 @@ export const TelaAnuncio = ({ anuncioId }: Props) => {
           {anuncio.estado === "recusado" && anuncio.motivoRecusa ? (
             <p className={styles.motivo}>Não aprovado: {anuncio.motivoRecusa}</p>
           ) : null}
-          {anuncio.expiraEm && disponivel ? (
+          {disponivel ? (
             <span className={styles.meta}>
-              Expira em {new Date(anuncio.expiraEm).toLocaleDateString("pt-BR")} ·{" "}
               {anuncio.qtdConversas} conversa(s) · {anuncio.qtdSalvos} salvo(s)
             </span>
           ) : null}
@@ -297,13 +296,13 @@ export const TelaAnuncio = ({ anuncioId }: Props) => {
                 Pausar
               </button>
             ) : null}
-            {["ativo", "reservado", "expirado"].includes(anuncio.estado) ? (
+            {anuncio.estado === "expirado" ? (
               <button
                 type="button"
                 className={styles.botaoSecundario}
-                onClick={() => void acao(() => marketplaceService.renovar(anuncio.id), "Anúncio renovado por 30 dias")}
+                onClick={() => void acao(() => marketplaceService.renovar(anuncio.id), "Anúncio reativado")}
               >
-                Renovar
+                Reativar
               </button>
             ) : null}
             <button type="button" className={styles.botaoPerigo} onClick={() => void apagar()}>
