@@ -6,6 +6,8 @@ import { useCallback, useEffect, useState } from "react";
 import { SheetDenuncia } from "@/app/(app)/moderacao/components/SheetDenuncia";
 import { CarrosselFotos } from "@/app/(app)/components/CarrosselFotos";
 import { ApiError } from "@/lib/api";
+import { compartilharArquivo } from "@/lib/compartilhar";
+import { imagemNativaDisponivel } from "@/lib/compartilhar-imagem-nativo";
 import { desdeQuando, formatarKm, formatarPreco } from "@/lib/marketplace/formato";
 import { origemConvite } from "@/lib/origem-convite";
 import {
@@ -100,6 +102,25 @@ export const TelaAnuncio = ({ anuncioId }: Props) => {
 
   const urlAnuncio = `${origemConvite()}/m/${anuncio.id}`;
   const textoCompartilhar = `${anuncio.titulo} por ${formatarPreco(anuncio.preco)} no Rolemoto\n${urlAnuncio}`;
+
+  /** Menu nativo do celular (apps, copiar link…). Sem ele, abre o modal próprio. */
+  const compartilhar = async () => {
+    try {
+      if (imagemNativaDisponivel() && anuncio.fotos[0]) {
+        const resposta = await fetch(anuncio.fotos[0].url);
+        const blob = await resposta.blob();
+        const arquivo = new File([blob], `anuncio-${anuncio.id}.jpg`, { type: "image/jpeg" });
+        const r = await compartilharArquivo(arquivo, textoCompartilhar);
+        if (r === "compartilhado" || r === "cancelado") return;
+      } else if (typeof navigator !== "undefined" && navigator.share) {
+        await navigator.share({ title: anuncio.titulo, text: textoCompartilhar });
+        return;
+      }
+    } catch (e) {
+      if (e instanceof Error && e.name === "AbortError") return;
+    }
+    setCompartilhando(true);
+  };
 
   const copiarLink = async () => {
     setCompartilhando(false);
@@ -201,7 +222,7 @@ export const TelaAnuncio = ({ anuncioId }: Props) => {
               </button>
             ) : null}
             {disponivel ? (
-              <button type="button" className={styles.botaoRedondo} aria-label="Compartilhar" onClick={() => setCompartilhando(true)}>
+              <button type="button" className={styles.botaoRedondo} aria-label="Compartilhar" onClick={() => void compartilhar()}>
                 <span className="material-symbols-outlined" aria-hidden>share</span>
               </button>
             ) : null}
