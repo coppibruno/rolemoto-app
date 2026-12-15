@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { publicarContextoExplorar } from "@/lib/botao-mapa/botao-mapa";
 import type { CategoriaServico } from "@/types/local";
 import { useAuth } from "@/hooks/useAuth";
 import { useEstadoRetorno } from "@/hooks/useEstadoRetorno";
@@ -54,6 +54,11 @@ export const TelaFeed = () => {
       setCategoriaServico(valido.categoriaServico ?? null);
     },
   );
+
+  // SPEC 085: o botão flutuante do Mapa abre com a aba e o raio atuais.
+  useEffect(() => {
+    publicarContextoExplorar({ aba, raioKm: filtros.raioKm });
+  }, [aba, filtros.raioKm]);
 
   const filtrosBase = {
     ponto: localizacao.ponto,
@@ -121,16 +126,6 @@ export const TelaFeed = () => {
           contagens={contagens.contagens}
           carregando={contagens.carregando}
         />
-
-        {usuario?.mapaLiberado ? (
-        <Link
-          href={`/mapa?tipos=${aba}${filtros.raioKm ? `&raio=${filtros.raioKm}` : ""}`}
-          className={styles.verNoMapa}
-        >
-          <span className="material-symbols-outlined" aria-hidden>map</span>
-          Ver no mapa
-        </Link>
-        ) : null}
 
         {mostrarQuando || mostrarRitmo || mostrarCategoria ? (
           <section id="filtros-feed" className={styles.chips} aria-label="Filtros">

@@ -1,0 +1,159 @@
+.capa {
+  position: relative;
+  width: 100%;
+  height: 176px;
+  overflow: hidden;
+  background: var(--surface-container-high);
+  pointer-events: none;
+}
+
+.capa * {
+  pointer-events: none;
+}
+
+.capaImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.capaPlaceholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--on-surface-variant);
+}
+
+.capaPlaceholder .material-symbols-outlined {
+  font-size: 48px;
+}
+
+.capaScrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    var(--surface-container),
+    color-mix(in srgb, var(--surface-container) 30%, transparent),
+    transparent
+  );
+  pointer-events: none;
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--surface-container-lowest) 90%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.badgeEsq {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+}
+
+.badgeDir {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-end;
+}
+
+.badgeLabel {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.badgeKm {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 16px;
+  letter-spacing: 0.03em;
+  color: var(--on-surface);
+  white-space: nowrap;
+}
+
+.badge .material-symbols-outlined {
+  font-size: 14px;
+  color: var(--primary-container);
+}
+
+.capaTitulos {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.capaTitulo {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 28px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--on-surface);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+
+.capaHorario {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--primary);
+}
+
+.capaHorario .material-symbols-outlined {
+  font-size: 14px;
+}
+
+/* Encerrado: capa em tom neutro. */
+.esmaecida .capaImg,
+.esmaecida .capaPlaceholder {
+  filter: grayscale(0.85) brightness(0.8);
+}
+
+/* Itens clicáveis sobre a foto (ex.: selo "Ao vivo"): a capa ignora toques, estes não. */
+.capa .interativo,
+.capa .interativo * {
+  pointer-events: auto;
+}
+
+/* Título longo: no máximo 2 linhas. */
+.capaTitulo {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (max-width: 360px) {
+  .capaTitulo {
+    font-size: 20px;
+    line-height: 24px;
+  }
+}
+
+/* Com crédito da foto no rodapé, o título sobe para não ficar por cima dele. */
+.comCredito .capaTitulos {
+  bottom: 30px;
+}

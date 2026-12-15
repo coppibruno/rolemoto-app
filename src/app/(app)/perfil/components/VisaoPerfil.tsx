@@ -66,7 +66,7 @@ export const VisaoPerfil = ({ usuario, onEditar }: Props) => {
           <SecaoNotificacaoMarketplace ligado={usuario.marketplaceMensagens !== false} />
         ) : null}
         {usuario.admin ? <Link href="/moderacao/marketplace">Marketplace — fila de moderação</Link> : null}
-        {usuario.mapaLiberado ? <AvisoRelampago /> : null}
+        <AvisoRelampago />
         <BotaoInstalarApp />
         <BotaoCriarSenha />
         <LinkMochilinha tipoConta={usuario.tipoConta} />

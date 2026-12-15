@@ -1,5 +1,5 @@
 import type { Local } from "@/types/local";
-import { LocalCard } from "./LocalCard";
+import { LocalCard } from "../../feed/components/LocalCard";
 import styles from "../locais.module.css";
 
 type Props = {

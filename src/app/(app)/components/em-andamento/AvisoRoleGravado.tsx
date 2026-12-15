@@ -24,7 +24,7 @@ export const CartaoRoleGravado = ({ gravado, onFechar: fecharGravado }: Props) =
   const destino = enviado ? `/telemetria/${gravado.telemetriaId}` : "/gravar-role";
 
   return (
-    <div className={styles.avisoGravado} role="status" aria-live="polite">
+    <div className={styles.avisoGravado} data-banner-inferior role="status" aria-live="polite">
       <span className={`material-symbols-outlined ${styles.avisoGravadoIcone}`} aria-hidden>
         route
       </span>

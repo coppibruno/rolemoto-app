@@ -21,7 +21,7 @@ export const AvisoErroLocalizacao = () => {
   }
 
   return (
-    <div className={styles.erroLocalizacao} role="alert">
+    <div className={styles.erroLocalizacao} role="alert" data-banner-inferior>
       <span>{erro.mensagem}</span>
       {erro.dica ? <small className={styles.erroDetalhe}>{erro.dica}</small> : null}
       <div className={styles.acoes}>

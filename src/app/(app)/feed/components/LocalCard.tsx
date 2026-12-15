@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import type { LocalFeedItem } from "@/types/local";
+import type { Local } from "@/types/local";
 import { hrefCriarRoleComDestino } from "@/app/(app)/criar-role/destino-inicial";
 import { urlAbrirMaps } from "@/lib/maps";
 import { FaixaOferta } from "@/components/oferta-local/FaixaOferta";
 import { SeloParceiro } from "@/components/oferta-local/SeloParceiro";
+import { BadgeCapa, BadgeKmCapa, CapaCard, estiloBadgeLabel } from "@/components/card/CapaCard";
 import {
   FACILIDADES_FEED,
   ICONES_CATEGORIA_LOCAL,
@@ -16,11 +17,17 @@ import { BotaoCompartilharLocal } from "./BotaoCompartilharLocal";
 import { BotaoFavoritarLocal } from "./BotaoFavoritarLocal";
 import styles from "../feed.module.css";
 
-type Props = {
-  local: LocalFeedItem;
+type LocalCardItem = Local & {
+  favorito?: boolean;
+  /** Ausente em `/locais` sem ponto de referência. */
+  distanciaKm?: number;
 };
 
-const textoHorario = (local: LocalFeedItem) => {
+type Props = {
+  local: LocalCardItem;
+};
+
+const textoHorario = (local: LocalCardItem) => {
   if (local.aberto24h) return "Aberto 24H";
   const hoje = new Date().getDay() as 0 | 1 | 2 | 3 | 4 | 5 | 6;
   const dia = local.horarios.find((item) => item.dia === hoje);
@@ -55,66 +62,63 @@ export const LocalCard = ({ local }: Props) => {
   const hrefDetalhe = `/locais/${local.id}`;
 
   return (
-    <article className={styles.cardLocal}>
+    <article className={styles.card}>
       <Link
         href={hrefDetalhe}
         className={styles.cardDetalheLink}
         aria-label={`Ver detalhes de ${local.nome}`}
       />
-      <div className={styles.cardLocalTopo}>
-        <div className={styles.cardLocalInfo}>
-          <div className={`${styles.cardLocalBadges} ${styles.cardDetalheAcao}`}>
-            {oferta ? <SeloParceiro /> : null}
-            {horario ? (
-              <span className={styles.badge24h}>
-                {local.aberto24h ? (
-                  <span className="material-symbols-outlined" aria-hidden>
-                    bolt
-                  </span>
-                ) : null}
-                {horario}
+      <CapaCard
+        fotoUrl={local.fotoFachadaUrl}
+        iconePlaceholder={ICONES_CATEGORIA_LOCAL[local.categoria]}
+        titulo={local.nome}
+        subtitulo={
+          horario ? (
+            <>
+              <span className="material-symbols-outlined">
+                {local.aberto24h ? "bolt" : "schedule"}
               </span>
-            ) : null}
-            <span className={styles.badgeCategoria}>
+              {horario}
+            </>
+          ) : null
+        }
+        badgeEsquerda={
+          <BadgeCapa>
+            <span className={estiloBadgeLabel}>
               {LABELS_CATEGORIA_LOCAL[local.categoria]}
             </span>
-            <SeloMediaAvaliacoes
-              notaMedia={local.notaMedia ?? 0}
-              totalAvaliacoes={local.totalAvaliacoes ?? 0}
-              href={`/locais/${local.id}/avaliacoes`}
-            />
-            <BotaoFavoritarLocal
-              localId={local.id}
-              nome={local.nome}
-              favoritoInicial={Boolean(local.favorito)}
-            />
-            <BotaoCompartilharLocal
-              dados={{
-                id: local.id,
-                nome: local.nome,
-                endereco: local.endereco,
-                categoria: local.categoria,
-                aberto24h: local.aberto24h,
-                horarios: local.horarios,
-              }}
-            />
-          </div>
-          <h3 className={styles.cardLocalTitulo}>{local.nome}</h3>
-          <p className={styles.cardLocalEndereco}>{local.endereco}</p>
-        </div>
-        <div className={styles.cardLocalIcone} aria-hidden>
-          {local.fotoFachadaUrl ? (
-            <img
-              src={local.fotoFachadaUrl}
-              alt=""
-              className={styles.cardLocalThumb}
-            />
-          ) : (
-            <span className="material-symbols-outlined">
-              {ICONES_CATEGORIA_LOCAL[local.categoria]}
-            </span>
-          )}
-        </div>
+            {oferta ? <SeloParceiro /> : null}
+          </BadgeCapa>
+        }
+        badgeDireita={
+          typeof local.distanciaKm === "number" && Number.isFinite(local.distanciaKm) ? (
+            <BadgeKmCapa km={local.distanciaKm} label={`${local.distanciaKm} quilômetros`} />
+          ) : null
+        }
+      />
+      <div className={styles.cardCorpo}>
+      <div className={`${styles.cardLocalBadges} ${styles.cardDetalheAcao}`}>
+        <p className={styles.cardLocalEndereco} style={{ flex: 1, minWidth: 0 }}>{local.endereco}</p>
+        <SeloMediaAvaliacoes
+          notaMedia={local.notaMedia ?? 0}
+          totalAvaliacoes={local.totalAvaliacoes ?? 0}
+          href={`/locais/${local.id}/avaliacoes`}
+        />
+        <BotaoFavoritarLocal
+          localId={local.id}
+          nome={local.nome}
+          favoritoInicial={Boolean(local.favorito)}
+        />
+        <BotaoCompartilharLocal
+          dados={{
+            id: local.id,
+            nome: local.nome,
+            endereco: local.endereco,
+            categoria: local.categoria,
+            aberto24h: local.aberto24h,
+            horarios: local.horarios,
+          }}
+        />
       </div>
 
       {facilidades.length > 0 ? (
@@ -165,6 +169,7 @@ export const LocalCard = ({ local }: Props) => {
           </span>
           Avaliar
         </Link>
+      </div>
       </div>
     </article>
   );

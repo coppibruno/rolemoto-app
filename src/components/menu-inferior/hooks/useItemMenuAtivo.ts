@@ -22,6 +22,9 @@ export const useItemMenuAtivo = () => {
         Boolean(pathname?.startsWith("/sugestoes-eventos"))
       );
     }
+    if (pathname === "/mapa") {
+      return false; // o Mapa é uma sobreposição: nenhum item do menu acende
+    }
     if (href === "/criar-role") {
       return (
         pathname === "/criar-role" ||

@@ -93,7 +93,7 @@ export const BannerRoleAoVivoPerto = () => {
   };
 
   return (
-    <div className={styles.banner} role="status" aria-label="Rolê ao vivo perto de você">
+    <div className={styles.banner} data-banner-inferior role="status" aria-label="Rolê ao vivo perto de você">
       <Link href={`/r/${role.id}`} className={styles.corpo}>
         <span className={styles.linhaTopo}>
           <span className={styles.ponto} aria-hidden />

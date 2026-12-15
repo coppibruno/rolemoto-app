@@ -1,9 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useAuth } from "@/hooks/useAuth";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usarMapaNativo } from "@/lib/mapa/plataforma";
 import { mapaService } from "@/lib/mapa/mapa.service";
@@ -62,12 +60,11 @@ const numero = (v: string | null): number | null => {
 
 export const TelaMapa = () => {
   const router = useRouter();
-  const { usuario, loading: carregandoAuth } = useAuth();
-  // Liberação parcial (SPEC 082): quem não está na lista continua no Explorar.
-  const bloqueado = !carregandoAuth && Boolean(usuario) && usuario?.mapaLiberado !== true;
-  useEffect(() => {
-    if (bloqueado) router.replace("/explorar");
-  }, [bloqueado, router]);
+  // SPEC 085: o Mapa é de todos; "Fechar" volta para a tela anterior (ou o Explorar, sem histórico).
+  const fecharMapa = () => {
+    if (window.history.length > 1) router.back();
+    else router.replace("/explorar");
+  };
   const params = useSearchParams();
   const localizacao = useLocalizacaoFeed();
   const { filtros, pronto, alternarTipo, definirRaio, definirDias } = useFiltrosMapa({
@@ -454,8 +451,6 @@ export const TelaMapa = () => {
 
   const vazio = !rodei && !rotaBikerAtivo && !carregando && !erro && centroBusca !== null && pinos.length === 0;
 
-  if (bloqueado || carregandoAuth) return null;
-
   return (
     <div className={styles.tela}>
       {propsMapa ? (nativo ? <MapaNativo {...propsMapa} /> : <MapaWeb {...propsMapa} />) : (
@@ -504,15 +499,17 @@ export const TelaMapa = () => {
       ) : null}
       {carregando && pinos.length === 0 ? <p className={styles.carregandoPinos} role="status">Buscando…</p> : null}
 
-      <Link
-        href="/explorar"
+      <button
+        type="button"
+        onClick={fecharMapa}
+        aria-label="Fechar mapa"
         className={styles.botaoLista}
         style={{ bottom: `calc(${paddingInferior || ALTURA_MENU_PX + (vazio ? 110 : 0)}px + 16px + env(safe-area-inset-bottom, 0px))` }}
         data-card-mapa
       >
-        <span className="material-symbols-outlined" aria-hidden>view_list</span>
-        Lista
-      </Link>
+        <span className="material-symbols-outlined" aria-hidden>close</span>
+        Fechar
+      </button>
 
       {rodei ? null : (
         <button

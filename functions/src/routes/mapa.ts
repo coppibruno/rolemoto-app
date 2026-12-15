@@ -2,7 +2,6 @@ import {Router, Request, Response} from "express";
 import {autenticar} from "../middleware/auth";
 import {responderErro} from "../middleware/errors";
 import {rateLimitAutenticado} from "../middleware/rate-limit";
-import {exigirMapaLiberado} from "../middleware/mapa-liberado";
 import {carregarConfigRoleAoVivo} from "../lib/config-role-ao-vivo";
 import {erroDe, log} from "../lib/log";
 import {relampagosDoMapa} from "../lib/relampago-servico";
@@ -61,7 +60,6 @@ export const mapaRouter = Router();
 
 mapaRouter.use(autenticar);
 mapaRouter.use(rateLimitAutenticado);
-mapaRouter.use(exigirMapaLiberado);
 
 const TTL_CACHE_MS = 60 * 1000;
 const TETO_LEITURA = 200;

@@ -29,7 +29,7 @@ export interface Usuario {
   /** SPEC 078 — clube ativo (sempre visível). */
   motoclube?: MotoclubeUsuario | null;
   admin: boolean;
-  /** SPEC 082 — liberação parcial: o Mapa substitui o Explorar só para quem está liberado. */
+  /** @deprecated SPEC 085 — o Mapa é de todos; sem uso no front. */
   mapaLiberado?: boolean;
   /** SPEC 084 — `config/marketplace.ativo` ou admin. */
   marketplaceLiberado?: boolean;

@@ -2,7 +2,6 @@ import express, {Router, Request, Response} from "express";
 import {autenticar} from "../middleware/auth";
 import {responderErro} from "../middleware/errors";
 import {rateLimitAutenticado} from "../middleware/rate-limit";
-import {exigirMapaLiberado} from "../middleware/mapa-liberado";
 import {gravarFoto} from "../lib/sugestoes-local/salvar-foto-fachada";
 import {estaNoParBloqueado} from "../lib/moderacao";
 import {param} from "../lib/params";
@@ -62,14 +61,12 @@ import type {Relampago} from "../types/relampago";
 export const relampagosRouter = Router();
 relampagosRouter.use(autenticar);
 relampagosRouter.use(rateLimitAutenticado);
-relampagosRouter.use(exigirMapaLiberado);
 
 /** Foto: corpo binário (jpeg/webp), registrada antes do `express.json()` global. */
 export const relampagoFotoRouter = Router({mergeParams: true});
 relampagoFotoRouter.use(express.raw({type: ["image/jpeg", "image/webp"], limit: "2mb"}));
 relampagoFotoRouter.use(autenticar);
 relampagoFotoRouter.use(rateLimitAutenticado);
-relampagoFotoRouter.use(exigirMapaLiberado);
 
 /** Limpeza horária por cron (mesmo padrão dos stories). */
 export const relampagoInternoRouter = Router();

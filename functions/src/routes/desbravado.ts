@@ -1,6 +1,5 @@
 import {Router, Request, Response} from "express";
 import {firestore} from "../lib/firebase-admin";
-import {exigirMapaLiberado} from "../middleware/mapa-liberado";
 import {autenticar} from "../middleware/auth";
 import {responderErro} from "../middleware/errors";
 import {rateLimitAutenticado} from "../middleware/rate-limit";
@@ -17,7 +16,6 @@ export const desbravadoRouter = Router();
 
 desbravadoRouter.use(autenticar);
 desbravadoRouter.use(rateLimitAutenticado);
-desbravadoRouter.use(exigirMapaLiberado);
 
 const POR_PAGINA = 200;
 

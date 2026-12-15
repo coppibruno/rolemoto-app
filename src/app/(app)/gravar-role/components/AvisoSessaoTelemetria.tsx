@@ -24,7 +24,7 @@ export const AvisoSessaoTelemetria = () => {
     // SPEC 076 CR7 — gravação de rolê já aparece no banner global.
     if (sessao.roleId && sessao.roleId === emAndamento?.id) return null;
     return (
-      <div className={styles.banner} role="status">
+      <div className={styles.banner} role="status" data-banner-inferior>
         <p className={styles.bannerTexto}>Gravação GPS em andamento</p>
         <Link href="/gravar-role" className={styles.bannerLink}>
           Abrir
@@ -36,7 +36,7 @@ export const AvisoSessaoTelemetria = () => {
   if (!resumoPendente) return null;
 
   return (
-    <div className={styles.banner} role="status">
+    <div className={styles.banner} role="status" data-banner-inferior>
       <p className={styles.bannerTexto}>
         {paradoPelaNotificacao
           ? MENSAGEM_PARADO_PELA_NOTIFICACAO

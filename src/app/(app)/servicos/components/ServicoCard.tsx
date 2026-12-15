@@ -3,14 +3,14 @@ import { CreditoFoto } from "@/components/CreditoFoto";
 import { BotaoAbrirMaps } from "@/components/maps/BotaoAbrirMaps";
 import { FaixaOferta } from "@/components/oferta-local/FaixaOferta";
 import { SeloParceiro } from "@/components/oferta-local/SeloParceiro";
+import { BadgeCapa, CapaCard, estiloBadgeLabel } from "@/components/card/CapaCard";
 import {
   ICONES_CATEGORIA_SERVICO,
   LABELS_CATEGORIA_SERVICO,
 } from "@/lib/categoria-servico";
 import { formatarHorarioLocal } from "@/lib/horario-local";
 import type { ServicoItem } from "@/types/local";
-import styles from "../../locais/locais.module.css";
-import stylesServicos from "../servicos.module.css";
+import styles from "../../feed/feed.module.css";
 
 type Props = {
   servico: ServicoItem;
@@ -35,29 +35,38 @@ export const ServicoCard = ({ servico }: Props) => {
         className={styles.cardDetalheLink}
         aria-label={`Ver detalhes de ${servico.nome}`}
       />
-      <div className={styles.cardFoto}>
-        {servico.fotoFachadaUrl ? (
-          <img
-            src={servico.fotoFachadaUrl}
-            alt={`Fachada de ${servico.nome}`}
-            className={styles.cardFotoImg}
-          />
-        ) : (
-          <div className={styles.cardFotoPlaceholder} aria-hidden>
-            <span className="material-symbols-outlined">{icone}</span>
-          </div>
-        )}
-        <CreditoFoto texto={servico.fotoAtribuicao} />
-        {oferta ? <SeloParceiro className={styles.seloParceiro} /> : null}
-      </div>
+      <CapaCard
+        fotoUrl={servico.fotoFachadaUrl}
+        iconePlaceholder={icone}
+        titulo={servico.nome}
+        subtitulo={
+          <>
+            <span className="material-symbols-outlined">schedule</span>
+            {formatarHorarioLocal(servico)}
+          </>
+        }
+        badgeEsquerda={
+          <BadgeCapa>
+            <span className={estiloBadgeLabel}>{label}</span>
+            {oferta ? <SeloParceiro /> : null}
+          </BadgeCapa>
+        }
+        badgeDireita={
+          distancia ? (
+            <BadgeCapa label={`A ${distancia}`}>
+              <span className="material-symbols-outlined" aria-hidden>
+                near_me
+              </span>
+              <span className={estiloBadgeLabel}>{distancia}</span>
+            </BadgeCapa>
+          ) : null
+        }
+        rodapeFoto={<CreditoFoto texto={servico.fotoAtribuicao} />}
+      />
       <div className={styles.cardCorpo}>
-        <span className={styles.chipCategoria}>{label}</span>
-        <h2 className={styles.cardNome}>{servico.nome}</h2>
-        <p className={styles.cardEndereco}>{servico.endereco}</p>
-        <p className={styles.cardHorario}>{formatarHorarioLocal(servico)}</p>
+        <p className={styles.cardLocalEndereco}>{servico.endereco}</p>
         {oferta ? <FaixaOferta oferta={oferta} /> : null}
-        <div className={`${styles.cardRodape} ${styles.cardDetalheAcao}`}>
-          <span className={stylesServicos.distancia}>{distancia ?? ""}</span>
+        <div className={styles.cardDetalheAcao}>
           <BotaoAbrirMaps
             ponto={{
               lat: servico.lat,

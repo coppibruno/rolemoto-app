@@ -2,6 +2,7 @@
 
 import type { RitmoRole, StatusRole } from "@/types/role";
 import { SeloAoVivo } from "@/components/roles/SeloAoVivo";
+import { BadgeKmCapa, BadgeCapa, CapaCard, estiloBadgeLabel } from "@/components/card/CapaCard";
 import { formatarHorarioSaida } from "../formatar-horario";
 import styles from "../feed.module.css";
 
@@ -32,25 +33,6 @@ const classeTexto = (ritmo: RitmoRole) => {
 const labelRitmo = (ritmo: RitmoRole) =>
   ritmo.charAt(0).toUpperCase() + ritmo.slice(1);
 
-const BadgeKm = ({
-  icone,
-  km,
-  label,
-}: {
-  icone: string;
-  km: number;
-  label: string;
-}) => (
-  <div className={styles.badge} aria-label={label}>
-    <span className="material-symbols-outlined" aria-hidden>
-      {icone}
-    </span>
-    <span className={styles.badgeKm} aria-hidden>
-      {km} km
-    </span>
-  </div>
-);
-
 export const CapaRole = ({
   titulo,
   fotoCapaUrl,
@@ -65,45 +47,44 @@ export const CapaRole = ({
     ritmo === "agressiva" ? styles.bolinhaPing : styles.bolinhaPulse;
 
   return (
-    <div className={styles.capa}>
-      {fotoCapaUrl ? (
-        <img src={fotoCapaUrl} alt="" className={styles.capaImg} />
-      ) : (
-        <div className={styles.capaPlaceholder} aria-hidden>
-          <span className="material-symbols-outlined">two_wheeler</span>
-        </div>
-      )}
-      <div className={styles.capaScrim} />
-      <div className={`${styles.badge} ${styles.badgeEsq}`}>
-        <span className={`${styles.bolinhaBadge} ${classeBolinha(ritmo)} ${animacao}`} />
-        <span className={`${styles.badgeLabel} ${classeTexto(ritmo)}`}>
-          {labelRitmo(ritmo)}
-        </span>
-      </div>
-      <div className={styles.badgeDir}>
-        <BadgeKm
-          icone="near_me"
-          km={distanciaPartidaKm}
-          label={
-            saidaOculta
-              ? `${distanciaPartidaKm} quilômetros até a rota`
-              : `${distanciaPartidaKm} quilômetros até a partida`
-          }
-        />
-        <BadgeKm
-          icone="route"
-          km={distanciaRotaKm}
-          label={`${distanciaRotaKm} quilômetros de rota`}
-        />
-      </div>
-      <div className={styles.capaTitulos}>
-        <SeloAoVivo status={status} className={styles.seloCapa} />
-        <span className={styles.capaTitulo}>{titulo}</span>
-        <span className={styles.capaHorario}>
+    <CapaCard
+      fotoUrl={fotoCapaUrl}
+      iconePlaceholder="two_wheeler"
+      esmaecida={status === "encerrado"}
+      titulo={titulo}
+      seloSobreTitulo={<SeloAoVivo status={status} className={styles.seloCapa} />}
+      badgeEsquerda={
+        <BadgeCapa>
+          <span className={`${styles.bolinhaBadge} ${classeBolinha(ritmo)} ${animacao}`} />
+          <span className={`${estiloBadgeLabel} ${classeTexto(ritmo)}`}>
+            {labelRitmo(ritmo)}
+          </span>
+        </BadgeCapa>
+      }
+      badgeDireita={
+        <>
+          <BadgeKmCapa
+            icone="near_me"
+            km={distanciaPartidaKm}
+            label={
+              saidaOculta
+                ? `${distanciaPartidaKm} quilômetros até a rota`
+                : `${distanciaPartidaKm} quilômetros até a partida`
+            }
+          />
+          <BadgeKmCapa
+            icone="route"
+            km={distanciaRotaKm}
+            label={`${distanciaRotaKm} quilômetros de rota`}
+          />
+        </>
+      }
+      subtitulo={
+        <>
           <span className="material-symbols-outlined">schedule</span>
           {formatarHorarioSaida(dataHoraSaida, saidaOculta)}
-        </span>
-      </div>
-    </div>
+        </>
+      }
+    />
   );
 };

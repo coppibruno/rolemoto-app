@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { BotaoMapaFlutuante } from "@/components/botao-mapa/BotaoMapaFlutuante";
 import { MenuInferior } from "@/components/menu-inferior/MenuInferior";
 import { IndicadorNavegacao } from "@/components/nav/IndicadorNavegacao";
 import { AvisoAtualizarApp } from "@/components/versao-app/AvisoAtualizarApp";
@@ -40,6 +42,9 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
         <IndicadorNavegacao />
         <AvisoAtualizarApp />
         <MenuInferior />
+        <Suspense fallback={null}>
+          <BotaoMapaFlutuante />
+        </Suspense>
       </div>
       </CompartilhamentoAoVivoProvider>
       </EmAndamentoProvider>

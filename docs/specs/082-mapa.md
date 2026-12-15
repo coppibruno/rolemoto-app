@@ -1,6 +1,7 @@
 # SPEC 082 — Mapa (rolês, eventos, locais, serviços) e "Onde já rodei"
 
 > **Status:** Proposta
+> **Nota (2026-12-15):** a liberação parcial (lista de apelidos, `config/mapa`, `mapaLiberado`) foi substituída pela SPEC 085: o Mapa agora é para todos, aberto por um botão flutuante.
 > **Autor:** Assistente IA
 > **Data:** 2026-12-14
 > **Origem:** as 4 vertentes (Rolês, Eventos, Locais, Serviços) são listas de rolagem infinita, e a pessoa vê um item por tela. O Mapa mostra tudo o que está ao redor de uma vez só e cria um motivo para voltar ao app: pintar o mapa por onde já se rodou ("desbravar o mapa").

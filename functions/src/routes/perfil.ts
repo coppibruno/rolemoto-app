@@ -1,4 +1,3 @@
-import {carregarConfigMapa, mapaLiberadoPara} from "../lib/mapa-acesso";
 import {carregarConfigMarketplace} from "../lib/marketplace/config";
 import {marketplaceLiberadoPara} from "../lib/marketplace/regras";
 import {encerrarMotoclubeDoUsuario} from "../lib/motoclube-servico";
@@ -98,7 +97,7 @@ const paraPerfilCliente = async (usuario: Usuario): Promise<PerfilCliente> => ({
   tipoConta: tipoContaDe(usuario.tipoConta),
   vinculos: (await vinculosPublicosDe([usuario.uid])).get(usuario.uid) ?? [],
   motoclube: usuario.motoclube ?? null,
-  mapaLiberado: mapaLiberadoPara(usuario, await carregarConfigMapa()),
+  mapaLiberado: true,
   marketplaceLiberado: marketplaceLiberadoPara(usuario, await carregarConfigMarketplace()),
 });
 

@@ -61,6 +61,7 @@ export const BannerRoleEmAndamento = () => {
       <button
         type="button"
         className={`${styles.chip} ${sos ? styles.chipSos : ""}`}
+        data-banner-inferior
         onClick={() => setRecolhido(false)}
         aria-label="Abrir banner do rolê em andamento"
       >
@@ -83,7 +84,7 @@ export const BannerRoleEmAndamento = () => {
       : "Toque para compartilhar";
 
   return (
-    <div className={`${styles.banner} ${sos ? styles.bannerSos : ""}`} role="status">
+    <div className={`${styles.banner} ${sos ? styles.bannerSos : ""}`} role="status" data-banner-inferior>
       <Link href={destino} className={styles.corpo}>
         <span className={styles.linhaTopo}>
           <span className={styles.ponto} aria-hidden />
