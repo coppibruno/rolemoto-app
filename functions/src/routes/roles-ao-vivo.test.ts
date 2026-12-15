@@ -261,10 +261,10 @@ describe("previsão de término removida — SPEC 076 CR4", () => {
 });
 
 describe("localização ao vivo — SPEC 076 CR6", () => {
-  it("não verificado recebe 403 nao_verificado ao marcar", async () => {
+  it("qualquer piloto, verificado ou não, cria rolê com localização ao vivo", async () => {
     const res = await chamar("POST", "/roles", corpo({localizacaoAoVivo: true}));
-    expect(res.status).toBe(403);
-    expect(res.json.codigo).toBe("nao_verificado");
+    expect(res.status).toBe(201);
+    expect(res.json.localizacaoAoVivo).toBe(true);
   });
 
   it("verificado cria rolê marcado; sem o campo vale false", async () => {

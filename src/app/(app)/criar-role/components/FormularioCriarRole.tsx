@@ -162,13 +162,11 @@ export const FormularioCriarRole = ({
           />
         ) : null}
 
-        {form.verificado ? (
-          <CampoLocalizacaoAoVivo
-            valor={form.localizacaoAoVivo}
-            onChange={form.setLocalizacaoAoVivo}
-            desabilitado={form.publicando}
-          />
-        ) : null}
+        <CampoLocalizacaoAoVivo
+          valor={form.localizacaoAoVivo}
+          onChange={form.setLocalizacaoAoVivo}
+          desabilitado={form.publicando}
+        />
 
         <FotoCapa
           previewUrl={form.foto.previewUrl}

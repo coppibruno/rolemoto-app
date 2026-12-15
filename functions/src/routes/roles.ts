@@ -284,12 +284,6 @@ const parseFotoCapaUrl = (
   return {ok: true, valor: limpa};
 };
 
-/** SPEC 076 — marca ligada pelo admin em `users`. */
-const usuarioVerificadoLocalizacao = async (uid: string): Promise<boolean> => {
-  const perfil = await usuarioRepository.buscarPorId(uid);
-  return perfil?.verificadoLocalizacaoAoVivo === true;
-};
-
 const validarBodyCriacao = (
   body: Record<string, unknown>,
 ): {ok: true; dados: RolePublicacao} | {ok: false; erro: string} => {
@@ -705,17 +699,6 @@ rolesRouter.post("/", async (req: Request, res: Response) => {
       return;
     }
 
-    if (
-      validado.dados.localizacaoAoVivo &&
-      !(await usuarioVerificadoLocalizacao(uid))
-    ) {
-      res.status(403).json({
-        erro: "Só pilotos verificados criam rolê com localização ao vivo",
-        codigo: "nao_verificado",
-      });
-      return;
-    }
-
     const clube = await camposClubeDoBody(body, uid, null);
     if (!clube.ok) {
       res.status(clube.status).json({erro: clube.erro});
@@ -791,16 +774,6 @@ rolesRouter.put("/:id", async (req: Request, res: Response) => {
       if (statusRole(existente, Date.now(), config) !== "agendado") {
         res.status(409).json({
           erro: "Só dá para mudar a localização ao vivo antes do rolê começar",
-        });
-        return;
-      }
-      if (
-        validado.dados.localizacaoAoVivo &&
-        !(await usuarioVerificadoLocalizacao(usuario.uid))
-      ) {
-        res.status(403).json({
-          erro: "Só pilotos verificados criam rolê com localização ao vivo",
-          codigo: "nao_verificado",
         });
         return;
       }

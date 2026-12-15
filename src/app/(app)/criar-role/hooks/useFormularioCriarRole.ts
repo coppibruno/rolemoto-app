@@ -105,7 +105,6 @@ export const useFormularioCriarRole = (
 ) => {
   const router = useRouter();
   const { firebaseUser, usuario } = useAuth();
-  const verificado = usuario?.verificadoLocalizacaoAoVivo === true;
   const foto = useFotoCapa();
   const partida = useCampoLocalizacao();
   const destino = useCampoLocalizacao(
@@ -204,7 +203,7 @@ export const useFormularioCriarRole = (
         fotoCapaUrl,
         ritmo,
         dataHoraSaida: montarIsoSaida(dataSaida, horaSaida),
-        localizacaoAoVivo: verificado && localizacaoAoVivo,
+        localizacaoAoVivo,
         ...(clubeLider
           ? {
               motoclubeId: doClube ? clubeLider.id : null,
@@ -259,7 +258,6 @@ export const useFormularioCriarRole = (
     setHoraSaida,
     localizacaoAoVivo,
     setLocalizacaoAoVivo,
-    verificado,
     clubeLider,
     doClube,
     setDoClube,
