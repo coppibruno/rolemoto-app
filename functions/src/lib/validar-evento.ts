@@ -291,7 +291,10 @@ export const validarEdicaoEvento = (
     return conteudo;
   }
   const bruto = body as Record<string, unknown>;
-  if (typeof bruto.dataHoraAbertura !== "string" || Number.isNaN(Date.parse(bruto.dataHoraAbertura))) {
+  if (
+    typeof bruto.dataHoraAbertura !== "string" ||
+    Number.isNaN(Date.parse(bruto.dataHoraAbertura))
+  ) {
     return {ok: false, erro: "dataHoraAbertura inválida"};
   }
   const mudou = Date.parse(bruto.dataHoraAbertura) !== Date.parse(atual.dataHoraAbertura);
