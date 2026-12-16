@@ -1,4 +1,5 @@
 import type { ParticipantesBloco } from "./participante";
+import type { OfertaVigenteResumo } from "./oferta-local";
 import type { Localizacao } from "./role";
 
 export type TipoEvento =
@@ -91,7 +92,7 @@ export type EventoPublicacao = Omit<
   | "ocorrenciaYmd"
   | "ocorrenciaAjustada"
   | "cancelada"
->;
+> & { cupomEvento?: { ofertaId: string } };
 
 export type RecorrenciaEvento = {
   serieId: string;
@@ -99,7 +100,34 @@ export type RecorrenciaEvento = {
   rotulo: string;
 };
 
+/** Cupom do evento no feed (SPEC 089): só informa, o estabelecimento controla a retirada. */
+export type CupomEventoResumo = {
+  titulo: string;
+};
+
+/** Cupom do evento no detalhe. `codigo`/`regra` só no dia, para quem confirmou presença. */
+export type CupomEventoDetalhe = {
+  titulo: string;
+  tipo: "preco" | "percentual" | "brinde";
+  valor: number | null;
+  codigo: string | null;
+  regra: string | null;
+  valeDe: string;
+  valeAte: string;
+};
+
+export type ImpulsionamentoEvento = {
+  inicio: string;
+  fim: string;
+  porUid: string;
+  atualizadoEm: string;
+};
+
 export type EventoFeedItem = Evento & {
+  /** Evento impulsionado: vem primeiro e não se repete na lista (SPEC 089). */
+  destaque?: boolean;
+  cupom?: CupomEventoResumo | null;
+  ofertaLocal?: OfertaVigenteResumo | null;
   distanciaKm: number;
   inscrito: boolean;
   avaliado: boolean;
@@ -109,6 +137,14 @@ export type EventoFeedItem = Evento & {
 };
 
 export type EventoDetalhe = Evento & {
+  cupom?: CupomEventoDetalhe | null;
+  ofertaLocal?: OfertaVigenteResumo | null;
+  /** Só para admin. */
+  impulsionamento?: ImpulsionamentoEvento | null;
+  destaqueAtivo?: boolean;
+  /** Admin ou dono do local do evento. */
+  possoConfigurarCupom?: boolean;
+  cupomConfig?: { ofertaId: string } | null;
   inscrito: boolean;
   inscritos: { total: number };
   avaliado: boolean;

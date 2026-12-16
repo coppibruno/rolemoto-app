@@ -62,6 +62,33 @@ const lerParticipacao = (valor: unknown): Evento["participacao"] =>
     valor :
     "aberto";
 
+const lerImpulsionamento = (bruto: unknown): Evento["impulsionamento"] => {
+  if (!bruto || typeof bruto !== "object") {
+    return null;
+  }
+  const o = bruto as Record<string, unknown>;
+  if (!o.inicio || !o.fim) {
+    return null;
+  }
+  return {
+    inicio: toIso(o.inicio),
+    fim: toIso(o.fim),
+    porUid: typeof o.porUid === "string" ? o.porUid : "",
+    atualizadoEm: toIso(o.atualizadoEm),
+  };
+};
+
+const lerCupomEvento = (bruto: unknown): Evento["cupomEvento"] => {
+  if (!bruto || typeof bruto !== "object") {
+    return null;
+  }
+  const o = bruto as Record<string, unknown>;
+  if (typeof o.ofertaId !== "string" || !o.ofertaId) {
+    return null;
+  }
+  return {ofertaId: o.ofertaId};
+};
+
 const toEvento = (snap: DocumentSnapshot): Evento => {
   const data = snap.data() ?? {};
   const atracoesBrutas = Array.isArray(data.atracoes) ? data.atracoes : [];
@@ -113,6 +140,8 @@ const toEvento = (snap: DocumentSnapshot): Evento => {
     notaMedia: totalAvaliacoes > 0 ? Number(data.notaMedia ?? 0) : 0,
     totalAvaliacoes,
     recomendacoesComboio: Number(data.recomendacoesComboio ?? 0),
+    impulsionamento: lerImpulsionamento(data.impulsionamento),
+    cupomEvento: lerCupomEvento(data.cupomEvento),
     createdAt: toIso(data.createdAt),
     updatedAt: toIso(data.updatedAt),
   };
@@ -151,6 +180,8 @@ const documentoNovo = (dados: EventoCreate) => ({
   notaMedia: 0,
   totalAvaliacoes: 0,
   recomendacoesComboio: 0,
+  impulsionamento: null,
+  cupomEvento: dados.cupomEvento ? {ofertaId: dados.cupomEvento.ofertaId} : null,
   somaNotas: 0,
   createdAt: FieldValue.serverTimestamp(),
   updatedAt: FieldValue.serverTimestamp(),
@@ -480,6 +511,53 @@ export class FirestoreEventoRepository implements EventoRepository {
         evento: {...atual, albuns, ultimoAlbumEm, updatedAt: agora},
       };
     });
+  }
+
+  async listarImpulsionadosAtivos(agora: Date): Promise<Evento[]> {
+    const snap = await firestore
+      .collection(COLECAO)
+      .where("impulsionamento.fim", ">=", Timestamp.fromDate(agora))
+      .get();
+    return snap.docs.map(toEvento);
+  }
+
+  async definirImpulsionamento(
+    id: string,
+    dados: {inicio: string; fim: string; porUid: string} | null,
+  ): Promise<Evento | null> {
+    const ref = firestore.collection(COLECAO).doc(id);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      return null;
+    }
+    await ref.update({
+      impulsionamento: dados ?
+        {
+          inicio: toTimestamp(dados.inicio),
+          fim: toTimestamp(dados.fim),
+          porUid: dados.porUid,
+          atualizadoEm: FieldValue.serverTimestamp(),
+        } :
+        null,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    return this.buscarPorId(id);
+  }
+
+  async definirCupomEvento(
+    id: string,
+    cupom: {ofertaId: string} | null,
+  ): Promise<Evento | null> {
+    const ref = firestore.collection(COLECAO).doc(id);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      return null;
+    }
+    await ref.update({
+      cupomEvento: cupom ? {ofertaId: cupom.ofertaId} : null,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    return this.buscarPorId(id);
   }
 
   async listarComAlbum(limite: number): Promise<Evento[]> {

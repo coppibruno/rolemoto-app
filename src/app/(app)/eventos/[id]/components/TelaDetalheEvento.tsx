@@ -13,6 +13,8 @@ import { eventoDetalheService } from "../services/evento-detalhe.service";
 import { BlocoAlbumEvento } from "./BlocoAlbumEvento";
 import { BlocoAtracoesEvento } from "./BlocoAtracoesEvento";
 import { BlocoAdminSerie } from "./BlocoAdminSerie";
+import { BlocoCupomEvento } from "./BlocoCupomEvento";
+import { BlocoImpulsionarEvento } from "./BlocoImpulsionarEvento";
 import { BlocoAvaliacaoEvento } from "./BlocoAvaliacaoEvento";
 import { BlocoDataEvento } from "./BlocoDataEvento";
 import { BlocoInformacoesEvento } from "./BlocoInformacoesEvento";
@@ -76,6 +78,7 @@ export const TelaDetalheEvento = ({ id }: Props) => {
         />
         <BlocoDataEvento evento={evento} />
         <BlocoPresencasEvento evento={evento} onMudou={recarregar} />
+        <BlocoCupomEvento evento={evento} />
         {evento.possoAprovar ? <BlocoPedidosEvento eventoId={evento.id} onMudou={recarregar} /> : null}
         <BlocoAtracoesEvento atracoes={evento.atracoes} />
         <BlocoInformacoesEvento texto={evento.informacoes} />
@@ -87,6 +90,7 @@ export const TelaDetalheEvento = ({ id }: Props) => {
         />
         <BlocoAvaliacaoEvento evento={evento} />
         <BlocoAdminSerie evento={evento} onSalvo={recarregar} />
+        <BlocoImpulsionarEvento evento={evento} onSalvo={recarregar} />
         <BotaoApagarCatalogo
           permitido={evento.possoGerenciar}
           rotulo="Apagar evento"

@@ -740,3 +740,13 @@
   border-radius: 50%;
   object-fit: cover;
 }
+
+.cupomCodigo {
+  margin: 4px 0;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  color: var(--primary-container);
+}

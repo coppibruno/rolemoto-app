@@ -11,6 +11,7 @@ import { CampoInformacoes } from "./CampoInformacoes";
 import { CampoLinkIngresso } from "./CampoLinkIngresso";
 import { CampoLocalEvento } from "./CampoLocalEvento";
 import { CampoMotoclubeEvento } from "./CampoMotoclubeEvento";
+import { CampoCupomEvento } from "./CampoCupomEvento";
 import { CampoPontoOficial } from "./CampoPontoOficial";
 import { CampoNomeEvento } from "./CampoNomeEvento";
 import { FotoFlyer } from "./FotoFlyer";
@@ -61,6 +62,14 @@ export const FormularioCriarEvento = ({ serieInicial }: Props) => {
             form.setPontoOficialId(ponto?.id ?? null);
             if (ponto) form.local.aplicarPontoOficial(ponto);
           }}
+          desabilitado={form.publicando}
+        />
+        <CampoCupomEvento
+          localId={form.pontoOficialId}
+          admin={form.admin}
+          todaSemana={form.todaSemana}
+          valor={form.cupomEvento}
+          onChange={form.setCupomEvento}
           desabilitado={form.publicando}
         />
         <CampoLocalEvento

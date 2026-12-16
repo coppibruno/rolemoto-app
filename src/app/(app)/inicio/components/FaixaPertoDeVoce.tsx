@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { CardEventoDestaque } from "@/components/eventos/CardEventoDestaque";
 import { usePertoDeVoce } from "../hooks/usePertoDeVoce";
 import { DIAS_PERTO, RAIO_PERTO_KM, rotuloData, type ItemPerto } from "../perto-de-voce";
 import styles from "./perto-de-voce.module.css";
@@ -56,6 +57,8 @@ export const FaixaPertoDeVoce = () => {
   if (!perto.pronto || perto.fase !== "ok" || perto.itens.length === 0) return null;
 
   const agora = new Date();
+  const destaque = perto.itens.find((i) => i.destaque) ?? null;
+  const carrossel = perto.itens.filter((i) => !i.destaque);
   const titulo = perto.comLocalizacao ? "Eventos perto de você" : "Próximos eventos";
   const sub = perto.comLocalizacao
     ? `Até ${RAIO_PERTO_KM} km · próximos ${DIAS_PERTO} dias`
@@ -101,11 +104,15 @@ export const FaixaPertoDeVoce = () => {
         </div>
       ) : null}
 
-      <ul className={styles.carrossel}>
-        {perto.itens.map((item) => (
-          <CardEvento key={item.id} item={item} agora={agora} />
-        ))}
-      </ul>
+      {destaque ? <CardEventoDestaque item={destaque} /> : null}
+
+      {carrossel.length > 0 ? (
+        <ul className={styles.carrossel}>
+          {carrossel.map((item) => (
+            <CardEvento key={item.id} item={item} agora={agora} />
+          ))}
+        </ul>
+      ) : null}
     </section>
   );
 };

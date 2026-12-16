@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import type { AlbumEventoPublico, EventoDetalhe } from "@/types/evento";
+import type { AlbumEventoPublico, EventoDetalhe, ImpulsionamentoEvento } from "@/types/evento";
 
 export type PedidoEventoItem = {
   uid: string;
@@ -23,6 +23,15 @@ export const eventoDetalheService = {
 
   buscar: (id: string) =>
     api<EventoDetalhe>(`/eventos/${encodeURIComponent(id)}`),
+
+  impulsionar: (id: string, dados: { inicio: string; fim: string }) =>
+    api<{ impulsionamento: ImpulsionamentoEvento | null }>(
+      `/eventos/${encodeURIComponent(id)}/impulsionamento`,
+      { method: "PUT", body: JSON.stringify(dados) },
+    ),
+
+  encerrarDestaque: (id: string) =>
+    api<void>(`/eventos/${encodeURIComponent(id)}/impulsionamento`, { method: "DELETE" }),
 
   excluir: (id: string) =>
     api<void>(`/eventos/${encodeURIComponent(id)}`, { method: "DELETE" }),

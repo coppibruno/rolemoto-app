@@ -12,6 +12,7 @@ import { ACESSO_PADRAO, HORA_PADRAO, REDIRECT_SUCESSO_MS } from "../constants";
 import { montarIsoEncerramento, montarIsoEvento } from "../montar-iso-evento";
 import { eventosService } from "../services/eventos.service";
 import type { ErrosCriarEvento } from "../types";
+import type { CupomEventoForm } from "../components/CampoCupomEvento";
 import { useCampoLocalEvento } from "./useCampoLocalEvento";
 import { useFotoFlyer } from "./useFotoFlyer";
 import { validarCriarEvento } from "./validar-criar-evento";
@@ -64,6 +65,7 @@ export const useFormularioCriarEvento = (serieInicial?: SerieEvento) => {
   const [pontoOficialId, setPontoOficialId] = useState<string | null>(
     serieInicial?.localId ?? null,
   );
+  const [cupomEvento, setCupomEvento] = useState<CupomEventoForm>(null);
   const [motoclubeId, setMotoclubeId] = useState<string | null>(
     serieInicial ? (serieInicial.motoclubeId ?? null) : admin ? null : (clubeDoLider?.id ?? null),
   );
@@ -198,6 +200,7 @@ export const useFormularioCriarEvento = (serieInicial?: SerieEvento) => {
         fotoCapaUrl,
         informacoes: informacoes.trim(),
         localId: pontoOficialId,
+        ...(cupomEvento && pontoOficialId ? { cupomEvento } : {}),
         motoclubeId: admin ? motoclubeId : (clubeDoLider?.id ?? null),
         participacao,
       });
@@ -248,6 +251,8 @@ export const useFormularioCriarEvento = (serieInicial?: SerieEvento) => {
     foto,
     pontoOficialId,
     setPontoOficialId,
+    cupomEvento,
+    setCupomEvento,
     admin,
     clubeDoLider,
     motoclubeId,

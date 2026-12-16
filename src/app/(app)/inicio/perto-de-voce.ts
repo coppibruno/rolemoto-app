@@ -1,4 +1,5 @@
-import type { EventoFeedItem } from "@/types/evento";
+import type { CupomEventoResumo, EventoFeedItem } from "@/types/evento";
+import type { OfertaVigenteResumo } from "@/types/oferta-local";
 import type { Localizacao } from "@/types/role";
 
 /**
@@ -23,6 +24,10 @@ export type ItemPerto = {
   fotoUrl: string;
   /** Evento restrito em que quem lê não entrou: sem hora e sem local. */
   horarioOculto?: boolean;
+  /** Evento impulsionado (SPEC 089): vai acima do carrossel, fora do filtro e do limite. */
+  destaque?: boolean;
+  cupom?: CupomEventoResumo | null;
+  ofertaLocal?: OfertaVigenteResumo | null;
 };
 
 const UFS = new Set([
@@ -65,7 +70,7 @@ export const cidadeDoEndereco = (endereco: string): string | null => {
   return null;
 };
 
-const ondeDe = (local: Localizacao): string =>
+export const ondeDe = (local: Localizacao): string =>
   cidadeDoEndereco(local.endereco) ?? (local.nome.trim() || local.endereco.split(",")[0].trim());
 
 const porDistanciaEData = (a: ItemPerto, b: ItemPerto): number => {
@@ -74,6 +79,18 @@ const porDistanciaEData = (a: ItemPerto, b: ItemPerto): number => {
   }
   return a.inicioIso.localeCompare(b.inicioIso);
 };
+
+export const paraItem = (e: EventoFeedItem, destaque: boolean): ItemPerto => ({
+  id: e.id,
+  titulo: e.titulo,
+  href: `/eventos/${e.id}`,
+  inicioIso: e.dataHoraAbertura,
+  onde: ondeDe(e.local),
+  distanciaKm: typeof e.distanciaKm === "number" ? e.distanciaKm : null,
+  fotoUrl: e.fotoCapaUrl ?? "",
+  horarioOculto: e.horarioOculto === true,
+  ...(destaque ? { destaque: true, cupom: e.cupom ?? null, ofertaLocal: e.ofertaLocal ?? null } : {}),
+});
 
 export const montarItensPerto = ({
   eventos,
@@ -89,25 +106,22 @@ export const montarItensPerto = ({
   const inicio = agora.getTime();
   const fim = inicio + dias * DIA_MS;
 
-  return eventos
+  const doDestaque = eventos.find((e) => e.destaque === true);
+  const destaque = doDestaque ? [paraItem(doDestaque, true)] : [];
+
+  const resto = eventos
+    .filter((e) => e !== doDestaque)
     .filter((e) => {
       // Evento que já abriu mas ainda não acabou continua valendo.
       const abre = Date.parse(e.dataHoraAbertura);
       const acaba = Date.parse(e.dataHoraEncerramento ?? e.dataHoraAbertura);
       return !e.cancelada && acaba >= inicio && abre <= fim;
     })
-    .map((e) => ({
-      id: e.id,
-      titulo: e.titulo,
-      href: `/eventos/${e.id}`,
-      inicioIso: e.dataHoraAbertura,
-      onde: ondeDe(e.local),
-      distanciaKm: typeof e.distanciaKm === "number" ? e.distanciaKm : null,
-      fotoUrl: e.fotoCapaUrl ?? "",
-      horarioOculto: e.horarioOculto === true,
-    }))
+    .map((e) => paraItem(e, false))
     .sort(porDistanciaEData)
     .slice(0, limite);
+
+  return [...destaque, ...resto];
 };
 
 const ymd = (data: Date): string =>

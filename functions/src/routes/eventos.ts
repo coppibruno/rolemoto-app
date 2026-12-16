@@ -31,6 +31,7 @@ import {
   eventoRepository,
   localRepository,
   motoclubeRepository,
+  ofertaLocalRepository,
   pedidoEventoRepository,
   usuarioEventoFeedbackRepository,
   usuarioEventoRepository,
@@ -55,6 +56,20 @@ import {aplicarSigiloEventos, leitorDe} from "../lib/sigilo-evento";
 import {aprovadorDoEvento, validarModoComClube} from "../lib/participacao-evento";
 import type {Evento} from "../types/evento";
 import {clubesDoUsuario} from "../lib/motoclube";
+import {papelNoLocal} from "../lib/dono-local";
+import {
+  conflitoRegiao,
+  escolherDestaque,
+  impulsionamentoAtivo,
+  terminoDoEvento,
+  validarImpulsionamento,
+} from "../lib/evento-impulsionado";
+import {validarCupomEvento} from "../lib/cupom-evento";
+import {
+  anexarCuponsFeed,
+  cupomDoDetalhe,
+  semCamposInternos,
+} from "../lib/cupom-evento-servico";
 
 /**
  * REST de eventos (destino fixo).
@@ -128,6 +143,37 @@ const marcarAvaliados = async <T extends {id: string}>(
   }));
 };
 
+/** Papel de quem edita o cupom: admin ou dono do local do evento (SPEC 089 Q17). */
+const editorDoCupom = async (
+  uid: string,
+  localId: string | null,
+): Promise<{admin: boolean; donoDoLocal: boolean}> => {
+  const achado = localId ? await localRepository.buscarComDono(localId) : null;
+  const papel = await papelNoLocal(uid, achado?.donoId ?? null);
+  return {admin: papel.admin, donoDoLocal: papel.dono};
+};
+
+/** 400/403/409 quando o corpo traz `cupomEvento` inválido; `null` quando ok. */
+const erroCupomDoBody = async (
+  uid: string,
+  cupom: unknown,
+  evento: Pick<Evento, "serieId" | "localId">,
+) => {
+  if (!cupom || typeof cupom !== "object") {
+    return {status: 400 as const, erro: "cupomEvento inválido"};
+  }
+  const {ofertaId} = cupom as Record<string, unknown>;
+  const oferta = typeof ofertaId === "string" ?
+    await ofertaLocalRepository.buscarPorId(ofertaId) :
+    null;
+  return validarCupomEvento(
+    {ofertaId},
+    evento,
+    oferta,
+    await editorDoCupom(uid, evento.localId),
+  );
+};
+
 const resolverLocalIdPost = async (
   body: unknown,
 ): Promise<{ok: true; localId: string | null} | {ok: false; erro: string}> => {
@@ -185,6 +231,45 @@ const comAoVivo = async <T extends {id: string; localId: string | null}>(
   }));
 };
 
+/**
+ * Enriquece a lista e põe o destaque (SPEC 089) no topo. O destaque só vale se
+ * já passou pelos filtros da listagem (`eventos` é a lista filtrada).
+ */
+const responderFeed = async (
+  eventos: Evento[],
+  uid: string,
+  ponto: {lat: number; lng: number} | null,
+) => {
+  const agora = new Date();
+  const ativos = (await eventoRepository.listarImpulsionadosAtivos(agora))
+    .filter((e) => impulsionamentoAtivo(e, agora));
+  const ids = new Set(eventos.map((e) => e.id));
+  const destaque = escolherDestaque(ativos.filter((e) => ids.has(e.id)), ponto);
+  const ordenados = destaque ?
+    [
+      ...eventos.filter((e) => e.id === destaque.id),
+      ...eventos.filter((e) => e.id !== destaque.id),
+    ] :
+    eventos;
+  const [comInscrito, participantesPorEvento] = await Promise.all([
+    marcarInscritos(ordenados, uid),
+    enriquecerParticipantesEventos(ordenados.map((e) => e.id)),
+  ]);
+  const comAvaliado = await marcarAvaliados(comInscrito, uid);
+  const comStory = await comAoVivo(comAvaliado);
+  const comRecorrencia = await anexarRecorrencia(
+    comStory.map((item) => ({
+      ...item,
+      participantes: participantesPorEvento.get(item.id) ?? blocoVazio(),
+    })),
+  );
+  const comCupom = await anexarCuponsFeed(await comSigilo(comRecorrencia, uid), agora);
+  return comCupom.map((item) => ({
+    ...item,
+    destaque: destaque !== null && item.id === destaque.id,
+  }));
+};
+
 eventosRouter.get("/", async (req: Request, res: Response) => {
   try {
     const uid = req.usuario?.uid;
@@ -209,19 +294,7 @@ eventosRouter.get("/", async (req: Request, res: Response) => {
         bloqueados,
         (evento) => evento.criadorId,
       ).sort((a, b) => a.dataHoraAbertura.localeCompare(b.dataHoraAbertura));
-      const [comInscrito, participantesPorEvento] = await Promise.all([
-        marcarInscritos(eventos, uid),
-        enriquecerParticipantesEventos(eventos.map((e) => e.id)),
-      ]);
-      const comAvaliado = await marcarAvaliados(comInscrito, uid);
-      const comStory = await comAoVivo(comAvaliado);
-      const comRecorrencia = await anexarRecorrencia(
-        comStory.map((item) => ({
-          ...item,
-          participantes: participantesPorEvento.get(item.id) ?? blocoVazio(),
-        })),
-      );
-      res.json(await comSigilo(comRecorrencia, uid));
+      res.json(await responderFeed(eventos, uid, null));
       return;
     }
 
@@ -245,19 +318,7 @@ eventosRouter.get("/", async (req: Request, res: Response) => {
       bloqueados,
       (evento) => evento.criadorId,
     ).sort((a, b) => a.dataHoraAbertura.localeCompare(b.dataHoraAbertura));
-    const [comInscrito, participantesPorEvento] = await Promise.all([
-      marcarInscritos(itens, uid),
-      enriquecerParticipantesEventos(itens.map((e) => e.id)),
-    ]);
-    const comAvaliado = await marcarAvaliados(comInscrito, uid);
-    const comStory = await comAoVivo(comAvaliado);
-    const comRecorrencia = await anexarRecorrencia(
-      comStory.map((item) => ({
-        ...item,
-        participantes: participantesPorEvento.get(item.id) ?? blocoVazio(),
-      })),
-    );
-    res.json(await comSigilo(comRecorrencia, uid));
+    res.json(await responderFeed(itens, uid, {lat: query.lat, lng: query.lng}));
   } catch (error) {
     responderErro(res, error);
   }
@@ -422,13 +483,28 @@ eventosRouter.get("/:id", async (req: Request, res: Response) => {
     }]);
     const liderAtual = clube && clube.status === "ativo" ? clube.liderId : null;
     const possoAprovar = aprovadorDoEvento(evento, liderAtual) === uid;
+    const agora = new Date();
+    const [{cupom, ofertaLocal}, editorCupom] = await Promise.all([
+      cupomDoDetalhe(evento, inscricao !== null, agora),
+      editorDoCupom(uid, evento.localId),
+    ]);
+    const possoConfigurarCupom = editorCupom.admin || editorCupom.donoDoLocal;
     const [comSigiloDetalhe] = await aplicarSigiloEventos(
       [resposta],
       {uid, clubeDoLeitor: clubesDoUsuario(perfil), admin},
       new Set(inscricao ? [evento.id] : []),
     );
     res.json({
-      ...comSigiloDetalhe,
+      ...semCamposInternos(comSigiloDetalhe),
+      // SPEC 089: o período do destaque é só do admin.
+      ...(admin ? {impulsionamento: evento.impulsionamento ?? null} : {}),
+      destaqueAtivo: impulsionamentoAtivo(evento, agora),
+      cupom,
+      ofertaLocal: cupom ? null : ofertaLocal,
+      possoConfigurarCupom,
+      cupomConfig: possoConfigurarCupom || possoGerenciar ?
+        evento.cupomEvento ?? null :
+        null,
       possoAprovar,
       pedidosPendentes: possoAprovar ?
         (await pedidoEventoRepository.listarPendentes(evento.id)).length :
@@ -473,11 +549,25 @@ eventosRouter.post("/", async (req: Request, res: Response) => {
       return;
     }
 
+    const cupomBruto = (req.body as {cupomEvento?: unknown}).cupomEvento;
+    const querCupom = cupomBruto !== undefined && cupomBruto !== null;
+    if (querCupom) {
+      const erro = await erroCupomDoBody(uid, cupomBruto, {
+        serieId: null,
+        localId: localId.localId,
+      });
+      if (erro) {
+        res.status(erro.status).json({erro: erro.erro});
+        return;
+      }
+    }
+
     const criado = await eventoRepository.criar({
       ...validado.dados,
       motoclubeId: clube.motoclubeId,
       localId: localId.localId,
       criadorId: uid,
+      cupomEvento: querCupom ? {ofertaId: (cupomBruto as {ofertaId: string}).ofertaId} : null,
     });
     await avisarNovoEventoDoClube(criado);
     await agendarAvisoEvento(
@@ -489,7 +579,7 @@ eventosRouter.post("/", async (req: Request, res: Response) => {
       criado.dataHoraAbertura,
     );
     log.info("Evento", "Evento criado", {eventoId: criado.id, criadorId: uid});
-    res.status(201).json(criado);
+    res.status(201).json(semCamposInternos(criado));
   } catch (error) {
     responderErro(res, error);
   }
@@ -517,6 +607,74 @@ const exigirGerenciarEvento = async (
   return evento;
 };
 
+const idDoBody = (req: Request): string => param(req, "id");
+
+/** Admin: destaque manual com período (SPEC 089 §5.2). */
+eventosRouter.put("/:id/impulsionamento", exigirAdmin, async (req: Request, res: Response) => {
+  try {
+    const uid = req.usuario?.uid;
+    if (!uid) {
+      res.status(401).json({erro: "Não autenticado"});
+      return;
+    }
+    const evento = await buscarEventoPorIdOuSerie(idDoBody(req));
+    if (!evento) {
+      res.status(404).json({erro: "Evento não encontrado"});
+      return;
+    }
+    const {inicio, fim} = (req.body ?? {}) as {inicio?: unknown; fim?: unknown};
+    const agora = new Date();
+    const erro = validarImpulsionamento({inicio, fim}, evento, agora);
+    if (erro) {
+      res.status(400).json({erro});
+      return;
+    }
+    const vivos = (await eventoRepository.listarImpulsionadosAtivos(agora)).filter(
+      (outro) => !outro.cancelada && outro.participacao === "aberto" &&
+        terminoDoEvento(outro) >= agora.getTime(),
+    );
+    const conflito = conflitoRegiao(
+      {
+        id: evento.id,
+        local: evento.local,
+        inicio: new Date(inicio as string).toISOString(),
+        fim: new Date(fim as string).toISOString(),
+      },
+      vivos,
+    );
+    if (conflito) {
+      res.status(409).json({
+        erro: `Já existe um destaque nesta região no mesmo período: ${conflito.titulo}`,
+      });
+      return;
+    }
+    const atualizado = await eventoRepository.definirImpulsionamento(evento.id, {
+      inicio: new Date(inicio as string).toISOString(),
+      fim: new Date(fim as string).toISOString(),
+      porUid: uid,
+    });
+    log.info("Evento", "Evento impulsionado", {eventoId: evento.id, adminId: uid});
+    res.json({impulsionamento: atualizado?.impulsionamento ?? null});
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+eventosRouter.delete("/:id/impulsionamento", exigirAdmin, async (req: Request, res: Response) => {
+  try {
+    const evento = await buscarEventoPorIdOuSerie(idDoBody(req));
+    if (!evento) {
+      res.status(404).json({erro: "Evento não encontrado"});
+      return;
+    }
+    await eventoRepository.definirImpulsionamento(evento.id, null);
+    log.info("Evento", "Destaque encerrado", {eventoId: evento.id, adminId: req.usuario?.uid});
+    res.status(204).send();
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
 eventosRouter.patch("/:id", async (req: Request, res: Response) => {
   try {
     if (!(await exigirGerenciarEvento(req, res))) {
@@ -537,21 +695,56 @@ eventosRouter.patch("/:id", async (req: Request, res: Response) => {
       return;
     }
 
-    const localId = await resolverLocalIdPatch(req.body);
-    if (!localId.ok) {
-      res.status(400).json({erro: localId.erro});
+    const atual = await eventoRepository.buscarPorId(param(req, "id"));
+    if (!atual) {
+      res.status(404).json({erro: "Evento não encontrado"});
       return;
     }
+    const corpo = (req.body && typeof req.body === "object" ? req.body : {}) as
+      Record<string, unknown>;
+    const temCupom = "cupomEvento" in corpo;
 
-    const atualizado = await eventoRepository.atualizarLocalId(
-      param(req, "id"),
-      localId.localId,
-    );
+    let novoLocalId = atual.localId;
+    if (!temCupom || "localId" in corpo) {
+      const localId = await resolverLocalIdPatch(req.body);
+      if (!localId.ok) {
+        res.status(400).json({erro: localId.erro});
+        return;
+      }
+      novoLocalId = localId.localId;
+    }
+    const trocouLocal = novoLocalId !== atual.localId;
+
+    let cupomNovo: {ofertaId: string} | null | undefined;
+    if (temCupom && corpo.cupomEvento === null) {
+      cupomNovo = null;
+    } else if (temCupom) {
+      const erro = await erroCupomDoBody(
+        req.usuario?.uid ?? "",
+        corpo.cupomEvento,
+        {serieId: atual.serieId, localId: novoLocalId},
+      );
+      if (erro) {
+        res.status(erro.status).json({erro: erro.erro});
+        return;
+      }
+      cupomNovo = {ofertaId: (corpo.cupomEvento as {ofertaId: string}).ofertaId};
+    } else if (trocouLocal && atual.cupomEvento) {
+      cupomNovo = null; // a oferta era do local antigo
+    }
+
+    let atualizado: Evento | null = atual;
+    if (trocouLocal || !temCupom) {
+      atualizado = await eventoRepository.atualizarLocalId(atual.id, novoLocalId);
+    }
+    if (atualizado && cupomNovo !== undefined) {
+      atualizado = await eventoRepository.definirCupomEvento(atual.id, cupomNovo);
+    }
     if (!atualizado) {
       res.status(404).json({erro: "Evento não encontrado"});
       return;
     }
-    res.json(atualizado);
+    res.json(semCamposInternos(atualizado));
   } catch (error) {
     responderErro(res, error);
   }

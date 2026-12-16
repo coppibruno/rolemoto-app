@@ -67,6 +67,15 @@ export interface EventoRepository {
     criadoPor: string,
   ): Promise<ResultadoAdicionarAlbum | null>;
   removerAlbum(id: string, albumId: string): Promise<ResultadoRemoverAlbum | null>;
+  /** Eventos com `impulsionamento.fim >= agora` (SPEC 089). O resto do filtro é em memória. */
+  listarImpulsionadosAtivos(agora: Date): Promise<Evento[]>;
+  /** `null` apaga o destaque. */
+  definirImpulsionamento(
+    id: string,
+    dados: {inicio: string; fim: string; porUid: string} | null,
+  ): Promise<Evento | null>;
+  /** `null` remove o cupom. */
+  definirCupomEvento(id: string, cupom: {ofertaId: string} | null): Promise<Evento | null>;
   /** Eventos com álbum, álbum mais recente primeiro (SPEC 087). */
   listarComAlbum(limite: number): Promise<Evento[]>;
 }

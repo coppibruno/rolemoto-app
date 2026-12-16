@@ -98,6 +98,27 @@ describe("montarItensPerto", () => {
     expect(montarItensPerto({ agora: AGORA, eventos })).toHaveLength(8);
   });
 
+  it("o destaque fica no topo, fora do filtro de 30 dias e do limite de 8", () => {
+    const outros = Array.from({ length: 10 }, (_, i) =>
+      evento(`e${i}`, `2026-12-${String(7 + i).padStart(2, "0")}T15:00:00Z`, { distanciaKm: 1 }),
+    );
+    const itens = montarItensPerto({
+      agora: AGORA,
+      eventos: [
+        evento("dest", "2027-03-01T15:00:00Z", {
+          destaque: true,
+          distanciaKm: 90,
+          cupom: { titulo: "Energético" },
+        }),
+        ...outros,
+      ],
+    });
+    expect(itens).toHaveLength(9);
+    expect(itens[0]).toMatchObject({ id: "dest", destaque: true });
+    expect(itens[0].cupom?.titulo).toBe("Energético");
+    expect(itens.slice(1).every((i) => !i.destaque)).toBe(true);
+  });
+
   it("sem cidade reconhecível usa o nome do local", () => {
     const [item] = montarItensPerto({
       agora: AGORA,

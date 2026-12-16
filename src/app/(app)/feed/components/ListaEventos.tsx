@@ -2,6 +2,8 @@
 
 import type { EventoFeedItem } from "@/types/evento";
 import type { PontoFeed, RaioKm } from "../types";
+import { CardEventoDestaque } from "@/components/eventos/CardEventoDestaque";
+import { paraItem } from "@/app/(app)/inicio/perto-de-voce";
 import { EstadoCarregando } from "./EstadoCarregando";
 import { EstadoVazio } from "./EstadoVazio";
 import { EventoCard } from "./EventoCard";
@@ -51,7 +53,13 @@ export const ListaEventos = ({
       {carregando && itens.length === 0 ? <EstadoCarregando /> : null}
       {mostrarVazio ? <EstadoVazio aba="eventos" raioKm={raioKm} /> : null}
       {!erro
-        ? itens.map((evento) => <EventoCard key={evento.id} evento={evento} />)
+        ? itens.map((evento) =>
+            evento.destaque ? (
+              <CardEventoDestaque key={evento.id} item={paraItem(evento, true)} />
+            ) : (
+              <EventoCard key={evento.id} evento={evento} />
+            ),
+          )
         : null}
     </section>
   );

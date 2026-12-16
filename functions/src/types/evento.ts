@@ -63,6 +63,22 @@ export type FotografoEventoPublico = {
   fotoUrl: string;
 };
 
+/** Destaque manual do admin (SPEC 089). Datas em ISO. */
+export interface ImpulsionamentoEvento {
+  inicio: string;
+  fim: string;
+  porUid: string;
+  atualizadoEm: string;
+}
+
+/**
+ * Cupom do evento: aponta para uma oferta do local (SPEC 089). O app só
+ * informa; quem retira e controla a quantidade é o estabelecimento.
+ */
+export interface CupomEventoDoc {
+  ofertaId: string;
+}
+
 export interface Evento {
   id: string;
   titulo: string;
@@ -101,6 +117,10 @@ export interface Evento {
   notaMedia: number;
   totalAvaliacoes: number;
   recomendacoesComboio: number;
+  /** SPEC 089. Ausente = `null`. Nunca sai para o cliente comum. */
+  impulsionamento?: ImpulsionamentoEvento | null;
+  /** SPEC 089. Ausente = `null`. O cliente recebe `cupom`. */
+  cupomEvento?: CupomEventoDoc | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -124,9 +144,14 @@ export type EventoPublicacao = Omit<
   | "albuns"
   | "albumNotificado"
   | "ultimoAlbumEm"
+  | "impulsionamento"
+  | "cupomEvento"
 >;
 
-export type EventoCreate = EventoPublicacao & {criadorId: string};
+export type EventoCreate = EventoPublicacao & {
+  criadorId: string;
+  cupomEvento?: {ofertaId: string} | null;
+};
 
 export type EventoFeedItem = Evento & {
   distanciaKm: number;
