@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { OPCOES_TIPO } from "@/app/(app)/criar-evento/constants";
 import type { DadosImagemEvento } from "@/lib/evento/imagem-share-evento";
@@ -91,6 +92,17 @@ export const TelaDetalheEvento = ({ id }: Props) => {
         <BlocoAvaliacaoEvento evento={evento} />
         <BlocoAdminSerie evento={evento} onSalvo={recarregar} />
         <BlocoImpulsionarEvento evento={evento} onSalvo={recarregar} />
+        {evento.possoGerenciar && !evento.serieId ? (
+          <Link
+            href={`/eventos/${encodeURIComponent(evento.id)}/editar`}
+            className={styles.linkAvaliacao}
+          >
+            <span className="material-symbols-outlined" aria-hidden>
+              edit
+            </span>
+            Editar evento
+          </Link>
+        ) : null}
         <BotaoApagarCatalogo
           permitido={evento.possoGerenciar}
           rotulo="Apagar evento"

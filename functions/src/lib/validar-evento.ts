@@ -274,6 +274,54 @@ export const validarPublicacaoEvento = (
   };
 };
 
+/**
+ * Edição completa de um evento avulso. A abertura só precisa ser futura quando
+ * muda: dá para corrigir texto, foto ou local de um evento em andamento.
+ */
+export const validarEdicaoEvento = (
+  body: unknown,
+  atual: {dataHoraAbertura: string; motoclubeId: string | null},
+): {ok: true; dados: EventoPublicacao} | {ok: false; erro: string} => {
+  const conteudo = validarConteudoEvento(
+    body && typeof body === "object" ?
+      {...(body as Record<string, unknown>), motoclubeId: atual.motoclubeId} :
+      body,
+  );
+  if (!conteudo.ok) {
+    return conteudo;
+  }
+  const bruto = body as Record<string, unknown>;
+  if (typeof bruto.dataHoraAbertura !== "string" || Number.isNaN(Date.parse(bruto.dataHoraAbertura))) {
+    return {ok: false, erro: "dataHoraAbertura inválida"};
+  }
+  const mudou = Date.parse(bruto.dataHoraAbertura) !== Date.parse(atual.dataHoraAbertura);
+  let aberturaIso = atual.dataHoraAbertura;
+  if (mudou) {
+    const nova = parseIsoFuturo(bruto.dataHoraAbertura);
+    if (!nova.ok) {
+      return {ok: false, erro: "a abertura precisa ser no futuro"};
+    }
+    aberturaIso = nova.iso;
+  }
+  const encerramento = parseEncerramento(bruto.dataHoraEncerramento, aberturaIso);
+  if (!encerramento.ok) {
+    return {ok: false, erro: encerramento.erro};
+  }
+  return {
+    ok: true,
+    dados: {
+      ...conteudo.dados,
+      dataHoraAbertura: aberturaIso,
+      dataHoraEncerramento: encerramento.iso,
+      localId: null,
+      serieId: null,
+      ocorrenciaYmd: null,
+      ocorrenciaAjustada: false,
+      cancelada: false,
+    },
+  };
+};
+
 const MS_DIA = 24 * 60 * 60 * 1000;
 
 /** Par ISO de uma ocorrência de série: fim depois da abertura e duração menor que 24 h. */

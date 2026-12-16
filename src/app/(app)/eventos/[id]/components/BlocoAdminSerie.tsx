@@ -5,31 +5,13 @@ import Link from "next/link";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import type { EventoDetalhe } from "@/types/evento";
+import { horaSaoPaulo, ymdSaoPaulo } from "@/app/(app)/criar-evento/datas-sao-paulo";
 import { montarIsoEncerramento, montarIsoEvento } from "@/app/(app)/criar-evento/montar-iso-evento";
 import { eventoDetalheService } from "../services/evento-detalhe.service";
 import styles from "../evento-detalhe.module.css";
 
-const TZ = "America/Sao_Paulo";
-
-const ymdDe = (iso: string): string =>
-  new Intl.DateTimeFormat("en-CA", {
-    timeZone: TZ,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(iso));
-
-const horaDe = (iso: string): string => {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: TZ,
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date(iso));
-  const ler = (tipo: string) => parts.find((parte) => parte.type === tipo)?.value ?? "00";
-  const hora = ler("hour") === "24" ? "00" : ler("hour");
-  return `${hora}:${ler("minute")}`;
-};
+const ymdDe = ymdSaoPaulo;
+const horaDe = horaSaoPaulo;
 
 const diaSeguinte = (ymd: string): string => {
   const [ano, mes, dia] = ymd.split("-").map(Number);

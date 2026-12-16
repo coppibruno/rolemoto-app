@@ -119,7 +119,7 @@ const cancelarAvisoECriador = async (evento: Evento): Promise<void> => {
   }
 };
 
-const cancelarTodas = async (evento: Evento): Promise<void> => {
+export const cancelarTodas = async (evento: Evento): Promise<void> => {
   const uids = await uidsLembrete(evento);
   await cancelarLembreteEvento(evento.id, USER_AVISO, evento.dataHoraAbertura);
   await Promise.all(
@@ -127,7 +127,7 @@ const cancelarTodas = async (evento: Evento): Promise<void> => {
   );
 };
 
-const agendarTodas = async (evento: Evento): Promise<void> => {
+export const agendarTodas = async (evento: Evento): Promise<void> => {
   const uids = await uidsLembrete(evento);
   await agendarAvisoEvento(
     {eventoId: evento.id, titulo: evento.titulo},

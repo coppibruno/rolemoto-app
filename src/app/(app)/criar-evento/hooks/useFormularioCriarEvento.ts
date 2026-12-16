@@ -4,11 +4,18 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
-import type { AcessoEvento, AtracaoEvento, ParticipacaoEvento, TipoEvento } from "@/types/evento";
+import type {
+  AcessoEvento,
+  AtracaoEvento,
+  EventoDetalhe,
+  ParticipacaoEvento,
+  TipoEvento,
+} from "@/types/evento";
 import { opcoesParticipacao } from "../components/SeletorParticipacao";
 import type { SerieEvento } from "@/types/serie-evento";
 import { seriesEventoService } from "@/app/(app)/series-evento/services/series-evento.service";
 import { ACESSO_PADRAO, HORA_PADRAO, REDIRECT_SUCESSO_MS } from "../constants";
+import { horaSaoPaulo, ymdSaoPaulo } from "../datas-sao-paulo";
 import { montarIsoEncerramento, montarIsoEvento } from "../montar-iso-evento";
 import { eventosService } from "../services/eventos.service";
 import type { ErrosCriarEvento } from "../types";
@@ -29,48 +36,61 @@ const tipoDoForm = (tipo: SerieEvento["tipo"] | undefined): TipoEvento | null =>
   return tipo ? "moto_point" : null;
 };
 
-export const useFormularioCriarEvento = (serieInicial?: SerieEvento) => {
+export const useFormularioCriarEvento = (
+  serieInicial?: SerieEvento,
+  eventoInicial?: EventoDetalhe,
+) => {
   const router = useRouter();
   const { firebaseUser, usuario } = useAuth();
   const admin = usuario?.admin === true;
   const clubeDoLider = usuario?.motoclube?.papel === "lider" ? usuario.motoclube : null;
-  const editando = Boolean(serieInicial);
-  const foto = useFotoFlyer(serieInicial?.fotoCapaUrl ?? "");
+  const editandoEvento = Boolean(eventoInicial);
+  const editando = Boolean(serieInicial) || editandoEvento;
+  const origem = serieInicial ?? eventoInicial;
+  const foto = useFotoFlyer(origem?.fotoCapaUrl ?? "");
   const local = useCampoLocalEvento(
-    serieInicial
+    origem
       ? {
-          endereco: serieInicial.local.endereco,
-          lat: serieInicial.local.lat,
-          lng: serieInicial.local.lng,
-          nome: serieInicial.local.nome,
+          endereco: origem.local.endereco,
+          lat: origem.local.lat,
+          lng: origem.local.lng,
+          nome: origem.local.nome,
         }
       : undefined,
   );
 
-  const [titulo, setTitulo] = useState(serieInicial?.titulo ?? "");
-  const [tipo, setTipo] = useState<TipoEvento | null>(tipoDoForm(serieInicial?.tipo));
-  const [todaSemana, setTodaSemana] = useState(editando);
+  const [titulo, setTitulo] = useState(origem?.titulo ?? "");
+  const [tipo, setTipo] = useState<TipoEvento | null>(tipoDoForm(origem?.tipo));
+  const [todaSemana, setTodaSemana] = useState(Boolean(serieInicial));
   const [diaSemana, setDiaSemana] = useState<number | null>(serieInicial?.diaSemana ?? null);
   const [aPartirDe, setAPartirDe] = useState(serieInicial?.aPartirDe ?? "");
-  const [dataEvento, setDataEvento] = useState("");
-  const [horaAbertura, setHoraAbertura] = useState(serieInicial?.horaAbertura ?? HORA_PADRAO);
-  const [dataEncerramento, setDataEncerramento] = useState("");
+  const [dataEvento, setDataEvento] = useState(
+    eventoInicial ? (eventoInicial.ocorrenciaYmd ?? ymdSaoPaulo(eventoInicial.dataHoraAbertura)) : "",
+  );
+  const [horaAbertura, setHoraAbertura] = useState(
+    serieInicial?.horaAbertura ??
+      (eventoInicial ? horaSaoPaulo(eventoInicial.dataHoraAbertura) : HORA_PADRAO),
+  );
+  const [dataEncerramento, setDataEncerramento] = useState(
+    eventoInicial?.dataHoraEncerramento ? ymdSaoPaulo(eventoInicial.dataHoraEncerramento) : "",
+  );
   const [horaEncerramento, setHoraEncerramento] = useState(
-    serieInicial?.horaEncerramento ?? "",
+    serieInicial?.horaEncerramento ??
+      (eventoInicial?.dataHoraEncerramento ? horaSaoPaulo(eventoInicial.dataHoraEncerramento) : ""),
   );
-  const [acesso, setAcesso] = useState<AcessoEvento>(serieInicial?.acesso ?? ACESSO_PADRAO);
-  const [linkIngresso, setLinkIngresso] = useState(serieInicial?.linkIngresso ?? "");
-  const [atracoes, setAtracoes] = useState<AtracaoEvento[]>(serieInicial?.atracoes ?? []);
-  const [informacoes, setInformacoes] = useState(serieInicial?.informacoes ?? "");
+  const [acesso, setAcesso] = useState<AcessoEvento>(origem?.acesso ?? ACESSO_PADRAO);
+  const [linkIngresso, setLinkIngresso] = useState(origem?.linkIngresso ?? "");
+  const [atracoes, setAtracoes] = useState<AtracaoEvento[]>(origem?.atracoes ?? []);
+  const [informacoes, setInformacoes] = useState(origem?.informacoes ?? "");
   const [pontoOficialId, setPontoOficialId] = useState<string | null>(
-    serieInicial?.localId ?? null,
+    origem?.localId ?? null,
   );
-  const [cupomEvento, setCupomEvento] = useState<CupomEventoForm>(null);
+  const [cupomEvento, setCupomEvento] = useState<CupomEventoForm>(eventoInicial?.cupomConfig ?? null);
   const [motoclubeId, setMotoclubeId] = useState<string | null>(
-    serieInicial ? (serieInicial.motoclubeId ?? null) : admin ? null : (clubeDoLider?.id ?? null),
+    origem ? (origem.motoclubeId ?? null) : admin ? null : (clubeDoLider?.id ?? null),
   );
   const [participacaoEscolhida, setParticipacao] = useState<ParticipacaoEvento>(
-    serieInicial?.participacao ?? "aberto",
+    origem?.participacao ?? "aberto",
   );
   // Trocar o clube pode invalidar o modo (ex.: "Fechado" só existe sem clube).
   const participacao = opcoesParticipacao(Boolean(motoclubeId)).includes(participacaoEscolhida)
@@ -127,6 +147,7 @@ export const useFormularioCriarEvento = (serieInicial?: SerieEvento) => {
         photoFile: foto.arquivo,
         informacoes,
         fotoJaExiste: Boolean(foto.previewUrl),
+        aberturaOriginalIso: eventoInicial?.dataHoraAbertura,
         semanal: todaSemana
           ? { ativo: true, diaSemana, aPartirDe }
           : undefined,
@@ -147,7 +168,7 @@ export const useFormularioCriarEvento = (serieInicial?: SerieEvento) => {
         return;
       }
 
-      const fotoCapaUrl = await foto.enviar(firebaseUser.uid, serieInicial?.fotoCapaUrl ?? "");
+      const fotoCapaUrl = await foto.enviar(firebaseUser.uid, origem?.fotoCapaUrl ?? "");
       const localPayload = {
         lat: localResolvido.lat as number,
         lng: localResolvido.lng as number,
@@ -180,6 +201,28 @@ export const useFormularioCriarEvento = (serieInicial?: SerieEvento) => {
           const criada = await seriesEventoService.criar(payload);
           router.push(`/series-evento/${criada.serie.id}`);
         }
+        return;
+      }
+
+      if (eventoInicial) {
+        await eventosService.atualizar(eventoInicial.id, {
+          titulo: titulo.trim(),
+          tipo,
+          local: localPayload,
+          dataHoraAbertura: montarIsoEvento(dataEvento, horaAbertura),
+          dataHoraEncerramento: horaEncerramento.trim()
+            ? montarIsoEncerramento(dataEncerramento.trim() || dataEvento, horaEncerramento)
+            : null,
+          acesso: acessoEfetivo,
+          linkIngresso: acessoEfetivo === "ingresso" ? linkIngresso.trim() : null,
+          atracoes,
+          fotoCapaUrl,
+          informacoes: informacoes.trim(),
+          localId: pontoOficialId,
+          cupomEvento: cupomEvento && pontoOficialId ? cupomEvento : null,
+          participacao,
+        });
+        router.push(`/eventos/${eventoInicial.id}`);
         return;
       }
 

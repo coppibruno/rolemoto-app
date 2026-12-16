@@ -8,12 +8,14 @@ import {apagarEvento} from "../lib/apagar-catalogo";
 import {filtrarEventosFeed} from "../lib/feed-filtros";
 import {escolherUmaPorSerie} from "../lib/serie-evento";
 import {
+  agendarTodas,
   ajustarOcorrencia,
   anexarRecorrencia,
   bodyTemAjuste,
+  cancelarTodas,
   buscarEventoPorIdOuSerie,
 } from "../lib/serie-evento-operacao";
-import {validarPublicacaoEvento} from "../lib/validar-evento";
+import {validarEdicaoEvento, validarPublicacaoEvento} from "../lib/validar-evento";
 import {validarQueryGeoOpcional} from "../lib/feed-query";
 import {erroDe, log} from "../lib/log";
 import {param} from "../lib/params";
@@ -744,6 +746,79 @@ eventosRouter.patch("/:id", async (req: Request, res: Response) => {
       res.status(404).json({erro: "Evento não encontrado"});
       return;
     }
+    res.json(semCamposInternos(atualizado));
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+/** Edição completa de um evento avulso (admin, líder do clube ou criador). */
+eventosRouter.put("/:id", async (req: Request, res: Response) => {
+  try {
+    const atual = await exigirGerenciarEvento(req, res);
+    if (!atual) {
+      return;
+    }
+    if (atual.serieId) {
+      res.status(400).json({erro: "edite o encontro semanal pela série"});
+      return;
+    }
+    const validado = validarEdicaoEvento(req.body, atual);
+    if (!validado.ok) {
+      res.status(400).json({erro: validado.erro});
+      return;
+    }
+    const erroModo = validarModoComClube(
+      validado.dados.participacao,
+      atual.motoclubeId ? await motoclubeRepository.buscarPorId(atual.motoclubeId) : null,
+    );
+    if (erroModo) {
+      res.status(400).json({erro: erroModo});
+      return;
+    }
+    const localId = await resolverLocalIdPost(req.body);
+    if (!localId.ok) {
+      res.status(400).json({erro: localId.erro});
+      return;
+    }
+
+    const corpo = req.body as Record<string, unknown>;
+    const temCupom = "cupomEvento" in corpo;
+    let cupomNovo: {ofertaId: string} | null | undefined;
+    if (temCupom && corpo.cupomEvento !== null && corpo.cupomEvento !== undefined) {
+      const erro = await erroCupomDoBody(req.usuario?.uid ?? "", corpo.cupomEvento, {
+        serieId: null,
+        localId: localId.localId,
+      });
+      if (erro) {
+        res.status(erro.status).json({erro: erro.erro});
+        return;
+      }
+      cupomNovo = {ofertaId: (corpo.cupomEvento as {ofertaId: string}).ofertaId};
+    } else if (temCupom || localId.localId !== atual.localId) {
+      cupomNovo = null; // removido, ou a oferta era do ponto antigo
+    }
+
+    const aberturaMudou =
+      Date.parse(validado.dados.dataHoraAbertura) !== Date.parse(atual.dataHoraAbertura);
+    if (aberturaMudou) {
+      await cancelarTodas(atual);
+    }
+    let atualizado = await eventoRepository.atualizarOcorrencia(atual.id, {
+      ...validado.dados,
+      localId: localId.localId,
+    });
+    if (atualizado && cupomNovo !== undefined && (cupomNovo !== null || atual.cupomEvento)) {
+      atualizado = await eventoRepository.definirCupomEvento(atual.id, cupomNovo);
+    }
+    if (!atualizado) {
+      res.status(404).json({erro: "Evento não encontrado"});
+      return;
+    }
+    if (aberturaMudou) {
+      await agendarTodas(atualizado);
+    }
+    log.info("Evento", "Evento editado", {eventoId: atual.id, uid: req.usuario?.uid});
     res.json(semCamposInternos(atualizado));
   } catch (error) {
     responderErro(res, error);

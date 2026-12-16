@@ -1,5 +1,6 @@
 "use client";
 
+import type { EventoDetalhe } from "@/types/evento";
 import type { SerieEvento } from "@/types/serie-evento";
 import { pluralDiaSemana } from "@/lib/rotulo-dia-semana";
 import { CTA_PUBLICAR, CTA_PUBLICANDO } from "../constants";
@@ -24,11 +25,14 @@ import styles from "../criar-evento.module.css";
 
 type Props = {
   serieInicial?: SerieEvento;
+  eventoInicial?: EventoDetalhe;
 };
 
-export const FormularioCriarEvento = ({ serieInicial }: Props) => {
-  const form = useFormularioCriarEvento(serieInicial);
-  const cta = form.editando
+export const FormularioCriarEvento = ({ serieInicial, eventoInicial }: Props) => {
+  const form = useFormularioCriarEvento(serieInicial, eventoInicial);
+  const cta = eventoInicial
+    ? "Salvar alterações"
+    : form.editando
     ? "Salvar encontro"
     : form.todaSemana
       ? "Publicar encontro"
@@ -84,7 +88,7 @@ export const FormularioCriarEvento = ({ serieInicial }: Props) => {
             aria-checked={form.todaSemana}
             className={`${styles.interruptor} ${form.todaSemana ? styles.interruptorAtivo : ""}`}
             onClick={() => form.setTodaSemana((atual) => !atual)}
-            disabled={form.publicando || form.editando}
+            disabled={form.publicando || form.editando || Boolean(eventoInicial)}
           >
             <span className={styles.interruptorTrilho} aria-hidden>
               <span className={styles.interruptorBolinha} />

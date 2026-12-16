@@ -69,6 +69,8 @@ export const validarCriarEvento = (campos: {
     aPartirDe: string;
   };
   fotoJaExiste?: boolean;
+  /** Edição: a abertura só precisa ser futura se mudou. */
+  aberturaOriginalIso?: string;
 }): ErrosCriarEvento => {
   const erros: ErrosCriarEvento = {};
   const titulo = campos.titulo.trim();
@@ -127,7 +129,10 @@ export const validarCriarEvento = (campos: {
     erros.horaAbertura = "Informe o horário de abertura";
   } else {
     aberturaIso = montarIsoEvento(campos.dataEvento, campos.horaAbertura);
-    if (Number.isNaN(Date.parse(aberturaIso)) || Date.parse(aberturaIso) <= Date.now()) {
+    const mantida =
+      campos.aberturaOriginalIso !== undefined &&
+      Date.parse(aberturaIso) === Date.parse(campos.aberturaOriginalIso);
+    if (Number.isNaN(Date.parse(aberturaIso)) || (!mantida && Date.parse(aberturaIso) <= Date.now())) {
       erros.horaAbertura = "A abertura precisa ser no futuro";
     }
   }
