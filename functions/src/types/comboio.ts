@@ -16,6 +16,8 @@ export type PresencaComboio = {
   afastadoDesde: string | null;
   alertaEnviadoEm: string | null;
   compartilhandoDesde: string;
+  /** SPEC 088: gravação pausada (ISO). Limpo na primeira posição depois de retomar. */
+  pausadoEm: string | null;
 };
 
 export type PosicaoPresenca = {
@@ -32,7 +34,8 @@ export type EpisodioPresenca = {
   alertaEnviadoEm: string | null;
 };
 
-export type EstadoItemComboio = "ok" | "sem_sinal";
+/** SPEC 088: `pausado` = piloto pausou a gravação (não conta como fora). */
+export type EstadoItemComboio = "ok" | "sem_sinal" | "pausado";
 
 export type PessoaComboio = {
   uid: string;

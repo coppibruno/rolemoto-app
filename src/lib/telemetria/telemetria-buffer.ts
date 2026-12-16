@@ -15,6 +15,11 @@ export type ParadaPendenteTelemetria = {
   origem?: OrigemParadaTelemetria;
 };
 
+/** SPEC 088: pausa feita pela notificação (Android). */
+export type EventoTelemetriaPausa = { pausadoEmMs: number };
+
+export type PausaPendenteTelemetria = { pausa: boolean; pausadoEmMs?: number };
+
 /** SPEC 072/074: vínculo da gravação com um rolê (texto da notificação). */
 export type ContextoGravacao = {
   roleId?: string | null;
@@ -35,10 +40,19 @@ export type TelemetriaBufferPlugin = {
   paradaPendente: () => Promise<ParadaPendenteTelemetria>;
   limparParadaPendente: () => Promise<void>;
   statusNotificacoes: () => Promise<{ permitidas: boolean }>;
-  addListener: (
+  /** SPEC 088: para o buffer, troca a notificação e agenda o lembrete. */
+  pausar: (opcoes: { emMs: number; lembreteMs: number }) => Promise<void>;
+  retomar: (opcoes: { emMs: number }) => Promise<void>;
+  pausaPendente: () => Promise<PausaPendenteTelemetria>;
+  limparPausaPendente: () => Promise<void>;
+  addListener(
     evento: "telemetriaParada",
     ouvinte: (evento: EventoTelemetriaParada) => void,
-  ) => Promise<PluginListenerHandle>;
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    evento: "telemetriaPausa",
+    ouvinte: (evento: EventoTelemetriaPausa) => void,
+  ): Promise<PluginListenerHandle>;
 };
 
 const plugin = registerPlugin<TelemetriaBufferPlugin>("TelemetriaBuffer", {
@@ -70,6 +84,53 @@ export const telemetriaBuffer = {
       }),
     ),
   limparParadaPendente: () => silenciar(() => plugin.limparParadaPendente()),
+  pausar: (emMs: number, lembreteMs: number) =>
+    silenciar(() => plugin.pausar({ emMs, lembreteMs })),
+  retomar: (emMs: number) => silenciar(() => plugin.retomar({ emMs })),
+  limparPausaPendente: () => silenciar(() => plugin.limparPausaPendente()),
+  /**
+   * O front é servido pelo site; o app instalado pode ser anterior à SPEC 088 e
+   * não ter `pausar`/`retomar` no plugin nativo. Só quem responde a esta sonda
+   * (método novo, sem efeito colateral) mostra o botão Pausar.
+   */
+  suportaPausa: async (): Promise<boolean> => {
+    try {
+      await plugin.pausaPendente();
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  /** APK sem SPEC 088 responde sem pausa. */
+  pausaPendente: async (): Promise<PausaPendenteTelemetria> => {
+    try {
+      const r = await plugin.pausaPendente();
+      if (r?.pausa !== true) return { pausa: false };
+      return { pausa: true, pausadoEmMs: Number(r.pausadoEmMs) || Date.now() };
+    } catch {
+      return { pausa: false };
+    }
+  },
+  /** Pausa feita pela notificação com a tela aberta. Devolve o "remover". */
+  onPausa: (ouvinte: (evento: EventoTelemetriaPausa) => void): (() => void) => {
+    let handle: PluginListenerHandle | null = null;
+    let removido = false;
+    void plugin
+      .addListener("telemetriaPausa", (evento) => {
+        ouvinte({ pausadoEmMs: Number(evento?.pausadoEmMs) || Date.now() });
+      })
+      .then((h) => {
+        if (removido) void h.remove();
+        else handle = h;
+      })
+      .catch(() => {
+        /* plugin ausente (iOS / web) */
+      });
+    return () => {
+      removido = true;
+      void handle?.remove();
+    };
+  },
   /** APK sem SPEC 074 responde sem parada. */
   paradaPendente: async (): Promise<ParadaPendenteTelemetria> => {
     try {

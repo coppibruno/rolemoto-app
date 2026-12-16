@@ -18,10 +18,29 @@ import {
 import { incorporarBuffer, mesclarComRemoto } from "./aplicar-buffer";
 import type { PontoGps } from "./calcular-metricas";
 import { montarAmostrasConquista } from "./amostras-conquista";
-import { montarAmostrasTrecho } from "./amostras-trecho";
+import { MAX_AMOSTRAS_TRECHO, montarAmostrasTrecho } from "./amostras-trecho";
 import { atualizarCacheConquistas, lerCacheConquistas } from "./cache-conquistas";
 import { telemetriaBuffer } from "./telemetria-buffer";
 import { gerarTracado } from "./tracado";
+import { publicarEstadoGravacao } from "./estado-gravacao";
+import {
+  LEMBRETE_PAUSA_MS,
+  LIMITE_GRAVACAO_MS,
+  concatenarTracados,
+  fecharPausas,
+  gravacaoExpirou,
+  lerEstadoPausa,
+  pausar as pausarEstado,
+  pausasParaPost,
+  retomar as retomarEstado,
+  segmentoDoInstante,
+  separarSegmentos,
+  tempoAtivoSegundos,
+  tempoPausadoSegundos,
+  trechoCortadoPorPausa,
+  type EstadoPausa,
+  type PausaLocal,
+} from "./pausa";
 import {
   TelemetriaGpsErro,
   type ResultadoStopTelemetria,
@@ -40,13 +59,18 @@ type SessaoRemota = {
   iniciadoEm: string;
 };
 
-type SessaoPersistida = SessaoTelemetriaLocal & {
-  ativa: boolean;
-  paradoDesde: number | null;
-  velocidadeAtualKmh: number;
-  velocidadesRecentesKmh?: number[];
-  remota?: SessaoRemota | null;
-};
+type SessaoPersistida = SessaoTelemetriaLocal &
+  EstadoPausa & {
+    ativa: boolean;
+    paradoDesde: number | null;
+    velocidadeAtualKmh: number;
+    velocidadesRecentesKmh?: number[];
+    remota?: SessaoRemota | null;
+    /** SPEC 088: agregados das sessões remotas dos segmentos já fechados. */
+    agregadosAnteriores?: AgregadosRemotos | null;
+    /** SPEC 088 Q16: retomou sem rede; a sessão remota abre quando ela voltar. */
+    remotaPendente?: boolean;
+  };
 
 type AgregadosRemotos = {
   distanciaKm: number;
@@ -141,13 +165,24 @@ const paraSessao = (s: SessaoPersistida): SessaoTelemetriaLocal => ({
   ultimo: s.ultimo,
   tempoMovimentoSegundos: s.tempoMovimentoSegundos,
   roleId: s.roleId ?? null,
+  pausadoEm: s.pausadoEm ?? null,
+  tempoPausadoMs: s.tempoPausadoMs ?? 0,
 });
+
+const publicarEstado = (s: SessaoPersistida | null) =>
+  publicarEstadoGravacao(
+    s?.ativa
+      ? { ativa: true, pausadoEm: s.pausadoEm ?? null, roleId: s.roleId ?? null }
+      : null,
+  );
 
 const lerSessao = async (): Promise<SessaoPersistida | null> => {
   if (memoria) return memoria;
   const { value } = await Preferences.get({ key: KEY_SESSAO });
   if (!value) return null;
-  memoria = JSON.parse(value) as SessaoPersistida;
+  const bruto = JSON.parse(value) as SessaoPersistida;
+  // Sessão gravada antes da SPEC 088 não tem os campos de pausa.
+  memoria = { ...bruto, ...lerEstadoPausa(bruto) };
   return memoria;
 };
 
@@ -169,9 +204,11 @@ const lerResumo = async (): Promise<ResumoTelemetriaPendente | null> => {
   if (!bruto.dados?.pontoInicio || !bruto.dados?.pontoFim) {
     return null;
   }
-  return bruto.paradoPelaNotificacao === true
-    ? { dados: bruto.dados, paradoPelaNotificacao: true }
-    : { dados: bruto.dados };
+  return {
+    dados: bruto.dados,
+    ...(bruto.paradoPelaNotificacao === true ? { paradoPelaNotificacao: true } : {}),
+    ...(bruto.encerradoPorLimite === true ? { encerradoPorLimite: true } : {}),
+  };
 };
 
 const gravarResumo = async (resumo: ResumoTelemetriaPendente | null) => {
@@ -186,13 +223,17 @@ const gravarResumo = async (resumo: ResumoTelemetriaPendente | null) => {
 const salvarResumoMantendoMarcador = async (
   resumo: ResumoTelemetriaPendente,
 ) => {
-  if (resumo.paradoPelaNotificacao === undefined) {
+  if (resumo.paradoPelaNotificacao === undefined && resumo.encerradoPorLimite === undefined) {
     const atual = await lerResumo().catch(() => null);
     if (
-      atual?.paradoPelaNotificacao &&
+      (atual?.paradoPelaNotificacao || atual?.encerradoPorLimite) &&
       atual.dados.iniciadoEm === resumo.dados.iniciadoEm
     ) {
-      await gravarResumo({ ...resumo, paradoPelaNotificacao: true });
+      await gravarResumo({
+        ...resumo,
+        ...(atual.paradoPelaNotificacao ? { paradoPelaNotificacao: true } : {}),
+        ...(atual.encerradoPorLimite ? { encerradoPorLimite: true } : {}),
+      });
       return;
     }
   }
@@ -234,7 +275,27 @@ const incorporarBufferNaSessao = async (
   pontosLidos?: PontoGps[],
 ): Promise<SessaoPersistida> => {
   const pontos = pontosLidos ?? (await telemetriaBuffer.listar());
-  return aplicarEstado(sessao, incorporarBuffer(estadoDe(sessao), pontos));
+  const comBuffer = aplicarEstado(
+    sessao,
+    incorporarBuffer(estadoDe(sessao), pontos, sessao.pausas),
+  );
+  // SPEC 088: pausado, o próximo ponto (depois de retomar) não liga no último.
+  return sessao.pausadoEm !== null
+    ? { ...comBuffer, ultimo: null, paradoDesde: null, velocidadesRecentesKmh: [] }
+    : comBuffer;
+};
+
+/** SPEC 088 Q3: o ponto de outro segmento não soma contra o último. */
+const estadoParaPonto = (sessao: SessaoPersistida, t: number): EstadoCalculo => {
+  const estado = estadoDe(sessao);
+  if (
+    estado.ultimo &&
+    sessao.pausas.length > 0 &&
+    segmentoDoInstante(estado.ultimo.t, sessao.pausas) !== segmentoDoInstante(t, sessao.pausas)
+  ) {
+    return { ...estado, ultimo: null, paradoDesde: null, velocidadesRecentesKmh: [] };
+  }
+  return estado;
 };
 
 const aplicarLocalizacao = async (
@@ -245,11 +306,13 @@ const aplicarLocalizacao = async (
   accuracy: number,
 ) => {
   const sessao = await lerSessao();
-  if (!sessao?.ativa) return;
+  // Ponto atrasado do watcher depois de pausar não entra (Q1).
+  if (!sessao?.ativa || sessao.pausadoEm !== null) return;
   const ponto: PontoGps = { lat, lng, t, speed, accuracy };
   pontosDoCallback.push(ponto);
   retentarCatalogoSePreciso();
-  const proximo = aplicarPonto(estadoDe(sessao), ponto);
+  retentarSessaoRemotaSePreciso(sessao);
+  const proximo = aplicarPonto(estadoParaPonto(sessao, t), ponto);
   await gravarSessao(aplicarEstado(sessao, proximo));
 };
 
@@ -469,13 +532,28 @@ const amostrasDoBuffer = async (pontos: PontoGps[]): Promise<AmostrasDoPasseio> 
   return amostrasTrecho.length > 0 ? { amostras, amostrasTrecho } : { amostras };
 };
 
+type ExtrasPausa = Pick<
+  RoleTelemetriaCreate,
+  "tempoPausadoSegundos" | "pausas" | "tracados"
+>;
+
 const montarDados = (
   sessao: SessaoTelemetriaLocal,
   encerradoEm: string,
   tracado: { polyline: string; velocidades: string },
   amostras: AmostrasDoPasseio,
+  pausas: PausaLocal[] = [],
+  extras: ExtrasPausa = {},
 ): RoleTelemetriaCreate => {
-  const tempoSegundos = tempoParedeSegundos(sessao.iniciadoEm, encerradoEm);
+  // SPEC 088 Q2: com pausas, `tempoSegundos` é só o tempo ativo.
+  const tempoSegundos =
+    pausas.length > 0
+      ? tempoAtivoSegundos(sessao.iniciadoEm, encerradoEm, pausas)
+      : tempoParedeSegundos(sessao.iniciadoEm, encerradoEm);
+  const ultimaPausa = pausas[pausas.length - 1];
+  const fimReserva = ultimaPausa
+    ? { lat: ultimaPausa.lat, lng: ultimaPausa.lng }
+    : sessao.primeiro;
   return {
     ...(sessao.roleId ? { roleId: sessao.roleId } : {}),
     titulo: tituloPadraoTelemetria(encerradoEm),
@@ -492,10 +570,63 @@ const montarDados = (
     iniciadoEm: sessao.iniciadoEm,
     encerradoEm,
     pontoInicio: pontoDe(sessao.primeiro ?? sessao.ultimo),
-    pontoFim: pontoDe(sessao.ultimo ?? sessao.primeiro),
+    pontoFim: pontoDe(sessao.ultimo ?? fimReserva),
     tracado: tracado.polyline,
     tracadoVelocidades: tracado.velocidades,
     ...amostras,
+    ...extras,
+  };
+};
+
+/** Soma os agregados de duas sessões remotas (segmentos diferentes, sem ligar um ao outro). */
+const somarAgregados = (
+  a: AgregadosRemotos | null | undefined,
+  b: AgregadosRemotos | null,
+): AgregadosRemotos | null => {
+  if (!a) return b;
+  if (!b) return a;
+  return {
+    distanciaKm: a.distanciaKm + b.distanciaKm,
+    velocidadeMaxKmh: Math.max(a.velocidadeMaxKmh, b.velocidadeMaxKmh),
+    velocidadeAtualKmh: b.velocidadeAtualKmh,
+    somaVelocidadesKmh: a.somaVelocidadesKmh + b.somaVelocidadesKmh,
+    quantidadeVelocidades: a.quantidadeVelocidades + b.quantidadeVelocidades,
+    tempoMovimentoSegundos: a.tempoMovimentoSegundos + b.tempoMovimentoSegundos,
+    primeiro: a.primeiro ?? b.primeiro,
+    ultimo: b.ultimo ?? a.ultimo,
+  };
+};
+
+/**
+ * SPEC 088: traçado por segmento, `tracado` legado concatenado (Q13) e
+ * trechos A→B sem os cortados por pausa (Q8).
+ */
+const montarComPausas = async (
+  pontos: PontoGps[],
+  pausas: PausaLocal[],
+): Promise<{
+  tracado: { polyline: string; velocidades: string };
+  amostras: AmostrasDoPasseio;
+  extras: ExtrasPausa;
+}> => {
+  const segmentos = separarSegmentos(pontos, pausas);
+  const tracados = segmentos
+    .map(gerarTracado)
+    .filter((t) => t.polyline.length > 0)
+    .map((t) => ({ tracado: t.polyline, velocidades: t.velocidades }));
+  const base = await amostrasDoBuffer(pontos);
+  const porSegmento = (
+    await Promise.all(segmentos.map((seg) => amostrasDoBuffer(seg)))
+  ).flatMap((a) => a.amostrasTrecho ?? []);
+  const amostrasTrecho = porSegmento
+    .filter((a) => !trechoCortadoPorPausa(a, pausas))
+    .slice(0, MAX_AMOSTRAS_TRECHO);
+  return {
+    tracado: concatenarTracados(tracados),
+    amostras: amostrasTrecho.length > 0
+      ? { amostras: base.amostras, amostrasTrecho }
+      : { amostras: base.amostras },
+    extras: { tracados },
   };
 };
 
@@ -507,6 +638,8 @@ const limparBufferNativo = async () => {
 type OpcoesEncerrar = {
   encerradoEm?: string;
   paradoPelaNotificacao?: boolean;
+  /** SPEC 088 Q5: bateu os 7 dias. */
+  encerradoPorLimite?: boolean;
 };
 
 /** Caminho único de "Parar" (tela ou notificação): gera o resumo pendente. */
@@ -517,8 +650,14 @@ const encerrarSessao = async (
   try {
     await BackgroundGeolocation.stop();
   } catch (erro) {
-    // Parado pela notificação o nativo já encerrou o watcher.
-    if (!opcoes.paradoPelaNotificacao) throw erro;
+    // Parado pela notificação (ou pausado: SPEC 088) o watcher já não roda.
+    if (
+      !opcoes.paradoPelaNotificacao &&
+      !opcoes.encerradoPorLimite &&
+      sessao.pausadoEm === null
+    ) {
+      throw erro;
+    }
   } finally {
     callbackAnexado = false;
   }
@@ -526,10 +665,12 @@ const encerrarSessao = async (
   const pontosBuffer = juntarComCallback(await telemetriaBuffer.listar());
   const comBuffer = await incorporarBufferNaSessao(sessao, pontosBuffer);
 
-  const remoto =
+  const remoto = somarAgregados(
+    comBuffer.agregadosAnteriores,
     comBuffer.remota != null
       ? await buscarAgregadosRemotos(comBuffer.remota)
-      : null;
+      : null,
+  );
 
   if (comBuffer.remota) {
     await encerrarSessaoRemota(comBuffer.remota);
@@ -554,22 +695,171 @@ const encerrarSessao = async (
     mesclarComRemoto(estadoDe(comBuffer), estadoRemoto),
   );
   const encerradoEm = opcoes.encerradoEm ?? new Date().toISOString();
+  const encerradoMs = Date.parse(encerradoEm);
   const local = paraSessao({ ...mesclada, ativa: false, remota: null });
-  const dados = montarDados(
-    local,
-    encerradoEm,
-    gerarTracado(pontosBuffer),
-    await amostrasDoBuffer(pontosBuffer),
+  // Pausa aberta fecha no encerramento; pausa depois dele (limite) some.
+  const pausas = fecharPausas(
+    comBuffer.pausas.filter((p) => p.inicio < encerradoMs),
+    encerradoMs,
   );
-  await gravarResumo(
-    opcoes.paradoPelaNotificacao
-      ? { dados, paradoPelaNotificacao: true }
-      : { dados },
-  );
+  let dados: RoleTelemetriaCreate;
+  if (pausas.length === 0) {
+    dados = montarDados(
+      local,
+      encerradoEm,
+      gerarTracado(pontosBuffer),
+      await amostrasDoBuffer(pontosBuffer),
+    );
+  } else {
+    const montado = await montarComPausas(pontosBuffer, pausas);
+    dados = montarDados(local, encerradoEm, montado.tracado, montado.amostras, pausas, {
+      ...montado.extras,
+      tempoPausadoSegundos: tempoPausadoSegundos(encerradoEm, pausas),
+      pausas: pausasParaPost(pausas, encerradoMs),
+    });
+  }
+  await gravarResumo({
+    dados,
+    ...(opcoes.paradoPelaNotificacao ? { paradoPelaNotificacao: true } : {}),
+    ...(opcoes.encerradoPorLimite ? { encerradoPorLimite: true } : {}),
+  });
   await gravarSessao(null);
+  publicarEstado(null);
   limparPontosCallback();
   await limparBufferNativo();
   return { sessao: local, encerradoEm, dados };
+};
+
+// ------------------------------------------------------------ SPEC 088
+
+/** QA (PZ4): `localStorage["rolemoto.debug.lembretePausaMs"]` encurta o lembrete. */
+const lembretePausaMs = (): number => {
+  try {
+    const debug = Number(localStorage.getItem("rolemoto.debug.lembretePausaMs"));
+    if (Number.isFinite(debug) && debug >= 10_000) return debug;
+  } catch {
+    /* sem storage */
+  }
+  return LEMBRETE_PAUSA_MS;
+};
+
+/** §5.4: o grupo vê "Pausado". Best-effort: a 1ª posição depois de retomar já limpa. */
+const avisarComboioPausa = async (roleId: string | null | undefined, pausado: boolean) => {
+  if (!roleId) return;
+  try {
+    const tokenAuth = await auth.currentUser?.getIdToken();
+    if (!tokenAuth) return;
+    await comTimeout(
+      fetch(`${functionsApiUrl}/roles/${encodeURIComponent(roleId)}/comboio/pausa`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${tokenAuth}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ pausado }),
+      }),
+      TIMEOUT_SESSAO_MS,
+    );
+  } catch {
+    /* sem rede: o comboio mostra "sem sinal" até voltar */
+  }
+};
+
+/**
+ * Pausa no estado do JS. O GPS (Capgo e buffer) já foi parado por quem chama.
+ * Fecha a sessão remota do segmento guardando os agregados dela (Q4).
+ */
+const aplicarPausa = async (
+  sessao: SessaoPersistida,
+  emMs: number,
+): Promise<SessaoPersistida> => {
+  const pontos = juntarComCallback(await telemetriaBuffer.listar()).filter((p) => p.t <= emMs);
+  const comBuffer = await incorporarBufferNaSessao(sessao, pontos);
+  let agregadosAnteriores = comBuffer.agregadosAnteriores ?? null;
+  if (comBuffer.remota) {
+    agregadosAnteriores = somarAgregados(
+      agregadosAnteriores,
+      await buscarAgregadosRemotos(comBuffer.remota),
+    );
+    await encerrarSessaoRemota(comBuffer.remota);
+  }
+  const ultimoPonto = pontos.length > 0 ? pontos[pontos.length - 1] : null;
+  const pausada = pausarEstado(
+    { ...comBuffer, remota: null, remotaPendente: false, agregadosAnteriores },
+    emMs,
+    ultimoPonto ?? comBuffer.ultimo,
+  );
+  await gravarSessao(pausada);
+  publicarEstado(pausada);
+  void avisarComboioPausa(pausada.roleId, true);
+  return pausada;
+};
+
+let processandoPausa: Promise<void> | null = null;
+
+/** "Pausar" pela notificação (Android): o nativo já parou o GPS; o JS registra. */
+const processarPausaPendente = (): Promise<void> => {
+  processandoPausa ??= (async () => {
+    const pendente = await telemetriaBuffer.pausaPendente();
+    if (!pendente.pausa) return;
+    const sessao = await lerSessao();
+    if (sessao?.ativa && sessao.pausadoEm === null) {
+      callbackAnexado = false;
+      await aplicarPausa(sessao, pendente.pausadoEmMs ?? Date.now());
+    }
+    await telemetriaBuffer.limparPausaPendente();
+  })().finally(() => {
+    processandoPausa = null;
+  });
+  return processandoPausa;
+};
+
+let ultimaTentativaRemotaMs = 0;
+let abrindoRemota = false;
+
+/**
+ * Q16: retomou sem rede. Com o primeiro ponto depois que a rede volta, abre a
+ * sessão remota e reinicia o watcher com a url (o Capgo não troca a url de um
+ * watcher vivo). O buffer nativo segue gravando no meio.
+ */
+const retentarSessaoRemotaSePreciso = (sessao: SessaoPersistida) => {
+  if (!sessao.remotaPendente || abrindoRemota) return;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+  if (Date.now() - ultimaTentativaRemotaMs < RETENTAR_CATALOGO_MS) return;
+  abrindoRemota = true;
+  ultimaTentativaRemotaMs = Date.now();
+  void (async () => {
+    try {
+      const remota = await abrirSessaoRemota(sessao.roleId ?? null);
+      if (!remota) return;
+      const atual = await lerSessao();
+      if (!atual?.ativa || atual.pausadoEm !== null) {
+        await encerrarSessaoRemota(remota);
+        return;
+      }
+      await gravarSessao({ ...atual, remota, remotaPendente: false });
+      try {
+        await BackgroundGeolocation.stop();
+      } catch {
+        /* já parado */
+      }
+      callbackAnexado = false;
+      await anexarCallback(remota);
+    } catch {
+      /* tenta de novo no próximo ponto */
+    } finally {
+      abrindoRemota = false;
+    }
+  })();
+};
+
+/** Q4/Q5: passou dos 7 dias corridos → vira resumo pendente sozinha. */
+const encerrarSeExpirou = async (sessao: SessaoPersistida): Promise<boolean> => {
+  if (!gravacaoExpirou(sessao.iniciadoEm, Date.now())) return false;
+  await telemetriaBuffer.encerrarNotificacao();
+  const limite = new Date(Date.parse(sessao.iniciadoEm) + LIMITE_GRAVACAO_MS).toISOString();
+  await encerrarSessao(sessao, { encerradoEm: limite, encerradoPorLimite: true });
+  return true;
 };
 
 let processandoParada: Promise<boolean> | null = null;
@@ -616,15 +906,31 @@ export const nativeAdapter: TelemetriaGpsAdapter = {
 
   getSession: async () => {
     try {
+      await processarPausaPendente();
+    } catch {
+      /* aplica na próxima abertura */
+    }
+    try {
       await processarParadaPendente();
     } catch {
       /* sem resumo agora: tenta de novo na próxima abertura */
     }
     const sessao = await lerSessao();
-    if (!sessao?.ativa) return null;
+    if (!sessao?.ativa) {
+      publicarEstado(null);
+      return null;
+    }
+    try {
+      if (await encerrarSeExpirou(sessao)) return null;
+    } catch {
+      /* segue gravando; tenta de novo na próxima abertura */
+    }
     const comBuffer = await incorporarBufferNaSessao(sessao);
     await gravarSessao(comBuffer);
+    publicarEstado(comBuffer);
+    // Android: refaz a notificação de pausa (reinício). iOS: não liga o GPS pausado.
     await telemetriaBuffer.garantir();
+    if (comBuffer.pausadoEm !== null) return paraSessao(comBuffer);
     if (!callbackAnexado) {
       try {
         await anexarCallback(comBuffer.remota);
@@ -663,6 +969,9 @@ export const nativeAdapter: TelemetriaGpsAdapter = {
 
     const iniciado: SessaoPersistida = {
       ...estadoCalculoInicial(),
+      ...lerEstadoPausa({}),
+      agregadosAnteriores: null,
+      remotaPendente: false,
       sessaoId: novoSessaoId(),
       iniciadoEm: new Date().toISOString(),
       ativa: true,
@@ -697,10 +1006,82 @@ export const nativeAdapter: TelemetriaGpsAdapter = {
       throw erro;
     }
 
+    publicarEstado(comRemota);
     return paraSessao(comRemota);
   },
 
+  pausar: async () => {
+    await processarPausaPendente().catch(() => undefined);
+    const sessao = await lerSessao();
+    if (!sessao?.ativa) {
+      throw new TelemetriaGpsErro("sem_sessao", "Nenhuma gravação ativa.");
+    }
+    if (sessao.pausadoEm !== null) return paraSessao(sessao);
+    const agora = Date.now();
+    try {
+      // Q1/Q11: desliga o GPS de verdade (some o FGS no Android e a barra azul no iOS).
+      await BackgroundGeolocation.stop();
+    } catch {
+      /* watcher já parado */
+    } finally {
+      callbackAnexado = false;
+    }
+    await telemetriaBuffer.pausar(agora, lembretePausaMs());
+    return paraSessao(await aplicarPausa(sessao, agora));
+  },
+
+  retomar: async () => {
+    await processarPausaPendente().catch(() => undefined);
+    const sessao = await lerSessao();
+    if (!sessao?.ativa) {
+      throw new TelemetriaGpsErro("sem_sessao", "Nenhuma gravação ativa.");
+    }
+    if (await encerrarSeExpirou(sessao)) return null;
+    if (sessao.pausadoEm === null) return paraSessao(sessao);
+
+    // Q16: permissão revogada na pausa → o mesmo aviso do play.
+    await exigirBackground();
+    iniciarRenovacaoCatalogo();
+    const agora = Date.now();
+    const retomada: SessaoPersistida = {
+      ...retomarEstado(sessao, agora),
+      remota: null,
+      remotaPendente: false,
+    };
+    await gravarSessao(retomada);
+    await telemetriaBuffer.retomar(agora);
+
+    const remota = await abrirSessaoRemota(retomada.roleId ?? null);
+    const comRemota: SessaoPersistida = {
+      ...((await lerSessao()) ?? retomada),
+      remota,
+      remotaPendente: remota === null,
+    };
+    await gravarSessao(comRemota);
+    try {
+      await anexarCallback(remota);
+    } catch (erro) {
+      // Sem o watcher: volta a pausar para não fingir que está gravando.
+      if (remota) await encerrarSessaoRemota(remota);
+      await telemetriaBuffer.pausar(agora, lembretePausaMs());
+      await gravarSessao({ ...comRemota, ...pausarEstado(comRemota, agora, comRemota.ultimo), remota: null });
+      throw erro;
+    }
+    publicarEstado(comRemota);
+    return paraSessao(comRemota);
+  },
+
+  suportaPausa: () => telemetriaBuffer.suportaPausa(),
+
+  onPausaExterna: (ouvinte) =>
+    telemetriaBuffer.onPausa(() => {
+      void processarPausaPendente()
+        .catch(() => undefined)
+        .then(() => ouvinte(true));
+    }),
+
   stop: async (): Promise<ResultadoStopTelemetria> => {
+    await processarPausaPendente().catch(() => undefined);
     await processarParadaPendente();
     const sessao = await lerSessao();
     if (!sessao?.ativa) {

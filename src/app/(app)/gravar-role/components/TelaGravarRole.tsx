@@ -141,8 +141,12 @@ export const TelaGravarRole = () => {
         {g.fase === "gravando" && g.iniciadoEm ? (
           <PainelGravacaoAtiva
             iniciadoEm={g.iniciadoEm}
+            pausadoEm={g.pausadoEm}
+            tempoPausadoMs={g.tempoPausadoMs}
             ocupado={g.ocupado}
             onEncerrar={() => void finalizar()}
+            onPausar={g.podePausar ? () => void g.pausar() : undefined}
+            onRetomar={g.podePausar ? () => void g.retomar() : undefined}
           />
         ) : null}
 

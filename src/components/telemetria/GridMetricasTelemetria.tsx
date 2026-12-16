@@ -3,6 +3,10 @@ import {
   formatarDuracao,
   formatarVelocidade,
 } from "@/lib/telemetria/formatar-telemetria";
+import {
+  formatarQuantidadePausas,
+  formatarTempoPausado,
+} from "@/lib/telemetria/pausa";
 import styles from "./telemetria.module.css";
 
 type Props = {
@@ -10,6 +14,9 @@ type Props = {
   tempoSegundos: number;
   velocidadeMaxKmh: number;
   velocidadeMediaKmh: number;
+  /** SPEC 088: só aparece com pausa. */
+  tempoPausadoSegundos?: number;
+  quantidadePausas?: number;
 };
 
 const itens = (props: Props) => [
@@ -20,7 +27,7 @@ const itens = (props: Props) => [
     icone: "straighten",
   },
   {
-    rotulo: "Tempo total",
+    rotulo: (props.tempoPausadoSegundos ?? 0) > 0 ? "Tempo ativo" : "Tempo total",
     valor: formatarDuracao(props.tempoSegundos),
     unidade: "",
     icone: "schedule",
@@ -37,6 +44,20 @@ const itens = (props: Props) => [
     unidade: "KM/H",
     icone: "shutter_speed",
   },
+  // SPEC 088 Q14: "Pausado: 14h 10min (3 pausas)".
+  ...((props.tempoPausadoSegundos ?? 0) > 0
+    ? [
+        {
+          rotulo: "Pausado",
+          // Tempo no número; "3 pausas" na unidade (cabe em uma linha).
+          valor: formatarTempoPausado(props.tempoPausadoSegundos ?? 0),
+          unidade: formatarQuantidadePausas(
+            Math.max(1, props.quantidadePausas ?? 0),
+          ).toUpperCase(),
+          icone: "pause_circle",
+        },
+      ]
+    : []),
 ];
 
 export const GridMetricasTelemetria = (props: Props) => {

@@ -1,6 +1,7 @@
 /** SPEC 072 — comboio (espelho de `functions/src/types/comboio.ts`). */
 
-export type EstadoItemComboio = "ok" | "sem_sinal";
+/** SPEC 088: `pausado` = piloto pausou a gravação (fica no mapa, sem alerta). */
+export type EstadoItemComboio = "ok" | "sem_sinal" | "pausado";
 
 export type PessoaComboio = {
   uid: string;

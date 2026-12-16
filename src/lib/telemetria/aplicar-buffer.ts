@@ -1,8 +1,5 @@
-import {
-  processarPontos,
-  type EstadoCalculo,
-  type PontoGps,
-} from "./calcular-metricas";
+import type { EstadoCalculo, PontoGps } from "./calcular-metricas";
+import { processarComPausas, type PausaLocal } from "./pausa";
 
 const remotoTemDados = (remoto: EstadoCalculo): boolean =>
   remoto.distanciaKm > 0 ||
@@ -41,12 +38,14 @@ const preferirMaisDistancia = (
   };
 };
 
+/** SPEC 088: com `pausas`, cada segmento é processado sozinho e somado. */
 export const incorporarBuffer = (
   local: EstadoCalculo,
   pontos: PontoGps[],
+  pausas: PausaLocal[] = [],
 ): EstadoCalculo => {
   if (pontos.length === 0) return local;
-  return preferirMaisDistancia(local, processarPontos(pontos));
+  return preferirMaisDistancia(local, processarComPausas(pontos, pausas));
 };
 
 export const mesclarComRemoto = (

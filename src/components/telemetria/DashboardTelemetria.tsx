@@ -2,7 +2,11 @@ import {
   formatarConclusaoTelemetria,
 } from "@/lib/telemetria/formatar-telemetria";
 import type { MedalhaTelemetria } from "@/types/conquista";
-import type { PontoTelemetria } from "@/types/role-telemetria";
+import type {
+  PausaTelemetria,
+  PontoTelemetria,
+  TracadoSegmento,
+} from "@/types/role-telemetria";
 import { GridMetricasTelemetria } from "./GridMetricasTelemetria";
 import { MapaPontosAB } from "./MapaPontosAB";
 import styles from "./telemetria.module.css";
@@ -18,6 +22,10 @@ type Props = {
   pontoFim: PontoTelemetria;
   tracado?: string;
   tracadoVelocidades?: string;
+  /** SPEC 088. */
+  tracados?: TracadoSegmento[];
+  pausas?: PausaTelemetria[];
+  tempoPausadoSegundos?: number;
   medalhas?: MedalhaTelemetria[];
   onTocarMedalha?: (indice: number) => void;
   tituloEditavel?: {
@@ -37,6 +45,9 @@ export const DashboardTelemetria = ({
   pontoFim,
   tracado,
   tracadoVelocidades,
+  tracados,
+  pausas,
+  tempoPausadoSegundos,
   medalhas,
   onTocarMedalha,
   tituloEditavel,
@@ -73,6 +84,8 @@ export const DashboardTelemetria = ({
         distanciaKm={distanciaKm}
         tracado={tracado}
         tracadoVelocidades={tracadoVelocidades}
+        tracados={tracados}
+        pausas={pausas}
         medalhas={medalhas}
         onTocarMedalha={onTocarMedalha}
       />
@@ -81,6 +94,8 @@ export const DashboardTelemetria = ({
         tempoSegundos={tempoSegundos}
         velocidadeMaxKmh={velocidadeMaxKmh}
         velocidadeMediaKmh={velocidadeMediaKmh}
+        tempoPausadoSegundos={tempoPausadoSegundos}
+        quantidadePausas={pausas?.length ?? 0}
       />
     </section>
   );

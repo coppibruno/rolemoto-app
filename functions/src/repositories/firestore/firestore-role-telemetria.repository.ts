@@ -3,10 +3,12 @@ import {FieldValue} from "firebase-admin/firestore";
 import {firestore} from "../../lib/firebase-admin";
 import type {MedalhaTelemetria, NovidadeMedalha} from "../../types/conquista";
 import type {
+  PausaTelemetria,
   PontoTelemetria,
   RoleTelemetria,
   RoleTelemetriaNovo,
   RoleTelemetriaPatch,
+  TracadoSegmento,
 } from "../../types/role-telemetria";
 import type {RoleTelemetriaRepository} from "../interfaces/role-telemetria.repository";
 import {toIso, toTimestamp} from "./mapper";
@@ -89,8 +91,41 @@ const toMedalhas = (valor: unknown): MedalhaTelemetria[] =>
     valor.map(toMedalha).filter((m): m is MedalhaTelemetria => m !== null) :
     [];
 
+const toPausas = (valor: unknown): PausaTelemetria[] | undefined => {
+  if (!Array.isArray(valor)) return undefined;
+  return valor
+    .filter((p): p is Record<string, unknown> => !!p && typeof p === "object")
+    .map((p) => ({
+      inicioEm: toIso(p.inicioEm),
+      fimEm: toIso(p.fimEm),
+      lat: Number(p.lat ?? 0),
+      lng: Number(p.lng ?? 0),
+    }));
+};
+
+const toTracados = (valor: unknown): TracadoSegmento[] | undefined => {
+  if (!Array.isArray(valor)) return undefined;
+  return valor
+    .filter((t): t is Record<string, unknown> => !!t && typeof t === "object")
+    .map((t) => ({tracado: String(t.tracado ?? ""), velocidades: String(t.velocidades ?? "")}));
+};
+
+/** SPEC 088: só aparecem em rolês gravados com pausa. */
+const camposPausa = (data: Record<string, unknown>) => {
+  const pausas = toPausas(data.pausas);
+  const tracados = toTracados(data.tracados);
+  return {
+    ...(typeof data.tempoPausadoSegundos === "number" ?
+      {tempoPausadoSegundos: data.tempoPausadoSegundos} :
+      {}),
+    ...(pausas ? {pausas} : {}),
+    ...(tracados ? {tracados} : {}),
+  };
+};
+
 const toDoc = (snap: DocumentSnapshot): RoleTelemetria => ({
   ...toResumo(snap),
+  ...camposPausa(snap.data() ?? {}),
   tracado: String(snap.data()?.tracado ?? ""),
   tracadoVelocidades: String(snap.data()?.tracadoVelocidades ?? ""),
   medalhas: toMedalhas(snap.data()?.medalhas),
@@ -125,6 +160,19 @@ implements RoleTelemetriaRepository {
       publica: dados.publica,
       fotosUrls: dados.fotosUrls,
       roleId: dados.roleId ?? null,
+      ...(dados.tempoPausadoSegundos !== undefined ?
+        {tempoPausadoSegundos: dados.tempoPausadoSegundos} :
+        {}),
+      ...(dados.pausas ?
+        {
+          pausas: dados.pausas.map((p) => ({
+            ...p,
+            inicioEm: toTimestamp(p.inicioEm),
+            fimEm: toTimestamp(p.fimEm),
+          })),
+        } :
+        {}),
+      ...(dados.tracados ? {tracados: dados.tracados} : {}),
       medalhas: [],
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),

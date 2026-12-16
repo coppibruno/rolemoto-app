@@ -38,13 +38,17 @@ export type PropsMapaEstatico = {
   trajeto?: PontoLatLng[];
   /**
    * Cor de cada segmento do trajeto (length = trajeto.length - 1).
-   * Só o mapa Google interativo usa; OSM/estático ignora e segue laranja.
+   * Só o mapa Google interativo usa; OSM/estático ignora e segue laranja,
+   * exceto `COR_SEM_LINHA`, que corta o caminho nos dois (SPEC 088).
    */
   trajetoCores?: string[];
   /** Toque no caminho (ponto clicado; o pai resolve o vértice). */
   onTocarTrajeto?: (ponto: PontoLatLng) => void;
   "aria-label"?: string;
 };
+
+/** SPEC 088: aresta que não se desenha (pausa: retomou em outro lugar). */
+export const COR_SEM_LINHA = "transparent";
 
 type TileInfo = { key: string; z: number; x: number; y: number; left: number; top: number };
 
@@ -61,8 +65,8 @@ type Layout = {
     icone?: string;
     nomeAcessivel?: string;
   }>;
-  /** Atributo `points` do `<polyline>`; "" sem trajeto. */
-  trajetoPx: string;
+  /** Atributo `points` de cada `<polyline>` (um por segmento); vazio sem trajeto. */
+  trajetoPx: string[];
   /** Pixels dos vértices do trajeto (hit-test do toque). */
   trajetoPontosPx: Array<{ left: number; top: number }>;
 };
@@ -73,6 +77,7 @@ const layoutMapa = (
   width: number,
   height: number,
   zoomFixo?: number,
+  cores?: string[],
 ): Layout | null => {
   if (width <= 0 || height <= 0 || marcadores.length === 0) return null;
 
@@ -133,12 +138,20 @@ const layoutMapa = (
           return { left: g.x - origemX, top: g.y - origemY };
         })
       : [];
+  // Corta o caminho nas arestas `COR_SEM_LINHA` (pausas).
+  const partes: Array<Array<{ left: number; top: number }>> = [];
+  trajetoPontosPx.forEach((p, i) => {
+    if (i === 0 || cores?.[i - 1] === COR_SEM_LINHA) partes.push([p]);
+    else partes[partes.length - 1].push(p);
+  });
   const trajetoPx =
     trajetoPontosPx.length >= 2
-      ? trajetoPontosPx
-          .map((p) => `${p.left.toFixed(1)},${p.top.toFixed(1)}`)
-          .join(" ")
-      : "";
+      ? partes
+          .filter((parte) => parte.length >= 2)
+          .map((parte) =>
+            parte.map((p) => `${p.left.toFixed(1)},${p.top.toFixed(1)}`).join(" "),
+          )
+      : [];
 
   return {
     zoom,
@@ -159,6 +172,7 @@ export const MapaEstatico = ({
   className,
   ligarMarcadores = false,
   trajeto = SEM_TRAJETO,
+  trajetoCores,
   onTocarTrajeto,
   "aria-label": ariaLabel = "Mapa",
 }: PropsMapaEstatico) => {
@@ -178,12 +192,12 @@ export const MapaEstatico = ({
   }, [host]);
 
   const layout = useMemo(
-    () => layoutMapa(marcadores, trajeto, tamanho.w, tamanho.h, zoom),
-    [marcadores, trajeto, tamanho.w, tamanho.h, zoom],
+    () => layoutMapa(marcadores, trajeto, tamanho.w, tamanho.h, zoom, trajetoCores),
+    [marcadores, trajeto, tamanho.w, tamanho.h, zoom, trajetoCores],
   );
 
   const linha =
-    ligarMarcadores && layout && !layout.trajetoPx && layout.marcadoresPx.length >= 2
+    ligarMarcadores && layout && layout.trajetoPx.length === 0 && layout.marcadoresPx.length >= 2
       ? {
           x1: layout.marcadoresPx[0].left,
           y1: layout.marcadoresPx[0].top,
@@ -193,7 +207,7 @@ export const MapaEstatico = ({
       : null;
 
   const trajetoClicavel =
-    Boolean(onTocarTrajeto) && trajeto.length >= 2 && Boolean(layout?.trajetoPx);
+    Boolean(onTocarTrajeto) && trajeto.length >= 2 && (layout?.trajetoPx.length ?? 0) > 0;
   const interativo =
     marcadores.some((m) => m.icone && m.onToque) || trajetoClicavel;
 
@@ -259,25 +273,29 @@ export const MapaEstatico = ({
               />
             </svg>
           ) : null}
-          {layout.trajetoPx ? (
+          {layout.trajetoPx.length > 0 ? (
             <svg className={styles.overlaySvg} aria-hidden>
-              <polyline
-                points={layout.trajetoPx}
-                fill="none"
-                stroke="#121316"
-                strokeWidth={6}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                opacity={0.45}
-              />
-              <polyline
-                points={layout.trajetoPx}
-                fill="none"
-                stroke="#f97316"
-                strokeWidth={3.5}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
+              {layout.trajetoPx.map((pontos, i) => (
+                <g key={i}>
+                  <polyline
+                    points={pontos}
+                    fill="none"
+                    stroke="#121316"
+                    strokeWidth={6}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    opacity={0.45}
+                  />
+                  <polyline
+                    points={pontos}
+                    fill="none"
+                    stroke="#f97316"
+                    strokeWidth={3.5}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </g>
+              ))}
             </svg>
           ) : null}
           {layout.marcadoresPx.map((m, i) => {

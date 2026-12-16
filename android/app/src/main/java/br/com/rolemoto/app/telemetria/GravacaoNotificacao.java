@@ -1,6 +1,7 @@
 package br.com.rolemoto.app.telemetria;
 
 import android.app.ActivityManager;
+import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -15,8 +16,10 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
@@ -35,6 +38,19 @@ final class GravacaoNotificacao {
     static final String ACAO_PARAR = "br.com.rolemoto.app.telemetria.PARAR";
     static final String ACAO_CONFIRMAR = "br.com.rolemoto.app.telemetria.CONFIRMAR_PARAR";
     static final String ACAO_CONTINUAR = "br.com.rolemoto.app.telemetria.CONTINUAR";
+    /** SPEC 088: pausa pela notificação (funciona sem WebView). */
+    static final String ACAO_PAUSAR = "br.com.rolemoto.app.telemetria.PAUSAR";
+    /** SPEC 088 Q5: alarme do lembrete de pausa longa. */
+    static final String ACAO_LEMBRETE = "br.com.rolemoto.app.telemetria.LEMBRETE_PAUSA";
+
+    static final String CANAL_LEMBRETE_ID = "rolemoto_gravacao_lembrete";
+    private static final String CANAL_LEMBRETE_NOME = "Lembrete de rolê pausado";
+    /** Sem FGS durante a pausa: id próprio, que o fim do serviço do Capgo não apaga. */
+    private static final int ID_PAUSA = 28352;
+    private static final int ID_LEMBRETE = 28353;
+    /** SPEC 088 Q5: 12 h. O JS pode mandar outro valor (teste com constante reduzida). */
+    static final long LEMBRETE_PAUSA_MS = 12L * 60L * 60L * 1000L;
+    private static final long INTERVALO_TEXTO_PAUSA_MS = 60_000L;
 
     private static final String SERVICO_CAPGO = "com.capgo.capacitor_background_geolocation.BackgroundGeolocationService";
     private static final String PREFS_CAPGO = "CapgoBackgroundGeolocationWatcher";
@@ -42,6 +58,8 @@ final class GravacaoNotificacao {
     private static final int ID_NOTIFICACAO_CAPGO_PADRAO = 28351;
 
     private static final String URL_ABRIR = "https://www.rolemoto.com.br/gravar-role";
+    /** SPEC 088: Retomar precisa do JS (GPS, sessão remota): abre a tela, que retoma. */
+    private static final String URL_RETOMAR = URL_ABRIR + "?retomar=1";
 
     private static final String PREFS = "rolemoto_gravacao_notificacao";
     private static final String K_ATIVO = "ativo";
@@ -51,6 +69,11 @@ final class GravacaoNotificacao {
     private static final String K_PARADA_PENDENTE = "paradaPendente";
     private static final String K_PARADO_EM = "paradoEmMs";
     private static final String K_ORIGEM = "origem";
+    private static final String K_PAUSADO_EM = "pausadoEmMs";
+    private static final String K_TEMPO_PAUSADO = "tempoPausadoMs";
+    private static final String K_PAUSAS = "pausas";
+    private static final String K_PAUSA_PENDENTE = "pausaPendente";
+    private static final String K_LEMBRETE_MS = "lembretePausaMs";
 
     static final long INTERVALO_TEXTO_MS = 30_000L;
     private static final long INTERVALO_ESPERA_SERVICO_MS = 1_000L;
@@ -78,6 +101,8 @@ final class GravacaoNotificacao {
     private static double ultLng = Double.NaN;
     private static long ultT;
     private static long ultGpsT;
+    /** [início, fim] das pausas (fim = MAX_VALUE se aberta): a distância não cruza uma pausa. */
+    private static long[][] pausasCache = new long[0][];
 
     private static final Runnable tick = new Runnable() {
         @Override
@@ -114,8 +139,13 @@ final class GravacaoNotificacao {
             .putBoolean(K_PARADA_PENDENTE, false)
             .remove(K_PARADO_EM)
             .remove(K_ORIGEM)
+            .remove(K_PAUSADO_EM)
+            .remove(K_TEMPO_PAUSADO)
+            .remove(K_PAUSAS)
+            .remove(K_PAUSA_PENDENTE)
             .apply();
         criarCanal(app);
+        cancelarLembrete(app);
         executar(app, () -> {
             zerarDistancia();
             confirmando = false;
@@ -134,11 +164,20 @@ final class GravacaoNotificacao {
             return;
         }
         criarCanal(app);
+        if (pausado(app)) {
+            // Reinício do celular apaga alarme e notificação: refaz os dois.
+            SharedPreferences p = prefs(app);
+            long lembreteEm = p.getLong(K_PAUSADO_EM, 0L) + p.getLong(K_LEMBRETE_MS, LEMBRETE_PAUSA_MS);
+            if (lembreteEm > System.currentTimeMillis()) {
+                agendarLembrete(app, lembreteEm);
+            }
+        }
         executar(app, () -> {
             if (confirmando) {
                 return;
             }
             tentativasServico = 0;
+            ultimoTextoMs = 0;
             handler.removeCallbacks(tick);
             handler.post(tick);
         });
@@ -159,13 +198,177 @@ final class GravacaoNotificacao {
     /** Fim normal (pela tela) ou rollback: some a notificação e para os ticks. */
     static void encerrar(Context context) {
         Context app = context.getApplicationContext();
-        prefs(app).edit().putBoolean(K_ATIVO, false).apply();
+        prefs(app).edit().putBoolean(K_ATIVO, false).remove(K_PAUSADO_EM).remove(K_PAUSA_PENDENTE).apply();
+        cancelarLembrete(app);
         executar(app, () -> {
             handler.removeCallbacks(tick);
             handler.removeCallbacks(voltarAoNormal);
             confirmando = false;
             cancelar(app);
+            cancelarId(app, ID_PAUSA);
         });
+    }
+
+    // ------------------------------------------------ SPEC 088 (pausa)
+
+    static boolean pausado(Context context) {
+        return prefs(context.getApplicationContext()).getLong(K_PAUSADO_EM, 0L) > 0;
+    }
+
+    static long pausadoEm(Context context) {
+        return prefs(context.getApplicationContext()).getLong(K_PAUSADO_EM, 0L);
+    }
+
+    /**
+     * Pausa: para o GPS (listener do buffer e, pela notificação, o FGS do
+     * Capgo), troca a notificação pela de pausa e agenda o lembrete.
+     *
+     * @param pelaNotificacao sem o JS: deixa a pausa pendente e avisa a tela, se viva.
+     */
+    static void pausar(Context context, long emMs, long lembreteMs, boolean pelaNotificacao) {
+        Context app = context.getApplicationContext();
+        SharedPreferences p = prefs(app);
+        if (!p.getBoolean(K_ATIVO, false) || p.getLong(K_PAUSADO_EM, 0L) > 0) {
+            return;
+        }
+        long quando = emMs > 0 ? emMs : System.currentTimeMillis();
+        long lembrete = lembreteMs > 0 ? lembreteMs : p.getLong(K_LEMBRETE_MS, LEMBRETE_PAUSA_MS);
+        TelemetriaBufferStore.parar();
+        p
+            .edit()
+            .putLong(K_PAUSADO_EM, quando)
+            .putLong(K_LEMBRETE_MS, lembrete)
+            .putBoolean(K_PAUSA_PENDENTE, pelaNotificacao)
+            .commit();
+        if (pelaNotificacao) {
+            pararServicoLocalizacao(app);
+        }
+        criarCanal(app);
+        agendarLembrete(app, quando + lembrete);
+        executar(app, () -> {
+            handler.removeCallbacks(tick);
+            handler.removeCallbacks(voltarAoNormal);
+            confirmando = false;
+            cancelar(app);
+            ultimoTextoMs = 0;
+            postar(app, true);
+            handler.postDelayed(tick, INTERVALO_TEXTO_PAUSA_MS);
+        });
+        if (pelaNotificacao) {
+            TelemetriaBufferPlugin.emitirPausa(quando);
+        }
+    }
+
+    /** Retomar (sempre pelo JS): fecha a pausa, volta o listener e a notificação normal. */
+    static void retomarGravacao(Context context, long emMs) {
+        Context app = context.getApplicationContext();
+        SharedPreferences p = prefs(app);
+        long inicio = p.getLong(K_PAUSADO_EM, 0L);
+        if (inicio <= 0) {
+            return;
+        }
+        long fim = Math.max(inicio, emMs > 0 ? emMs : System.currentTimeMillis());
+        JSONArray pausas = lerPausas(p);
+        pausas.put(new JSONArray().put(inicio).put(fim));
+        p
+            .edit()
+            .remove(K_PAUSADO_EM)
+            .remove(K_PAUSA_PENDENTE)
+            .putLong(K_TEMPO_PAUSADO, p.getLong(K_TEMPO_PAUSADO, 0L) + (fim - inicio))
+            .putString(K_PAUSAS, pausas.toString())
+            .commit();
+        cancelarLembrete(app);
+        TelemetriaBufferStore.garantirListener(app);
+        executar(app, () -> {
+            handler.removeCallbacks(tick);
+            handler.removeCallbacks(voltarAoNormal);
+            confirmando = false;
+            cancelarId(app, ID_PAUSA);
+            tentativasServico = 0;
+            ultimoTextoMs = 0;
+            handler.post(tick);
+        });
+    }
+
+    /** null quando não há pausa feita pela notificação esperando o JS. */
+    static JSONObject pausaPendente(Context context) {
+        SharedPreferences p = prefs(context.getApplicationContext());
+        long em = p.getLong(K_PAUSADO_EM, 0L);
+        if (!p.getBoolean(K_PAUSA_PENDENTE, false) || em <= 0) {
+            return null;
+        }
+        JSONObject obj = new JSONObject();
+        try {
+            obj.put("pausadoEmMs", em);
+        } catch (org.json.JSONException ignore) {
+            /* sem dados extras */
+        }
+        return obj;
+    }
+
+    static void limparPausaPendente(Context context) {
+        prefs(context.getApplicationContext()).edit().remove(K_PAUSA_PENDENTE).apply();
+    }
+
+    /** Alarme das 12 h: lembrete com Retomar / Finalizar. */
+    static void lembrarPausa(Context context) {
+        Context app = context.getApplicationContext();
+        SharedPreferences p = prefs(app);
+        if (!p.getBoolean(K_ATIVO, false) || p.getLong(K_PAUSADO_EM, 0L) <= 0) {
+            return;
+        }
+        criarCanal(app);
+        Notification n = new NotificationCompat.Builder(app, CANAL_LEMBRETE_ID)
+            .setSmallIcon(iconePequeno(app))
+            .setContentTitle("Seu rolê está pausado")
+            .setContentText("Retomar ou finalizar?")
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(intentAbrir(app))
+            .addAction(0, "Retomar", intentRetomar(app))
+            .addAction(0, "Finalizar", intentAcao(app, ACAO_PARAR, 11))
+            .build();
+        try {
+            NotificationManagerCompat.from(app).notify(ID_LEMBRETE, n);
+        } catch (SecurityException ignore) {
+            /* notificações negadas */
+        }
+    }
+
+    private static PendingIntent intentLembrete(Context app) {
+        Intent intent = new Intent(app, GravacaoNotificacaoReceiver.class).setAction(ACAO_LEMBRETE);
+        return PendingIntent.getBroadcast(app, 15, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** Inexato (sem permissão de alarme exato): alguns minutos de atraso não importam aqui. */
+    private static void agendarLembrete(Context app, long quandoMs) {
+        AlarmManager am = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) {
+            return;
+        }
+        try {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, quandoMs, intentLembrete(app));
+        } catch (RuntimeException ignore) {
+            /* sem lembrete: a pausa segue */
+        }
+    }
+
+    private static void cancelarLembrete(Context app) {
+        AlarmManager am = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
+        if (am != null) {
+            am.cancel(intentLembrete(app));
+        }
+        cancelarId(app, ID_LEMBRETE);
+    }
+
+    private static JSONArray lerPausas(SharedPreferences p) {
+        try {
+            return new JSONArray(p.getString(K_PAUSAS, "[]"));
+        } catch (org.json.JSONException e) {
+            return new JSONArray();
+        }
     }
 
     static void pedirParada(Context context) {
@@ -219,6 +422,8 @@ final class GravacaoNotificacao {
         });
         pararServicoLocalizacao(app);
         cancelar(app);
+        cancelarId(app, ID_PAUSA);
+        cancelarLembrete(app);
         TelemetriaBufferPlugin.emitirParada(agora, "notificacao");
     }
 
@@ -286,11 +491,29 @@ final class GravacaoNotificacao {
         canal.setSound(null, null);
         canal.setShowBadge(false);
         nm.createNotificationChannel(canal);
+
+        NotificationChannel lembrete = new NotificationChannel(
+            CANAL_LEMBRETE_ID,
+            CANAL_LEMBRETE_NOME,
+            NotificationManager.IMPORTANCE_DEFAULT
+        );
+        lembrete.setDescription("Avisa quando o rolê fica pausado por muitas horas.");
+        nm.createNotificationChannel(lembrete);
     }
 
     private static void executarTick() {
         Context app = contexto;
         if (app == null || !prefs(app).getBoolean(K_ATIVO, false)) {
+            return;
+        }
+        if (pausado(app)) {
+            // Sem FGS na pausa: o texto "pausado há" só anda com o processo vivo
+            // (o cronômetro do sistema no cabeçalho anda sempre).
+            if (!confirmando) {
+                postar(app, true);
+            }
+            handler.removeCallbacks(tick);
+            handler.postDelayed(tick, INTERVALO_TEXTO_PAUSA_MS);
             return;
         }
         if (!servicoCapgoRodando(app)) {
@@ -324,9 +547,12 @@ final class GravacaoNotificacao {
             return;
         }
         atualizarDistancia(app);
-        Notification n = confirmando ? montarConfirmacao(app) : montarNormal(app, agora);
+        boolean pausa = pausado(app);
+        Notification n = confirmando
+            ? montarConfirmacao(app)
+            : pausa ? montarPausa(app, agora) : montarNormal(app, agora);
         try {
-            NotificationManagerCompat.from(app).notify(idNotificacao(), n);
+            NotificationManagerCompat.from(app).notify(pausa ? ID_PAUSA : idNotificacao(), n);
             ultimoTextoMs = agora;
         } catch (SecurityException ignore) {
             /* POST_NOTIFICATIONS negada: o FGS segue com a notificação do Capgo */
@@ -339,14 +565,43 @@ final class GravacaoNotificacao {
         String titulo = p.getBoolean(K_COMPARTILHANDO, false) || p.getString(K_ROLE_ID, null) != null
             ? "Gravando rolê · compartilhando com o comboio"
             : "Gravando rolê";
-        String texto = textoVivo(distanciaM, agora - inicio);
+        String texto = textoVivo(distanciaM, agora - inicio - p.getLong(K_TEMPO_PAUSADO, 0L));
         return base(app)
             .setContentTitle(titulo)
             .setContentText(texto)
             .setTicker("Gravando rolê · " + texto)
             .addAction(0, "Abrir", intentAbrir(app))
+            .addAction(0, "Pausar", intentAcao(app, ACAO_PAUSAR, 16))
             .addAction(0, "Parar", intentAcao(app, ACAO_PARAR, 11))
             .build();
+    }
+
+    /** SPEC 088 Q10: "Rolê pausado há 1h20", com Retomar e Finalizar. */
+    private static Notification montarPausa(Context app, long agora) {
+        long desde = prefs(app).getLong(K_PAUSADO_EM, agora);
+        String km = String.format(new Locale("pt", "BR"), "%.1f km gravados", Math.max(0d, distanciaM) / 1000d);
+        return base(app)
+            .setContentTitle(textoPausado(agora - desde))
+            .setContentText(km + " · GPS desligado")
+            .setTicker("Rolê pausado")
+            .setShowWhen(true)
+            .setUsesChronometer(true)
+            .setWhen(desde)
+            .addAction(0, "Retomar", intentRetomar(app))
+            .addAction(0, "Finalizar", intentAcao(app, ACAO_PARAR, 11))
+            .build();
+    }
+
+    /** "Rolê pausado há 1h20" / "Rolê pausado há 5min". */
+    static String textoPausado(long decorridoMs) {
+        long minutos = Math.max(0L, decorridoMs) / 60_000L;
+        if (minutos < 1) {
+            return "Rolê pausado";
+        }
+        if (minutos < 60) {
+            return "Rolê pausado há " + minutos + "min";
+        }
+        return String.format(Locale.ROOT, "Rolê pausado há %dh%02d", minutos / 60L, minutos % 60L);
     }
 
     private static Notification montarConfirmacao(Context app) {
@@ -395,6 +650,26 @@ final class GravacaoNotificacao {
         }
         abrir.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         return PendingIntent.getActivity(app, 10, abrir, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static PendingIntent intentRetomar(Context app) {
+        Intent abrir = new Intent(Intent.ACTION_VIEW, Uri.parse(URL_RETOMAR));
+        Intent launch = app.getPackageManager().getLaunchIntentForPackage(app.getPackageName());
+        if (launch != null && launch.getComponent() != null) {
+            abrir.setComponent(launch.getComponent());
+        } else {
+            abrir.setPackage(app.getPackageName());
+        }
+        abrir.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(app, 14, abrir, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static void cancelarId(Context app, int id) {
+        try {
+            NotificationManagerCompat.from(app).cancel(id);
+        } catch (RuntimeException ignore) {
+            /* nada a cancelar */
+        }
     }
 
     private static PendingIntent intentAcao(Context app, String acao, int requestCode) {
@@ -475,7 +750,35 @@ final class GravacaoNotificacao {
     }
 
     /** Lê só as linhas novas do buffer e soma por haversine. */
+    private static void carregarPausas(Context app) {
+        SharedPreferences p = prefs(app);
+        JSONArray lidas = lerPausas(p);
+        List<long[]> lista = new ArrayList<>();
+        for (int i = 0; i < lidas.length(); i++) {
+            JSONArray par = lidas.optJSONArray(i);
+            if (par != null && par.length() == 2) {
+                lista.add(new long[] { par.optLong(0), par.optLong(1) });
+            }
+        }
+        long aberta = p.getLong(K_PAUSADO_EM, 0L);
+        if (aberta > 0) {
+            lista.add(new long[] { aberta, Long.MAX_VALUE });
+        }
+        pausasCache = lista.toArray(new long[0][]);
+    }
+
+    /** Há uma pausa entre os dois instantes: o ponto novo abre um segmento. */
+    private static boolean pausaEntre(long de, long ate) {
+        for (long[] pausa : pausasCache) {
+            if (pausa[0] >= de && pausa[0] <= ate) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static void atualizarDistancia(Context app) {
+        carregarPausas(app);
         long novo = TelemetriaBufferStore.lerDesde(app, offsetBuffer, GravacaoNotificacao::aplicarPonto);
         if (novo < 0) {
             // Arquivo encolheu (compactação ou limpeza): recalcula do zero.
@@ -503,6 +806,12 @@ final class GravacaoNotificacao {
             ultGpsT = t;
         }
         if (Double.isNaN(ultLat)) {
+            ultLat = lat;
+            ultLng = lng;
+            ultT = t;
+            return;
+        }
+        if (pausaEntre(ultT, t)) {
             ultLat = lat;
             ultLng = lng;
             ultT = t;

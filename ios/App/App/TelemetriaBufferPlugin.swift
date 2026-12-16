@@ -169,20 +169,53 @@ public class TelemetriaBufferPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "garantir", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "parar", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "listar", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "limpar", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "limpar", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pausar", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "retomar", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pausaPendente", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "limparPausaPendente", returnType: CAPPluginReturnPromise)
     ]
 
+    /// SPEC 088: pausado, o GPS fica desligado (some a barra azul) até retomar.
+    private static let chavePausado = "rolemoto.telemetria.pausado"
+
     @objc func iniciar(_ call: CAPPluginCall) {
+        UserDefaults.standard.removeObject(forKey: Self.chavePausado)
         TelemetriaBufferStore.shared.iniciarNovaSessao()
         call.resolve()
     }
 
     @objc func garantir(_ call: CAPPluginCall) {
+        if !UserDefaults.standard.bool(forKey: Self.chavePausado) {
+            TelemetriaBufferStore.shared.garantirListener()
+        }
+        call.resolve()
+    }
+
+    @objc func pausar(_ call: CAPPluginCall) {
+        UserDefaults.standard.set(true, forKey: Self.chavePausado)
+        TelemetriaBufferStore.shared.parar()
+        call.resolve()
+    }
+
+    @objc func retomar(_ call: CAPPluginCall) {
+        UserDefaults.standard.removeObject(forKey: Self.chavePausado)
         TelemetriaBufferStore.shared.garantirListener()
         call.resolve()
     }
 
+    /// No iOS não há notificação com ação: nunca existe pausa pendente. O método
+    /// existe para o JS detectar que este build suporta a pausa (SPEC 088).
+    @objc func pausaPendente(_ call: CAPPluginCall) {
+        call.resolve(["pausa": false])
+    }
+
+    @objc func limparPausaPendente(_ call: CAPPluginCall) {
+        call.resolve()
+    }
+
     @objc func parar(_ call: CAPPluginCall) {
+        UserDefaults.standard.removeObject(forKey: Self.chavePausado)
         TelemetriaBufferStore.shared.parar()
         call.resolve()
     }

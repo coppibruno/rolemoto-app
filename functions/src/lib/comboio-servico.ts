@@ -88,6 +88,7 @@ const pontoDe = (p: PresencaComboio): PontoComboio | null => {
     atualizadoEmMs,
     afastadoDesdeMs: msDe(p.afastadoDesde),
     alertaEnviadoEmMs: msDe(p.alertaEnviadoEm),
+    pausado: p.pausadoEm != null,
   };
 };
 
@@ -105,6 +106,27 @@ const paresAtivos = async (uids: string[]): Promise<ParMochilinha[]> => {
 /** Apaga todas as presenças do rolê (encerrar, tarefa de fim + 15 min, apagar rolê). */
 export const apagarPresencasDoRole = (roleId: string): Promise<number> =>
   presencaComboioRepository.apagarPorRole(roleId);
+
+/**
+ * SPEC 088 §5.4: o piloto pausou/retomou a gravação. Só marca quem já
+ * compartilha; a primeira posição depois de retomar também limpa. Nunca lança.
+ */
+export const definirPausaComboio = async (
+  roleId: string,
+  uid: string,
+  pausado: boolean,
+  agoraMs = Date.now(),
+): Promise<void> => {
+  try {
+    await presencaComboioRepository.definirPausa(
+      roleId,
+      uid,
+      pausado ? new Date(agoraMs).toISOString() : null,
+    );
+  } catch (error) {
+    log.warn("Comboio", "Falha ao marcar pausa", {roleId, uid, ...erroDe(error)});
+  }
+};
 
 /** Sair do rolê, ser recusado/removido ou desligar o compartilhamento. Nunca lança. */
 export const pararCompartilhamento = async (roleId: string, uid: string): Promise<void> => {
@@ -283,7 +305,7 @@ export const montarComboio = async (
       lat: ponto.lat,
       lng: ponto.lng,
       velocidadeKmh: presenca?.velocidadeKmh ?? null,
-      estado: estadoPonto(ponto.atualizadoEmMs, agoraMs, config),
+      estado: ponto.pausado ? "pausado" : estadoPonto(ponto.atualizadoEmMs, agoraMs, config),
       atualizadoEm: new Date(ponto.atualizadoEmMs).toISOString(),
     };
     if (ponto.acompanhanteUid) {

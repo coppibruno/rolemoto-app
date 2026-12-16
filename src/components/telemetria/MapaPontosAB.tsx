@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { MapaLeitura } from "@/components/maps/MapaLeitura";
-import type { MarcadorMapa } from "@/components/maps/MapaEstatico";
+import { COR_SEM_LINHA, type MarcadorMapa } from "@/components/maps/MapaEstatico";
 import { medalhaEmDestaque } from "@/lib/conquistas";
 import type { PontoLatLng } from "@/lib/mapa-tiles";
 import { urlRotaMaps } from "@/lib/maps";
@@ -21,7 +21,12 @@ import {
   indiceVerticeMaisProximo,
 } from "@/lib/telemetria/tracado";
 import type { MedalhaTelemetria } from "@/types/conquista";
-import type { PontoTelemetria } from "@/types/role-telemetria";
+import { juntarSegmentosParaMapa } from "@/lib/telemetria/pausa";
+import type {
+  PausaTelemetria,
+  PontoTelemetria,
+  TracadoSegmento,
+} from "@/types/role-telemetria";
 import styles from "./telemetria.module.css";
 
 type Props = {
@@ -30,9 +35,16 @@ type Props = {
   distanciaKm: number;
   tracado?: string;
   tracadoVelocidades?: string;
+  /** SPEC 088: um por segmento ativo; com eles o `tracado` é ignorado. */
+  tracados?: TracadoSegmento[];
+  /** SPEC 088: ícone ⏸ onde pausou. */
+  pausas?: PausaTelemetria[];
   medalhas?: MedalhaTelemetria[];
   onTocarMedalha?: (indice: number) => void;
 };
+
+const SEM_PAUSAS: PausaTelemetria[] = [];
+const COR_TRACADO = "#f97316";
 
 const SEM_MEDALHAS: MedalhaTelemetria[] = [];
 
@@ -48,14 +60,23 @@ export const MapaPontosAB = ({
   distanciaKm,
   tracado,
   tracadoVelocidades,
+  tracados,
+  pausas = SEM_PAUSAS,
   medalhas = SEM_MEDALHAS,
   onTocarMedalha,
 }: Props) => {
-  const trajeto = useMemo(() => decodificarPolyline(tracado ?? ""), [tracado]);
-  const velocidades = useMemo(
+  // SPEC 088: com segmentos, sem linha reta entre eles (balsa, guincho).
+  const segmentado = useMemo(
+    () => (tracados && tracados.length > 0 ? juntarSegmentosParaMapa(tracados) : null),
+    [tracados],
+  );
+  const trajetoLegado = useMemo(() => decodificarPolyline(tracado ?? ""), [tracado]);
+  const velocidadesLegado = useMemo(
     () => decodificarVelocidades(tracadoVelocidades ?? ""),
     [tracadoVelocidades],
   );
+  const trajeto = segmentado?.trajeto ?? trajetoLegado;
+  const velocidades = segmentado?.velocidades ?? velocidadesLegado;
   const inspecionavel =
     trajeto.length >= 2 && velocidades.length === trajeto.length;
   const escala = useMemo(
@@ -66,6 +87,13 @@ export const MapaPontosAB = ({
     () => (inspecionavel ? indiceVelocidadeMaxima(velocidades) : -1),
     [inspecionavel, velocidades],
   );
+  const coresTrajeto = useMemo(() => {
+    if (!segmentado || segmentado.cortes.length === 0) return escala?.coresSegmentos;
+    const cores =
+      escala?.coresSegmentos ?? Array.from({ length: trajeto.length - 1 }, () => COR_TRACADO);
+    const cortes = new Set(segmentado.cortes);
+    return cores.map((cor, i) => (cortes.has(i) ? COR_SEM_LINHA : cor));
+  }, [escala, segmentado, trajeto.length]);
   const [inspecao, setInspecao] = useState<{
     indice: number;
     velocidadeKmh: number;
@@ -134,6 +162,15 @@ export const MapaPontosAB = ({
         ];
       }),
     ];
+    pausas.forEach((pausa, i) => {
+      base.push({
+        lat: pausa.lat,
+        lng: pausa.lng,
+        cor: "var(--outline)",
+        icone: "pause",
+        nomeAcessivel: `Pausa ${i + 1}`,
+      });
+    });
     if (indiceMax >= 0 && trajeto[indiceMax]) {
       const kmh = velocidades[indiceMax];
       base.push({
@@ -165,6 +202,7 @@ export const MapaPontosAB = ({
     inspecao,
     medalhas,
     onTocarMedalha,
+    pausas,
     pontoFim.lat,
     pontoFim.lng,
     pontoInicio.lat,
@@ -218,7 +256,7 @@ export const MapaPontosAB = ({
           marcadores={marcadores}
           ligarMarcadores
           trajeto={trajeto}
-          trajetoCores={escala?.coresSegmentos}
+          trajetoCores={coresTrajeto}
           onTocarTrajeto={aoTocarTrajeto}
           aria-label={
             trajeto.length >= 2

@@ -3,6 +3,7 @@ import type { PontoGps } from "./calcular-metricas";
 import type {
   ContextoGravacao,
   ParadaPendenteTelemetria,
+  PausaPendenteTelemetria,
   TelemetriaBufferPlugin,
 } from "./telemetria-buffer";
 
@@ -28,6 +29,10 @@ export class TelemetriaBufferWeb
     parada: false,
   });
   limparParadaPendente = async (): Promise<void> => undefined;
+  pausar = async (): Promise<void> => undefined;
+  retomar = async (): Promise<void> => undefined;
+  pausaPendente = async (): Promise<PausaPendenteTelemetria> => ({ pausa: false });
+  limparPausaPendente = async (): Promise<void> => undefined;
   statusNotificacoes = async (): Promise<{ permitidas: boolean }> => ({
     permitidas: true,
   });

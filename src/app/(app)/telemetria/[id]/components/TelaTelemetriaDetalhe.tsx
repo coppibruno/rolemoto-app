@@ -85,6 +85,9 @@ export const TelaTelemetriaDetalhe = ({ id }: Props) => {
               pontoFim={doc.pontoFim}
               tracado={doc.tracado}
               tracadoVelocidades={doc.tracadoVelocidades}
+              tracados={doc.tracados}
+              pausas={doc.pausas}
+              tempoPausadoSegundos={doc.tempoPausadoSegundos}
               medalhas={doc.medalhas}
               onTocarMedalha={setMedalhaAberta}
             />

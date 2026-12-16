@@ -52,7 +52,10 @@ public class TelemetriaBufferPlugin extends Plugin {
     public void garantir(PluginCall call) {
         // Parada pela notificação ainda não processada: não volta a gravar.
         if (GravacaoNotificacao.paradaPendente(getContext()) == null) {
-            TelemetriaBufferStore.garantirListener(getContext());
+            // SPEC 088: pausado, o GPS fica desligado; só volta a notificação.
+            if (!GravacaoNotificacao.pausado(getContext())) {
+                TelemetriaBufferStore.garantirListener(getContext());
+            }
             GravacaoNotificacao.retomar(getContext());
         }
         call.resolve();
@@ -99,6 +102,58 @@ public class TelemetriaBufferPlugin extends Plugin {
     public void limparParadaPendente(PluginCall call) {
         GravacaoNotificacao.limparParadaPendente(getContext());
         call.resolve();
+    }
+
+    // ------------------------------------------------ SPEC 088 (pausa)
+
+    /** Pausa pela tela: o JS já parou o Capgo; aqui para o buffer e troca a notificação. */
+    @PluginMethod
+    public void pausar(PluginCall call) {
+        Long emMs = call.getLong("emMs", 0L);
+        Long lembreteMs = call.getLong("lembreteMs", 0L);
+        GravacaoNotificacao.pausar(
+            getContext(),
+            emMs == null ? 0L : emMs,
+            lembreteMs == null ? 0L : lembreteMs,
+            false
+        );
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void retomar(PluginCall call) {
+        Long emMs = call.getLong("emMs", 0L);
+        GravacaoNotificacao.retomarGravacao(getContext(), emMs == null ? 0L : emMs);
+        call.resolve();
+    }
+
+    /** Pausa feita pela notificação ainda não aplicada pelo JS. */
+    @PluginMethod
+    public void pausaPendente(PluginCall call) {
+        JSObject ret = new JSObject();
+        JSONObject pausa = GravacaoNotificacao.pausaPendente(getContext());
+        ret.put("pausa", pausa != null);
+        if (pausa != null) {
+            ret.put("pausadoEmMs", pausa.optLong("pausadoEmMs"));
+        }
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void limparPausaPendente(PluginCall call) {
+        GravacaoNotificacao.limparPausaPendente(getContext());
+        call.resolve();
+    }
+
+    /** Chamado pelo receiver em "Pausar". Retido até a tela ouvir. */
+    static void emitirPausa(long pausadoEmMs) {
+        TelemetriaBufferPlugin plugin = instancia;
+        if (plugin == null) {
+            return;
+        }
+        JSObject data = new JSObject();
+        data.put("pausadoEmMs", pausadoEmMs);
+        plugin.notifyListeners("telemetriaPausa", data, true);
     }
 
     @PluginMethod

@@ -1,4 +1,5 @@
 import {atualizarDesbravadoSilencioso} from "../lib/desbravado-servico";
+import {trechoCortadoPorPausa} from "../lib/pausa-telemetria";
 import {Router, Request, Response} from "express";
 import {autenticar} from "../middleware/auth";
 import {responderErro} from "../middleware/errors";
@@ -218,7 +219,9 @@ telemetriaRouter.post("/", async (req: Request, res: Response) => {
         encerradoEm: validado.dados.encerradoEm,
       },
       parseAmostrasConquista((req.body as Record<string, unknown>)?.amostras),
-      parseAmostrasTrecho((req.body as Record<string, unknown>)?.amostrasTrecho),
+      // SPEC 088 Q8: trecho cortado por pausa não vale (defesa contra app antigo).
+      parseAmostrasTrecho((req.body as Record<string, unknown>)?.amostrasTrecho)
+        .filter((a) => !trechoCortadoPorPausa(a, validado.dados.pausas ?? [])),
     );
     await gravarMedalhas(criado.id, medalhas);
     await atualizarDesbravadoSilencioso(uid);

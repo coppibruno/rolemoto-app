@@ -14,6 +14,8 @@ export interface PresencaComboioRepository {
   ativar(roleId: string, uid: string, agoraIso: string): Promise<PresencaComboio>;
   /** Upsert da posição (mesmo id, não duplica). */
   gravarPosicao(roleId: string, uid: string, posicao: PosicaoPresenca): Promise<void>;
+  /** SPEC 088: marca (ISO) ou limpa (`null`) a pausa. Sem presença, não faz nada. */
+  definirPausa(roleId: string, uid: string, pausadoEm: string | null): Promise<void>;
   atualizarEpisodio(roleId: string, uid: string, episodio: EpisodioPresenca): Promise<void>;
   listarPorRole(roleId: string, limite?: number): Promise<PresencaComboio[]>;
   apagar(roleId: string, uid: string): Promise<void>;

@@ -14,7 +14,7 @@ import {
   type OverlayMapa,
 } from "@/lib/google-maps";
 import type { PontoLatLng } from "@/lib/mapa-tiles";
-import { marcadorComIcone, type MarcadorMapa } from "./MapaEstatico";
+import { COR_SEM_LINHA, marcadorComIcone, type MarcadorMapa } from "./MapaEstatico";
 
 const ZOOM_PONTO = 15;
 
@@ -130,6 +130,11 @@ const desenhar = (
         while (j < cores.length && cores[j] === cor) {
           path.push(caminho[j + 1]);
           j += 1;
+        }
+        // SPEC 088: aresta de pausa não se desenha.
+        if (cor === COR_SEM_LINHA) {
+          i = j;
+          continue;
         }
         overlays.push(
           new maps.Polyline({

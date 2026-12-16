@@ -108,6 +108,11 @@ describe("decidirAlertas", () => {
     expect(decidirAlertas(jaAvisado, "lider", AGORA, config)).toEqual([]);
   });
 
+  it("SPEC 088: pausado não gera alerta nem serve de vizinho", () => {
+    const pausado = grupo().map((p) => (p.uid === "longe" ? {...p, pausado: true} : p));
+    expect(decidirAlertas(pausado, "lider", AGORA, config)).toEqual([]);
+  });
+
   it("volta ao grupo encerra o episódio (pode avisar de novo depois)", () => {
     const voltou = [
       ponto("lider", -27),

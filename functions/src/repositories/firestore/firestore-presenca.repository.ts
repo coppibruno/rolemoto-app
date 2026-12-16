@@ -38,6 +38,7 @@ const toPresenca = (snap: DocumentSnapshot): PresencaComboio => {
     afastadoDesde: toIsoOrNull(d.afastadoDesde),
     alertaEnviadoEm: toIsoOrNull(d.alertaEnviadoEm),
     compartilhandoDesde: toIso(d.compartilhandoDesde),
+    pausadoEm: toIsoOrNull(d.pausadoEm),
   };
 };
 
@@ -70,6 +71,7 @@ export class FirestorePresencaComboioRepository implements PresencaComboioReposi
         afastadoDesde: null,
         alertaEnviadoEm: null,
         compartilhandoDesde: toTimestamp(agoraIso),
+        pausadoEm: null,
       };
       tx.set(ref, novo);
       return {
@@ -90,7 +92,19 @@ export class FirestorePresencaComboioRepository implements PresencaComboioReposi
       velocidadeKmh: posicao.velocidadeKmh,
       rumo: posicao.rumo,
       atualizadoEm: toTimestamp(posicao.atualizadoEm),
+      // SPEC 088: a primeira posição depois de retomar tira o "Pausado".
+      pausadoEm: null,
     }, {merge: true});
+  }
+
+  async definirPausa(roleId: string, uid: string, pausadoEm: string | null): Promise<void> {
+    try {
+      await this.ref(roleId, uid).update({pausadoEm: tsOuNull(pausadoEm)});
+    } catch (error) {
+      // 5 = NOT_FOUND: não está compartilhando.
+      if ((error as {code?: number}).code === 5) return;
+      throw error;
+    }
   }
 
   async atualizarEpisodio(

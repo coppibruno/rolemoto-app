@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { roleAoVivoService } from "@/lib/role-ao-vivo/role-ao-vivo.service";
+import { useEstadoGravacao } from "@/lib/telemetria/estado-gravacao";
 import { useEmAndamento } from "./EmAndamentoProvider";
 import { useCompartilhamentoAoVivo } from "./CompartilhamentoAoVivoProvider";
 import { CONFIRMAR_FINALIZAR } from "./constants";
@@ -23,6 +24,7 @@ export const BannerRoleEmAndamento = () => {
   const { role, compartilhar, parar, finalizar, finalizou, parando, iniciando: ligandoLocalizacao, liberarInicioDoRole, nativo } =
     useCompartilhamentoAoVivo();
   const [recolhido, setRecolhido] = useState(false);
+  const gravacao = useEstadoGravacao();
   const [iniciando, setIniciando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -38,6 +40,9 @@ export const BannerRoleEmAndamento = () => {
   if (!aoVivo && !podeIniciar) return null;
 
   const sos = role.sosAbertos > 0;
+  // SPEC 088 Q17: gravação deste rolê pausada.
+  const pausado =
+    gravacao.ativa && gravacao.pausadoEm !== null && (gravacao.roleId ?? role.id) === role.id;
   const destino = `/roles/${role.id}/ao-vivo`;
 
   const iniciar = async () => {
@@ -66,7 +71,7 @@ export const BannerRoleEmAndamento = () => {
         aria-label="Abrir banner do rolê em andamento"
       >
         <span className={styles.ponto} aria-hidden />
-        {sos ? "SOS" : "Ao vivo"}
+        {sos ? "SOS" : pausado ? "Pausado" : "Ao vivo"}
       </button>
     );
   }
@@ -77,7 +82,9 @@ export const BannerRoleEmAndamento = () => {
     void finalizar();
   };
 
-  const estadoLocalizacao = !role.localizacaoAoVivo
+  const estadoLocalizacao = pausado
+    ? "Gravação pausada"
+    : !role.localizacaoAoVivo
     ? null
     : role.compartilhando
       ? "Compartilhando localização"
@@ -88,7 +95,9 @@ export const BannerRoleEmAndamento = () => {
       <Link href={destino} className={styles.corpo}>
         <span className={styles.linhaTopo}>
           <span className={styles.ponto} aria-hidden />
-          <span className={styles.selo}>{aoVivo ? "Ao vivo" : "Pronto para sair"}</span>
+          <span className={styles.selo}>
+            {aoVivo ? (pausado ? "Ao vivo · Pausado" : "Ao vivo") : "Pronto para sair"}
+          </span>
           {sos ? <span className={styles.sos}>SOS aberto — ver</span> : null}
         </span>
         <span className={styles.titulo}>{role.titulo}</span>

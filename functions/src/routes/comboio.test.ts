@@ -113,13 +113,18 @@ vi.mock("../repositories", () => ({
         afastadoDesde: null,
         alertaEnviadoEm: null,
         compartilhandoDesde: agoraIso,
+        pausadoEm: null,
       };
       banco.presencas.set(nova.id, nova);
       return structuredClone(nova);
     },
     gravarPosicao: async (roleId: string, uid: string, p: Record<string, unknown>) => {
       const atual = banco.presencas.get(chave(roleId, uid));
-      banco.presencas.set(chave(roleId, uid), {...atual, ...p} as PresencaComboio);
+      banco.presencas.set(chave(roleId, uid), {...atual, ...p, pausadoEm: null} as PresencaComboio);
+    },
+    definirPausa: async (roleId: string, uid: string, pausadoEm: string | null) => {
+      const atual = banco.presencas.get(chave(roleId, uid));
+      if (atual) banco.presencas.set(chave(roleId, uid), {...atual, pausadoEm});
     },
     atualizarEpisodio: async (roleId: string, uid: string, e: Record<string, unknown>) => {
       const atual = banco.presencas.get(chave(roleId, uid));
@@ -394,6 +399,33 @@ describe("comboio — GET", () => {
     envelhecer("bia", 130 * 1000);
     const corpo = (await (await chamar("GET", "/roles/r1/comboio", "bia")).json()) as RespostaComboio;
     expect(corpo.itens[0].estado).toBe("sem_sinal");
+  });
+});
+
+describe("comboio — pausa (SPEC 088)", () => {
+  it("pausado vem como pausado, sem afastado; a posição seguinte volta ao normal", async () => {
+    await compartilhar("bia");
+    await compartilhar("caio");
+    await posicao("bia", -27);
+    await posicao("caio", -27.05);
+
+    const r = await chamar("POST", "/roles/r1/comboio/pausa", "caio", {pausado: true});
+    expect(r.status).toBe(200);
+
+    const lider = (await (await chamar("GET", "/roles/r1/comboio", "ana")).json()) as RespostaComboio;
+    const caio = lider.itens.find((i) => i.uid === "caio");
+    expect(caio).toMatchObject({estado: "pausado", afastado: false, lat: -27.05});
+
+    envelhecer("caio", 10_000);
+    await posicao("caio", -27.05);
+    const depois = (await (await chamar("GET", "/roles/r1/comboio", "ana")).json()) as RespostaComboio;
+    expect(depois.itens.find((i) => i.uid === "caio")).toMatchObject({estado: "ok", afastado: true});
+  });
+
+  it("body sem pausado dá 400; sem presença não cria nada", async () => {
+    expect((await chamar("POST", "/roles/r1/comboio/pausa", "bia", {})).status).toBe(400);
+    expect((await chamar("POST", "/roles/r1/comboio/pausa", "bia", {pausado: true})).status).toBe(200);
+    expect(banco.presencas.has(chave("r1", "bia"))).toBe(false);
   });
 });
 

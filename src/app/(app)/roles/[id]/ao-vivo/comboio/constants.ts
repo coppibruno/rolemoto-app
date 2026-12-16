@@ -28,6 +28,8 @@ export const COPY_COMBOIO = {
   abaFora: "Fora do comboio",
   foraVazio: "Todo mundo está junto e com sinal.",
   semSinal: "Sem sinal",
+  /** SPEC 088. */
+  pausado: "Pausado",
   afastado: "Ficou para trás",
   maisMochilinha: "+ mochilinha",
   voce: "Você",

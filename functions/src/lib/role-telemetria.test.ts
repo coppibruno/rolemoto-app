@@ -155,3 +155,77 @@ describe("validarBodyRoleTelemetria — tracadoVelocidades", () => {
     expect(resultado).toEqual({ok: false, erro: "tracadoVelocidades inválido"});
   });
 });
+
+describe("validarBodyRoleTelemetria — pausas (SPEC 088)", () => {
+  const H = 3600;
+  const iso = (base: string, horas: number) =>
+    new Date(Date.parse(base) + horas * H * 1000).toISOString();
+  const INICIO = "2026-12-10T08:00:00.000Z";
+
+  /** 3 dias de relógio: 10 h ativas e 62 h pausadas em 2 pausas. */
+  const viagem = (): Record<string, unknown> => ({
+    ...bodyBase(),
+    iniciadoEm: INICIO,
+    encerradoEm: iso(INICIO, 72),
+    tempoSegundos: 10 * H,
+    tempoMovimentoSegundos: 9 * H,
+    tempoPausadoSegundos: 62 * H,
+    distanciaKm: 2500,
+    pausas: [
+      {inicioEm: iso(INICIO, 4), fimEm: iso(INICIO, 30), lat: -27.6, lng: -48.5},
+      {inicioEm: iso(INICIO, 33), fimEm: iso(INICIO, 69), lat: -28, lng: -49},
+    ],
+    tracados: [
+      {tracado: codificarPolyline([{lat: -27.6, lng: -48.5}, {lat: -27.7, lng: -48.5}]), velocidades: ""},
+      {tracado: codificarPolyline([{lat: -28, lng: -49}, {lat: -28.1, lng: -49}]), velocidades: ""},
+    ],
+  });
+
+  it("3 dias com pausas válidas passa e guarda os campos", () => {
+    const r = validarBodyRoleTelemetria(viagem(), "eu");
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.dados.tempoPausadoSegundos).toBe(62 * H);
+      expect(r.dados.pausas).toHaveLength(2);
+      expect(r.dados.tracados).toHaveLength(2);
+      expect(r.dados.distanciaKm).toBe(2500);
+    }
+  });
+
+  it("8 dias é recusado", () => {
+    const r = validarBodyRoleTelemetria(
+      {...viagem(), encerradoEm: iso(INICIO, 8 * 24), tempoPausadoSegundos: (8 * 24 - 10) * H},
+      "eu",
+    );
+    expect(r).toEqual({ok: false, erro: "duração máxima é 7 dias"});
+  });
+
+  it("invariante de tempo quebrada é recusada", () => {
+    const r = validarBodyRoleTelemetria({...viagem(), tempoPausadoSegundos: 10 * H}, "eu");
+    expect(r).toEqual({ok: false, erro: "tempo pausado não fecha com a duração"});
+  });
+
+  it("pausas fora de ordem ou fora da gravação são recusadas", () => {
+    const fora = viagem();
+    fora.pausas = [{inicioEm: iso(INICIO, 70), fimEm: iso(INICIO, 80), lat: 0, lng: 0}];
+    expect(validarBodyRoleTelemetria(fora, "eu")).toEqual({ok: false, erro: "pausas inválidas"});
+    const invertida = viagem();
+    invertida.pausas = [...(invertida.pausas as unknown[])].reverse();
+    expect(validarBodyRoleTelemetria(invertida, "eu")).toEqual({ok: false, erro: "pausas inválidas"});
+  });
+
+  it("tracados com caractere inválido são recusados", () => {
+    const r = validarBodyRoleTelemetria({...viagem(), tracados: [{tracado: "ç", velocidades: ""}]}, "eu");
+    expect(r).toEqual({ok: false, erro: "tracados inválidos"});
+  });
+
+  it("app antigo (sem os campos novos) segue igual", () => {
+    const r = validarBodyRoleTelemetria(bodyBase(), "eu");
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.dados).not.toHaveProperty("pausas");
+      expect(r.dados).not.toHaveProperty("tracados");
+      expect(r.dados).not.toHaveProperty("tempoPausadoSegundos");
+    }
+  });
+});

@@ -22,7 +22,10 @@ export const ItemComboioLinha = ({ item, agoraMs, souEu }: Props) => {
   if (item.acompanhante) partes.push(COPY_COMBOIO.maisMochilinha);
 
   return (
-    <li className={`${styles.item} ${fora ? styles.itemFora : ""}`}>
+    <li
+      className={`${styles.item} ${fora ? styles.itemFora : ""}`}
+      style={item.estado === "pausado" ? { opacity: 0.6 } : undefined}
+    >
       <span className={styles.pino} style={{ background: corDoItem(item, souEu) }} aria-hidden>
         {rotuloPino(item.nome)}
       </span>
@@ -35,6 +38,7 @@ export const ItemComboioLinha = ({ item, agoraMs, souEu }: Props) => {
           {item.estado === "sem_sinal" ? (
             <span className={styles.itemAlerta}>{COPY_COMBOIO.semSinal} · </span>
           ) : null}
+          {item.estado === "pausado" ? <span>{COPY_COMBOIO.pausado} · </span> : null}
           {item.afastado ? (
             <span className={styles.itemAlerta}>
               {COPY_COMBOIO.afastado}

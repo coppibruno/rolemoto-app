@@ -8,6 +8,7 @@ import {agendarLimpezaComboio} from "../lib/comboio-limpeza";
 import {
   apagarPresencasDoRole,
   carregarConfigComboio,
+  definirPausaComboio,
   montarComboio,
   pararCompartilhamento,
   registrarPosicao,
@@ -25,6 +26,7 @@ import {presencaComboioRepository, roleRepository} from "../repositories";
  *
  * POST /roles/:id/comboio/compartilhar  {ativo}  liga/desliga (desligar apaga a presença)
  * POST /roles/:id/comboio/posicao       {lat, lng, precisaoM?, velocidadeKmh?, rumo?}
+ * POST /roles/:id/comboio/pausa         {pausado}  SPEC 088: "Pausado" para o grupo
  * GET  /roles/:id/comboio               lista com estado e acompanhante
  *
  * 404 com a flag `config/comboio.ativo` desligada, 403 para quem não é criador
@@ -137,6 +139,30 @@ comboioRouter.post(
       }
       const r = RESPOSTA_POSICAO[resultado];
       res.status(r.status).json({erro: r.erro, codigo: r.codigo});
+    } catch (error) {
+      responderErro(res, error);
+    }
+  },
+);
+
+comboioRouter.post(
+  "/:id/comboio/pausa",
+  ...protegido,
+  async (req: Request, res: Response) => {
+    try {
+      const uid = req.usuario?.uid;
+      if (!uid) {
+        res.status(401).json({erro: "Não autenticado"});
+        return;
+      }
+      const pausado = (req.body ?? {}).pausado;
+      if (typeof pausado !== "boolean") {
+        res.status(400).json({erro: "pausado é obrigatório"});
+        return;
+      }
+      // Só mexe na presença do próprio piloto; sem presença não faz nada.
+      await definirPausaComboio(param(req, "id"), uid, pausado);
+      res.json({pausado});
     } catch (error) {
       responderErro(res, error);
     }

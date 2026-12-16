@@ -1,5 +1,19 @@
 import type {MedalhaPublica, MedalhaTelemetria} from "./conquista";
 
+/** SPEC 088: pausa da gravação (ISO). */
+export type PausaTelemetria = {
+  inicioEm: string;
+  fimEm: string;
+  lat: number;
+  lng: number;
+};
+
+/** SPEC 088: traçado de um segmento ativo (mesmo formato do `tracado`). */
+export type TracadoSegmento = {
+  tracado: string;
+  velocidades: string;
+};
+
 export type PontoTelemetria = {
   lat: number;
   lng: number;
@@ -33,6 +47,12 @@ export type RoleTelemetria = {
   medalhas?: (MedalhaTelemetria | MedalhaPublica)[];
   /** Só no detalhe. 0..4 URLs de `telemetria/{uid}/`. Ausente → `[]`. */
   fotosUrls?: string[];
+  /** SPEC 088: tempo pausado (o `tempoSegundos` é só o ativo). Ausente = 0. */
+  tempoPausadoSegundos?: number;
+  /** SPEC 088: pausas, ordenadas. Ausente em docs antigos. */
+  pausas?: PausaTelemetria[];
+  /** SPEC 088: um item por segmento ativo. Ausente = usar `tracado`. */
+  tracados?: TracadoSegmento[];
   /** SPEC 072: rolê ao qual a gravação está vinculada. `null` = passeio avulso. */
   roleId: string | null;
   createdAt: string;
@@ -55,6 +75,12 @@ export type RoleTelemetriaCreate = {
   tracadoVelocidades: string;
   publica: boolean;
   fotosUrls: string[];
+  /** SPEC 088: tempo pausado (o `tempoSegundos` é só o ativo). Ausente = 0. */
+  tempoPausadoSegundos?: number;
+  /** SPEC 088: pausas, ordenadas. Ausente em docs antigos. */
+  pausas?: PausaTelemetria[];
+  /** SPEC 088: um item por segmento ativo. Ausente = usar `tracado`. */
+  tracados?: TracadoSegmento[];
 };
 
 /** `PATCH /telemetria/:id` — só o que veio no body. */

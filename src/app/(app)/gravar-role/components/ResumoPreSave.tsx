@@ -43,6 +43,9 @@ export const ResumoPreSave = ({
         pontoFim={dados.pontoFim}
         tracado={dados.tracado}
         tracadoVelocidades={dados.tracadoVelocidades}
+        tracados={dados.tracados}
+        pausas={dados.pausas}
+        tempoPausadoSegundos={dados.tempoPausadoSegundos}
         tituloEditavel={{ valor: titulo, onMudar: onTitulo }}
       />
       <SeletorVisibilidade

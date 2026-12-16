@@ -1,6 +1,12 @@
 import type {PontoGps} from "./calcular-metricas-telemetria";
 import {decodificarPolyline, decodificarVelocidades} from "./tracado";
 import {validarFotoStory} from "./validar-foto-storage";
+import {
+  TOLERANCIA_TEMPO_S,
+  parsePausas,
+  parseTracados,
+  segundosPausados,
+} from "./pausa-telemetria";
 import type {AmostraConquista, AmostraTrecho} from "../types/conquista";
 import type {
   ItemHistoricoTelemetria,
@@ -10,12 +16,17 @@ import type {
   RoleTelemetriaPatch,
 } from "../types/role-telemetria";
 
-const MAX_DURACAO_MS = 24 * 60 * 60 * 1000;
-const MAX_DISTANCIA_KM = 2000;
+/** SPEC 088 Q4: 7 dias corridos, pausas incluídas (era 24 h). */
+const MAX_DURACAO_MS = 7 * 24 * 60 * 60 * 1000;
+/** SPEC 088 §9.1: viagem de vários dias (era 2.000 km). */
+const MAX_DISTANCIA_KM = 10_000;
 const MAX_VELOCIDADE_KMH = 350;
 const TITULO_MAX = 80;
 const TEXTO_PONTO_MAX = 200;
-const TRACADO_MAX = 20_000;
+/** Por segmento (`tracados[i]`). */
+const TRACADO_SEGMENTO_MAX = 20_000;
+/** SPEC 088 §9.2: o `tracado` legado concatena todos os segmentos. */
+const TRACADO_MAX = 200_000;
 const TRACADO_CARACTERES = /^[?-~]*$/;
 const TZ = "America/Sao_Paulo";
 
@@ -108,8 +119,14 @@ export const validarBodyRoleTelemetria = (
     return {ok: false, erro: "encerradoEm deve ser posterior a iniciadoEm"};
   }
   if (encerradoMs - iniciadoMs > MAX_DURACAO_MS) {
-    return {ok: false, erro: "duração máxima é 24 h"};
+    return {ok: false, erro: "duração máxima é 7 dias"};
   }
+
+  const pausasLidas = parsePausas(body.pausas, iniciadoMs, encerradoMs);
+  if (!pausasLidas.ok) {
+    return pausasLidas;
+  }
+  const pausas = pausasLidas.pausas;
 
   const tempoSegundos = Math.floor(body.tempoSegundos as number);
   const tempoMovimentoSegundos = Math.floor(
@@ -117,6 +134,25 @@ export const validarBodyRoleTelemetria = (
   );
   if (tempoMovimentoSegundos > tempoSegundos) {
     return {ok: false, erro: "tempoMovimentoSegundos maior que tempoSegundos"};
+  }
+
+  // SPEC 088 §3.2: só confere a soma quando o app novo manda as pausas.
+  const temPausa = body.tempoPausadoSegundos !== undefined || pausas.length > 0;
+  let tempoPausadoSegundos = 0;
+  if (temPausa) {
+    if (
+      body.tempoPausadoSegundos !== undefined &&
+      (!isNumeroFinito(body.tempoPausadoSegundos) || body.tempoPausadoSegundos < 0)
+    ) {
+      return {ok: false, erro: "tempoPausadoSegundos inválido"};
+    }
+    tempoPausadoSegundos = body.tempoPausadoSegundos === undefined ?
+      segundosPausados(pausas) :
+      Math.floor(body.tempoPausadoSegundos as number);
+    const relogioS = (encerradoMs - iniciadoMs) / 1000;
+    if (Math.abs(tempoSegundos + tempoPausadoSegundos - relogioS) > TOLERANCIA_TEMPO_S) {
+      return {ok: false, erro: "tempo pausado não fecha com a duração"};
+    }
   }
 
   const distanciaKm = duasCasas(body.distanciaKm as number);
@@ -168,6 +204,11 @@ export const validarBodyRoleTelemetria = (
     }
   }
 
+  const segmentos = parseTracados(body.tracados, textoTracadoSegmento);
+  if (!segmentos.ok) {
+    return segmentos;
+  }
+
   const tituloBruto = typeof body.titulo === "string" ? body.titulo.trim() : "";
   if (tituloBruto.length > TITULO_MAX) {
     return {ok: false, erro: "titulo inválido"};
@@ -206,9 +247,16 @@ export const validarBodyRoleTelemetria = (
       tracadoVelocidades,
       publica,
       fotosUrls: fotos.fotosUrls,
+      ...(temPausa ? {tempoPausadoSegundos, pausas} : {}),
+      ...(segmentos.tracados ? {tracados: segmentos.tracados} : {}),
     },
   };
 };
+
+const textoTracadoSegmento = (texto: unknown): texto is string =>
+  typeof texto === "string" &&
+  texto.length <= TRACADO_SEGMENTO_MAX &&
+  TRACADO_CARACTERES.test(texto);
 
 const CHAVES_PATCH = new Set(["publica", "fotosUrls"]);
 

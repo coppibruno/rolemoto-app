@@ -83,6 +83,8 @@ export type PontoComboio = Coord & {
   afastadoDesdeMs: number | null;
   /** Push do episódio já enviado (ms) ou `null`. */
   alertaEnviadoEmMs: number | null;
+  /** SPEC 088: gravação pausada — fica no mapa, fora de afastado e sem sinal. */
+  pausado?: boolean;
 };
 
 export type PontoFundido<T extends PontoComboio = PontoComboio> = T & {
@@ -131,7 +133,7 @@ export const distanciasVizinhoMaisProximo = (
   config: Pick<ConfigComboio, "semSinalSeg">,
 ): Map<string, number | null> => {
   const comSinal = pontos.filter(
-    (p) => estadoPonto(p.atualizadoEmMs, agoraMs, config) === "ok",
+    (p) => !p.pausado && estadoPonto(p.atualizadoEmMs, agoraMs, config) === "ok",
   );
   const resultado = new Map<string, number | null>();
   for (const ponto of pontos) {
@@ -155,6 +157,7 @@ export const motivoFora = (
   agoraMs: number,
   config: ConfigComboio,
 ): MotivoForaComboio | null => {
+  if (ponto.pausado) return null;
   if (agoraMs - ponto.atualizadoEmMs > config.semSinalAlertaSeg * 1000) {
     return "sem_sinal";
   }
@@ -175,6 +178,7 @@ export const estaAfastado = (
   agoraMs: number,
   config: ConfigComboio,
 ): boolean =>
+  !ponto.pausado &&
   estadoPonto(ponto.atualizadoEmMs, agoraMs, config) === "ok" &&
   distanciaVizinho !== null &&
   distanciaVizinho >= config.distanciaAfastadoM;

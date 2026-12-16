@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api";
 import { fraseConquista } from "@/lib/conquistas";
 import { isErroAuth, isFalhaDeRede } from "@/lib/telemetria/falha-rede";
 import {
+  MENSAGEM_ENCERRADO_POR_LIMITE,
   MENSAGEM_PARADO_PELA_NOTIFICACAO,
   TelemetriaGpsErro,
   obterAdapterGps,
@@ -14,6 +15,7 @@ import {
 import type {
   RoleTelemetriaCreate,
   RoleTelemetriaCriada,
+  SessaoTelemetriaLocal,
 } from "@/types/role-telemetria";
 import {
   CHAVE_ORIENTACAO_NOTIFICACAO,
@@ -56,6 +58,39 @@ const marcarOrientacaoNotificacao = () => {
   }
 };
 
+/** SPEC 088: "Retomar" da notificação abre `/gravar-role?retomar=1`. */
+const PARAM_RETOMAR = "retomar";
+
+const pediuRetomar = (): boolean => {
+  try {
+    return new URLSearchParams(window.location.search).get(PARAM_RETOMAR) === "1";
+  } catch {
+    return false;
+  }
+};
+
+/** Tira o `?retomar=1` para recarregar a tela não retomar de novo. */
+const limparPedidoRetomar = () => {
+  try {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has(PARAM_RETOMAR)) return;
+    url.searchParams.delete(PARAM_RETOMAR);
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  } catch {
+    /* sem history: segue */
+  }
+};
+
+const avisoDoResumo = (pendente: {
+  paradoPelaNotificacao?: boolean;
+  encerradoPorLimite?: boolean;
+}): string | null =>
+  pendente.encerradoPorLimite
+    ? MENSAGEM_ENCERRADO_POR_LIMITE
+    : pendente.paradoPelaNotificacao
+      ? MENSAGEM_PARADO_PELA_NOTIFICACAO
+      : null;
+
 const ERRO_FOTOS_TELEMETRIA =
   "Não deu para enviar as fotos. Tente de novo ou tire as fotos para salvar.";
 
@@ -63,9 +98,14 @@ export const useGravarRole = () => {
   const router = useRouter();
   const [fase, setFase] = useState<FaseGravarRole>("carregando");
   const [adapter, setAdapter] = useState<TelemetriaGpsAdapter | null>(null);
+  // App instalado anterior à SPEC 088 não tem pausa nativa: esconde o botão.
+  const [pausaNativa, setPausaNativa] = useState(false);
   const [iniciadoEm, setIniciadoEm] = useState<string | null>(null);
   /** SPEC 072: rolê da gravação em curso (sobrevive a reabrir a tela). */
   const [sessaoRoleId, setSessaoRoleId] = useState<string | null>(null);
+  /** SPEC 088: epoch ms da pausa em aberto; `null` = gravando. */
+  const [pausadoEm, setPausadoEm] = useState<number | null>(null);
+  const [tempoPausadoMs, setTempoPausadoMs] = useState(0);
   const [resumo, setResumo] = useState<RoleTelemetriaCreate | null>(null);
   const [titulo, setTitulo] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -83,12 +123,47 @@ export const useGravarRole = () => {
   >(null);
   const redirectRef = useRef<number | undefined>(undefined);
 
+  const aplicarSessao = useCallback((sessao: SessaoTelemetriaLocal) => {
+    setIniciadoEm(sessao.iniciadoEm);
+    setSessaoRoleId(sessao.roleId ?? null);
+    setPausadoEm(sessao.pausadoEm ?? null);
+    setTempoPausadoMs(sessao.tempoPausadoMs ?? 0);
+  }, []);
+
+  /** Resumo pendente (parada pela notificação ou 7 dias) → tela de resumo. */
+  const abrirResumoPendente = useCallback(
+    async (gps: TelemetriaGpsAdapter): Promise<boolean> => {
+      const pendente = await gps.getResumoPendente();
+      if (!pendente) return false;
+      let dados = { ...pendente.dados, publica: pendente.dados.publica ?? false };
+      try {
+        const pontos = await geocodePontosTelemetria(dados.pontoInicio, dados.pontoFim);
+        dados = { ...dados, ...pontos };
+        await gps.salvarResumoPendente({ dados });
+      } catch {
+        /* segue sem endereço, como na abertura com resumo pendente */
+      }
+      setResumo(dados);
+      setTitulo(dados.titulo);
+      setIniciadoEm(null);
+      setPausadoEm(null);
+      setTempoPausadoMs(0);
+      setAviso(avisoDoResumo(pendente));
+      setFase("resumo");
+      return true;
+    },
+    [],
+  );
+
   useEffect(() => {
     let cancelado = false;
     const bootstrap = async () => {
       const gps = await obterAdapterGps();
       if (cancelado) return;
       setAdapter(gps);
+      void gps.suportaPausa?.().then((ok) => {
+        if (!cancelado) setPausaNativa(ok);
+      });
 
       if (!gps.isNative()) {
         setFase("web");
@@ -98,20 +173,38 @@ export const useGravarRole = () => {
       const sessao = await gps.getSession();
       if (cancelado) return;
       if (sessao) {
-        setIniciadoEm(sessao.iniciadoEm);
-        setSessaoRoleId(sessao.roleId ?? null);
+        aplicarSessao(sessao);
         setFase("gravando");
+        // SPEC 088: "Retomar" da notificação/lembrete abre a tela com `?retomar=1`.
+        if (pediuRetomar()) {
+          limparPedidoRetomar();
+          if (sessao.pausadoEm != null && gps.retomar) {
+            setOcupado(true);
+            try {
+              const retomada = await gps.retomar();
+              if (cancelado) return;
+              if (retomada) aplicarSessao(retomada);
+              else await abrirResumoPendente(gps);
+            } catch (e) {
+              setErro(
+                e instanceof TelemetriaGpsErro ? e.message : "Não foi possível retomar a gravação.",
+              );
+              if (e instanceof TelemetriaGpsErro) setErroCodigo(e.codigo);
+            } finally {
+              setOcupado(false);
+            }
+          }
+        }
         return;
       }
+      limparPedidoRetomar();
 
       const pendente = await gps.getResumoPendente();
       if (cancelado) return;
       if (pendente) {
         setResumo({ ...pendente.dados, publica: pendente.dados.publica ?? false });
         setTitulo(pendente.dados.titulo);
-        if (pendente.paradoPelaNotificacao) {
-          setAviso(MENSAGEM_PARADO_PELA_NOTIFICACAO);
-        }
+        setAviso(avisoDoResumo(pendente));
         setFase("resumo");
         return;
       }
@@ -127,7 +220,19 @@ export const useGravarRole = () => {
     return () => {
       cancelado = true;
     };
-  }, []);
+  }, [aplicarSessao, abrirResumoPendente]);
+
+  // SPEC 088: "Pausar" na notificação com a tela aberta.
+  useEffect(() => {
+    const onPausaExterna = adapter?.onPausaExterna;
+    if (fase !== "gravando" || !adapter || !onPausaExterna) return;
+    const gps = adapter;
+    return onPausaExterna(() => {
+      void gps.getSession().then((sessao) => {
+        if (sessao) aplicarSessao(sessao);
+      });
+    });
+  }, [fase, adapter, aplicarSessao]);
 
   // SPEC 074 NT5: "Sim, parar" na notificação com a tela aberta.
   useEffect(() => {
@@ -139,37 +244,17 @@ export const useGravarRole = () => {
         setOcupado(true);
         try {
           await gps.getSession();
-          const pendente = await gps.getResumoPendente();
-          if (!pendente) {
+          if (!(await abrirResumoPendente(gps))) {
             setIniciadoEm(null);
+            setPausadoEm(null);
             setFase("idle");
-            return;
           }
-          let dados = {
-            ...pendente.dados,
-            publica: pendente.dados.publica ?? false,
-          };
-          try {
-            const pontos = await geocodePontosTelemetria(
-              dados.pontoInicio,
-              dados.pontoFim,
-            );
-            dados = { ...dados, ...pontos };
-            await gps.salvarResumoPendente({ dados });
-          } catch {
-            /* segue sem endereço, como na abertura com resumo pendente */
-          }
-          setResumo(dados);
-          setTitulo(dados.titulo);
-          setIniciadoEm(null);
-          setAviso(MENSAGEM_PARADO_PELA_NOTIFICACAO);
-          setFase("resumo");
         } finally {
           setOcupado(false);
         }
       })();
     });
-  }, [fase, adapter]);
+  }, [fase, adapter, abrirResumoPendente]);
 
   useEffect(() => {
     const atualizar = () => setOnline(navigator.onLine);
@@ -239,8 +324,7 @@ export const useGravarRole = () => {
     setOcupado(true);
     try {
       const sessao = await adapter.start(opcoes);
-      setIniciadoEm(sessao.iniciadoEm);
-      setSessaoRoleId(sessao.roleId ?? null);
+      aplicarSessao(sessao);
       setFase("gravando");
       marcarOrientacaoNotificacao();
       setOrientacaoNotificacao(null);
@@ -256,7 +340,43 @@ export const useGravarRole = () => {
     } finally {
       setOcupado(false);
     }
-  }, [adapter]);
+  }, [adapter, aplicarSessao]);
+
+  /** SPEC 088: desliga o GPS; o rolê segue o mesmo. */
+  const pausar = useCallback(async () => {
+    if (!adapter?.pausar) return;
+    setErro(null);
+    setErroCodigo(null);
+    setOcupado(true);
+    try {
+      aplicarSessao(await adapter.pausar());
+    } catch (e) {
+      setErro(e instanceof TelemetriaGpsErro ? e.message : "Não foi possível pausar a gravação.");
+    } finally {
+      setOcupado(false);
+    }
+  }, [adapter, aplicarSessao]);
+
+  const retomar = useCallback(async () => {
+    if (!adapter?.retomar) return;
+    setErro(null);
+    setErroCodigo(null);
+    setOcupado(true);
+    try {
+      const sessao = await adapter.retomar();
+      if (sessao) aplicarSessao(sessao);
+      else await abrirResumoPendente(adapter);
+    } catch (e) {
+      if (e instanceof TelemetriaGpsErro) {
+        setErro(e.message);
+        setErroCodigo(e.codigo);
+      } else {
+        setErro("Não foi possível retomar a gravação.");
+      }
+    } finally {
+      setOcupado(false);
+    }
+  }, [adapter, aplicarSessao, abrirResumoPendente]);
 
   /** SPEC 072/074: texto da notificação nativa (vínculo e comboio). */
   const definirContextoGravacao = useCallback(
@@ -286,6 +406,8 @@ export const useGravarRole = () => {
       setResumo(dados);
       setTitulo(dados.titulo);
       setIniciadoEm(null);
+      setPausadoEm(null);
+      setTempoPausadoMs(0);
       setFase("resumo");
     } catch (e) {
       if (e instanceof TelemetriaGpsErro) {
@@ -374,6 +496,11 @@ export const useGravarRole = () => {
     nativo: adapter?.isNative() ?? false,
     iniciadoEm,
     sessaoRoleId,
+    pausadoEm,
+    tempoPausadoMs,
+    podePausar: pausaNativa && Boolean(adapter?.pausar && adapter?.retomar),
+    pausar,
+    retomar,
     definirContextoGravacao,
     resumo,
     titulo,
