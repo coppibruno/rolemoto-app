@@ -27,6 +27,8 @@ export const COPY = {
   ctaEnviando: "Salvando…",
   rodape: "Apelido, tipo da moto, garupa e cidade você completa depois no perfil.",
   erroGenerico: "Erro ao salvar o perfil. Tente novamente.",
+  erroEnvioFoto:
+    "Não foi possível enviar a foto. Confira a internet e tente de novo, ou escolha outra imagem.",
   // SPEC 070 — escolha do tipo de conta.
   tipoTitulo: "Como você vai usar o Rolê Moto?",
   tipoPiloto: "Tenho moto",

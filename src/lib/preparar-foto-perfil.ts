@@ -4,18 +4,56 @@ const QUALIDADE = 0.88;
 export const ERRO_FOTO_ILEGIVEL =
   "Não foi possível ler essa foto. Tente outra imagem em JPG ou PNG.";
 
-const decodificar = async (arquivo: File): Promise<ImageBitmap> => {
-  try {
-    return await createImageBitmap(arquivo, {
-      imageOrientation: "from-image",
-    } as ImageBitmapOptions);
-  } catch {
+type Decodificada = {
+  fonte: CanvasImageSource;
+  width: number;
+  height: number;
+  liberar: () => void;
+};
+
+/** Último recurso: o `<img>` decodifica o que o preview já exibe (WebView sem createImageBitmap). */
+const decodificarViaImg = (arquivo: File): Promise<Decodificada> =>
+  new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(arquivo);
+    const img = new Image();
+    img.onload = () =>
+      resolve({
+        fonte: img,
+        width: img.naturalWidth,
+        height: img.naturalHeight,
+        liberar: () => URL.revokeObjectURL(url),
+      });
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error(ERRO_FOTO_ILEGIVEL));
+    };
+    img.src = url;
+  });
+
+const deBitmap = (bitmap: ImageBitmap): Decodificada => ({
+  fonte: bitmap,
+  width: bitmap.width,
+  height: bitmap.height,
+  liberar: () => bitmap.close(),
+});
+
+const decodificar = async (arquivo: File): Promise<Decodificada> => {
+  if (typeof createImageBitmap === "function") {
     try {
-      return await createImageBitmap(arquivo);
+      return deBitmap(
+        await createImageBitmap(arquivo, {
+          imageOrientation: "from-image",
+        } as ImageBitmapOptions),
+      );
     } catch {
-      throw new Error(ERRO_FOTO_ILEGIVEL);
+      try {
+        return deBitmap(await createImageBitmap(arquivo));
+      } catch {
+        // segue para o <img>
+      }
     }
   }
+  return decodificarViaImg(arquivo);
 };
 
 /**
@@ -25,11 +63,12 @@ const decodificar = async (arquivo: File): Promise<ImageBitmap> => {
  * subir um arquivo que ninguém consegue ver.
  */
 export const prepararFotoPerfil = async (arquivo: File): Promise<File> => {
-  const bitmap = await decodificar(arquivo);
+  const imagem = await decodificar(arquivo);
   try {
-    const escala = Math.min(1, LADO_MAX / Math.max(bitmap.width, bitmap.height));
-    const w = Math.max(1, Math.round(bitmap.width * escala));
-    const h = Math.max(1, Math.round(bitmap.height * escala));
+    if (!imagem.width || !imagem.height) throw new Error(ERRO_FOTO_ILEGIVEL);
+    const escala = Math.min(1, LADO_MAX / Math.max(imagem.width, imagem.height));
+    const w = Math.max(1, Math.round(imagem.width * escala));
+    const h = Math.max(1, Math.round(imagem.height * escala));
     const canvas = document.createElement("canvas");
     canvas.width = w;
     canvas.height = h;
@@ -37,13 +76,13 @@ export const prepararFotoPerfil = async (arquivo: File): Promise<File> => {
     if (!ctx) throw new Error(ERRO_FOTO_ILEGIVEL);
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, w, h);
-    ctx.drawImage(bitmap, 0, 0, w, h);
+    ctx.drawImage(imagem.fonte, 0, 0, w, h);
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, "image/jpeg", QUALIDADE),
     );
     if (!blob) throw new Error(ERRO_FOTO_ILEGIVEL);
     return new File([blob], `avatar-${Date.now()}.jpg`, { type: "image/jpeg" });
   } finally {
-    bitmap.close();
+    imagem.liberar();
   }
 };

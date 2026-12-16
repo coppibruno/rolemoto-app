@@ -9,6 +9,7 @@ import {
 } from "@/lib/afiliado";
 import { ApiError } from "@/lib/api";
 import { destinoSeguro, urlLoginComNext } from "@/lib/destino-pos-auth";
+import { ERRO_FOTO_ILEGIVEL } from "@/lib/preparar-foto-perfil";
 import { useAuth } from "@/hooks/useAuth";
 import type { ErrosPrimeiroAcesso, Pilotagem, TipoConta } from "@/types/user";
 import { COPY } from "../constants";
@@ -159,10 +160,18 @@ export const useFormularioPrimeiroAcesso = (next: string | null) => {
     setSalvando(true);
 
     try {
-      const fotoUrl = await foto.enviar(
-        firebaseUser.uid,
-        firebaseUser.photoURL ?? "",
-      );
+      let fotoUrl: string;
+      try {
+        fotoUrl = await foto.enviar(firebaseUser.uid, firebaseUser.photoURL ?? "");
+      } catch (erroFoto) {
+        console.error(erroFoto);
+        const ilegivel =
+          erroFoto instanceof Error && erroFoto.message === ERRO_FOTO_ILEGIVEL;
+        const msg = ilegivel ? ERRO_FOTO_ILEGIVEL : COPY.erroEnvioFoto;
+        setErros((atuais) => ({ ...atuais, foto: msg }));
+        setErroGeral(msg);
+        return;
+      }
 
       const digitado = codigoTrim ? normalizarCodigoAfiliado(codigoTrim) : null;
       await perfilPrimeiroAcessoService.criar({
