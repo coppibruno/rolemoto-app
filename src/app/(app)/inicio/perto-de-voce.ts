@@ -73,11 +73,11 @@ export const cidadeDoEndereco = (endereco: string): string | null => {
 export const ondeDe = (local: Localizacao): string =>
   cidadeDoEndereco(local.endereco) ?? (local.nome.trim() || local.endereco.split(",")[0].trim());
 
-const porDistanciaEData = (a: ItemPerto, b: ItemPerto): number => {
-  if (a.distanciaKm !== null && b.distanciaKm !== null && a.distanciaKm !== b.distanciaKm) {
-    return a.distanciaKm - b.distanciaKm;
-  }
-  return a.inicioIso.localeCompare(b.inicioIso);
+const porDataEDistancia = (a: ItemPerto, b: ItemPerto): number => {
+  const porData = a.inicioIso.localeCompare(b.inicioIso);
+  if (porData !== 0) return porData;
+  if (a.distanciaKm !== null && b.distanciaKm !== null) return a.distanciaKm - b.distanciaKm;
+  return 0;
 };
 
 export const paraItem = (e: EventoFeedItem, destaque: boolean): ItemPerto => ({
@@ -118,7 +118,7 @@ export const montarItensPerto = ({
       return !e.cancelada && acaba >= inicio && abre <= fim;
     })
     .map((e) => paraItem(e, false))
-    .sort(porDistanciaEData)
+    .sort(porDataEDistancia)
     .slice(0, limite);
 
   return [...destaque, ...resto];

@@ -38,7 +38,7 @@ describe("cidadeDoEndereco", () => {
 });
 
 describe("montarItensPerto", () => {
-  it("só os próximos 30 dias, do mais perto para o mais longe, com a capa", () => {
+  it("só os próximos 30 dias, por data, com a capa", () => {
     const itens = montarItensPerto({
       agora: AGORA,
       eventos: [
@@ -48,8 +48,8 @@ describe("montarItensPerto", () => {
         evento("rio-do-sul", "2026-12-13T15:00:00Z", { distanciaKm: 67 }),
       ],
     });
-    expect(itens.map((i) => i.id)).toEqual(["ilhota", "navegantes", "rio-do-sul"]);
-    expect(itens[0]).toMatchObject({
+    expect(itens.map((i) => i.id)).toEqual(["navegantes", "rio-do-sul", "ilhota"]);
+    expect(itens[2]).toMatchObject({
       href: "/eventos/ilhota",
       onde: "Ilhota",
       distanciaKm: 23,
@@ -57,15 +57,16 @@ describe("montarItensPerto", () => {
     });
   });
 
-  it("na mesma distância, o que acontece antes vem primeiro", () => {
+  it("na mesma data, o mais perto vem primeiro", () => {
     const itens = montarItensPerto({
       agora: AGORA,
       eventos: [
-        evento("depois", "2026-12-20T15:00:00Z", { distanciaKm: 10 }),
-        evento("antes", "2026-12-07T15:00:00Z", { distanciaKm: 10 }),
+        evento("longe", "2026-12-20T15:00:00Z", { distanciaKm: 50 }),
+        evento("perto", "2026-12-20T15:00:00Z", { distanciaKm: 10 }),
+        evento("antes", "2026-12-07T15:00:00Z", { distanciaKm: 90 }),
       ],
     });
-    expect(itens.map((i) => i.id)).toEqual(["antes", "depois"]);
+    expect(itens.map((i) => i.id)).toEqual(["antes", "perto", "longe"]);
   });
 
   it("sem localização ordena pela data", () => {
