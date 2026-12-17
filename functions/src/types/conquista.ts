@@ -147,7 +147,8 @@ export type ResultadoConcessao = {
   medalhas: MedalhaTelemetria[];
 };
 
-export const TETO_RODA_RANKING = 100;
+/** Seguidos considerados no placar (mais recentes primeiro). Só quem tem carimbo custa leitura. */
+export const TETO_RODA_RANKING = 1000;
 
 /** Linha de `GET /conquistas/:id/ranking`. */
 export type ItemRanking = {

@@ -271,9 +271,11 @@ export const rankingDaConquista = async (
   );
   const roda = cortarRoda(tokenUid, seguidos);
   const trecho = conquista.tipo === "trecho";
-  const [carimbos, usuarios, todosDoTrecho] = await Promise.all([
-    conquistaRepository.buscarCarimbos(roda, conquista.id),
-    usuarioRepository.buscarPorIds(roda),
+  const carimbos = await conquistaRepository.buscarCarimbos(roda, conquista.id);
+  const [usuarios, todosDoTrecho] = await Promise.all([
+    usuarioRepository.buscarPorIds([
+      ...new Set([tokenUid, ...carimbos.map((c) => c.usuarioId)]),
+    ]),
     // De todos os pilotos, não só da roda: a média de um piloto não muda com quem olha.
     trecho ?
       conquistaRepository.listarCarimbosDaConquista(conquista.id, AMOSTRA_REFERENCIA_TRECHO) :

@@ -815,7 +815,7 @@ describe("RK1 — placar", () => {
       nome: "Rio do Rastro",
       tipo: "pino",
     });
-    expect(res.json.teto).toBe(100);
+    expect(res.json.teto).toBe(1000);
   });
 
   it("só o token e quem ele segue; seguir é um sentido", async () => {
@@ -853,19 +853,14 @@ describe("RK1 — placar", () => {
     ]);
   });
 
-  it("com 101 seguidos entram os 100 mais recentes", async () => {
-    const seguidos = Array.from({length: 101}, (_, i) => `s${String(i).padStart(3, "0")}`);
+  it("passa de 100 seguidos: quem fez o pino aparece mesmo seguido há mais tempo", async () => {
+    const seguidos = Array.from({length: 141}, (_, i) => `s${String(i).padStart(3, "0")}`);
     banco.seguindo.set("a", seguidos);
-    for (const uid of seguidos) {
-      banco.usuarios.set(uid, {admin: false});
-      carimbar(uid, 40, "2026-11-01T10:00:00.000Z");
-    }
+    banco.usuarios.set("s140", {admin: false});
+    carimbar("s140", 40, "2026-11-01T10:00:00.000Z");
     const res = await ranking("a");
-    expect(banco.seguidosLidos).toBe(100);
-    const uids = itens(res.json).map((i) => i.uid);
-    expect(uids).not.toContain("s000");
-    expect(uids).toContain("s100");
-    expect(uids).toHaveLength(101);
+    expect(banco.seguidosLidos).toBe(141);
+    expect(itens(res.json).map((i) => i.uid)).toEqual(["s140", "a"]);
   });
 
   it("uid sem doc em users não vira linha", async () => {

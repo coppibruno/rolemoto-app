@@ -17,7 +17,7 @@ const COLECAO = "conquistas";
 const CARIMBOS = "usersconquista";
 const LOTE_LIMPEZA = 300;
 const RODADAS_LIMPEZA = 50;
-const LOTE_GET_ALL = 100;
+const LOTE_IN = 30;
 
 const idCarimbo = (usuarioId: string, conquistaId: string): string =>
   `${usuarioId}_${conquistaId}`;
@@ -224,15 +224,16 @@ export class FirestoreConquistaRepository implements ConquistaRepository {
   ): Promise<UsuarioConquista[]> {
     const unicos = [...new Set(usuarioIds)].filter(Boolean);
     if (!conquistaId || unicos.length === 0) return [];
+    // `in` devolve só quem tem carimbo: a roda pode ter centenas de seguidos e
+    // quase todos sem o pino; ler um doc por seguido custaria uma leitura cada.
     const encontrados: UsuarioConquista[] = [];
-    for (let i = 0; i < unicos.length; i += LOTE_GET_ALL) {
-      const refs = unicos
-        .slice(i, i + LOTE_GET_ALL)
-        .map((uid) => firestore.collection(CARIMBOS).doc(idCarimbo(uid, conquistaId)));
-      const snaps = await firestore.getAll(...refs);
-      for (const snap of snaps) {
-        if (snap.exists) encontrados.push(toCarimbo(snap));
-      }
+    for (let i = 0; i < unicos.length; i += LOTE_IN) {
+      const snap = await firestore
+        .collection(CARIMBOS)
+        .where("conquistaId", "==", conquistaId)
+        .where("usuarioId", "in", unicos.slice(i, i + LOTE_IN))
+        .get();
+      encontrados.push(...snap.docs.map(toCarimbo));
     }
     return encontrados;
   }

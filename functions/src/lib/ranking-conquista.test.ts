@@ -5,6 +5,7 @@ import {
   montarRanking,
   type PessoaRanking,
 } from "./ranking-conquista";
+import {TETO_RODA_RANKING} from "../types/conquista";
 import type {UsuarioConquista} from "../types/conquista";
 
 const pessoa = (uid: string, apelido = ""): PessoaRanking => ({
@@ -31,13 +32,13 @@ const carimbo = (
 });
 
 describe("cortarRoda", () => {
-  it("põe o token na frente e corta 100 seguidos sem contar o próprio uid", () => {
-    const seguidos = ["eu", ...Array.from({length: 120}, (_, i) => `u${i}`)];
+  it("põe o token na frente e corta no teto de seguidos sem contar o próprio uid", () => {
+    const seguidos = ["eu", ...Array.from({length: TETO_RODA_RANKING + 20}, (_, i) => `u${i}`)];
     const roda = cortarRoda("eu", seguidos);
     expect(roda[0]).toBe("eu");
-    expect(roda).toHaveLength(101);
-    expect(roda).toContain("u99");
-    expect(roda).not.toContain("u100");
+    expect(roda).toHaveLength(TETO_RODA_RANKING + 1);
+    expect(roda).toContain(`u${TETO_RODA_RANKING - 1}`);
+    expect(roda).not.toContain(`u${TETO_RODA_RANKING}`);
   });
 
   it("ignora repetidos e vazios", () => {
