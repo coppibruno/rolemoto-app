@@ -14,6 +14,7 @@ import {paraItemHistoricoTelemetria} from "../lib/role-telemetria";
 import {rolesFixadosDe} from "../lib/roles-fixados";
 import {hidratarSelosSeVazio} from "../lib/checkin-local";
 import {conquistasPublicas, semFalhar} from "../lib/conquistas";
+import {bandeirasPublicas} from "../lib/desbravado-servico";
 import {
   apagarStoryPerfil,
   contarStoriesUsuario,
@@ -176,6 +177,7 @@ const paraPerfilPublico = async (
     motoclube: usuario.motoclube ?? null,
     grupos: usuario.grupos ?? [],
     organizador: organizadorPublico(usuario.organizador),
+    bandeiras: await bandeirasPublicas(usuario.uid),
   };
 };
 

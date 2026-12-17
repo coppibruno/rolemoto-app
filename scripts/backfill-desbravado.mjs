@@ -15,7 +15,8 @@ import {createRequire} from "node:module";
 const require = createRequire(import.meta.url);
 const {firestore} = require("../functions/lib/lib/firebase-admin");
 const {calcularDesbravado} = require("../functions/lib/lib/desbravado");
-const {recalcularDesbravado, lerTracadosDoUsuario} = require("../functions/lib/lib/desbravado-servico");
+const {calcularBandeiras} = require("../functions/lib/lib/bandeiras");
+const {recalcularDesbravado, lerTracadosDoUsuario, segmentosDoRole} = require("../functions/lib/lib/desbravado-servico");
 
 const executar = process.argv.includes("--executar");
 const alvo = process.env.FIRESTORE_EMULATOR_HOST ?
@@ -30,11 +31,14 @@ console.log(`${snap.size} gravações de ${uids.length} usuários`);
 let feitos = 0;
 for (const uid of uids) {
   if (executar) {
-    const r = await recalcularDesbravado(uid);
-    console.log(`${uid}: ${r.municipios.length} cidades, ${r.kmTotal} km`);
+    const {depois: r} = await recalcularDesbravado(uid);
+    console.log(`${uid}: ${r.municipios.length} cidades, ${r.estados.length} estados, ${r.paises.length} países, ${r.kmTotal} km`);
   } else {
-    const r = calcularDesbravado(await lerTracadosDoUsuario(uid));
-    console.log(`${uid}: ${r.municipios.length} cidades, ${r.kmTotal} km (não gravado)`);
+    const tracados = await lerTracadosDoUsuario(uid);
+    const r = calcularDesbravado(tracados);
+    const b = calcularBandeiras(tracados.map((t) => ({segmentos: segmentosDoRole(t), iniciadoEm: t.iniciadoEm})));
+    const lista = (xs) => xs.map((x) => x.codigo).join(",");
+    console.log(`${uid}: ${r.municipios.length} cidades, ${b.estados.length} estados (${lista(b.estados)}), ${b.paises.length} países (${lista(b.paises)}), ${r.kmTotal} km (não gravado)`);
   }
   feitos += 1;
 }

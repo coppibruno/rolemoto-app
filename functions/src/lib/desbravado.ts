@@ -10,7 +10,7 @@ import {decodificarPolyline, type PontoLatLng} from "./tracado";
  */
 
 type Anel = number[]; // [lng,lat,lng,lat,...]
-type Poligono = Anel[];
+export type Poligono = Anel[];
 export type MunicipioMalha = [
   codigo: string,
   uf: string,
@@ -49,7 +49,7 @@ export const carregarMalha = (): Malha => {
 };
 
 /** Regra par-ímpar sobre todos os anéis (buracos entram sozinhos). */
-const dentroDoPoligono = (lng: number, lat: number, poligono: Poligono): boolean => {
+export const dentroDoPoligono = (lng: number, lat: number, poligono: Poligono): boolean => {
   let dentro = false;
   for (const anel of poligono) {
     const n = anel.length / 2;

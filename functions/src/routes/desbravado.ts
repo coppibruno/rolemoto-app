@@ -3,8 +3,13 @@ import {firestore} from "../lib/firebase-admin";
 import {autenticar} from "../middleware/auth";
 import {responderErro} from "../middleware/errors";
 import {rateLimitAutenticado} from "../middleware/rate-limit";
-import {carregarMalha, simplificarTracado, type Desbravado} from "../lib/desbravado";
-import {COLECAO_DESBRAVADO, recalcularDesbravado} from "../lib/desbravado-servico";
+import {carregarMalha, simplificarTracado} from "../lib/desbravado";
+import type {DesbravadoCompleto} from "../lib/bandeiras";
+import {
+  COLECAO_DESBRAVADO,
+  lerDesbravadoDoc,
+  recalcularDesbravado,
+} from "../lib/desbravado-servico";
 import {codificarPolyline, decodificarPolyline} from "../lib/tracado";
 
 /**
@@ -19,7 +24,7 @@ desbravadoRouter.use(rateLimitAutenticado);
 
 const POR_PAGINA = 200;
 
-export type RespostaDesbravado = Desbravado & {
+export type RespostaDesbravado = DesbravadoCompleto & {
   totaisEstado: Record<string, number>;
   tracados: string[];
   pagina: number;
@@ -37,14 +42,9 @@ desbravadoRouter.get("/", async (req: Request, res: Response) => {
 
     const doc = await firestore.collection(COLECAO_DESBRAVADO).doc(uid).get();
     // Quem gravou antes desta SPEC e ainda não passou pelo backfill é calculado na hora.
-    const placar: Desbravado = doc.exists ?
-      {
-        municipios: (doc.get("municipios") as string[]) ?? [],
-        porEstado: (doc.get("porEstado") as Record<string, number>) ?? {},
-        kmTotal: Number(doc.get("kmTotal") ?? 0),
-        totalTracados: Number(doc.get("totalTracados") ?? 0),
-      } :
-      await recalcularDesbravado(uid);
+    const placar: DesbravadoCompleto = doc.exists ?
+      lerDesbravadoDoc(doc.data() ?? {}) :
+      (await recalcularDesbravado(uid)).depois;
 
     const snap = await firestore
       .collection("rolestelemetria")

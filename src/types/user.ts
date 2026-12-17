@@ -1,5 +1,6 @@
 import type { MotoclubeUsuario } from "./motoclube";
 import type { ConquistaPerfil } from "./conquista";
+import type { BandeirasPerfil } from "./bandeira";
 import type { RoleFixadoResumo } from "./role";
 import type { SeloPublico } from "./selo";
 import type { TipoConta, VinculoPublico } from "./vinculo-mochilinha";
@@ -46,6 +47,8 @@ export interface Usuario {
   selos: SeloPublico[];
   /** `GET /perfil` — com a velocidade de cada conquista. */
   conquistas?: ConquistaPerfil[];
+  /** SPEC 090 — `GET /perfil`: bandeiras de estados e países. */
+  bandeiras?: BandeirasPerfil;
   seguindo: number;
   seguidores: number;
   /** Docs em `userspostfoto` deste uid. */

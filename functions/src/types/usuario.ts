@@ -52,6 +52,8 @@ export interface Usuario {
 /** `GET /perfil` — o próprio piloto, com a velocidade das conquistas. */
 export type PerfilCliente = Usuario & {
   conquistas: ConquistaPerfil[];
+  /** SPEC 090 — estados e países por onde a pessoa rodou com telemetria. */
+  bandeiras: PerfilPublico["bandeiras"];
   /** Pontos em que este uid é `locais.donoId`, por nome. Só em `/perfil`. */
   locaisComoDono: {id: string; nome: string; tipo?: "local" | "servico"}[];
   rolesFixados: RoleFixadoResumo[];
@@ -96,6 +98,11 @@ export type PerfilPublico = {
   grupos: MotoclubeUsuario[];
   /** SPEC 080 — só organizador aprovado; vira a tag "Organizador". */
   organizador: OrganizadorPublico | null;
+  /** SPEC 090 — estados e países por onde a pessoa rodou com telemetria (sem km). */
+  bandeiras: {
+    estados: Array<{codigo: string; nome: string; pais: string; primeiraVezEm: string}>;
+    paises: Array<{codigo: string; nome: string; primeiraVezEm: string}>;
+  };
 };
 
 export type UsuarioCreate = Omit<

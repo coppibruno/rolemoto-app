@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api";
 import { fraseConquista } from "@/lib/conquistas";
+import type { BandeiraNova } from "@/types/bandeira";
 import { isErroAuth, isFalhaDeRede } from "@/lib/telemetria/falha-rede";
 import {
   MENSAGEM_ENCERRADO_POR_LIMITE,
@@ -118,6 +119,7 @@ export const useGravarRole = () => {
     () => typeof navigator === "undefined" || navigator.onLine,
   );
   const [frasesConquista, setFrasesConquista] = useState<string[]>([]);
+  const [bandeirasNovas, setBandeirasNovas] = useState<BandeiraNova[]>([]);
   const [orientacaoNotificacao, setOrientacaoNotificacao] = useState<
     string | null
   >(null);
@@ -272,6 +274,7 @@ export const useGravarRole = () => {
       setTitulo("");
       setErro(null);
       setFrasesConquista([]);
+      setBandeirasNovas([]);
       router.replace(`/telemetria/${id}`);
     },
     [router],
@@ -279,20 +282,40 @@ export const useGravarRole = () => {
 
   useEffect(() => () => window.clearTimeout(redirectRef.current), []);
 
-  /** Com carimbo novo, segura o redirect para a frase aparecer. `true` se segurou. */
+  /**
+   * Com carimbo ou bandeira nova, segura o redirect para o aviso aparecer. `true` se segurou.
+   * Os dois avisos vêm em sequência (carimbo, depois bandeira), nunca sobrepostos.
+   */
   const concluirSalvo = useCallback(
     (criado: RoleTelemetriaCriada): boolean => {
       const frases = (criado.conquistas ?? []).map(fraseConquista);
-      if (frases.length === 0) {
+      const bandeiras = criado.bandeirasNovas ?? [];
+      if (frases.length === 0 && bandeiras.length === 0) {
         irParaDashboard(criado.id);
         return false;
       }
-      setFrasesConquista(frases);
       window.clearTimeout(redirectRef.current);
-      redirectRef.current = window.setTimeout(
-        () => irParaDashboard(criado.id),
-        TOAST_CONQUISTA_MS,
-      );
+      if (frases.length === 0) {
+        setBandeirasNovas(bandeiras);
+        redirectRef.current = window.setTimeout(
+          () => irParaDashboard(criado.id),
+          TOAST_CONQUISTA_MS,
+        );
+        return true;
+      }
+      setFrasesConquista(frases);
+      redirectRef.current = window.setTimeout(() => {
+        if (bandeiras.length === 0) {
+          irParaDashboard(criado.id);
+          return;
+        }
+        setFrasesConquista([]);
+        setBandeirasNovas(bandeiras);
+        redirectRef.current = window.setTimeout(
+          () => irParaDashboard(criado.id),
+          TOAST_CONQUISTA_MS,
+        );
+      }, TOAST_CONQUISTA_MS);
       return true;
     },
     [irParaDashboard],
@@ -512,6 +535,7 @@ export const useGravarRole = () => {
     erroCodigo,
     online,
     frasesConquista,
+    bandeirasNovas,
     orientacaoNotificacao,
     iniciar,
     finalizar,

@@ -6,6 +6,7 @@ import type { SeloPublico } from "./selo";
 import type { Pilotagem, TipoMoto } from "./user";
 import type { TipoConta, VinculoPublico } from "./vinculo-mochilinha";
 import type { OrganizadorPublico } from "./organizador";
+import type { BandeirasPerfil } from "./bandeira";
 
 export type PerfilPublico = {
   uid: string;
@@ -39,6 +40,8 @@ export type PerfilPublico = {
   grupos?: MotoclubeUsuario[];
   /** SPEC 080 — organizador aprovado: vira a tag "Organizador". */
   organizador?: OrganizadorPublico | null;
+  /** SPEC 090 — estados e países por onde a pessoa rodou com telemetria. */
+  bandeiras?: BandeirasPerfil;
 };
 
 export type AbaHistoricoPublico = "concluidos" | "comoLider";

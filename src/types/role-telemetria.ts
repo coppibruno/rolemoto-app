@@ -1,3 +1,4 @@
+import type { BandeiraNova } from "./bandeira";
 import type {
   AmostraConquista,
   AmostraTrecho,
@@ -97,6 +98,8 @@ export type RoleTelemetriaCreate = {
 /** 201 do `POST /telemetria`: o passeio e os carimbos novos ou recordes. */
 export type RoleTelemetriaCriada = RoleTelemetria & {
   conquistas?: ConquistaConcedida[];
+  /** SPEC 090 — estados e países que apareceram com este rolê. App antigo ignora. */
+  bandeirasNovas?: BandeiraNova[];
 };
 
 export type ItemHistoricoTelemetria = {

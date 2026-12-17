@@ -17,6 +17,7 @@ import { ModalEconomiaBateria } from "./ModalEconomiaBateria";
 import { PainelGravacaoAtiva } from "./PainelGravacaoAtiva";
 import { ResumoPreSave } from "./ResumoPreSave";
 import { StatusGravacao } from "./StatusGravacao";
+import { ToastBandeira } from "./ToastBandeira";
 import { ToastConquista } from "./ToastConquista";
 
 export const TelaGravarRole = () => {
@@ -170,6 +171,7 @@ export const TelaGravarRole = () => {
         ) : null}
 
         <ToastConquista frases={g.frasesConquista} />
+        <ToastBandeira bandeiras={g.bandeirasNovas} />
 
         {g.erroCodigo === "economia_bateria" ? (
           <ModalEconomiaBateria

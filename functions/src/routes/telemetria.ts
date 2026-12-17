@@ -224,11 +224,11 @@ telemetriaRouter.post("/", async (req: Request, res: Response) => {
         .filter((a) => !trechoCortadoPorPausa(a, validado.dados.pausas ?? [])),
     );
     await gravarMedalhas(criado.id, medalhas);
-    await atualizarDesbravadoSilencioso(uid);
+    const bandeirasNovas = await atualizarDesbravadoSilencioso(uid);
     if (criado.publica) {
       await registrarAtividadeTelemetria(uid, criado.id, criado.createdAt);
     }
-    res.status(201).json({...criado, medalhas: undefined, conquistas});
+    res.status(201).json({...criado, medalhas: undefined, conquistas, bandeirasNovas});
   } catch (error) {
     responderErro(res, error);
   }

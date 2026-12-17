@@ -958,3 +958,97 @@
   font-weight: 800;
   color: #f59e0b;
 }
+
+/* SPEC 090 — Bandeiras */
+.linhaBandeiras {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bandeirasRotulo {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--primary);
+}
+
+.listaBandeiras {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  /* Espaço embaixo para o balão aparecer sem cortar na rolagem horizontal. */
+  padding: 2px 2px 4px;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.listaBandeiras::-webkit-scrollbar {
+  display: none;
+}
+
+.itemBandeira {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.botaoBandeira {
+  display: block;
+  padding: 4px;
+  margin: -4px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.balaoBandeira {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-self: flex-start;
+  max-width: 220px;
+  padding: 8px 12px;
+  border-radius: 0.75rem;
+  background: var(--inverse-surface, var(--surface-container-high));
+  color: var(--inverse-on-surface, var(--on-surface));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.balaoBandeira strong {
+  font-size: 13px;
+}
+
+.bandeirasVazio {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 13px;
+  color: var(--on-surface-variant);
+}
+
+.botaoGravarBandeira {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.botaoGravarBandeira .material-symbols-outlined {
+  font-size: 18px;
+}

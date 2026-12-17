@@ -11,6 +11,7 @@ import type { Pilotagem } from "@/types/user";
 import { ehMochilinha } from "@/lib/mochilinha";
 import { BotaoMensagem } from "./BotaoMensagem";
 import { FaixaConquistas } from "./FaixaConquistas";
+import { FaixaBandeiras } from "./FaixaBandeiras";
 import { FaixaSelos } from "./FaixaSelos";
 import { SelosVinculo } from "./SelosVinculo";
 import { SeloMotoclube } from "@/components/motoclube/SeloMotoclube";
@@ -150,6 +151,12 @@ export const CartaoPiloto = ({ perfil, proprio = false }: Props) => {
         <>
           <div className={styles.divisor} role="presentation" />
           <FaixaSelos selos={perfil.selos ?? []} />
+        </>
+      ) : null}
+      {proprio || (perfil.bandeiras?.estados.length ?? 0) + (perfil.bandeiras?.paises.length ?? 0) > 0 ? (
+        <>
+          <div className={styles.divisor} role="presentation" />
+          <FaixaBandeiras bandeiras={perfil.bandeiras} proprio={proprio} />
         </>
       ) : null}
       {proprio || (perfil.conquistas ?? []).length > 0 ? (

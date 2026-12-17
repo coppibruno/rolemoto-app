@@ -10,6 +10,7 @@ import {rateLimitAutenticado} from "../middleware/rate-limit";
 import {camposBusca, camposBuscaIguais} from "../lib/busca-piloto";
 import {hidratarSelosSeVazio} from "../lib/checkin-local";
 import {conquistasDoPerfil, semFalhar} from "../lib/conquistas";
+import {bandeirasPublicas} from "../lib/desbravado-servico";
 import {soltarLocaisDoUsuario} from "../lib/dono-local";
 import {apagarPostsDoUsuario} from "../lib/post-foto-publico";
 import {apagarStoriesDoUsuario} from "../lib/story-local";
@@ -91,6 +92,7 @@ const paraPerfilCliente = async (usuario: Usuario): Promise<PerfilCliente> => ({
   conquistas: await semFalhar("Perfil", usuario.uid, () =>
     conquistasDoPerfil(usuario.uid),
   ),
+  bandeiras: await bandeirasPublicas(usuario.uid),
   locaisComoDono: await locaisComoDono(usuario.uid),
   rolesFixados: await rolesFixadosDe(usuario.uid),
   totalFotos: await totalFotosDe(usuario.uid),
