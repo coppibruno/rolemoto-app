@@ -1,6 +1,16 @@
 import UIKit
 import Capacitor
 
+/// O Capacitor só registra sozinho os plugins do `packageClassList` (pacotes npm).
+/// Plugins locais do app precisam ser registrados aqui, senão o JS recebe
+/// "não implementado" (ex.: botão Pausar da SPEC 088 nunca aparecia no iOS).
+class RolemotoBridgeViewController: CAPBridgeViewController {
+    override open func capacitorDidLoad() {
+        bridge?.registerPluginInstance(TelemetriaBufferPlugin())
+        bridge?.registerPluginInstance(SireneSosPlugin())
+    }
+}
+
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
@@ -8,7 +18,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
-        window?.rootViewController = CAPBridgeViewController()
+        window?.rootViewController = RolemotoBridgeViewController()
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
