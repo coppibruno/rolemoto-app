@@ -12,6 +12,7 @@ export const MapaLeituraGoogle = ({
   trajeto,
   trajetoCores,
   onTocarTrajeto,
+  manterVista = false,
   "aria-label": ariaLabel = "Mapa",
 }: PropsMapaEstatico) => {
   const { containerRef, pronto, falhou } = useMapaLeituraGoogle({
@@ -21,6 +22,7 @@ export const MapaLeituraGoogle = ({
     trajeto,
     trajetoCores,
     onTocarTrajeto,
+    manterVista,
   });
 
   if (falhou) {

@@ -14,7 +14,11 @@ import {
   type OverlayMapa,
 } from "@/lib/google-maps";
 import type { PontoLatLng } from "@/lib/mapa-tiles";
-import { COR_SEM_LINHA, marcadorComIcone, type MarcadorMapa } from "./MapaEstatico";
+import {
+  COR_SEM_LINHA,
+  marcadorComIcone,
+  type MarcadorMapa,
+} from "./MapaEstatico";
 
 const ZOOM_PONTO = 15;
 
@@ -26,6 +30,7 @@ type Args = {
   /** Cor por segmento (length = trajeto.length - 1); sem isso, laranja único. */
   trajetoCores?: string[];
   onTocarTrajeto?: (ponto: PontoLatLng) => void;
+  manterVista?: boolean;
 };
 
 type DadosMapa = Args;
@@ -47,7 +52,10 @@ const caminhoDoMapa = ({
 const resolverCor = (cor: string): string => {
   const token = /^var\((--[\w-]+)\)$/.exec(cor.trim())?.[1];
   if (!token || typeof document === "undefined") return cor;
-  return getComputedStyle(document.documentElement).getPropertyValue(token).trim() || "#f97316";
+  return (
+    getComputedStyle(document.documentElement).getPropertyValue(token).trim() ||
+    "#f97316"
+  );
 };
 
 const desenhar = (
@@ -83,7 +91,8 @@ const desenhar = (
           fontSize: "18px",
         },
       });
-      if (clicavel) maps.event.addListener(medalha, "click", () => tocar(indice));
+      if (clicavel)
+        maps.event.addListener(medalha, "click", () => tocar(indice));
       overlays.push(medalha);
       return;
     }
@@ -112,7 +121,8 @@ const desenhar = (
   const caminho = caminhoDoMapa(dados);
   const tracejado = !(dados.trajeto && dados.trajeto.length >= 2);
   const trajetoClicavel =
-    Boolean(dados.onTocarTrajeto) && Boolean(dados.trajeto && dados.trajeto.length >= 2);
+    Boolean(dados.onTocarTrajeto) &&
+    Boolean(dados.trajeto && dados.trajeto.length >= 2);
   const cores =
     dados.trajetoCores &&
     dados.trajeto &&
@@ -219,6 +229,7 @@ export const useMapaLeituraGoogle = ({
   trajeto,
   trajetoCores,
   onTocarTrajeto,
+  manterVista,
 }: Args) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<GoogleMap | null>(null);
@@ -232,6 +243,7 @@ export const useMapaLeituraGoogle = ({
     trajeto,
     trajetoCores,
     onTocarTrajeto,
+    manterVista,
   });
   const [pronto, setPronto] = useState(false);
   const [falhou, setFalhou] = useState(false);
@@ -244,28 +256,31 @@ export const useMapaLeituraGoogle = ({
     trajeto,
     trajetoCores,
     onTocarTrajeto,
+    manterVista,
   };
 
   const assinaturaVista = useMemo(
     () =>
-      JSON.stringify({
-        m: marcadores
-          .filter((p) => !p.efemero)
-          .map((p) => [
-            p.lat,
-            p.lng,
-            p.cor,
-            p.rotulo ?? "",
-            p.icone ?? "",
-            Boolean(p.onToque),
-            p.zIndex ?? null,
-          ]),
-        z: zoom ?? null,
-        l: Boolean(ligarMarcadores),
-        t: (trajeto ?? []).map((p) => [p.lat, p.lng]),
-        tc: trajetoCores ?? null,
-      }),
-    [ligarMarcadores, marcadores, trajeto, trajetoCores, zoom],
+      manterVista
+        ? `n:${marcadores.filter((p) => !p.efemero).length}`
+        : JSON.stringify({
+            m: marcadores
+              .filter((p) => !p.efemero)
+              .map((p) => [
+                p.lat,
+                p.lng,
+                p.cor,
+                p.rotulo ?? "",
+                p.icone ?? "",
+                Boolean(p.onToque),
+                p.zIndex ?? null,
+              ]),
+            z: zoom ?? null,
+            l: Boolean(ligarMarcadores),
+            t: (trajeto ?? []).map((p) => [p.lat, p.lng]),
+            tc: trajetoCores ?? null,
+          }),
+    [ligarMarcadores, manterVista, marcadores, trajeto, trajetoCores, zoom],
   );
 
   const assinatura = useMemo(
@@ -325,7 +340,9 @@ export const useMapaLeituraGoogle = ({
 
         observar = new ResizeObserver(() => {
           maps.event.trigger(map, "resize");
-          enquadrarRef.current?.();
+          if (!(dadosRef.current.manterVista && vistaRef.current)) {
+            enquadrarRef.current?.();
+          }
         });
         observar.observe(el);
         setPronto(true);

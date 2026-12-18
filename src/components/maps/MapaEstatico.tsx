@@ -44,6 +44,11 @@ export type PropsMapaEstatico = {
   trajetoCores?: string[];
   /** Toque no caminho (ponto clicado; o pai resolve o vértice). */
   onTocarTrajeto?: (ponto: PontoLatLng) => void;
+  /**
+   * Mapa Google: enquadra só na 1ª vez e quando muda a quantidade de marcadores;
+   * mover marcador (polling) não desfaz o zoom/arrasto do usuário.
+   */
+  manterVista?: boolean;
   "aria-label"?: string;
 };
 
