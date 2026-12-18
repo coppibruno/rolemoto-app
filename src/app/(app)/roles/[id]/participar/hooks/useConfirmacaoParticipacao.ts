@@ -153,6 +153,10 @@ export const useConfirmacaoParticipacao = (roleId: string) => {
     setErroAcao(null);
     try {
       const pedido = await participacaoService.solicitar(roleId);
+      if (pedido.aceito && !pedido.recusadoEm) {
+        router.replace(`/r/${roleId}`);
+        return;
+      }
       setDetalhe({ ...detalhe, minhaParticipacao: pedido });
       setEstado(derivarEstado(pedido));
     } catch (falha) {
@@ -160,7 +164,7 @@ export const useConfirmacaoParticipacao = (roleId: string) => {
     } finally {
       setPedindoVaga(false);
     }
-  }, [cancelando, detalhe, estado, pedindoVaga, roleId]);
+  }, [cancelando, detalhe, estado, pedindoVaga, roleId, router]);
 
   const cancelarRole = useCallback(async () => {
     if (!detalhe || cancelando || pedindoVaga) return;

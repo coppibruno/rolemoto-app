@@ -50,7 +50,7 @@ export const TelaConfirmacaoRole = ({ roleId }: Props) => {
         <EstadoAdminRole
           titulo={detalhe.titulo}
           aberto={detalhe.acesso === "aberto"}
-          saidaFutura={Date.parse(detalhe.dataHoraSaida) > Date.now()}
+          saidaFutura={detalhe.status !== "encerrado"}
           cancelando={cancelando}
           pedindoVaga={pedindoVaga}
           erroAcao={erroAcao}
