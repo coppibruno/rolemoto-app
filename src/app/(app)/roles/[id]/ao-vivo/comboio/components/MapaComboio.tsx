@@ -35,10 +35,8 @@ export const MapaComboio = ({ itens, uid }: Props) => {
 
   if (marcadores.length === 0) return null;
   return (
-    <MapaLeitura
-      marcadores={marcadores}
-      className={styles.mapa}
-      aria-label="Mapa do comboio"
-    />
+    <div className={styles.mapa}>
+      <MapaLeitura marcadores={marcadores} aria-label="Mapa do comboio" />
+    </div>
   );
 };
