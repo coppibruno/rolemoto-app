@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { BotaoFotoAmpliavel } from "@/components/fotos/BotaoFotoAmpliavel";
 import { SheetDenuncia } from "@/app/(app)/moderacao/components/SheetDenuncia";
 import { useCamadaCheia } from "@/app/(app)/stories/camada-cheia";
 import { useAuth } from "@/hooks/useAuth";
@@ -176,10 +177,12 @@ export const TelaChatMarketplace = ({ conversaId }: Props) => {
                 }`}
               >
                 {m.foto ? (
-                  <a href={m.foto.url} target="_blank" rel="noreferrer">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={m.foto.url} alt="Foto enviada" />
-                  </a>
+                  <BotaoFotoAmpliavel
+                    src={m.foto.url}
+                    rotulo="foto enviada"
+                    className={styles.fotoChatBotao}
+                    imgClassName={styles.fotoChatImg}
+                  />
                 ) : (
                   m.texto
                 )}

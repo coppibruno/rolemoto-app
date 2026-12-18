@@ -1201,3 +1201,15 @@ textarea.campo {
   width: calc(100% + 2 * var(--gutter-md));
   background: var(--surface-container-lowest);
 }
+
+.fotoChatBotao {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
+}
+
+.fotoChatImg {
+  display: block;
+}
