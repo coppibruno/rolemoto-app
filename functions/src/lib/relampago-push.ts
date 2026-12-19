@@ -24,7 +24,7 @@ export const pushProximidadeLigado = async (): Promise<boolean> => {
 };
 
 /**
- * Push para quem está a até 5 km. Nunca lança. Devolve quantos receberam.
+ * Push para quem está a até 15 km. Nunca lança. Devolve quantos receberam.
  * Sem posição conhecida, sem push: não há rastreamento em segundo plano.
  */
 export const enviarPushProximidade = async (

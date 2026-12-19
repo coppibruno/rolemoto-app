@@ -20,7 +20,7 @@ export const IDADE_MIN_CONTA_MS = 24 * HORA_MS;
 export const JANELA_CASTIGO_MS = 30 * 24 * HORA_MS;
 export const DURACAO_CASTIGO_MS = 7 * 24 * HORA_MS;
 export const OCULTACOES_PARA_CASTIGO = 2;
-export const RAIO_PUSH_KM = 5;
+export const RAIO_PUSH_KM = 15;
 export const POSICAO_VALIDA_MS = 6 * HORA_MS;
 export const INTERVALO_POSICAO_MS = 15 * 60 * 1000;
 export const MAX_PUSH_POR_DIA = 2;
@@ -76,7 +76,7 @@ export const geohash = (lat: number, lng: number, precisao = 6): string => {
 };
 
 /**
- * Células de precisão 4 (~39 x 20 km) que cobrem 5 km em volta: a do ponto e as vizinhas.
+ * Células de precisão 4 (~39 x 20 km) que cobrem 15 km em volta: a do ponto e as vizinhas.
  * Amostra deslocamentos de uma célula em cada direção e remove repetidas.
  */
 export const celulasVizinhas = (lat: number, lng: number): string[] => {
@@ -269,7 +269,7 @@ export type CandidatoPush = {
   pushCriadores?: string[];
 };
 
-/** Quem recebe o push de proximidade: até 5 km, posição de até 6 h, aviso ligado, limites. */
+/** Quem recebe o push de proximidade: até 15 km, posição de até 6 h, aviso ligado, limites. */
 export const destinatariosPush = (
   r: Pick<Relampago, "lat" | "lng" | "criadorId">,
   candidatos: readonly CandidatoPush[],

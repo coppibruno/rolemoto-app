@@ -137,10 +137,10 @@ describe("push de proximidade", () => {
   });
   const r = rel();
   const nada = new Set<string>();
-  it("só quem está a até 5 km, com posição de até 6 h e aviso ligado", () => {
+  it("só quem está a até 15 km, com posição de até 6 h e aviso ligado", () => {
     const lista = [
       c("perto"),
-      c("longe", {lat: -27.7}),
+      c("longe", {lat: -27.8}),
       c("velha", {atualizadoEm: new Date(AGORA - 7 * H).toISOString()}),
       c("desligou", {avisar: false}),
       c("u1"),
