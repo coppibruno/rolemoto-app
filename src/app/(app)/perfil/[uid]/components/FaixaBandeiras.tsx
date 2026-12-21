@@ -15,16 +15,6 @@ type Props = {
 
 type Item = { codigo: string; nome: string; primeiraVezEm: string };
 
-/** No próprio perfil, o título leva às conquistas (SPEC 093 AB10). */
-const Rotulo = ({ proprio }: { proprio: boolean }) =>
-  proprio ? (
-    <Link href="/perfil/conquistas" className={styles.selosRotulo}>
-      Bandeiras
-    </Link>
-  ) : (
-    <span className={styles.selosRotulo}>Bandeiras</span>
-  );
-
 /** Seção "Bandeiras": estados e países onde a pessoa rodou com telemetria (SPEC 090). */
 export const FaixaBandeiras = ({ bandeiras, proprio = false }: Props) => {
   const [aberta, setAberta] = useState<string | null>(null);
@@ -45,7 +35,7 @@ export const FaixaBandeiras = ({ bandeiras, proprio = false }: Props) => {
     if (!proprio) return null;
     return (
       <div className={styles.faixaSelos} aria-label="Bandeiras do piloto">
-        <Rotulo proprio={proprio} />
+        <span className={styles.selosRotulo}>Bandeiras</span>
         <p className={styles.bandeirasVazio}>Grave um rolê para ganhar sua primeira bandeira</p>
         <Link href="/gravar-role" className={styles.botaoGravarBandeira}>
           <span className="material-symbols-outlined" aria-hidden>
@@ -97,7 +87,7 @@ export const FaixaBandeiras = ({ bandeiras, proprio = false }: Props) => {
 
   return (
     <div className={styles.faixaSelos} aria-label="Bandeiras do piloto">
-      <Rotulo proprio={proprio} />
+      <span className={styles.selosRotulo}>Bandeiras</span>
       {linha("Estados", estados, "estado")}
       {linha("Países", paises, "pais")}
     </div>
