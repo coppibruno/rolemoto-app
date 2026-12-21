@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { FolhaBandeiras } from "@/components/bandeiras/FolhaBandeiras";
-import { MiniaturaBandeira } from "@/components/bandeiras/MiniaturaBandeira";
+import { BandeirasToque } from "@/components/bandeiras/BandeirasToque";
 import { medalhasDoRanking, type Medalha } from "@/lib/ranking-publico";
 import type { ItemRankingPublico, TipoRankingPublico } from "@/types/ranking-publico";
 import { useRankingPublico } from "../hooks/useRankingPublico";
@@ -44,23 +44,14 @@ const FaixaBandeiras = ({
 }) => {
   const [aberta, setAberta] = useState(false);
   if (item.bandeiras.length === 0) return null;
-  const visiveis = item.bandeiras.slice(0, MAX_BANDEIRAS);
-  const excedentes = item.bandeiras.length - visiveis.length;
   return (
     <div className={styles.faixaBandeirasRank}>
-      {visiveis.map((b) => (
-        <MiniaturaBandeira key={b.codigo} codigo={b.codigo} nome={b.nome} altura={22} />
-      ))}
-      {excedentes > 0 ? (
-        <button
-          type="button"
-          className={styles.maisBandeiras}
-          aria-label={`Ver todas as ${item.bandeiras.length} bandeiras de ${item.apelido}`}
-          onClick={() => setAberta(true)}
-        >
-          +{excedentes}
-        </button>
-      ) : null}
+      <BandeirasToque
+        bandeiras={item.bandeiras}
+        altura={22}
+        max={MAX_BANDEIRAS}
+        onMais={() => setAberta(true)}
+      />
       {aberta ? (
         <FolhaBandeiras
           titulo={`${titulo} de ${item.apelido}`}

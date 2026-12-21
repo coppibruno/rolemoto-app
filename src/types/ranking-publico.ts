@@ -12,7 +12,7 @@ export type ItemRankingPublico = {
   bandeiras: BandeiraRanking[];
 };
 
-export type BandeiraRanking = { codigo: string; nome: string };
+export type BandeiraRanking = { codigo: string; nome: string; primeiraVezEm?: string };
 
 export type RankingPublico = {
   tipo: TipoRankingPublico;
@@ -30,4 +30,19 @@ export type PessoaDesbravada = {
   totaisEstado: Record<string, number>;
   estados: string[];
   paises: Array<{ codigo: string; nome: string }>;
+  /** Bandeiras com a data da primeira vez. */
+  bandeiras?: {
+    estados: Array<{ codigo: string; nome: string; primeiraVezEm: string }>;
+    paises: Array<{ codigo: string; nome: string; primeiraVezEm: string }>;
+  };
+  /** É a própria pessoa que está vendo. */
+  eu?: boolean;
+  /** Em quais rankings está entre os 3 primeiros. */
+  destaques?: DestaqueRanking[];
+};
+
+export type DestaqueRanking = {
+  tipo: TipoRankingPublico;
+  posicao: number;
+  medalha: "diamante" | "ouro" | "bronze";
 };

@@ -61,6 +61,10 @@ describe("bandeirasDaLinha", () => {
     expect(bandeirasDaLinha("paises", dados).map((b) => b.codigo)).toEqual(["BR", "AR"]);
     expect(bandeirasDaLinha("cidades", dados).map((b) => b.codigo)).toEqual(["BR-SC"]);
   });
+  it("traz a data da primeira vez", () => {
+    const comData = {...dados, estados: [{codigo: "BR-SC", km: 5, primeiraVezEm: "2026-10-09T15:46:31.954Z"}]};
+    expect(bandeirasDaLinha("cidades", comData)[0].primeiraVezEm).toBe("2026-10-09T15:46:31.954Z");
+  });
   it("traz o nome da bandeira", () => {
     expect(bandeirasDaLinha("paises", dados)[0].nome.length).toBeGreaterThan(0);
   });

@@ -1,0 +1,72 @@
+.raiz {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.botao[aria-expanded="true"] {
+  outline: 2px solid var(--primary-container);
+  outline-offset: 1px;
+}
+
+.botao:focus-visible {
+  outline: 2px solid var(--primary-container);
+  outline-offset: 2px;
+}
+
+.mais {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--borda-neutra);
+  border-radius: 999px;
+  background: var(--chip-fundo);
+  color: var(--primary);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.balao {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-self: flex-start;
+  max-width: 260px;
+  padding: 8px 12px;
+  border-radius: 0.75rem;
+  background: var(--inverse-surface, var(--surface-container-high));
+  color: var(--inverse-on-surface, var(--on-surface));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.balao strong {
+  font-size: 13px;
+}

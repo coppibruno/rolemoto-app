@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { MiniaturaBandeira } from "@/components/bandeiras/MiniaturaBandeira";
+import { BandeirasToque } from "@/components/bandeiras/BandeirasToque";
+import type { DestaqueRanking, PessoaDesbravada } from "@/types/ranking-publico";
 import { percentualEstado, ufsDoPlacar, type Malha } from "@/lib/desbravado/desbravado";
 import { usePessoaDesbravada } from "../hooks/usePessoaDesbravada";
 import { CabecalhoRanking } from "./CabecalhoRanking";
@@ -22,6 +23,46 @@ export const cidadesPorEstado = (
   return [...porUf.entries()]
     .map(([uf, nomes]) => ({ uf, nomes: nomes.sort((a, b) => a.localeCompare(b, "pt-BR")) }))
     .sort((a, b) => b.nomes.length - a.nomes.length || a.uf.localeCompare(b.uf));
+};
+
+const NOME_MEDALHA = { diamante: "Diamante", ouro: "Ouro", bronze: "Bronze" } as const;
+const ICONE_MEDALHA = { diamante: "diamond", ouro: "workspace_premium", bronze: "workspace_premium" } as const;
+const CLASSE_MEDALHA = {
+  diamante: styles.medalhaDiamante,
+  ouro: styles.medalhaOuro,
+  bronze: styles.medalhaBronze,
+} as const;
+const NOME_RANKING: Record<DestaqueRanking["tipo"], string> = {
+  km: "km rodados",
+  paises: "países",
+  cidades: "cidades",
+};
+
+/** Parabéns para quem está entre os 3 primeiros de algum ranking (não aparece fora do pódio). */
+export const Parabens = ({ dados }: { dados: PessoaDesbravada }) => {
+  const destaques = dados.destaques ?? [];
+  if (destaques.length === 0) return null;
+  return (
+    <section className={styles.parabens} aria-label="Destaque no ranking">
+      {destaques.map((d) => (
+        <p key={d.tipo} className={styles.parabensLinha}>
+          <span
+            className={`material-symbols-outlined ${styles.medalha} ${CLASSE_MEDALHA[d.medalha]}`}
+            aria-hidden
+          >
+            {ICONE_MEDALHA[d.medalha]}
+          </span>
+          <span>
+            {dados.eu ? "Parabéns, você está" : `Parabéns, ${dados.pessoa.apelido}! Está`} em{" "}
+            <strong>
+              {d.posicao}º lugar {NOME_MEDALHA[d.medalha]}
+            </strong>{" "}
+            em {NOME_RANKING[d.tipo]}
+          </span>
+        </p>
+      ))}
+    </section>
+  );
 };
 
 const pluralizar = (n: number, um: string, varios: string) => `${n.toLocaleString("pt-BR")} ${n === 1 ? um : varios}`;
@@ -63,6 +104,7 @@ export const TelaPessoaRodou = ({ uid }: { uid: string }) => {
               chevron_right
             </span>
           </Link>
+          <Parabens dados={dados} />
           {dados.municipios.length > 0 ? (
             <MapaAreasRodadas malha={malha} municipios={dados.municipios} />
           ) : (
@@ -90,20 +132,19 @@ export const TelaPessoaRodou = ({ uid }: { uid: string }) => {
               </ul>
             </section>
           ) : null}
+          {(dados.bandeiras?.estados.length ?? 0) > 0 ? (
+            <section className={styles.secao}>
+              <h2 className={styles.tituloSecao}>Estados</h2>
+              <BandeirasToque bandeiras={dados.bandeiras?.estados ?? []} altura={26} />
+            </section>
+          ) : null}
           {dados.paises.length > 0 ? (
             <section className={styles.secao}>
               <h2 className={styles.tituloSecao}>Países</h2>
-              <ul className={styles.paisesPessoa}>
-                {dados.paises.map((p) => (
-                  <li
-                    key={p.codigo}
-                    className={`${styles.paisPessoa} ${p.codigo === "BR" ? "" : styles.paisEstrangeiro}`}
-                  >
-                    <MiniaturaBandeira codigo={p.codigo} nome={p.nome} altura={22} />
-                    {p.nome}
-                  </li>
-                ))}
-              </ul>
+              <BandeirasToque
+                bandeiras={dados.bandeiras?.paises ?? dados.paises}
+                altura={26}
+              />
             </section>
           ) : null}
         </>

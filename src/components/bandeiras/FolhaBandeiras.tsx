@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { dataDaBandeira } from "./BandeirasToque";
 import { MiniaturaBandeira } from "./MiniaturaBandeira";
 import styles from "./folha-bandeiras.module.css";
 
 type Props = {
   titulo: string;
-  bandeiras: { codigo: string; nome: string }[];
+  bandeiras: { codigo: string; nome: string; primeiraVezEm?: string }[];
   onFechar: () => void;
 };
 
@@ -41,6 +42,9 @@ export const FolhaBandeiras = ({ titulo, bandeiras, onFechar }: Props) => {
             <li key={b.codigo} className={styles.item}>
               <MiniaturaBandeira codigo={b.codigo} nome={b.nome} altura={36} />
               <span className={styles.nome}>{b.nome}</span>
+              {dataDaBandeira(b.primeiraVezEm) ? (
+                <span className={styles.nome}>{dataDaBandeira(b.primeiraVezEm)}</span>
+              ) : null}
             </li>
           ))}
         </ul>

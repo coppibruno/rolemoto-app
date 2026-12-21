@@ -1,6 +1,11 @@
 import {firestore} from "./firebase-admin";
 import {apelidoExibicao} from "./apelido";
-import {COLECAO_DESBRAVADO, bandeirasPublicas, lerDesbravadoDoc} from "./desbravado-servico";
+import {
+  COLECAO_DESBRAVADO,
+  bandeirasPublicas,
+  lerDesbravadoDoc,
+  type BandeirasPublicas,
+} from "./desbravado-servico";
 import {carregarMalhaMundo} from "./bandeiras";
 import {carregarMalha} from "./desbravado";
 import {bloqueioRepository, usuarioRepository} from "../repositories";
@@ -29,7 +34,7 @@ export type ItemRankingPublico = {
   bandeiras: BandeiraRanking[];
 };
 
-export type BandeiraRanking = {codigo: string; nome: string};
+export type BandeiraRanking = {codigo: string; nome: string; primeiraVezEm: string};
 
 export type RankingPublico = {
   tipo: TipoRankingPublico;
@@ -58,7 +63,11 @@ export const bandeirasDaLinha = (
   const lista = tipo === "paises" ? doc.paises : doc.estados;
   if (lista.length === 0) return [];
   const {nomes} = carregarMalhaMundo();
-  return lista.map((b) => ({codigo: b.codigo, nome: nomes[b.codigo] ?? b.codigo}));
+  return lista.map((b) => ({
+    codigo: b.codigo,
+    nome: nomes[b.codigo] ?? b.codigo,
+    primeiraVezEm: b.primeiraVezEm,
+  }));
 };
 
 const lerValor = (tipo: TipoRankingPublico, dados: Record<string, unknown>): number => {
@@ -142,6 +151,43 @@ export type PessoaDesbravada = {
   totaisEstado: Record<string, number>;
   estados: string[];
   paises: Array<{codigo: string; nome: string}>;
+  /** Bandeiras com a data da primeira vez (toque na bandeirinha). */
+  bandeiras: BandeirasPublicas;
+  /** É a própria pessoa que está vendo. */
+  eu: boolean;
+  /** Posições de destaque (1º ao 3º) nos rankings públicos. */
+  destaques: DestaqueRanking[];
+};
+
+export type MedalhaRanking = "diamante" | "ouro" | "bronze";
+export type DestaqueRanking = {tipo: TipoRankingPublico; posicao: number; medalha: MedalhaRanking};
+
+const MEDALHAS: MedalhaRanking[] = ["diamante", "ouro", "bronze"];
+/** Quantos lê por ranking para achar o pódio depois de tirar bloqueados e ocultos. */
+const LEITURA_PODIO = 10;
+
+/**
+ * Em que ranking a pessoa está entre os 3 primeiros. Segue a regra da tela do ranking:
+ * bloqueados e quem desligou o ranking não contam, e empate no valor não ganha medalha.
+ */
+export const destaquesDaPessoa = async (
+  tokenUid: string,
+  uid: string,
+): Promise<DestaqueRanking[]> => {
+  const bloqueados = await bloqueioRepository.setDoPar(tokenUid);
+  const porTipo = await Promise.all(TIPOS_RANKING_PUBLICO.map(async (tipo) => {
+    const snap = await consulta(tipo).limit(LEITURA_PODIO).get();
+    const candidatos = snap.docs.filter((d) => d.id === tokenUid || !bloqueados.has(d.id));
+    const usuarios = await usuarioRepository.buscarPorIds(candidatos.map((d) => d.id));
+    const porUid = new Map(usuarios.map((u) => [u.uid, u]));
+    const visiveis = candidatos.filter((d) => apareceNoRanking(porUid.get(d.id)));
+    const valores = visiveis.map((d) => lerValor(tipo, d.data()));
+    const indice = visiveis.findIndex((d) => d.id === uid);
+    if (indice < 0 || indice >= MEDALHAS.length) return null;
+    if (valores.filter((v) => v === valores[indice]).length !== 1) return null;
+    return {tipo, posicao: indice + 1, medalha: MEDALHAS[indice]};
+  }));
+  return porTipo.filter((d): d is DestaqueRanking => d !== null);
 };
 
 /**
@@ -163,7 +209,10 @@ export const desbravadoDaPessoa = async (
   if (!pessoa || !doc.exists) return null;
   if (uid !== tokenUid && !apareceNoRanking(pessoa)) return null;
   const d = lerDesbravadoDoc(doc.data() ?? {});
-  const bandeiras = await bandeirasPublicas(uid);
+  const [bandeiras, destaques] = await Promise.all([
+    bandeirasPublicas(uid),
+    destaquesDaPessoa(tokenUid, uid),
+  ]);
   return {
     pessoa: {uid, apelido: apelidoExibicao(pessoa), fotoUrl: pessoa.fotoUrl ?? ""},
     kmTotal: d.kmTotal,
@@ -172,5 +221,8 @@ export const desbravadoDaPessoa = async (
     totaisEstado: carregarMalha().totais,
     estados: bandeiras.estados.map((e) => e.codigo),
     paises: bandeiras.paises.map((p) => ({codigo: p.codigo, nome: p.nome})),
+    bandeiras,
+    eu: uid === tokenUid,
+    destaques,
   };
 };

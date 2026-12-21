@@ -552,3 +552,25 @@ ul.chips {
   background: color-mix(in srgb, var(--primary-container) 22%, var(--chip-fundo));
   color: var(--primary);
 }
+
+/* Parabéns do pódio, no detalhe da pessoa */
+.parabens {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--primary-container);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--primary-container) 18%, var(--chip-fundo));
+}
+
+.parabensLinha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--on-surface);
+}
