@@ -25,6 +25,7 @@ const COR = {
   texto: "#e3e2e6",
   muted: "#e2bfb0",
   laranja: "#ff6b00",
+  estadoMini: "#5a5d68",
 };
 
 export type DadosImagemDesbravado = {
@@ -282,26 +283,46 @@ export const gerarImagemShareDesbravado = async ({
     const IH = 270;
     const ix = quadro.x + 16;
     const iy = quadro.y + quadro.h - IH - 16;
-    ctx.fillStyle = "rgba(13, 14, 17, 0.88)";
+    ctx.fillStyle = COR.fundo;
     ctx.fillRect(ix - 10, iy - 10, IW + 20, IH + 20);
     ctx.save();
     ctx.beginPath();
     ctx.rect(ix - 10, iy - 10, IW + 20, IH + 20);
     ctx.clip();
+    ctx.lineJoin = "round";
     const mini = criarProjecao(caixaMini, ix, iy, IW, IH);
-    ctx.fillStyle = COR.cidade;
+    const caminhoMini = (anel: number[]) => {
+      ctx.beginPath();
+      for (let i = 0; i < anel.length; i += 2) {
+        const [px, py] = mini({ lng: anel[i], lat: anel[i + 1] });
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    };
+    // Divisas: contorna os municípios do estado e preenche por cima; só a borda de fora sobra.
+    for (const uf of new Set(municipios.map((m) => m[1]))) {
+      const aneis = municipios.filter((m) => m[1] === uf).flatMap((m) => m[6].flatMap((p) => p.slice(0, 1)));
+      ctx.strokeStyle = COR.texto;
+      ctx.lineWidth = 4;
+      for (const anel of aneis) {
+        caminhoMini(anel);
+        ctx.stroke();
+      }
+      ctx.fillStyle = ctx.strokeStyle = COR.estadoMini;
+      ctx.lineWidth = 0.8; // fecha as frestas entre municípios vizinhos
+      for (const anel of aneis) {
+        caminhoMini(anel);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = COR.laranja;
     for (const m of municipios) {
+      if (!pintadas.has(m[0])) continue;
       for (const poligono of m[6]) {
-        const anel = poligono[0];
-        if (!anel) continue;
-        ctx.beginPath();
-        for (let i = 0; i < anel.length; i += 2) {
-          const [px, py] = mini({ lng: anel[i], lat: anel[i + 1] });
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.fillStyle = pintadas.has(m[0]) ? COR.laranja : COR.contorno;
+        if (!poligono[0]) continue;
+        caminhoMini(poligono[0]);
         ctx.fill();
       }
     }
