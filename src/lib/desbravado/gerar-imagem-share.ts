@@ -96,6 +96,18 @@ export const caixaDoPoster = (malha: Malha, pintadas: ReadonlySet<string>): { ca
   return { caixa: { minLng, minLat, maxLng, maxLat }, aproximado: true };
 };
 
+/**
+ * O minimapa mostra o Sul; quem também rodou fora dele vê o Brasil. Só os municípios do
+ * recorte escolhido são desenhados, senão o resto da malha vaza por cima do pôster.
+ */
+export const minimapa = (malha: Malha, pintadas: ReadonlySet<string>): { caixa: Caixa; municipios: Malha["m"] } => {
+  const soSul = !malha.m.some((m) => pintadas.has(m[0]) && !UFS_SUL.has(m[1]));
+  return {
+    caixa: caixaDoSul(malha, soSul),
+    municipios: soSul ? malha.m.filter((m) => UFS_SUL.has(m[1])) : malha.m,
+  };
+};
+
 /** Centroide do maior anel (o "corpo" do município, ignorando ilhas). */
 const centroideDoMunicipio = (m: Malha["m"][number]): { lng: number; lat: number; area: number } | null => {
   let melhor: { lng: number; lat: number; area: number } | null = null;
@@ -263,18 +275,22 @@ export const gerarImagemShareDesbravado = async ({
   if (aproximado) rotularCidades(ctx, malha, pintadas, projetar, quadro, caixa);
   ctx.restore();
 
-  // Mapa pequeno do Sul com a região em destaque (só quando o pôster está aproximado).
+  // Mapa pequeno com a região em destaque (só quando o pôster está aproximado).
   if (aproximado) {
-    const caixaSul = caixaDoSul(malha);
+    const { caixa: caixaMini, municipios } = minimapa(malha, pintadas);
     const IW = 230;
     const IH = 270;
     const ix = quadro.x + 16;
     const iy = quadro.y + quadro.h - IH - 16;
     ctx.fillStyle = "rgba(13, 14, 17, 0.88)";
     ctx.fillRect(ix - 10, iy - 10, IW + 20, IH + 20);
-    const mini = criarProjecao(caixaSul, ix, iy, IW, IH);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(ix - 10, iy - 10, IW + 20, IH + 20);
+    ctx.clip();
+    const mini = criarProjecao(caixaMini, ix, iy, IW, IH);
     ctx.fillStyle = COR.cidade;
-    for (const m of malha.m) {
+    for (const m of municipios) {
       for (const poligono of m[6]) {
         const anel = poligono[0];
         if (!anel) continue;
@@ -294,6 +310,7 @@ export const gerarImagemShareDesbravado = async ({
     ctx.strokeStyle = COR.texto;
     ctx.lineWidth = 3;
     ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+    ctx.restore();
   }
 
   // Números

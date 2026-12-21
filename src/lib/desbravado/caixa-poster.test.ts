@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { caixaDoPoster } from "./gerar-imagem-share";
+import { caixaDoPoster, minimapa } from "./gerar-imagem-share";
 import type { Malha } from "./desbravado";
 
 const m = (cod: string, minLng: number, minLat: number, maxLng: number, maxLat: number) =>
@@ -30,5 +30,20 @@ describe("caixaDoPoster", () => {
   });
   it("sem nada pintado: Sul inteiro", () => {
     expect(caixaDoPoster(malha, new Set()).aproximado).toBe(false);
+  });
+});
+
+describe("minimapa", () => {
+  const sp = ["sp", "SP", -47, -24, -46, -23, [], "sp"] as Malha["m"][number];
+  const comSp: Malha = { totais: {}, m: [...malha.m, sp] };
+
+  it("rodou só no Sul: não desenha os outros estados", () => {
+    const r = minimapa(comSp, new Set(["b"]));
+    expect(r.municipios.map((x) => x[0])).toEqual(["a", "b", "c", "d"]);
+  });
+  it("rodou também fora do Sul: minimapa do Brasil", () => {
+    const r = minimapa(comSp, new Set(["b", "sp"]));
+    expect(r.municipios).toHaveLength(5);
+    expect(r.caixa.maxLng).toBe(-46);
   });
 });
