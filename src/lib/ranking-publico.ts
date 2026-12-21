@@ -1,11 +1,11 @@
 import type { ItemRankingPublico } from "@/types/ranking-publico";
 
-export type Medalha = "diamante" | "ouro" | "bronze";
+export type Medalha = "ouro" | "prata" | "bronze";
 
-const POR_POSICAO: Medalha[] = ["diamante", "ouro", "bronze"];
+const POR_POSICAO: Medalha[] = ["ouro", "prata", "bronze"];
 
 /**
- * Diamante, ouro e bronze para o 1º, 2º e 3º. Empate no número (duas pessoas com o mesmo
+ * Ouro, prata e bronze para o 1º, 2º e 3º. Empate no número (duas pessoas com o mesmo
  * valor) não ganha medalha: só leva quem tem um valor só seu.
  */
 export const medalhasDoRanking = (itens: ItemRankingPublico[]): Map<string, Medalha> => {

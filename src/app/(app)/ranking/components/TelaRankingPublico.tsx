@@ -64,8 +64,8 @@ const FaixaBandeiras = ({
 };
 
 const MEDALHAS: Record<Medalha, { icone: string; rotulo: string; classe: string }> = {
-  diamante: { icone: "diamond", rotulo: "Diamante, 1º lugar", classe: styles.medalhaDiamante },
-  ouro: { icone: "workspace_premium", rotulo: "Ouro, 2º lugar", classe: styles.medalhaOuro },
+  ouro: { icone: "workspace_premium", rotulo: "Ouro, 1º lugar", classe: styles.medalhaOuro },
+  prata: { icone: "workspace_premium", rotulo: "Prata, 2º lugar", classe: styles.medalhaPrata },
   bronze: { icone: "workspace_premium", rotulo: "Bronze, 3º lugar", classe: styles.medalhaBronze },
 };
 

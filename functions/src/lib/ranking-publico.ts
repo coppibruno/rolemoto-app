@@ -159,10 +159,10 @@ export type PessoaDesbravada = {
   destaques: DestaqueRanking[];
 };
 
-export type MedalhaRanking = "diamante" | "ouro" | "bronze";
+export type MedalhaRanking = "ouro" | "prata" | "bronze";
 export type DestaqueRanking = {tipo: TipoRankingPublico; posicao: number; medalha: MedalhaRanking};
 
-const MEDALHAS: MedalhaRanking[] = ["diamante", "ouro", "bronze"];
+const MEDALHAS: MedalhaRanking[] = ["ouro", "prata", "bronze"];
 /** Quantos lê por ranking para achar o pódio depois de tirar bloqueados e ocultos. */
 const LEITURA_PODIO = 10;
 

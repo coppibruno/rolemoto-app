@@ -44,5 +44,5 @@ export type PessoaDesbravada = {
 export type DestaqueRanking = {
   tipo: TipoRankingPublico;
   posicao: number;
-  medalha: "diamante" | "ouro" | "bronze";
+  medalha: "ouro" | "prata" | "bronze";
 };

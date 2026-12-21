@@ -25,11 +25,11 @@ export const cidadesPorEstado = (
     .sort((a, b) => b.nomes.length - a.nomes.length || a.uf.localeCompare(b.uf));
 };
 
-const NOME_MEDALHA = { diamante: "Diamante", ouro: "Ouro", bronze: "Bronze" } as const;
-const ICONE_MEDALHA = { diamante: "diamond", ouro: "workspace_premium", bronze: "workspace_premium" } as const;
+const NOME_MEDALHA = { ouro: "Ouro", prata: "Prata", bronze: "Bronze" } as const;
+const ICONE_MEDALHA = { ouro: "workspace_premium", prata: "workspace_premium", bronze: "workspace_premium" } as const;
 const CLASSE_MEDALHA = {
-  diamante: styles.medalhaDiamante,
   ouro: styles.medalhaOuro,
+  prata: styles.medalhaPrata,
   bronze: styles.medalhaBronze,
 } as const;
 const NOME_RANKING: Record<DestaqueRanking["tipo"], string> = {
