@@ -74,6 +74,29 @@ export const lerDesbravadoDoc = (dados: Record<string, unknown>): DesbravadoComp
 });
 
 /**
+ * Contadores para ordenar o ranking público (o Firestore não ordena pelo tamanho de uma lista).
+ * `...Em` guarda quando o contador chegou ao valor atual: o desempate é quem chegou primeiro.
+ */
+export const contadoresDoRanking = (
+  depois: DesbravadoCompleto,
+  antes: Record<string, unknown>,
+  agora: Date = new Date(),
+): {totalMunicipios: number; totalMunicipiosEm: Date; totalPaises: number; totalPaisesEm: Date} => {
+  const manter = (total: number, anterior: unknown, anteriorEm: unknown): Date => {
+    const em = (anteriorEm as {toDate?: () => Date} | null | undefined)?.toDate?.();
+    return Number(anterior) === total && em instanceof Date ? em : agora;
+  };
+  const totalMunicipios = depois.municipios.length;
+  const totalPaises = depois.paises.length;
+  return {
+    totalMunicipios,
+    totalMunicipiosEm: manter(totalMunicipios, antes.totalMunicipios, antes.totalMunicipiosEm),
+    totalPaises,
+    totalPaisesEm: manter(totalPaises, antes.totalPaises, antes.totalPaisesEm),
+  };
+};
+
+/**
  * Recalcula do zero e grava. Ao salvar e ao apagar uma gravação roda a mesma conta,
  * então apagar devolve o placar ao valor anterior e o backfill nunca duplica.
  * Devolve também o doc anterior (null se não existia) para diferenciar bandeiras novas.
@@ -88,8 +111,13 @@ export const recalcularDesbravado = async (
     tracados.map((t) => ({segmentos: segmentosDoRole(t), iniciadoEm: t.iniciadoEm})),
   );
   const depois: DesbravadoCompleto = {...base, ...bandeiras};
-  await ref.set({...depois, atualizadoEm: FieldValue.serverTimestamp()});
-  return {antes: anterior.exists ? lerDesbravadoDoc(anterior.data() ?? {}) : null, depois};
+  const dadosAntes = anterior.exists ? anterior.data() ?? {} : {};
+  await ref.set({
+    ...depois,
+    ...contadoresDoRanking(depois, dadosAntes),
+    atualizadoEm: FieldValue.serverTimestamp(),
+  });
+  return {antes: anterior.exists ? lerDesbravadoDoc(dadosAntes) : null, depois};
 };
 
 /**

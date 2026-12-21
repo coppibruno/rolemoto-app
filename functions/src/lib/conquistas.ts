@@ -4,10 +4,11 @@ import {avaliarTrechos, type TrechoConquista} from "./passagem-trecho";
 import {DURACAO_PADRAO_S} from "./validar-conquista";
 import {cortarRoda, distanciaReferenciaKm, montarRanking} from "./ranking-conquista";
 import {decodificarPolyline} from "./tracado";
+import type {Motoclube} from "../types/motoclube";
 import {
   conquistaRepository,
+  motoclubeRepository,
   roleTelemetriaRepository,
-  seguirRepository,
   usuarioRepository,
 } from "../repositories";
 import {TETO_RODA_RANKING} from "../types/conquista";
@@ -17,6 +18,7 @@ import type {
   Conquista,
   ConquistaConcedida,
   ConquistaPerfil,
+  ClubeDoRanking,
   ConquistaPublica,
   MedalhaPublica,
   MedalhaTelemetria,
@@ -258,39 +260,92 @@ export const medalhasParaLeitor = (
 /** Passagens lidas para a distância de referência do trecho. */
 const AMOSTRA_REFERENCIA_TRECHO = 200;
 
-/** `null` quando o pino não existe no catálogo; arquivado responde. */
+export type ResultadoRankingClube =
+  | {ok: true; ranking: RankingConquista}
+  | {ok: false; motivo: "conquista" | "clube"};
+
+const paraClubeDoRanking = (c: Motoclube): ClubeDoRanking => ({
+  id: c.id,
+  slug: c.slug,
+  nome: c.nome,
+  sigla: c.sigla,
+  tipo: c.tipo === "grupo" ? "grupo" : "motoclube",
+});
+
+/** Clubes e grupos ativos da pessoa: o clube principal vem primeiro. */
+export const clubesDoRanking = async (uid: string): Promise<ClubeDoRanking[]> => {
+  const membros = await motoclubeRepository.membrosAtivosDoUsuario(uid);
+  if (membros.length === 0) return [];
+  const clubes = await motoclubeRepository.buscarPorIds(membros.map((m) => m.motoclubeId));
+  return clubes
+    .filter((c) => c.status === "ativo")
+    .sort((a, b) => Number(a.tipo === "grupo") - Number(b.tipo === "grupo") ||
+      a.nome.localeCompare(b.nome, "pt-BR"))
+    .map(paraClubeDoRanking);
+};
+
+/**
+ * Destaques (velocidade) entre os membros ativos de UM clube ou grupo. Sem `clubeId`
+ * usa o primeiro clube da pessoa; sem nenhum, devolve a lista vazia com `clube: null`.
+ * Quem não é membro do clube pedido não vê o placar.
+ */
 export const rankingDaConquista = async (
   tokenUid: string,
   conquistaId: string,
-): Promise<RankingConquista | null> => {
+  clubeId?: string,
+): Promise<ResultadoRankingClube> => {
   const conquista = await conquistaRepository.buscarPorId(conquistaId);
-  if (!conquista) return null;
-  const seguidos = await seguirRepository.listarSeguidosRecentes(
-    tokenUid,
-    TETO_RODA_RANKING,
-  );
-  const roda = cortarRoda(tokenUid, seguidos);
+  if (!conquista) return {ok: false, motivo: "conquista"};
+  const clubes = await clubesDoRanking(tokenUid);
+  const clube = clubeId ? clubes.find((c) => c.id === clubeId) ?? null : clubes[0] ?? null;
+  if (clubeId && !clube) return {ok: false, motivo: "clube"};
+  const base = {conquista: {id: conquista.id, nome: conquista.nome, tipo: conquista.tipo}};
+  if (!clube) {
+    const [eu] = await usuarioRepository.buscarPorIds([tokenUid]);
+    return {
+      ok: true,
+      ranking: {
+        ...base,
+        teto: TETO_RODA_RANKING,
+        clube: null,
+        clubes,
+        itens: montarRanking({
+          tokenUid,
+          carimbos: [],
+          pessoas: eu ? [eu] : [],
+          tipo: conquista.tipo,
+        }),
+      },
+    };
+  }
+  const membros = await motoclubeRepository.listarMembrosAtivos(clube.id);
+  const roda = cortarRoda(tokenUid, membros.map((m) => m.usuarioId));
   const trecho = conquista.tipo === "trecho";
   const carimbos = await conquistaRepository.buscarCarimbos(roda, conquista.id);
   const [usuarios, todosDoTrecho] = await Promise.all([
     usuarioRepository.buscarPorIds([
       ...new Set([tokenUid, ...carimbos.map((c) => c.usuarioId)]),
     ]),
-    // De todos os pilotos, não só da roda: a média de um piloto não muda com quem olha.
+    // De todos os pilotos, não só do clube: a média de um piloto não muda com quem olha.
     trecho ?
       conquistaRepository.listarCarimbosDaConquista(conquista.id, AMOSTRA_REFERENCIA_TRECHO) :
       Promise.resolve([]),
   ]);
   return {
-    conquista: {id: conquista.id, nome: conquista.nome, tipo: conquista.tipo},
-    teto: TETO_RODA_RANKING,
-    itens: montarRanking({
-      tokenUid,
-      carimbos,
-      pessoas: usuarios,
-      tipo: conquista.tipo,
-      ...(trecho ? {distanciaReferenciaKm: distanciaReferenciaKm(todosDoTrecho)} : {}),
-    }),
+    ok: true,
+    ranking: {
+      ...base,
+      teto: TETO_RODA_RANKING,
+      clube,
+      clubes,
+      itens: montarRanking({
+        tokenUid,
+        carimbos,
+        pessoas: usuarios,
+        tipo: conquista.tipo,
+        ...(trecho ? {distanciaReferenciaKm: distanciaReferenciaKm(todosDoTrecho)} : {}),
+      }),
+    },
   };
 };
 

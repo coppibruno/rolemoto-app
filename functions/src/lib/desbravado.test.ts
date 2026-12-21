@@ -14,10 +14,15 @@ const CURITIBA = {lat: -25.4284, lng: -49.2733};
 const MAR = {lat: -27.6, lng: -47.0};
 
 describe("malha IBGE", () => {
-  it("tem os 1.191 municípios de SC/PR/RS", () => {
+  it("tem os municípios do Brasil inteiro (27 UFs)", () => {
     const malha = carregarMalha();
-    expect(malha.m).toHaveLength(1191);
-    expect(malha.totais).toEqual({PR: 399, SC: 295, RS: 497});
+    expect(Object.keys(malha.totais)).toHaveLength(27);
+    expect(malha.m.length).toBeGreaterThan(5500);
+    expect(malha.totais).toMatchObject({PR: 399, SC: 295, RS: 497, SP: 645});
+  });
+  it("acha uma cidade fora do Sul", () => {
+    const achados = municipiosDoTracado([{lat: -23.55, lng: -46.63}]);
+    expect([...achados]).toEqual(["3550308"]);
   });
 });
 

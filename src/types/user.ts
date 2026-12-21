@@ -38,6 +38,7 @@ export interface Usuario {
   marketplaceLiberado?: boolean;
   /** SPEC 084 — push de mensagens do marketplace. Ausente = ligado. */
   marketplaceMensagens?: boolean;
+  aparecerNosRankings?: boolean;
   /** SPEC 079 (sirene) — ausente = true. */
   sosSirene?: boolean;
   /** SPEC 080 — pedido, aprovação e permissões de organizador. */

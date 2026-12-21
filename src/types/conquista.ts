@@ -87,9 +87,19 @@ export type ItemRanking = {
   eu: boolean;
 };
 
+export type ClubeDoRanking = {
+  id: string;
+  slug: string;
+  nome: string;
+  sigla: string;
+  tipo: "motoclube" | "grupo";
+};
+
 export type RankingConquista = {
   conquista: { id: string; nome: string; tipo?: TipoConquista };
   teto: number;
+  clube: ClubeDoRanking | null;
+  clubes: ClubeDoRanking[];
   itens: ItemRanking[];
 };
 

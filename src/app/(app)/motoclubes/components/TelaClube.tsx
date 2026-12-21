@@ -245,6 +245,12 @@ export const TelaClube = ({ slug }: Props) => {
             </span>
             Chat do clube
           </Link>
+          <Link href={`${urlClube(slug)}/destaques`} className={styles.botaoSecundario}>
+            <span className="material-symbols-outlined" aria-hidden>
+              emoji_events
+            </span>
+            Destaques
+          </Link>
         </div>
       ) : grupo ? (
         <div className={styles.acoes}>

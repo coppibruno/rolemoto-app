@@ -9,7 +9,7 @@ const MAX_PAGINAS = 10;
 let malhaPromessa: Promise<Malha> | null = null;
 
 export const carregarMalha = (): Promise<Malha> => {
-  malhaPromessa ??= fetch("/mapa/municipios-sul.json")
+  malhaPromessa ??= fetch("/mapa/municipios-brasil.json")
     .then((r) => {
       if (!r.ok) throw new Error("malha indisponível");
       return r.json() as Promise<Malha>;

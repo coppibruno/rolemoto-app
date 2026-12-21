@@ -485,15 +485,23 @@ perfilRouter.patch("/preferencias", async (req: Request, res: Response) => {
       res.status(401).json({erro: "Não autenticado"});
       return;
     }
-    const body = (req.body ?? {}) as {sosSirene?: unknown; marketplaceMensagens?: unknown};
+    const body = (req.body ?? {}) as {
+      sosSirene?: unknown;
+      marketplaceMensagens?: unknown;
+      aparecerNosRankings?: unknown;
+    };
     const temSirene = body.sosSirene !== undefined;
     const temMarketplace = body.marketplaceMensagens !== undefined;
+    const temRankings = body.aparecerNosRankings !== undefined;
     if (
-      (!temSirene && !temMarketplace) ||
+      (!temSirene && !temMarketplace && !temRankings) ||
       (temSirene && typeof body.sosSirene !== "boolean") ||
-      (temMarketplace && typeof body.marketplaceMensagens !== "boolean")
+      (temMarketplace && typeof body.marketplaceMensagens !== "boolean") ||
+      (temRankings && typeof body.aparecerNosRankings !== "boolean")
     ) {
-      res.status(400).json({erro: "sosSirene/marketplaceMensagens devem ser booleanos"});
+      res.status(400).json({
+        erro: "sosSirene/marketplaceMensagens/aparecerNosRankings devem ser booleanos",
+      });
       return;
     }
     let atualizado = temSirene ?
@@ -506,11 +514,18 @@ perfilRouter.patch("/preferencias", async (req: Request, res: Response) => {
         body.marketplaceMensagens as boolean,
       );
     }
+    if (temRankings) {
+      atualizado = await usuarioRepository.definirAparecerNosRankings(
+        uid,
+        body.aparecerNosRankings as boolean,
+      );
+    }
     if (!atualizado) {
       res.status(404).json({erro: "Perfil não encontrado"});
       return;
     }
     res.json({
+      aparecerNosRankings: atualizado.aparecerNosRankings !== false,
       sosSirene: atualizado.sosSirene !== false,
       marketplaceMensagens: atualizado.marketplaceMensagens !== false,
     });

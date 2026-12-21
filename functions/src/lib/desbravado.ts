@@ -39,8 +39,8 @@ export const carregarMalha = (): Malha => {
   if (malhaEmMemoria) return malhaEmMemoria;
   // Compilado (functions/lib/lib) e em teste (functions/src/lib): a pasta é functions/data.
   const candidatos = [
-    join(__dirname, "..", "..", "data", "municipios-sul.json"),
-    join(__dirname, "..", "..", "..", "data", "municipios-sul.json"),
+    join(__dirname, "..", "..", "data", "municipios-brasil.json"),
+    join(__dirname, "..", "..", "..", "data", "municipios-brasil.json"),
   ];
   const arquivo = candidatos.find((c) => existsSync(c));
   if (!arquivo) throw new Error("malha de municípios não encontrada");

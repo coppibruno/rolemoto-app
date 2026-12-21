@@ -1065,6 +1065,34 @@
           "order": "ASCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "usuariosdesbravado",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "totalMunicipios",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "totalMunicipiosEm",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "usuariosdesbravado",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "totalPaises",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "totalPaisesEm",
+          "order": "ASCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": []

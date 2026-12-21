@@ -43,16 +43,16 @@ const LinhaPonto = ({ ponto }: { ponto: PontoRanking }) => {
   );
 };
 
-export const TelaRanking = () => {
+export const TelaMeusDestaques = () => {
   const { pinos, total, filtro, setFiltro, carregando, erro, recarregar } = usePinosRanking();
   const feitos = pinos.filter((p) => p.feito);
   const paraFazer = pinos.filter((p) => !p.feito);
 
   return (
     <div className={styles.tela}>
-      <CabecalhoRanking titulo="Ranking" hrefVoltar="/perfil" />
+      <CabecalhoRanking titulo="Meus destaques" hrefVoltar="/ranking" />
       <p className={styles.intro}>
-        Compare com quem você segue. No <strong>pino</strong> vence quem passou mais rápido. No{" "}
+        Suas passagens de velocidade. Compare com os membros do seu clube ou grupo. No <strong>pino</strong> vence quem passou mais rápido. No{" "}
         <strong>trecho</strong> vence quem foi de A até B em menos tempo.
       </p>
       <div className={styles.chips} role="tablist" aria-label="Filtrar pontos">
@@ -96,7 +96,7 @@ export const TelaRanking = () => {
       {paraFazer.length > 0 ? (
         <section className={styles.secao}>
           <h2 className={styles.tituloSecao}>Para fazer</h2>
-          <p className={styles.dica}>Grave o rolê pelo app e passe por eles para entrar no ranking.</p>
+          <p className={styles.dica}>Grave o rolê pelo app e passe por eles para entrar nos destaques.</p>
           <ul className={styles.lista}>
             {paraFazer.map((ponto) => (
               <li key={ponto.id}>

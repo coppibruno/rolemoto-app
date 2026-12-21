@@ -30,6 +30,8 @@ export interface Usuario {
   sosSirene?: boolean;
   /** SPEC 084 — push de mensagens do marketplace. Ausente = true. */
   marketplaceMensagens?: boolean;
+  /** Ranking público (km, países, cidades). Ausente = true. */
+  aparecerNosRankings?: boolean;
   /** SPEC 076 — ligado só pelo admin. Libera criar rolê com localização ao vivo. */
   verificadoLocalizacaoAoVivo?: boolean;
   verificadoLocalizacaoAoVivoEm?: string | null;

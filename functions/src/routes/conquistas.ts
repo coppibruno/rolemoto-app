@@ -87,12 +87,17 @@ conquistasRouter.get("/:id/ranking", async (req: Request, res: Response) => {
       res.status(401).json({erro: "Não autenticado"});
       return;
     }
-    const ranking = await rankingDaConquista(uid, param(req, "id"));
-    if (!ranking) {
+    const clube = typeof req.query.clube === "string" ? req.query.clube.trim() : "";
+    const resultado = await rankingDaConquista(uid, param(req, "id"), clube || undefined);
+    if (!resultado.ok) {
+      if (resultado.motivo === "clube") {
+        res.status(403).json({erro: "Você não faz parte deste clube ou grupo"});
+        return;
+      }
       res.status(404).json({erro: "Conquista não encontrada"});
       return;
     }
-    res.json(ranking);
+    res.json(resultado.ranking);
   } catch (error) {
     responderErro(res, error);
   }

@@ -3,6 +3,7 @@ import type { Coord } from "@/lib/mapa/tipos";
 import {
   cortarPontas,
   percentualEstado,
+  ufsDoPlacar,
   textoPlacar,
   type DadosDesbravado,
   type Malha,
@@ -37,9 +38,13 @@ export const nomeArquivoShareDesbravado = (): string => "onde-ja-rodei.png";
 
 type Caixa = { minLng: number; minLat: number; maxLng: number; maxLat: number };
 
-const caixaDoSul = (malha: Malha): Caixa => {
+const UFS_SUL = new Set(["SC", "PR", "RS"]);
+
+/** A malha cobre o Brasil todo; o pôster padrão continua enquadrando o Sul. */
+const caixaDoSul = (malha: Malha, soSul = true): Caixa => {
   const c = { minLng: 180, minLat: 90, maxLng: -180, maxLat: -90 };
   for (const m of malha.m) {
+    if (soSul && !UFS_SUL.has(m[1])) continue;
     c.minLng = Math.min(c.minLng, m[2]);
     c.minLat = Math.min(c.minLat, m[3]);
     c.maxLng = Math.max(c.maxLng, m[4]);
@@ -83,7 +88,11 @@ export const caixaDoPoster = (malha: Malha, pintadas: ReadonlySet<string>): { ca
   }
   const cobreLng = (maxLng - minLng) / (sul.maxLng - sul.minLng);
   const cobreLat = (maxLat - minLat) / (sul.maxLat - sul.minLat);
-  if (cobreLng > 0.6 || cobreLat > 0.6) return { caixa: sul, aproximado: false };
+  if (cobreLng > 0.6 || cobreLat > 0.6) {
+    // Rodou muito fora do Sul: mostra o Brasil para as cidades pintadas não ficarem de fora.
+    const foraDoSul = alvo.some((m) => !UFS_SUL.has(m[1]));
+    return { caixa: foraDoSul ? caixaDoSul(malha, false) : sul, aproximado: false };
+  }
   return { caixa: { minLng, minLat, maxLng, maxLat }, aproximado: true };
 };
 
@@ -295,7 +304,7 @@ export const gerarImagemShareDesbravado = async ({
   ctx.font = fonte(600, 44, "jakarta");
   ctx.fillText(textoPlacar(dados.placar).replace(/^\d+ /, ""), LARGURA / 2, 1585);
 
-  const ufs = ["SC", "PR", "RS"];
+  const ufs = ufsDoPlacar(dados.placar.porEstado);
   const larguraUf = (LARGURA - MARGEM * 2) / ufs.length;
   ufs.forEach((uf, i) => {
     const cx = MARGEM + larguraUf * i + larguraUf / 2;

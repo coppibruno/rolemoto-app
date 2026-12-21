@@ -1,8 +1,8 @@
-import { TelaRanking } from "./components/TelaRanking";
+import { TelaRankingPublico } from "./components/TelaRankingPublico";
 
 const RankingPage = () => (
   <main>
-    <TelaRanking />
+    <TelaRankingPublico />
   </main>
 );
 

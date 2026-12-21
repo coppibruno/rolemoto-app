@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import {
-  percentualEstado,
+  percentualEstado, ufsDoPlacar,
   textoPlacar,
   type DadosDesbravado,
 } from "@/lib/desbravado/desbravado";
@@ -16,7 +16,6 @@ type Props = {
   onTentarDeNovo: () => void;
 };
 
-const UFS = ["SC", "PR", "RS"] as const;
 
 /** Placar fixo embaixo (E2): cidades · km · estados, % por estado e Compartilhar. */
 export const PlacarDesbravado = ({ dados, carregando, erro, onCompartilhar, onTentarDeNovo }: Props) => {
@@ -51,7 +50,7 @@ export const PlacarDesbravado = ({ dados, carregando, erro, onCompartilhar, onTe
     <aside className={styles.placar} data-card-mapa aria-label="Onde já rodei">
       <p className={styles.placarTitulo}>{textoPlacar(dados.placar)}</p>
       <ul className={styles.placarUfs}>
-        {UFS.map((uf) => (
+        {ufsDoPlacar(dados.placar.porEstado).map((uf) => (
           <li key={uf}>
             <strong>{percentualEstado(dados.placar.porEstado, dados.placar.totaisEstado, uf)}%</strong>
             <span>{uf}</span>

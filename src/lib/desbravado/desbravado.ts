@@ -86,6 +86,18 @@ export const percentualEstado = (
   return total > 0 ? Math.round(((porEstado[uf] ?? 0) / total) * 100) : 0;
 };
 
+const UFS_PADRAO = ["SC", "PR", "RS"];
+
+/** Até 3 estados para o placar: os mais rodados; sem nada rodado, o Sul. */
+export const ufsDoPlacar = (porEstado: Record<string, number>): string[] => {
+  const rodados = Object.entries(porEstado)
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([uf]) => uf);
+  const todos = [...rodados, ...UFS_PADRAO.filter((u) => !rodados.includes(u))];
+  return todos.slice(0, 3);
+};
+
 const pluralizar = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 export const textoPlacar = (p: DadosDesbravado["placar"]): string => {

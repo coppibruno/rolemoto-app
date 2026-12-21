@@ -163,9 +163,22 @@ export type ItemRanking = {
   eu: boolean;
 };
 
+/** Clube ou grupo em que o placar é calculado (Destaques). */
+export type ClubeDoRanking = {
+  id: string;
+  slug: string;
+  nome: string;
+  sigla: string;
+  tipo: "motoclube" | "grupo";
+};
+
 export type RankingConquista = {
   conquista: {id: string; nome: string; tipo: TipoConquista};
   teto: number;
+  /** Clube do placar; `null` quando a pessoa não está em nenhum clube ou grupo. */
+  clube: ClubeDoRanking | null;
+  /** Clubes e grupos ativos da pessoa, para trocar o placar. */
+  clubes: ClubeDoRanking[];
   itens: ItemRanking[];
 };
 

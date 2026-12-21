@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * SPEC 082 (E2) — gera a malha simplificada dos municípios de SC/PR/RS a partir da API de malhas
+ * SPEC 082 (E2) — gera a malha simplificada dos municípios do Brasil (27 UFs) a partir da API de malhas
  * do IBGE (https://servicodados.ibge.gov.br/api/v3/malhas). Saída (mesmo arquivo nos dois lugares):
- *   functions/data/municipios-sul.json  (cálculo no servidor)
- *   public/mapa/municipios-sul.json     (desenho e pôster no front)
+ *   functions/data/municipios-brasil.json  (cálculo no servidor)
+ *   public/mapa/municipios-brasil.json     (desenho e pôster no front)
  *
  * Formato: { totais: {SC:295,...}, m: [[codigoIbge, uf, minLng, minLat, maxLng, maxLat, poligonos, nome]] }
  * `poligonos` = lista de polígonos; cada polígono = lista de anéis; cada anel = [lng,lat,lng,lat,...]
@@ -13,7 +13,13 @@
  */
 import {mkdir, writeFile} from "node:fs/promises";
 
-const UFS = {41: "PR", 42: "SC", 43: "RS"};
+const UFS = {
+  11: "RO", 12: "AC", 13: "AM", 14: "RR", 15: "PA", 16: "AP", 17: "TO",
+  21: "MA", 22: "PI", 23: "CE", 24: "RN", 25: "PB", 26: "PE", 27: "AL", 28: "SE", 29: "BA",
+  31: "MG", 32: "ES", 33: "RJ", 35: "SP",
+  41: "PR", 42: "SC", 43: "RS",
+  50: "MS", 51: "MT", 52: "GO", 53: "DF",
+};
 const arred = (n) => Math.round(n * 1000) / 1000;
 
 const anel = (pts) => {
@@ -53,7 +59,7 @@ for (const [cod, uf] of Object.entries(UFS)) {
   }
 }
 const json = JSON.stringify({totais, m});
-for (const destino of ["functions/data/municipios-sul.json", "public/mapa/municipios-sul.json"]) {
+for (const destino of ["functions/data/municipios-brasil.json", "public/mapa/municipios-brasil.json"]) {
   await mkdir(destino.split("/").slice(0, -1).join("/"), {recursive: true});
   await writeFile(destino, json);
 }

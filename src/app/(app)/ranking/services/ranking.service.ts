@@ -5,6 +5,7 @@ import type {
   ConquistaMinha,
   RankingConquista,
 } from "@/types/conquista";
+import type { PessoaDesbravada, RankingPublico, TipoRankingPublico } from "@/types/ranking-publico";
 
 const resumo = ({ id, nome, tipo }: ConquistaCatalogo): ConquistaMinha => ({
   id,
@@ -26,6 +27,17 @@ export const rankingService = {
       (await api<{ itens: ConquistaCatalogo[] }>("/conquistas?tipos=pino,trecho")).itens ?? []
     ).map(resumo),
 
-  placar: (conquistaId: string) =>
-    api<RankingConquista>(`/conquistas/${encodeURIComponent(conquistaId)}/ranking`),
+  /** Destaques entre os membros de um clube ou grupo (sem `clubeId`, o primeiro da pessoa). */
+  placar: (conquistaId: string, clubeId?: string) =>
+    api<RankingConquista>(
+      `/conquistas/${encodeURIComponent(conquistaId)}/ranking${
+        clubeId ? `?clube=${encodeURIComponent(clubeId)}` : ""
+      }`,
+    ),
+
+  rankingPublico: (tipo: TipoRankingPublico) =>
+    api<RankingPublico>(`/ranking-publico?tipo=${tipo}`),
+
+  pessoaDesbravada: (uid: string) =>
+    api<PessoaDesbravada>(`/ranking-publico/pessoa/${encodeURIComponent(uid)}`),
 };

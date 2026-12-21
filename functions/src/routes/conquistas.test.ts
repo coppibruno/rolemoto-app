@@ -19,8 +19,8 @@ const banco = vi.hoisted(() => ({
   usuarios: new Map<string, {admin: boolean; apelido?: string; fotoUrl?: string}>(),
   telemetrias: new Map<string, Record<string, unknown>>(),
   /** `seguidorId` → seguidos do mais antigo ao mais recente. */
-  seguindo: new Map<string, string[]>(),
-  seguidosLidos: 0,
+  /** Membros ativos do único clube do teste (`clube-1`). */
+  clube: new Set<string>(),
   falharConcessao: false,
   falharLimpeza: false,
   falharMedalhas: false,
@@ -234,13 +234,18 @@ vi.mock("../repositories", () => {
       },
     },
     seguirRepository: {
-      listarSeguidosRecentes: async (uid: string, limite: number) => {
-        const lidos = [...(banco.seguindo.get(uid) ?? [])].reverse().slice(0, limite);
-        banco.seguidosLidos = lidos.length;
-        return lidos;
-      },
       vinculosCom: async () => new Map(),
       limparPorUsuario: async () => undefined,
+    },
+    motoclubeRepository: {
+      membrosAtivosDoUsuario: async (uid: string) =>
+        banco.clube.has(uid) ? [{motoclubeId: "clube-1", usuarioId: uid}] : [],
+      buscarPorIds: async (ids: string[]) =>
+        ids.includes("clube-1") ?
+          [{id: "clube-1", slug: "clube-um", nome: "Clube Um", sigla: "CU", tipo: "motoclube", status: "ativo"}] :
+          [],
+      listarMembrosAtivos: async () =>
+        [...banco.clube].map((uid) => ({motoclubeId: "clube-1", usuarioId: uid})),
     },
     dispositivoRepository: {removerPorUid: async () => undefined},
     conviteEventoRepository: {limparPorUsuario: async () => undefined},
@@ -287,8 +292,7 @@ beforeEach(() => {
   banco.usuarios.set("admin1", {admin: true});
   banco.usuarios.set("piloto", {admin: false});
   banco.telemetrias.clear();
-  banco.seguindo.clear();
-  banco.seguidosLidos = 0;
+  banco.clube.clear();
   banco.falharConcessao = false;
   banco.falharLimpeza = false;
   banco.falharMedalhas = false;
@@ -818,24 +822,41 @@ describe("RK1 — placar", () => {
     expect(res.json.teto).toBe(1000);
   });
 
-  it("só o token e quem ele segue; seguir é um sentido", async () => {
-    banco.seguindo.set("a", ["b"]);
+  it("só os membros do clube; quem não é membro não entra", async () => {
+    banco.clube.add("a");
+    banco.clube.add("b");
     carimbar("a", 50, "2026-11-01T10:00:00.000Z");
     carimbar("b", 70.25, "2026-11-02T10:00:00.000Z");
     carimbar("c", 90, "2026-11-03T10:00:00.000Z");
 
     const deA = await ranking("a");
+    expect(deA.json.clube).toMatchObject({id: "clube-1", nome: "Clube Um", tipo: "motoclube"});
     expect(itens(deA.json)).toEqual([
       {posicao: 1, uid: "b", apelido: "B", fotoUrl: "", velocidadeMaxKmh: 70.3, eu: false},
       {posicao: 2, uid: "a", apelido: "A", fotoUrl: "", velocidadeMaxKmh: 50, eu: true},
     ]);
+  });
 
-    const deB = await ranking("b");
-    expect(itens(deB.json).map((i) => i.uid)).toEqual(["b"]);
+  it("não precisa seguir o membro; quem está fora do clube pedido leva 403", async () => {
+    banco.clube.add("a");
+    banco.clube.add("b");
+    carimbar("b", 40, "2026-11-01T10:00:00.000Z");
+    const res = await chamar("GET", "/conquistas/serra-rio-do-rastro/ranking?clube=clube-1", "a");
+    expect(itens(res.json).map((i) => i.uid)).toEqual(["b", "a"]);
+    const fora = await chamar("GET", "/conquistas/serra-rio-do-rastro/ranking?clube=clube-1", "c");
+    expect(fora.status).toBe(403);
+  });
+
+  it("sem clube nenhum: placar vazio com clube nulo", async () => {
+    const res = await ranking("a");
+    expect(res.status).toBe(200);
+    expect(res.json.clube).toBeNull();
+    expect(res.json.clubes).toEqual([]);
+    expect(itens(res.json).map((i) => i.uid)).toEqual(["a"]);
   });
 
   it("empate na casa decimal: recordeEm mais antigo vem antes", async () => {
-    banco.seguindo.set("a", ["b", "c"]);
+    banco.clube = new Set(["a", "b", "c"]);
     carimbar("b", 60, "2026-11-05T10:00:00.000Z");
     carimbar("c", 60, "2026-11-04T10:00:00.000Z");
     const res = await ranking("a");
@@ -847,24 +868,15 @@ describe("RK1 — placar", () => {
   });
 
   it("token sem carimbo fecha a lista sem posição e sem número", async () => {
+    banco.clube.add("a");
     const res = await ranking("a");
     expect(itens(res.json)).toEqual([
       {posicao: null, uid: "a", apelido: "A", fotoUrl: "", velocidadeMaxKmh: null, eu: true},
     ]);
   });
 
-  it("passa de 100 seguidos: quem fez o pino aparece mesmo seguido há mais tempo", async () => {
-    const seguidos = Array.from({length: 141}, (_, i) => `s${String(i).padStart(3, "0")}`);
-    banco.seguindo.set("a", seguidos);
-    banco.usuarios.set("s140", {admin: false});
-    carimbar("s140", 40, "2026-11-01T10:00:00.000Z");
-    const res = await ranking("a");
-    expect(banco.seguidosLidos).toBe(141);
-    expect(itens(res.json).map((i) => i.uid)).toEqual(["s140", "a"]);
-  });
-
   it("uid sem doc em users não vira linha", async () => {
-    banco.seguindo.set("a", ["b", "fantasma"]);
+    banco.clube = new Set(["a", "b", "fantasma"]);
     carimbar("b", 40, "2026-11-01T10:00:00.000Z");
     carimbar("fantasma", 99, "2026-11-01T10:00:00.000Z");
     const res = await ranking("a");
@@ -872,7 +884,6 @@ describe("RK1 — placar", () => {
   });
 
   it("GET /usuarios/:uid continua sem velocidade nas conquistas", async () => {
-    banco.seguindo.set("a", ["b"]);
     carimbar("b", 40, "2026-11-01T10:00:00.000Z");
     const publico = await chamar("GET", "/usuarios/b", "a");
     expect(publico.json.conquistas).toEqual([
@@ -1013,7 +1024,7 @@ describe("TR — trecho A→B por tempo (SPEC 077)", () => {
   it("placar ordena pelo menor tempo; /minhas sem tempo, /perfil com tempo", async () => {
     const id = String((await criarTrecho()).json.id);
     banco.usuarios.set("b", {admin: false, apelido: "bia"});
-    banco.seguindo.set("piloto", ["b"]);
+    banco.clube = new Set(["piloto", "b"]);
     await chamar("POST", "/telemetria", "piloto", passeio(id, 300));
     await chamar("POST", "/telemetria", "b", passeio(id, 200));
 

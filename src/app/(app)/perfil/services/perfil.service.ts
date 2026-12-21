@@ -33,6 +33,13 @@ export const perfilService = {
       body: JSON.stringify({ marketplaceMensagens }),
     }),
 
+  /** Ranking público: aparecer nas listas de km, países e cidades (ausente = ligado). */
+  definirAparecerNosRankings: (aparecerNosRankings: boolean) =>
+    api<{ aparecerNosRankings: boolean }>("/perfil/preferencias", {
+      method: "PATCH",
+      body: JSON.stringify({ aparecerNosRankings }),
+    }),
+
   excluir: () =>
     api<void>("/perfil", {
       method: "DELETE",

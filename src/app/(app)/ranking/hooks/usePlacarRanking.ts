@@ -5,7 +5,7 @@ import { ApiError } from "@/lib/api";
 import type { RankingConquista } from "@/types/conquista";
 import { rankingService } from "../services/ranking.service";
 
-export const usePlacarRanking = (conquistaId: string) => {
+export const usePlacarRanking = (conquistaId: string, clubeId?: string) => {
   const [placar, setPlacar] = useState<RankingConquista | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
@@ -19,7 +19,7 @@ export const usePlacarRanking = (conquistaId: string) => {
     setErro(null);
     setNaoEncontrado(false);
     try {
-      const resposta = await rankingService.placar(conquistaId);
+      const resposta = await rankingService.placar(conquistaId, clubeId);
       if (id === pedido.current) setPlacar(resposta);
     } catch (erroApi) {
       if (id !== pedido.current) return;
@@ -32,7 +32,7 @@ export const usePlacarRanking = (conquistaId: string) => {
     } finally {
       if (id === pedido.current) setCarregando(false);
     }
-  }, [conquistaId]);
+  }, [conquistaId, clubeId]);
 
   useEffect(() => {
     void carregar();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cortarPontas, distanciaM, percentualEstado, textoPlacar } from "./desbravado";
+import { cortarPontas, distanciaM, percentualEstado, textoPlacar, ufsDoPlacar } from "./desbravado";
 
 // ~111 m por 0,001° de latitude
 const linhaReta = (n: number) =>
@@ -37,5 +37,15 @@ describe("placar", () => {
   it("percentual do estado", () => {
     expect(percentualEstado({ SC: 59 }, { SC: 295 }, "SC")).toBe(20);
     expect(percentualEstado({}, { SC: 295 }, "PR")).toBe(0);
+  });
+});
+
+describe("ufsDoPlacar", () => {
+  it("sem nada rodado mostra o Sul", () => {
+    expect(ufsDoPlacar({})).toEqual(["SC", "PR", "RS"]);
+  });
+  it("mostra os 3 estados mais rodados, e completa com o Sul", () => {
+    expect(ufsDoPlacar({ SP: 40, MG: 10, SC: 5, RJ: 1 })).toEqual(["SP", "MG", "SC"]);
+    expect(ufsDoPlacar({ SP: 40 })).toEqual(["SP", "SC", "PR"]);
   });
 });
