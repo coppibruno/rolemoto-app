@@ -10,7 +10,7 @@ import { useComentariosAtividade } from "../hooks/useComentariosAtividade";
 import styles from "../inicio.module.css";
 
 type Props = {
-  item: ItemAtividade;
+  item: Pick<ItemAtividade, "id" | "tipo" | "podeInteragir">;
   onFechar: () => void;
   onTotalMudou: (id: string, delta: number) => void;
 };

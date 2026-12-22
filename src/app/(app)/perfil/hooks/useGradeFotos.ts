@@ -37,6 +37,7 @@ export const useGradeFotos = (uid: string) => {
     if (!cursor || carregandoMais) return;
     const id = pedido.current;
     setCarregandoMais(true);
+    setErro(false);
     try {
       const pagina = await postsService.grade(uid, cursor);
       if (id !== pedido.current) return;

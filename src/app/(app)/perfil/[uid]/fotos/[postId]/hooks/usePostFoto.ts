@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
 import type { DetalhePost } from "@/types/post-foto";
@@ -13,8 +12,7 @@ import { inicioService } from "@/app/(app)/inicio/services/inicio.service";
 const CONFIRMA_APAGAR =
   "Apagar esta foto? Os comentários saem junto. O story de quem encaminhou continua até expirar.";
 
-export const usePostFoto = (postId: string) => {
-  const router = useRouter();
+export const usePostFoto = (postId: string, onApagado: (postId: string) => void) => {
   const { usuario } = useAuth();
   const [post, setPost] = useState<DetalhePost | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -73,7 +71,7 @@ export const usePostFoto = (postId: string) => {
     setErroAcao(null);
     try {
       await postsService.apagar(post.id);
-      router.replace("/perfil");
+      onApagado(post.id);
     } catch (e) {
       setErroAcao(e instanceof ApiError ? e.message : "Não foi possível apagar a foto.");
       setOcupado(false);

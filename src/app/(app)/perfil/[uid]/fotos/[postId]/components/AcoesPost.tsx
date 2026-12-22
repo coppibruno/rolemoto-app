@@ -8,6 +8,7 @@ type Props = {
   erro: string | null;
   curtido: boolean;
   totalCurtidas: number;
+  totalComentarios: number;
   onCurtir: () => void;
   /** Abre a lista de quem curtiu (só quem pode interagir). */
   onVerCurtidas?: () => void;
@@ -25,6 +26,7 @@ export const AcoesPost = ({
   erro,
   curtido,
   totalCurtidas,
+  totalComentarios,
   onCurtir,
   onVerCurtidas,
   onComentar,
@@ -101,6 +103,11 @@ export const AcoesPost = ({
           {totalCurtidas} {totalCurtidas === 1 ? "curtida" : "curtidas"}
         </p>
       )
+    ) : null}
+    {totalComentarios > 0 ? (
+      <button type="button" className={styles.verComentarios} onClick={onComentar}>
+        {totalComentarios === 1 ? "Ver 1 comentário" : `Ver os ${totalComentarios} comentários`}
+      </button>
     ) : null}
     {erro ? (
       <p className={styles.erro} role="alert">

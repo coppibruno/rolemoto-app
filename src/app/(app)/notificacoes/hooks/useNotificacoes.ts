@@ -6,6 +6,14 @@ import { avisarNotificacoesMudaram } from "@/lib/eventos-notificacoes";
 import type { NotificacaoInboxItem } from "@/types/notificacao";
 import { notificacoesService } from "../services/notificacoes.service";
 
+const TIPOS_DE_COMENTARIO = new Set(["comentario_foto", "resposta_comentario", "curtida_comentario"]);
+
+/** Aviso de comentário em foto abre a foto já com a conversa. */
+const urlAoAbrir = ({ tipo, url }: NotificacaoInboxItem): string =>
+  TIPOS_DE_COMENTARIO.has(tipo) && /^\/perfil\/[^/?]+\/fotos\/[^/?]+$/.test(url)
+    ? `${url}?comentarios=1`
+    : url;
+
 export const useNotificacoes = () => {
   const router = useRouter();
   const [itens, setItens] = useState<NotificacaoInboxItem[]>([]);
@@ -58,7 +66,7 @@ export const useNotificacoes = () => {
         avisarNotificacoesMudaram();
       });
     }
-    router.push(item.url);
+    router.push(urlAoAbrir(item));
   };
 
   const marcarTodas = async () => {
