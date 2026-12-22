@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { MenuModeracao } from "@/app/(app)/moderacao/components/MenuModeracao";
 import type { AutorPost } from "@/types/post-foto";
 import { BrasaoMotoclube } from "@/components/motoclube/BrasaoMotoclube";
@@ -29,7 +30,9 @@ export const CabecalhoCardAtividade = ({
     />
     <div className={styles.cabecalhoTextos}>
       <p className={styles.linhaNome}>
-        {autor.apelido}{" "}
+        <Link href={hrefPerfil(autor.uid, tokenUid)} className={styles.nomePerfil}>
+          {autor.apelido}
+        </Link>{" "}
         {autor.motoclube ? (
           <>
             <BrasaoMotoclube motoclube={autor.motoclube} />{" "}

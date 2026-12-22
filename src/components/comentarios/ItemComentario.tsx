@@ -60,7 +60,9 @@ export const ItemComentario = ({
       </Link>
       <div className={styles.comentarioCorpo}>
         <p className={styles.comentarioTexto}>
-          <strong>{comentario.autor.apelido}</strong>{" "}
+          <Link href={`/perfil/${encodeURIComponent(comentario.autor.uid)}`}>
+            <strong>{comentario.autor.apelido}</strong>
+          </Link>{" "}
           {mencao ? (
             <Link
               href={`/perfil/${encodeURIComponent(mencao.uid)}`}

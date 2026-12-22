@@ -1,10 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import Link from "next/link";
 import type { ItemAtividade } from "@/types/atividade";
 import { FolhaCurtidas } from "@/components/curtidas/FolhaCurtidas";
+import { useAuth } from "@/hooks/useAuth";
 import { BrasaoMotoclube } from "@/components/motoclube/BrasaoMotoclube";
 import {
   abrirHrefAtividade,
@@ -12,12 +13,14 @@ import {
   dataDoAlvo,
   ehHrefExterno,
   hrefAlvo,
+  hrefPerfil,
   nomesDoGrupo,
   tempoRelativo,
   tituloLinha,
   verboLinha,
 } from "../atividade-texto";
 import { useCurtidaAtividade } from "../hooks/useCurtidaAtividade";
+import { AvatarAtividade } from "./AvatarAtividade";
 import styles from "../inicio.module.css";
 
 type Props = {
@@ -28,58 +31,48 @@ type Props = {
 export const LinhaAtividade = ({ item, onCurtidaMudou }: Props) => {
   const [curtidasAberta, setCurtidasAberta] = useState(false);
   const router = useRouter();
+  const { firebaseUser } = useAuth();
+  const tokenUid = firebaseUser?.uid;
   const curtida = useCurtidaAtividade(
     item.id,
     { curtidoPorMim: item.curtidoPorMim, totalCurtidas: item.totalCurtidas },
     (estado) => onCurtidaMudou(item.id, estado.curtidoPorMim, estado.totalCurtidas),
   );
-  const { nomes, extra } = nomesDoGrupo(item);
+  const { extra } = nomesDoGrupo(item);
+  const abrirAlvo = () => abrirHrefAtividade(hrefAlvo(item), (rota) => router.push(rota));
   const cta = ctaDoItem(item);
   const dataAlvo = dataDoAlvo(item);
   const autores = [item.autor, ...item.outrosAutores].slice(0, 3);
 
   return (
     <div className={styles.linha}>
-      <div
-        className={styles.pilhaLinha}
-        aria-hidden
-        onClick={() => abrirHrefAtividade(hrefAlvo(item), (rota) => router.push(rota))}
-        onKeyDown={undefined}
-        role="presentation"
-      >
-        {autores.map((a) =>
-          a.fotoUrl ? (
-            <img
-              key={a.uid}
-              src={a.fotoUrl}
-              alt=""
-              className={styles.avatar32}
-              referrerPolicy="no-referrer"
-            />
-          ) : (
-            <span key={a.uid} className={styles.avatar32} />
-          ),
-        )}
+      <div className={styles.pilhaLinha}>
+        {autores.map((a) => (
+          <AvatarAtividade
+            key={a.uid}
+            uid={a.uid}
+            apelido={a.apelido}
+            fotoUrl={a.fotoUrl}
+            href={hrefPerfil(a.uid, tokenUid)}
+            tamanho={32}
+          />
+        ))}
       </div>
-      <button
-        type="button"
-        className={styles.linhaMeio}
-        style={{
-          display: "block",
-          border: "none",
-          background: "transparent",
-          padding: 0,
-          textAlign: "left",
-          cursor: "pointer",
-          font: "inherit",
-          color: "inherit",
-          flex: 1,
-          minWidth: 0,
-        }}
-        onClick={() => abrirHrefAtividade(hrefAlvo(item), (rota) => router.push(rota))}
-      >
+      {/* div (não button): os nomes são links para o perfil; o título é o botão da ficha. */}
+      <div className={styles.linhaMeio} onClick={abrirAlvo}>
         <p className={styles.linhaTexto}>
-          <strong>{nomes}</strong>
+          {[item.autor, ...item.outrosAutores].map((a, indice) => (
+            <Fragment key={a.uid}>
+              {indice > 0 ? ", " : null}
+              <Link
+                href={hrefPerfil(a.uid, tokenUid)}
+                className={styles.nomePerfil}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <strong>{a.apelido}</strong>
+              </Link>
+            </Fragment>
+          ))}
           {item.autor.motoclube && item.totalAutores === 1 ? (
             <>
               {" "}
@@ -92,13 +85,22 @@ export const LinhaAtividade = ({ item, onCurtidaMudou }: Props) => {
               <BrasaoMotoclube motoclube={item.alvo} />{" "}
             </>
           ) : null}
-          <strong>{tituloLinha(item)}</strong>
+          <button
+            type="button"
+            className={styles.tituloAlvo}
+            onClick={(e) => {
+              e.stopPropagation();
+              abrirAlvo();
+            }}
+          >
+            {tituloLinha(item)}
+          </button>
         </p>
         <p className={styles.linhaMeta}>
           {tempoRelativo(item.createdAt)}
           {dataAlvo ? ` · ${dataAlvo}` : ""}
         </p>
-      </button>
+      </div>
       <div className={styles.linhaDireita}>
         {item.podeCurtir ? (
           <button
