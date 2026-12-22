@@ -35,7 +35,7 @@ export const TEXTO_INTERESSE_PADRAO = "Olá, ainda está disponível?";
 
 export const CONFIG_PADRAO: ConfigMarketplace = {
   ativo: false,
-  modeloIa: "gpt-5-mini",
+  modeloIa: "gpt-6-luna",
   limiteDiario: 5,
   limiteAtivos: 30,
   diasExpiracao: 30,

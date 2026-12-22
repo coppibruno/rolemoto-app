@@ -1,5 +1,6 @@
 import type {AcessoEvento, TipoEvento} from "../types/evento";
 import {erroDe, log} from "./log";
+import {ymdSaoPaulo} from "./quando";
 import {instanteDoJsonLd, MAX_DURACAO_EVENTO_MS} from "./sugestoes-evento/datas-evento";
 import {linkDaLegenda} from "./sugestoes-evento/ler-cartaz-instagram";
 import {tituloCurto} from "./sugestoes-evento/texto-sugestao-evento";
@@ -11,7 +12,8 @@ import {tituloCurto} from "./sugestoes-evento/texto-sugestao-evento";
 
 export const LIMITE_LEITURAS_FLYER_DIA = 10;
 export const TIMEOUT_FLYER_MS = 20_000;
-const MODELO_PADRAO = "gpt-4o-mini";
+const MODELO_PADRAO = "gpt-6-luna";
+const MAX_ANTECEDENCIA_MS = 2 * 366 * 24 * 60 * 60 * 1000;
 const UFS_SUL = new Set(["SC", "PR", "RS"]);
 
 const TIPOS: TipoEvento[] = [
@@ -69,12 +71,15 @@ const jsonDe = (texto: string): unknown => {
 /** Valida o JSON do modelo. Sem rede, sem exigir data futura. */
 export const lerRascunhoFlyer = (
   entrada: unknown,
-  opcoes: {legenda?: string} = {},
+  opcoes: {legenda?: string; agora?: Date} = {},
 ): RascunhoFlyer | null => {
   const bruto = typeof entrada === "string" ? jsonDe(entrada) : entrada;
   if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) return null;
   const dados = bruto as Record<string, unknown>;
-  const abertura = instanteDe(dados.abertura);
+  const limite = (opcoes.agora ?? new Date()).getTime() + MAX_ANTECEDENCIA_MS;
+  const lida = instanteDe(dados.abertura);
+  // Longe demais é ano chutado: melhor a pessoa preencher.
+  const abertura = lida && Date.parse(lida) <= limite ? lida : null;
   let encerramento = instanteDe(dados.encerramento);
   if (encerramento && abertura) {
     const delta = Date.parse(encerramento) - Date.parse(abertura);
@@ -124,11 +129,15 @@ const SCHEMA = {
   },
 };
 
-const INSTRUCAO = [
+/** O modelo não sabe que dia é hoje: sem isso, chuta o ano pelo dia da semana. */
+export const instrucaoFlyer = (agora: Date): string => [
   "Você lê o flyer de um evento de motociclismo no Brasil e devolve só JSON.",
   "Preencha apenas o que o flyer mostra; o que não aparecer vira null. Não invente.",
   "abertura e encerramento no formato YYYY-MM-DDTHH:mm, horário de Brasília.",
-  "Se o flyer não traz o ano, use o próximo ano em que a data ainda não passou.",
+  "Se o flyer traz o dia mas não a hora, devolva só YYYY-MM-DD (não vire null).",
+  `Hoje é ${ymdSaoPaulo(agora)}.`,
+  "Se o flyer não traz o ano, use o próximo ano em que a data ainda não passou:",
+  "o ano atual ou o seguinte, mesmo que o dia da semana escrito não bata.",
   "tipo: moto_point, track_day, cafe_pilotos, exposicao_custom, " +
     "festival, beneficente ou festa_clube.",
   "acesso: ingresso quando há valor, lote ou venda; gratis quando diz entrada franca; senão null.",
@@ -162,7 +171,7 @@ export const lerFlyerComOpenAI = async (
       body: JSON.stringify({
         model: modelo,
         messages: [
-          {role: "system", content: INSTRUCAO},
+          {role: "system", content: instrucaoFlyer(new Date())},
           {
             role: "user",
             content: [

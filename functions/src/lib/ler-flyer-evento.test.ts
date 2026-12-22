@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {lerRascunhoFlyer} from "./ler-flyer-evento";
+import {instrucaoFlyer, lerRascunhoFlyer} from "./ler-flyer-evento";
 
 describe("lerRascunhoFlyer (SPEC 091 AP10)", () => {
   it("preenche o que achar, mesmo sem data futura", () => {
@@ -45,5 +45,17 @@ describe("lerRascunhoFlyer (SPEC 091 AP10)", () => {
   it("lixo ou vazio vira null", () => {
     expect(lerRascunhoFlyer("não é json")).toBeNull();
     expect(lerRascunhoFlyer({titulo: null, abertura: null, lugar: "", cidade: ""})).toBeNull();
+  });
+
+  it("flyer só com o dia vale meio-dia; ano distante vira null", () => {
+    const agora = new Date("2026-12-22T15:00:00-03:00");
+    expect(lerRascunhoFlyer({titulo: "X", abertura: "2027-03-27"}, {agora})?.abertura)
+      .toBe("2027-03-27T15:00:00.000Z");
+    expect(lerRascunhoFlyer({titulo: "X", abertura: "2032-12-19T17:00"}, {agora})?.abertura)
+      .toBeNull();
+  });
+
+  it("diz à IA que dia é hoje, no fuso de Brasília", () => {
+    expect(instrucaoFlyer(new Date("2026-12-23T01:00:00Z"))).toContain("Hoje é 2026-12-22.");
   });
 });
