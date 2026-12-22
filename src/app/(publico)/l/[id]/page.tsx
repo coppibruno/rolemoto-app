@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { LABELS_CATEGORIA_LOCAL } from "@/app/(app)/feed/constants";
 import { TelaConviteLocal } from "./components/TelaConviteLocal";
 import { obterLocalPublico } from "./services/local-publico.service";
@@ -31,8 +31,7 @@ const ConviteLocalPage = async ({ params }: Props) => {
   const { id } = await params;
   const local = await obterLocalPublico(id);
   if (!local) notFound();
-  // SPEC 075: link antigo de oficina (agora serviço) cai no detalhe do serviço.
-  if (local.tipo === "servico") redirect(`/servicos/${encodeURIComponent(id)}`);
+  // SPEC 094 CP4: serviço compartilha o link /l/ e a página mostra o rótulo "serviço".
 
   return (
     <main>

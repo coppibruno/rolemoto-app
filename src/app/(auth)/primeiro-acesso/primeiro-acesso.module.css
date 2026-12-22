@@ -68,6 +68,7 @@
 }
 
 .avatar {
+  flex-shrink: 0;
   width: 80px;
   height: 80px;
   padding: 0;
@@ -388,4 +389,31 @@
   flex-shrink: 0;
   font-size: 24px;
   color: var(--primary-container);
+}
+
+/* SPEC 091 AP5 — "Tenho um negócio ou organizo eventos": link discreto abaixo das opções. */
+.linkDiscreto {
+  align-self: center;
+  min-height: var(--touch-min);
+  padding: 0 8px;
+  border: none;
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.linkDiscretoAtivo {
+  color: var(--primary-container);
+  font-weight: 700;
+}
+
+.checkLinha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch-min);
+  color: var(--on-surface);
+  font-size: 14px;
 }

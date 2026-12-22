@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import { api } from "@/lib/api";
 import { usePlayerDetalhe } from "@/app/(app)/stories/hooks/usePlayerDetalhe";
 import { PlayerStories } from "@/app/(app)/components/PlayerStories";
 import { BotaoApagarCatalogo } from "@/components/catalogo/BotaoApagarCatalogo";
@@ -18,7 +20,10 @@ import { useDetalheLocal } from "../hooks/useDetalheLocal";
 import { localDetalheService } from "../services/local-detalhe.service";
 import { BlocoAvaliacaoLocal } from "./BlocoAvaliacaoLocal";
 import { BlocoCheckinLocal } from "./BlocoCheckinLocal";
+import { BlocoEhMeuNegocio } from "./BlocoEhMeuNegocio";
+import { CardPrimeiraOferta } from "./CardPrimeiraOferta";
 import { BlocoDonoBalcao } from "./BlocoDonoBalcao";
+import { BlocoLiberarPainelNegocio } from "./BlocoLiberarPainelNegocio";
 import { BlocoOfertasLocal } from "./BlocoOfertasLocal";
 import { LinkBalcao } from "./LinkBalcao";
 import { BlocoFacilidadesLocal } from "./BlocoFacilidadesLocal";
@@ -41,6 +46,16 @@ export const TelaDetalheLocal = ({ id, tipo = "local" }: Props) => {
   const player = usePlayerDetalhe(Boolean(local));
   const { usuario } = useAuth();
   const admin = usuario?.admin === true;
+  // SPEC 092 AM15 (Q17): 1 visita por pessoa e dia; a API ignora o dono. Falha não atrapalha.
+  const localCarregadoId = local?.id;
+  useEffect(() => {
+    if (!localCarregadoId) return;
+    void api(`/locais/${encodeURIComponent(localCarregadoId)}/visita`, {
+      method: "POST",
+      keepalive: true,
+    }).catch(() => undefined);
+  }, [localCarregadoId]);
+
   const exclusao = useApagarCatalogo(
     () => (servico ? servicosService.excluir(id) : localDetalheService.excluir(id)),
     servico ? "/servicos" : "/locais",
@@ -70,7 +85,9 @@ export const TelaDetalheLocal = ({ id, tipo = "local" }: Props) => {
     <div className={styles.tela}>
       <CabecalhoDetalheLocal
         {...(servico ? { titulo: DETALHE_TITULO } : {})}
+        servico={servico}
         convite={{
+          fotoUrl: local.fotoFachadaUrl,
           id: local.id,
           nome: local.nome,
           endereco: local.endereco,
@@ -81,8 +98,18 @@ export const TelaDetalheLocal = ({ id, tipo = "local" }: Props) => {
       />
       <main className={styles.conteudo}>
         <HeroLocal local={local} onAbrirStories={() => player.abrir(null)} />
+        {local.ofertaVigente ? (
+          <p className={styles.linhaDesconto}>
+            <span className="material-symbols-outlined" aria-hidden>
+              local_offer
+            </span>
+            Tem desconto para piloto · {local.ofertaVigente.titulo}
+          </p>
+        ) : null}
+        <CardPrimeiraOferta localId={local.id} souDono={local.souDono} />
         <BlocoOfertasLocal localId={local.id} />
-        {local.souDono || admin ? <LinkBalcao localId={local.id} /> : null}
+        {local.souDono || admin ? <LinkBalcao localId={local.id} tipo={tipo} /> : null}
+        <BlocoEhMeuNegocio local={local} tipo={tipo} />
         <BlocoCheckinLocal local={local} />
         <BlocoHorariosLocal local={local} />
         {servico && local.facilidades.length === 0 ? null : (
@@ -91,6 +118,7 @@ export const TelaDetalheLocal = ({ id, tipo = "local" }: Props) => {
         <BlocoLocalizacaoLocal local={local} />
         <BlocoAvaliacaoLocal local={local} />
         {admin ? <BlocoDonoBalcao localId={local.id} donoInicial={local.dono ?? null} /> : null}
+        {admin ? <BlocoLiberarPainelNegocio localId={local.id} /> : null}
         <BotaoApagarCatalogo
           permitido={
             admin ||

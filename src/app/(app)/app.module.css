@@ -21,11 +21,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-}
-
-.shell:has([data-banner-pwa]) .conteudo {
-  padding-bottom: calc(160px + env(safe-area-inset-bottom, 0px));
+  /* Quem mede faixas e o balão do Mapa é o BotaoMapaFlutuante. */
+  padding-bottom: max(96px + env(safe-area-inset-bottom, 0px), var(--reserva-rodape, 0px));
 }
 
 .pagina {

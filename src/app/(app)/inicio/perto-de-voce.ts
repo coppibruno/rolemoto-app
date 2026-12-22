@@ -1,3 +1,4 @@
+import { fimDoEventoMs } from "@/lib/evento-encerrado";
 import type { CupomEventoResumo, EventoFeedItem } from "@/types/evento";
 import type { OfertaVigenteResumo } from "@/types/oferta-local";
 import type { Localizacao } from "@/types/role";
@@ -114,7 +115,7 @@ export const montarItensPerto = ({
     .filter((e) => {
       // Evento que já abriu mas ainda não acabou continua valendo.
       const abre = Date.parse(e.dataHoraAbertura);
-      const acaba = Date.parse(e.dataHoraEncerramento ?? e.dataHoraAbertura);
+      const acaba = fimDoEventoMs(e);
       return !e.cancelada && acaba >= inicio && abre <= fim;
     })
     .map((e) => paraItem(e, false))

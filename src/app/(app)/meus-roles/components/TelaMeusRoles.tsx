@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
 import { useEstadoRetorno } from "@/hooks/useEstadoRetorno";
+import { podeCriarEvento } from "@/lib/permissao-evento";
 import type {
   AbaMeusRoles,
   AbaTipoGaragem,
@@ -10,7 +12,6 @@ import type {
   PapelMeuRole,
   PillAvaliacaoGaragem,
   RecorteLocaisGaragem,
-  TelemetriaMeusRoles,
 } from "@/types/meus-roles";
 import type { RitmoRole } from "@/types/role";
 import { useMeusRoles } from "../hooks/useMeusRoles";
@@ -18,6 +19,7 @@ import { useFiltrosMeusRoles } from "../hooks/useFiltrosMeusRoles";
 import { useAcaoParticipacaoGaragem } from "../hooks/useAcaoParticipacaoGaragem";
 import { useCancelarRole } from "../hooks/useCancelarRole";
 import { useAbaTipoGaragem } from "../hooks/useAbaTipoGaragem";
+import { useVisaoAgenda } from "../hooks/useVisaoAgenda";
 import { useMeusEventosGaragem } from "../hooks/useMeusEventosGaragem";
 import { useMeusLocaisGaragem } from "../hooks/useMeusLocaisGaragem";
 import { useMeusGravadosGaragem } from "../hooks/useMeusGravadosGaragem";
@@ -40,21 +42,14 @@ import { ListaMeusGravados } from "./ListaMeusGravados";
 import { ListaMeusLocais } from "./ListaMeusLocais";
 import { ListaMeusRoles } from "./ListaMeusRoles";
 import { PillsAvaliacaoGaragem } from "./PillsAvaliacaoGaragem";
+import { PilulasAgenda } from "./PilulasAgenda";
+import { SecaoProximosAgenda } from "./SecaoProximosAgenda";
+import { VisaoCupons } from "./VisaoCupons";
+import { VisaoOrganizo } from "./VisaoOrganizo";
 import { PillsRecorteLocais } from "./PillsRecorteLocais";
 import { SheetFiltrosMeusRoles } from "./SheetFiltrosMeusRoles";
-import {
-  TelemetriaGaragem,
-  type DestinoStripGaragem,
-} from "./TelemetriaGaragem";
 import { ToastMeusRoles } from "./ToastMeusRoles";
 import styles from "../meus-roles.module.css";
-
-const TELEMETRIA_ZERO: TelemetriaMeusRoles = {
-  rolesFeitos: 0,
-  eventosParticipados: 0,
-  locaisFavoritos: 0,
-  gravados: 0,
-};
 
 const CONTAGENS_ZERO: ContagensMeusRoles = {
   confirmados: 0,
@@ -124,6 +119,9 @@ const lerEstadoGaragem = (valor: unknown): EstadoGaragem | null => {
 
 export const TelaMeusRoles = () => {
   const { payload, carregando, erro, recarregar } = useMeusRoles();
+  const { usuario } = useAuth();
+  const { visao, setVisao } = useVisaoAgenda();
+  const naAgenda = visao === "agenda";
   const { abaTipo, setAbaTipo } = useAbaTipoGaragem();
   const filtros = useFiltrosMeusRoles(payload?.itens ?? []);
   const acao = useAcaoParticipacaoGaragem({ recarregar });
@@ -131,9 +129,9 @@ export const TelaMeusRoles = () => {
 
   const [recorteLocais, setRecorteLocais] =
     useState<RecorteLocaisGaragem>("favoritos");
-  const eventos = useMeusEventosGaragem(abaTipo === "eventos");
-  const locais = useMeusLocaisGaragem(abaTipo === "locais", recorteLocais);
-  const gravados = useMeusGravadosGaragem(abaTipo === "gravados");
+  const eventos = useMeusEventosGaragem(naAgenda);
+  const locais = useMeusLocaisGaragem(naAgenda && abaTipo === "locais", recorteLocais);
+  const gravados = useMeusGravadosGaragem(naAgenda && abaTipo === "gravados");
   const filtroEventos = useFiltroAvaliacaoGaragem(eventos.itens, "eventos");
   const filtroLocais = useFiltroAvaliacaoGaragem(locais.itens, "locais");
 
@@ -210,38 +208,38 @@ export const TelaMeusRoles = () => {
     !gravados.erro &&
     gravados.itens.length === 0;
 
-  const onStrip = (destino: DestinoStripGaragem) => {
-    if (destino === "rolesFeitos") {
-      setAbaTipo("roles");
-      filtros.selecionarAba("concluidos");
-      return;
-    }
-    if (destino === "eventos") {
-      setAbaTipo("eventos");
-      return;
-    }
-    if (destino === "gravados") {
-      setAbaTipo("gravados");
-      return;
-    }
-    setAbaTipo("locais");
-  };
-
   return (
     <div className={styles.tela}>
       <CabecalhoFeed />
       <div className={styles.corpo}>
         <IntroGaragem
-          mostrarTune={abaTipo === "roles"}
+          mostrarTune={naAgenda && abaTipo === "roles"}
           tuneAtivo={filtros.tuneAtivo}
           sheetAberto={filtros.sheetAberto}
           onTune={() => filtros.setSheetAberto(true)}
         />
-        <TelemetriaGaragem
-          telemetria={payload?.telemetria ?? TELEMETRIA_ZERO}
-          onSelecionar={onStrip}
+        <PilulasAgenda
+          visao={visao}
+          mostrarOrganizo={podeCriarEvento(usuario)}
+          onSelecionar={setVisao}
         />
 
+        {visao === "organizo" ? <VisaoOrganizo /> : null}
+        {visao === "cupons" ? <VisaoCupons /> : null}
+
+        {naAgenda ? (
+          <>
+            <SecaoProximosAgenda
+              roles={payload?.itens ?? []}
+              eventos={eventos.itens}
+              carregando={carregando || eventos.carregando}
+            />
+            <h2 className={styles.secaoHistorico}>Histórico, favoritos e gravados</h2>
+          </>
+        ) : null}
+
+        {naAgenda ? (
+          <>
         <div className={styles.stickyTipo}>
           <AbasTipoGaragem
             aba={abaTipo}
@@ -376,6 +374,8 @@ export const TelaMeusRoles = () => {
                 onApagar={(alvo) => void arquivo.executar(alvo)}
               />
             ) : null}
+          </>
+        ) : null}
           </>
         ) : null}
       </div>

@@ -36,6 +36,25 @@
   transform: scale(0.98);
 }
 
+.botaoWhatsapp {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 0.75rem;
+  background: #25d366;
+  color: #072b14;
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.botaoWhatsapp:active {
+  transform: scale(0.98);
+}
+
 .dica {
   margin: 0;
   text-align: center;
@@ -62,6 +81,15 @@
   font-size: 14px;
 }
 
+.tagInstagram {
+  text-decoration: none;
+  text-transform: none;
+}
+
+.tagInstagram:active {
+  transform: scale(0.97);
+}
+
 .cartao {
   display: flex;
   flex-direction: column;
@@ -76,6 +104,11 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
+}
+
+.cartaoCabecalho > div {
+  min-width: 0;
+  flex: 1;
 }
 
 .cartaoIcone {

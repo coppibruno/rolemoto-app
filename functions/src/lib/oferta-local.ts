@@ -12,6 +12,7 @@ import {
   weekdaySaoPaulo,
   ymdSaoPaulo,
 } from "./quando";
+import {ERRO_LIMITE_USO, lerLimiteUso} from "./limite-uso-oferta";
 
 export const LIMITE_OFERTAS_POR_LOCAL = 5;
 
@@ -136,6 +137,10 @@ export const validarOferta = (body: unknown): ResultadoValidacao => {
   if (!faixa.ok) {
     return faixa;
   }
+  const limite = lerLimiteUso(bruto.limiteUso);
+  if (!limite.ok) {
+    return {ok: false, erro: ERRO_LIMITE_USO};
+  }
 
   return {
     ok: true,
@@ -149,6 +154,7 @@ export const validarOferta = (body: unknown): ResultadoValidacao => {
       dias,
       horaInicio: faixa.inicio,
       horaFim: faixa.fim,
+      ...(limite.limite === undefined ? {} : {limiteUso: limite.limite}),
     },
   };
 };
@@ -215,6 +221,7 @@ export const paraOfertaCliente = (
     dias: oferta.dias,
     horaInicio: oferta.horaInicio,
     horaFim: oferta.horaFim,
+    limiteUso: oferta.limiteUso ?? null,
     ativa: oferta.ativa,
     vigente,
   };

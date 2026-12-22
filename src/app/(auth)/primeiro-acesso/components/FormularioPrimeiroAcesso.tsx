@@ -17,7 +17,8 @@ export const FormularioPrimeiroAcesso = ({ next }: { next: string | null }) => {
   const form = useFormularioPrimeiroAcesso(next);
   const ocupado = form.salvando || form.concluido;
   const mochilinha = form.tipoConta === "mochilinha";
-  const organizador = form.tipoConta === "organizador";
+  const fotografo = form.fotografo;
+  const organizador = form.tipoConta === "organizador" || fotografo;
 
   if (form.escolhendoPiloto) {
     return <PassoEscolherPiloto onConcluir={form.concluir} />;
@@ -42,8 +43,6 @@ export const FormularioPrimeiroAcesso = ({ next }: { next: string | null }) => {
               nome={form.nome}
               erro={form.foto.erro ?? form.erros.foto}
               desabilitado={ocupado}
-              inputRef={form.foto.inputRef}
-              onAbrirSeletor={form.foto.abrirSeletor}
               onSelecionar={form.foto.aoSelecionarArquivo}
             />
             <SecaoDadosPiloto
@@ -64,9 +63,9 @@ export const FormularioPrimeiroAcesso = ({ next }: { next: string | null }) => {
                   <>
                     <CampoTexto
                       id="empresa"
-                      label={COPY.empresaLabel}
+                      label={fotografo ? COPY.nomeArtisticoLabel : COPY.empresaLabel}
                       icone="storefront"
-                      placeholder={COPY.empresaPlaceholder}
+                      placeholder={fotografo ? COPY.nomeArtisticoPlaceholder : COPY.empresaPlaceholder}
                       valor={form.empresa}
                       onChange={form.setEmpresa}
                       erro={form.erros.empresa}
@@ -87,6 +86,15 @@ export const FormularioPrimeiroAcesso = ({ next }: { next: string | null }) => {
                       autoCapitalize="none"
                       spellCheck={false}
                     />
+                    <label className={styles.checkLinha}>
+                      <input
+                        type="checkbox"
+                        checked={form.instagramPublico}
+                        onChange={(e) => form.setInstagramPublico(e.target.checked)}
+                        disabled={ocupado}
+                      />
+                      {COPY.instagramPublicoLabel}
+                    </label>
                   </>
                 ) : null
               }

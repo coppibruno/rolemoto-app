@@ -50,16 +50,19 @@ export const CapaRole = ({
     <CapaCard
       fotoUrl={fotoCapaUrl}
       iconePlaceholder="two_wheeler"
+      baixa
       esmaecida={status === "encerrado"}
       titulo={titulo}
-      seloSobreTitulo={<SeloAoVivo status={status} className={styles.seloCapa} />}
       badgeEsquerda={
-        <BadgeCapa>
-          <span className={`${styles.bolinhaBadge} ${classeBolinha(ritmo)} ${animacao}`} />
-          <span className={`${estiloBadgeLabel} ${classeTexto(ritmo)}`}>
-            {labelRitmo(ritmo)}
-          </span>
-        </BadgeCapa>
+        <>
+          <BadgeCapa>
+            <span className={`${styles.bolinhaBadge} ${classeBolinha(ritmo)} ${animacao}`} />
+            <span className={`${estiloBadgeLabel} ${classeTexto(ritmo)}`}>
+              {labelRitmo(ritmo)}
+            </span>
+          </BadgeCapa>
+          <SeloAoVivo status={status} />
+        </>
       }
       badgeDireita={
         <>

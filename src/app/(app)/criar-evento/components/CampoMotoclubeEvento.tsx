@@ -11,6 +11,8 @@ type Props = {
   admin: boolean;
   /** Clube que o usuário lidera: para o líder, o campo vem travado nele. */
   clubeDoLider: MotoclubeUsuario | null;
+  /** SPEC 092 AM3: líder com `criarEvento` também publica evento aberto. */
+  liderPodeAberto?: boolean;
   valor: string | null;
   onChange: (id: string | null) => void;
   desabilitado?: boolean;
@@ -23,6 +25,7 @@ type Props = {
 export const CampoMotoclubeEvento = ({
   admin,
   clubeDoLider,
+  liderPodeAberto = false,
   valor,
   onChange,
   desabilitado,
@@ -47,6 +50,25 @@ export const CampoMotoclubeEvento = ({
 
   if (!admin) {
     if (!clubeDoLider) return null;
+    if (liderPodeAberto) {
+      return (
+        <div className={styles.campo}>
+          <label className={styles.label} htmlFor="evento-motoclube">
+            Motoclube organizador
+          </label>
+          <select
+            id="evento-motoclube"
+            className={styles.select}
+            value={valor ?? ""}
+            onChange={(e) => onChange(e.target.value || null)}
+            disabled={desabilitado}
+          >
+            <option value={clubeDoLider.id}>{clubeDoLider.nome} (só o clube)</option>
+            <option value="">Sem clube (evento aberto)</option>
+          </select>
+        </div>
+      );
+    }
     return (
       <div className={styles.campo}>
         <span className={styles.label}>Motoclube organizador</span>

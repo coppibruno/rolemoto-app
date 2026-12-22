@@ -1,6 +1,7 @@
 import type {DocumentSnapshot} from "firebase-admin/firestore";
 import {FieldValue} from "firebase-admin/firestore";
 import {firestore} from "../../lib/firebase-admin";
+import {lerLimiteUso} from "../../lib/limite-uso-oferta";
 import type {
   OfertaLocal,
   OfertaLocalDados,
@@ -20,6 +21,11 @@ const numeroOuNull = (valor: unknown): number | null =>
 const horaOuNull = (valor: unknown): string | null =>
   typeof valor === "string" && valor ? valor : null;
 
+const limiteDoDoc = (valor: unknown) => {
+  const lido = lerLimiteUso(valor);
+  return lido.ok ? lido.limite ?? null : null;
+};
+
 const toOferta = (snap: DocumentSnapshot): OfertaLocal => {
   const data = snap.data() ?? {};
   return {
@@ -36,6 +42,7 @@ const toOferta = (snap: DocumentSnapshot): OfertaLocal => {
       [],
     horaInicio: horaOuNull(data.horaInicio),
     horaFim: horaOuNull(data.horaFim),
+    limiteUso: limiteDoDoc(data.limiteUso),
     ativa: data.ativa === true,
     createdAt: toIso(data.createdAt),
     updatedAt: toIso(data.updatedAt),
@@ -52,6 +59,7 @@ const camposDados = (dados: OfertaLocalDados) => ({
   dias: dados.dias,
   horaInicio: dados.horaInicio,
   horaFim: dados.horaFim,
+  ...(dados.limiteUso === undefined ? {} : {limiteUso: dados.limiteUso}),
 });
 
 const codigoEmUso = (docs: DocumentSnapshot[], codigo: string, ignorarId?: string): boolean =>

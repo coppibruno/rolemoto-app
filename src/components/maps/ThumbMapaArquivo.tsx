@@ -49,6 +49,7 @@ export const ThumbMapaArquivo = ({
     return (
       <span className={classes} aria-label={ariaLabel}>
         <MapaEstatico
+            dentroDeLink
           className={styles.mapa}
           aria-label={ariaLabel ?? "Mapa do trajeto"}
           ligarMarcadores={!mesmoPonto}

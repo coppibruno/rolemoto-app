@@ -32,9 +32,6 @@
 
 .opcao input {
   margin-top: 3px;
-  width: 18px;
-  height: 18px;
-  accent-color: var(--primary-container);
   flex-shrink: 0;
 }
 

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { ModalConfirmar } from "@/components/confirmar/ModalConfirmar";
 import { useAuth } from "@/hooks/useAuth";
 import { api } from "@/lib/api";
 import { albumService } from "@/app/(app)/feed/services/fotos.service";
@@ -25,6 +26,7 @@ export const BlocoAlbumRole = ({ roleId }: { roleId: string }) => {
   const [url, setUrl] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [removendoId, setRemovendoId] = useState<string | null>(null);
 
   const carregar = useCallback(() => {
     api<Detalhe>(`/roles/${encodeURIComponent(roleId)}`)
@@ -63,7 +65,7 @@ export const BlocoAlbumRole = ({ roleId }: { roleId: string }) => {
         {albuns.map((album) => (
           <li key={album.id} className={styles.item}>
             <a
-              href={album.url}
+              href={`/a/${encodeURIComponent(album.id)}`}
               target="_blank"
               rel="noopener noreferrer"
               className={styles.abrir}
@@ -80,12 +82,7 @@ export const BlocoAlbumRole = ({ roleId }: { roleId: string }) => {
                 type="button"
                 className={styles.remover}
                 disabled={ocupado}
-                onClick={() =>
-                  void acao(
-                    () => albumService.remover("role", roleId, album.id),
-                    "Não deu para remover o álbum",
-                  )
-                }
+                onClick={() => setRemovendoId(album.id)}
               >
                 Remover
               </button>
@@ -117,6 +114,28 @@ export const BlocoAlbumRole = ({ roleId }: { roleId: string }) => {
             {ocupado ? "Salvando…" : "Adicionar álbum"}
           </button>
         </form>
+      ) : null}
+      {removendoId ? (
+        <ModalConfirmar
+          titulo="Remover este álbum?"
+          corpo="O link some do rolê. Quem tem o link do álbum continua acessando."
+          onFechar={() => setRemovendoId(null)}
+          acoes={[
+            {
+              rotulo: "Remover",
+              perigo: true,
+              onClick: () => {
+                const id = removendoId;
+                setRemovendoId(null);
+                void acao(
+                  () => albumService.remover("role", roleId, id),
+                  "Não deu para remover o álbum",
+                );
+              },
+            },
+            { rotulo: "Cancelar", onClick: () => setRemovendoId(null) },
+          ]}
+        />
       ) : null}
       {erro ? (
         <p className={styles.erro} role="alert">

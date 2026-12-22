@@ -13,7 +13,8 @@ import {
   LABELS_CATEGORIA_LOCAL,
 } from "../constants";
 import { SeloMediaAvaliacoes } from "./SeloMediaAvaliacoes";
-import { BotaoCompartilharLocal } from "./BotaoCompartilharLocal";
+import { BotaoCompartilhar } from "@/components/compartilhar/BotaoCompartilhar";
+import { paramsLocal } from "@/lib/compartilhar/params";
 import { BotaoFavoritarLocal } from "./BotaoFavoritarLocal";
 import styles from "../feed.module.css";
 
@@ -109,15 +110,16 @@ export const LocalCard = ({ local }: Props) => {
           nome={local.nome}
           favoritoInicial={Boolean(local.favorito)}
         />
-        <BotaoCompartilharLocal
-          dados={{
+        <BotaoCompartilhar
+          params={paramsLocal({
             id: local.id,
             nome: local.nome,
             endereco: local.endereco,
             categoria: local.categoria,
             aberto24h: local.aberto24h,
             horarios: local.horarios,
-          }}
+            fotoUrl: local.fotoFachadaUrl,
+          })}
         />
       </div>
 

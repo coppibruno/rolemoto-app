@@ -6,33 +6,33 @@ import {
   JANELAS_MAPA_DIAS,
   RAIO_PADRAO_MAPA_KM,
   RAIOS_MAPA_KM,
-  TIPO_PADRAO_MAPA,
   TIPOS_MAPA,
   type JanelaMapaDias,
   type RaioMapaKm,
   type TipoMapa,
 } from "@/lib/mapa/tipos";
 
-// v2: padrões novos (50 km, 60 dias). Os tipos não ficam salvos: o Mapa sempre abre em Eventos.
+// v2: padrões novos (50 km, 60 dias). Os tipos não ficam salvos: o Mapa sempre abre com todos
+// ligados (SPEC 092 AM8), qualquer que seja a aba de origem.
 const CHAVE = "rolemoto.mapa.filtros.v2";
 
 export type FiltrosMapa = { raioKm: RaioMapaKm; tipos: TipoMapa[]; dias: JanelaMapaDias };
 
+/** "Todos": a Rota Biker é um modo à parte (sem raio), então não entra. */
+export const TIPOS_TODOS: TipoMapa[] = TIPOS_MAPA.filter((t) => t !== "rotabiker");
+
 const PADRAO: FiltrosMapa = {
   raioKm: RAIO_PADRAO_MAPA_KM,
-  tipos: [TIPO_PADRAO_MAPA],
+  tipos: TIPOS_TODOS,
   dias: JANELA_PADRAO_MAPA_DIAS,
 };
 
-/** Um tipo por vez: de uma lista (ex.: da URL) vale o primeiro válido. */
-const lerTipos = (bruto: unknown): TipoMapa[] | null => {
-  if (!Array.isArray(bruto)) return null;
-  const primeiro = bruto.find((t): t is TipoMapa => (TIPOS_MAPA as readonly string[]).includes(t));
-  return primeiro ? [primeiro] : null;
-};
-
-/** Escolher um tipo troca o anterior (seleção única); tocar no que já está ligado não desliga. */
-export const escolherTipo = (_atual: readonly TipoMapa[], tipo: TipoMapa): TipoMapa[] => [tipo];
+/**
+ * Escolher um tipo mostra só ele; tocar no único ligado volta para todos
+ * (a Rota Biker, que é um modo à parte, volta também).
+ */
+export const escolherTipo = (atual: readonly TipoMapa[], tipo: TipoMapa): TipoMapa[] =>
+  atual.length === 1 && atual[0] === tipo ? [...TIPOS_TODOS] : [tipo];
 
 const lerRaio = (bruto: unknown): RaioMapaKm | null =>
   RAIOS_MAPA_KM.find((r) => r === Number(bruto)) ?? null;
@@ -55,28 +55,18 @@ export const lerFiltrosSalvos = (): FiltrosMapa => {
   }
 };
 
-const NOMES_URL: Record<string, TipoMapa> = {
-  roles: "role",
-  eventos: "evento",
-  locais: "local",
-  rotabiker: "rotabiker",
-  servicos: "servico",
-};
-
-/** O atalho "Ver no mapa" do Explorar manda `?tipos=roles,eventos&raio=50`. */
+/**
+ * O Mapa abre com todos os tipos ligados, de qualquer aba (SPEC 092 AM8): só o raio
+ * vem da URL ("Ver no mapa" do Explorar manda `?raio=50`).
+ */
 export const filtrosDaUrl = (
   base: FiltrosMapa,
   params: { tipos?: string | null; raio?: string | null },
-): FiltrosMapa => {
-  const doUrl = params.tipos ?
-    lerTipos(params.tipos.split(",").map((t) => NOMES_URL[t.trim()] ?? t.trim())) :
-    null;
-  return {
-    raioKm: lerRaio(params.raio) ?? base.raioKm,
-    tipos: doUrl ?? base.tipos,
-    dias: base.dias,
-  };
-};
+): FiltrosMapa => ({
+  raioKm: lerRaio(params.raio) ?? base.raioKm,
+  tipos: base.tipos,
+  dias: base.dias,
+});
 
 export const useFiltrosMapa = (params: { tipos?: string | null; raio?: string | null }) => {
   const [filtros, setFiltros] = useState<FiltrosMapa>(PADRAO);
@@ -107,10 +97,11 @@ export const useFiltrosMapa = (params: { tipos?: string | null; raio?: string | 
   }, []);
 
   const alternarTipo = useCallback((tipo: TipoMapa) => {
-    setFiltros((atual) => {
-      if (atual.tipos.length === 1 && atual.tipos[0] === tipo) return atual;
-      return { ...atual, tipos: escolherTipo(atual.tipos, tipo) };
-    });
+    setFiltros((atual) => ({ ...atual, tipos: escolherTipo(atual.tipos, tipo) }));
+  }, []);
+
+  const mostrarTudo = useCallback(() => {
+    setFiltros((atual) => ({ ...atual, tipos: [...TIPOS_TODOS] }));
   }, []);
 
   const definirRaio = useCallback((raioKm: RaioMapaKm) => {
@@ -121,5 +112,5 @@ export const useFiltrosMapa = (params: { tipos?: string | null; raio?: string | 
     });
   }, []);
 
-  return { filtros, pronto, alternarTipo, definirRaio, definirDias };
+  return { filtros, pronto, alternarTipo, mostrarTudo, definirRaio, definirDias };
 };

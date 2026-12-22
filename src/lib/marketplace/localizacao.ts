@@ -31,20 +31,25 @@ export const posicaoAtual = (): Promise<{ lat: number; lng: number } | null> =>
     );
   });
 
+/** `null` = a rede falhou ou o ponto não tem cidade. Internet ruim: tenta duas vezes. */
 export const cidadeDaPosicao = async (lat: number, lng: number): Promise<CidadeAnuncio | null> => {
-  try {
-    const res = await fetch(
-      `${NOMINATIM}/reverse?format=json&lat=${lat}&lon=${lng}&zoom=10&addressdetails=1`,
-      { headers: HEADERS, signal: AbortSignal.timeout(8000) },
-    );
-    if (!res.ok) return null;
-    const dados = (await res.json()) as { address?: Endereco };
-    const cidade = cidadeDe(dados.address);
-    const uf = siglaUf(dados.address?.["ISO3166-2-lvl4"], dados.address?.state);
-    return cidade && uf ? { cidade, uf, lat, lng } : null;
-  } catch {
-    return null;
+  for (let tentativa = 0; tentativa < 2; tentativa++) {
+    if (tentativa > 0) await new Promise((r) => setTimeout(r, 1200));
+    try {
+      const res = await fetch(
+        `${NOMINATIM}/reverse?format=json&lat=${lat}&lon=${lng}&zoom=10&addressdetails=1`,
+        { headers: HEADERS, signal: AbortSignal.timeout(12_000) },
+      );
+      if (!res.ok) continue;
+      const dados = (await res.json()) as { address?: Endereco };
+      const cidade = cidadeDe(dados.address);
+      const uf = siglaUf(dados.address?.["ISO3166-2-lvl4"], dados.address?.state);
+      return cidade && uf ? { cidade, uf, lat, lng } : null;
+    } catch {
+      /* sem resposta: tenta de novo */
+    }
   }
+  return null;
 };
 
 export const buscarCidades = async (termo: string): Promise<CidadeAnuncio[]> => {

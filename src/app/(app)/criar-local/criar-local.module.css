@@ -108,7 +108,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 8px var(--gutter-md) 24px;
+  padding: 16px var(--gutter-md) 24px;
 }
 
 .badgeAdmin {
@@ -440,9 +440,6 @@
 }
 
 .itemFacilidade input {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--primary-container);
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -626,7 +623,7 @@
   font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 12px;
   line-height: 16px;
-  color: var(--outline);
+  color: var(--on-surface-variant);
 }
 
 .gradeFotos {
@@ -845,4 +842,19 @@
   font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 12px;
   line-height: 16px;
+}
+
+/* SPEC 092 AM13 — Câmera e Galeria ocupam a linha toda da grade de fotos. */
+.slotAnexarEscolha {
+  grid-column: 1 / -1;
+}
+
+/* SPEC 092 AM13 — a área de anexar ganhou botões (Câmera e Galeria): cresce e deixa de ser um botão só. */
+.dropzoneEscolha {
+  height: auto;
+  min-height: 128px;
+  gap: 8px;
+  padding: 16px 12px;
+  cursor: default;
+  overflow: visible;
 }

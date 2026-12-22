@@ -75,6 +75,12 @@
   line-height: 20px;
 }
 
+.alerta > span:not(.material-symbols-outlined) {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
 .alerta .material-symbols-outlined {
   font-size: 20px;
   color: var(--primary-container);
@@ -163,4 +169,64 @@
   min-height: var(--touch-min);
   color: var(--on-surface);
   font-size: 14px;
+}
+
+/* SPEC 091 AP5 — chips do que a pessoa quer publicar. */
+.chips {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.chips legend {
+  margin-bottom: 8px;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch-min);
+  padding: 8px 14px;
+  border: 1px solid var(--borda-neutra);
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--on-surface);
+  font-size: 14px;
+  line-height: 18px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chip .material-symbols-outlined {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.chipAtivo {
+  border-color: var(--primary-container);
+  background: color-mix(in srgb, var(--primary-container) 18%, transparent);
+  font-weight: 700;
+}
+
+.chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.prazo {
+  margin: 0;
+  font-size: 13px;
+  color: var(--on-surface-variant);
+}
+
+.linkPermissao {
+  margin-left: auto;
+  color: var(--primary-container);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
 }

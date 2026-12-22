@@ -1,10 +1,13 @@
 import type {BatchResponse, MulticastMessage} from "firebase-admin/messaging";
 import { adminMessaging } from "./firebase-admin";
 import {
+  contadorDiarioRepository,
   dispositivoRepository,
   notificacaoInboxRepository,
   usuarioRepository,
 } from "../repositories";
+import {chaveAvisoAlbum, entregaDoAlbum} from "./album-evento";
+import {ymdSaoPaulo} from "./quando";
 import {payloadParaInbox} from "./notificacao-inbox";
 import { origemApp } from "./origem";
 import { erroDe, log } from "./log";
@@ -23,6 +26,7 @@ export type TipoPush =
   | "lembrete_role"
   | "lembrete_evento"
   | "cancelamento_role"
+  | "evento_alterado"
   | "role_ao_vivo"
   | "comboio_afastado"
   | "story_local"
@@ -71,6 +75,8 @@ type PayloadPush = {
   tag?: string;
   clubeId?: string;
   mensagemId?: string;
+  /** Só grava na caixa de notificações, sem push (ex.: 2º álbum do dia, SPEC 092 AM16). */
+  somenteInbox?: boolean;
 };
 
 const COPY = {
@@ -333,6 +339,9 @@ const enviar = async (
   };
 
   await registrarInbox(uid, payload);
+  if (payload.somenteInbox) {
+    return resultadoVazio(uid);
+  }
 
   try {
     const dispositivos = await dispositivoRepository.listarPorUid(uid);
@@ -809,22 +818,73 @@ export const notificarConvitesEvento = async (
   });
 };
 
-/** Só inscritos, na 1ª publicação do álbum (SPEC 065). */
-export const notificarAlbumEvento = async (
+/** SPEC 092 AM7 — aos inscritos: evento cancelado ou com data/horário alterado. */
+export const notificarEventoAlterado = async (
   uids: string[],
   eventoId: string,
+  title: string,
   body: string,
 ): Promise<void> => {
-  const url = `/eventos/${eventoId}?album=1`;
   await emLote(uids, LOTE_PUSH, async (uid) => {
     await enviar(uid, {
-      tipo: "album_evento",
-      title: "Fotos do evento disponíveis",
+      tipo: "evento_alterado",
+      title,
       body,
-      url,
+      url: `/eventos/${eventoId}`,
       roleId: "",
       localId: "",
       eventoId,
+    });
+  });
+};
+
+export type AlvoAvisoAlbum = {tipo: "evento" | "role"; id: string};
+
+/**
+ * Álbum novo (SPEC 065, ampliado na SPEC 092 AM16): avisa inscritos ou confirmados a cada
+ * novo autor. No máximo 1 push por evento/rolê, por pessoa, por dia; os outros avisos
+ * do dia (e quem desligou "Fotos dos meus eventos") entram só na caixa de notificações.
+ * Os lembretes de 24 h e 2 h do evento não passam por aqui.
+ */
+export const notificarAlbumEvento = async (
+  uids: string[],
+  alvo: AlvoAvisoAlbum,
+  body: string,
+  agora: Date = new Date(),
+): Promise<void> => {
+  const evento = alvo.tipo === "evento";
+  const url = evento ? `/eventos/${alvo.id}?album=1` : `/r/${alvo.id}?album=1`;
+  const ymd = ymdSaoPaulo(agora);
+  const colecao = evento ? "eventos" : "roles";
+  await emLote(uids, LOTE_PUSH, async (uid) => {
+    let entrega: "push" | "inbox" = "inbox";
+    try {
+      const pessoa = await usuarioRepository.buscarPorId(uid);
+      const preferenciaLigada = pessoa?.fotosEventos !== false;
+      const primeiroPushDoDia = preferenciaLigada ?
+        await contadorDiarioRepository.registrar(
+          {colecao, id: alvo.id},
+          "avisoAlbum",
+          ymd,
+          chaveAvisoAlbum(uid, ymd),
+        ) :
+        false;
+      entrega = entregaDoAlbum({preferenciaLigada, primeiroPushDoDia});
+    } catch (error) {
+      log.warn("Push", "Falha ao decidir entrega do álbum; vai só à caixa", {
+        uid,
+        ...erroDe(error),
+      });
+    }
+    await enviar(uid, {
+      tipo: "album_evento",
+      title: evento ? "Fotos do evento disponíveis" : "Fotos do rolê disponíveis",
+      body,
+      url,
+      roleId: evento ? "" : alvo.id,
+      localId: "",
+      eventoId: evento ? alvo.id : "",
+      somenteInbox: entrega === "inbox",
     });
   });
 };

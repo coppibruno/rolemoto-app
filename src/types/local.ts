@@ -5,7 +5,10 @@ export type CategoriaLocal =
   | "posto"
   | "bar_moto_point"
   | "restaurante_estrada"
-  | "mirante";
+  | "mirante"
+  | "cafe"
+  | "padaria"
+  | "pousada";
 
 /** SPEC 075. Serviços moram em `locais` com `tipo = servico`. */
 export type CategoriaServico =
@@ -16,7 +19,9 @@ export type CategoriaServico =
   | "guincho_socorro"
   | "vestuario_capacete"
   | "eletrica_injecao"
-  | "estetica";
+  | "estetica"
+  | "hotel"
+  | "concessionaria";
 
 /** Ausente em resposta antiga = `local`. */
 export type TipoLocal = "local" | "servico";
@@ -97,6 +102,12 @@ export type LocalDetalhe = Local & {
   storiesAtivas: number;
   eventoAoVivo: EventoAoVivoResumo | null;
   souDono: boolean;
+  /** SPEC 091 AP6: sem dono, qualquer organizador pode pedir "É o meu negócio". */
+  semDono?: boolean;
+  /** O usuário já pediu e a equipe ainda não respondeu. */
+  pedidoDonoPendente?: boolean;
+  /** SPEC 091 AP7: pedido de mudança de endereço do dono, em análise. */
+  pedidoEnderecoPendente?: boolean;
   /** Só vem para admin. */
   dono?: DonoLocal | null;
 };

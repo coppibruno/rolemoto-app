@@ -1,4 +1,5 @@
 import type {Evento} from "../types/evento";
+import {fimDoEventoMs} from "./evento-encerrado";
 import {haversineKm} from "./geo";
 
 /** Mesmo raio do feed "perto de você" (front: `RAIO_PERTO_KM`). */
@@ -16,7 +17,7 @@ type Ponto = {lat: number; lng: number};
 
 export const terminoDoEvento = (
   evento: Pick<Evento, "dataHoraAbertura" | "dataHoraEncerramento">,
-): number => Date.parse(evento.dataHoraEncerramento ?? evento.dataHoraAbertura);
+): number => fimDoEventoMs(evento);
 
 const distancia = (a: Ponto, b: Ponto): number => haversineKm(a.lat, a.lng, b.lat, b.lng);
 

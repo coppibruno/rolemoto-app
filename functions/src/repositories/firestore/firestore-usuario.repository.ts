@@ -140,6 +140,7 @@ const toUsuario = (snap: DocumentSnapshot): Usuario => {
     admin: Boolean(data.admin),
     sosSirene: data.sosSirene !== false,
     marketplaceMensagens: data.marketplaceMensagens !== false,
+    fotosEventos: data.fotosEventos !== false,
     aparecerNosRankings: data.aparecerNosRankings !== false,
     verificadoLocalizacaoAoVivo: data.verificadoLocalizacaoAoVivo === true,
     verificadoLocalizacaoAoVivoEm: toIsoOrNull(data.verificadoLocalizacaoAoVivoEm),
@@ -181,15 +182,6 @@ export class FirestoreUsuarioRepository implements UsuarioRepository {
       verificadoLocalizacaoAoVivoPor: ativo ? adminUid : null,
     });
     return this.buscarPorId(uid);
-  }
-
-  async listarVerificadosLocalizacao(): Promise<Usuario[]> {
-    const snap = await firestore
-      .collection(COLECAO)
-      .where("verificadoLocalizacaoAoVivo", "==", true)
-      .limit(100)
-      .get();
-    return snap.docs.map(toUsuario);
   }
 
   async definirOrganizador(uid: string, org: Organizador | null): Promise<Usuario | null> {
@@ -341,6 +333,16 @@ export class FirestoreUsuarioRepository implements UsuarioRepository {
       return null;
     }
     await ref.update({marketplaceMensagens: valor});
+    return this.buscarPorId(uid);
+  }
+
+  async definirFotosEventos(uid: string, valor: boolean): Promise<Usuario | null> {
+    const ref = firestore.collection(COLECAO).doc(uid);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      return null;
+    }
+    await ref.update({fotosEventos: valor});
     return this.buscarPorId(uid);
   }
 

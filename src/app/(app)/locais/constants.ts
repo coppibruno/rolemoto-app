@@ -15,6 +15,9 @@ export const OPCOES_CATEGORIA: OpcaoCategoria[] = [
     icone: "restaurant",
   },
   { valor: "mirante", label: "Mirante", icone: "landscape" },
+  { valor: "cafe", label: "Café", icone: "local_cafe" },
+  { valor: "padaria", label: "Padaria", icone: "bakery_dining" },
+  { valor: "pousada", label: "Pousada", icone: "cottage" },
 ];
 
 export type OpcaoFacilidade = {

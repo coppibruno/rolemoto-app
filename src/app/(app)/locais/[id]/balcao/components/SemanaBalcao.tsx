@@ -16,6 +16,10 @@ export const SemanaBalcao = ({ semana }: Props) => (
         <span>abriram o cupom</span>
       </p>
       <p className={styles.numero}>
+        <b>{semana.cuponsUsados}</b>
+        <span>usaram no caixa</span>
+      </p>
+      <p className={styles.numero}>
         <b>{semana.checkins}</b>
         <span>marcaram presença</span>
       </p>

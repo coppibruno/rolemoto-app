@@ -15,18 +15,19 @@ type Props = {
   semPonto: boolean;
   ponto: PontoFeed | null;
   raioKm: RaioKm;
-  admin: boolean;
+  /** SPEC 091 AP3: admin ou quem tem `criarServico` vê "Criar serviço". */
+  podeCriar?: boolean;
   onTentarDeNovo: () => void;
 };
 
-/** SPEC 076 CR1/CR2 — só o admin cadastra; usuário comum não tem CTA. */
+/** SPEC 076 / SPEC 091 AP3 — "Criar serviço" no topo para admin e quem tem a permissão. */
 export const ListaServicos = ({
   itens,
   carregando,
   erro,
   semPonto,
   raioKm,
-  admin,
+  podeCriar = false,
   onTentarDeNovo,
 }: Props) => {
   const mostrarVazio = !semPonto && !carregando && !erro && itens.length === 0;
@@ -39,6 +40,16 @@ export const ListaServicos = ({
       className={styles.lista}
       aria-busy={carregando}
     >
+      {podeCriar ? (
+        <div className={styles.fotosTopo}>
+          <Link href="/criar-servico" className={styles.botaoPublicarAlbum}>
+            <span className="material-symbols-outlined" aria-hidden>
+              add_business
+            </span>
+            Criar serviço
+          </Link>
+        </div>
+      ) : null}
       {erro ? (
         <div className={styles.erro} role="alert">
           <span className="material-symbols-outlined">wifi_off</span>
@@ -51,14 +62,7 @@ export const ListaServicos = ({
 
       {carregando && itens.length === 0 ? <EstadoCarregando /> : null}
       {mostrarVazio ? (
-        <>
-          <EstadoVazio aba="servicos" raioKm={raioKm} />
-          {admin ? (
-            <Link href="/criar-servico" className={styles.botaoTentar}>
-              Cadastrar serviço
-            </Link>
-          ) : null}
-        </>
+        <EstadoVazio aba="servicos" raioKm={raioKm} />
       ) : null}
       {!erro
         ? itens.map((servico) => <ServicoCard key={servico.id} servico={servico} />)

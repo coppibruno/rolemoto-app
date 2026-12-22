@@ -14,6 +14,8 @@ export interface UsuarioLocalCheckinRepository {
   listarPorUsuario(usuarioId: string): Promise<UsuarioLocalCheckin[]>;
   /** Documentos, não pilotos distintos. */
   contarPorLocalDesde(localId: string, desde: Date): Promise<number>;
+  /** Datas (ISO) dos check-ins do local, para o painel do negócio (SPEC 092 AM15). */
+  listarDatasPorLocalDesde(localId: string, desde: Date, limite?: number): Promise<string[]>;
   criar(dados: UsuarioLocalCheckinCreate): Promise<UsuarioLocalCheckin>;
   removerPorLocal(localId: string): Promise<number>;
 }

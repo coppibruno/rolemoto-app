@@ -57,6 +57,9 @@
   position: absolute;
   top: 12px;
   left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .badgeDir {
@@ -157,4 +160,8 @@
 /* Com crédito da foto no rodapé, o título sobe para não ficar por cima dele. */
 .comCredito .capaTitulos {
   bottom: 30px;
+}
+
+.baixa {
+  height: 124px;
 }

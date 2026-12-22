@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import type { PessoaStory, StoryPublica } from "@/types/story-local";
 import { filaPessoasStory, pessoaVizinha, type DirecaoPessoaStory } from "../pessoas-story";
@@ -62,6 +62,18 @@ export const useCarrosselStories = (geracao = 0) => {
     }
     : null);
   const outras = pessoas.filter((pessoa) => !pessoa.propria && pessoa.contagem > 0);
+
+  // SPEC 093 AB5: o atalho "Story" abre `/?story=1` e cai direto na câmera do story.
+  const abrirPorLink = useRef(false);
+  const temEu = eu !== null;
+  const abrirCamera = captura.abrir;
+  useEffect(() => {
+    if (abrirPorLink.current || !temEu) return;
+    if (new URLSearchParams(window.location.search).get("story") !== "1") return;
+    abrirPorLink.current = true;
+    window.history.replaceState(null, "", window.location.pathname);
+    abrirCamera();
+  }, [temEu, abrirCamera]);
 
   const abrir = (pessoa: PessoaStory) => {
     if (pessoa.propria && pessoa.contagem === 0) {

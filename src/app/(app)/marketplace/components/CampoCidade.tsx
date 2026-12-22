@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { MSG_GPS_NEGADO, MSG_GPS_TIMEOUT, mensagemErroGps, obterPosicao } from "@/lib/gps/gps";
 import {
   buscarCidades,
   cidadeDaPosicao,
-  posicaoAtual,
   type CidadeAnuncio,
 } from "@/lib/marketplace/localizacao";
 import styles from "../marketplace.module.css";
@@ -18,8 +18,16 @@ type Props = {
 export const CampoCidade = ({ valor, onChange }: Props) => {
   const [termo, setTermo] = useState("");
   const [sugestoes, setSugestoes] = useState<CidadeAnuncio[]>([]);
-  const [buscandoGps, setBuscandoGps] = useState(false);
+  const [etapa, setEtapa] = useState<"gps" | "cidade" | null>(null);
+  const blocoRef = useRef<HTMLDivElement>(null);
+  // Já achou o ponto e só faltou a internet: a nova tentativa não espera o GPS de novo.
+  const pontoRef = useRef<{ lat: number; lng: number } | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+
+  // O aviso caía atrás do banner "Ao vivo": parecia que o toque não tinha feito nada.
+  useEffect(() => {
+    if (aviso) blocoRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [aviso]);
 
   useEffect(() => {
     if (termo.trim().length < 3) {
@@ -33,15 +41,33 @@ export const CampoCidade = ({ valor, onChange }: Props) => {
   }, [termo]);
 
   const usarGps = async () => {
-    setBuscandoGps(true);
     setAviso(null);
-    const p = await posicaoAtual();
-    const cidade = p ? await cidadeDaPosicao(p.lat, p.lng) : null;
-    setBuscandoGps(false);
+    if (!pontoRef.current) {
+      setEtapa("gps");
+      try {
+        const { coords } = await obterPosicao();
+        pontoRef.current = { lat: coords.latitude, lng: coords.longitude };
+      } catch (erro) {
+        const motivo = mensagemErroGps(erro);
+        setEtapa(null);
+        setAviso(
+          motivo === MSG_GPS_NEGADO
+            ? "Autorize a localização ou digite a cidade."
+            : motivo === MSG_GPS_TIMEOUT
+              ? "O GPS demorou para responder. Tente de novo ou digite a cidade."
+              : "Não deu para usar o GPS. Tente de novo ou digite a cidade.",
+        );
+        return;
+      }
+    }
+    setEtapa("cidade");
+    const cidade = await cidadeDaPosicao(pontoRef.current.lat, pontoRef.current.lng);
+    setEtapa(null);
     if (!cidade) {
-      setAviso("Não foi possível achar sua cidade pelo GPS. Digite o nome da cidade.");
+      setAviso("Achamos sua posição, mas não a cidade. Confira a internet e tente de novo, ou digite a cidade.");
       return;
     }
+    pontoRef.current = null;
     onChange(cidade);
   };
 
@@ -62,15 +88,22 @@ export const CampoCidade = ({ valor, onChange }: Props) => {
   }
 
   return (
-    <div className={styles.secao}>
+    <div className={styles.secao} ref={blocoRef}>
+      {aviso ? <p className={styles.erroTexto} role="alert">{aviso}</p> : null}
       <button
         type="button"
         className={styles.botaoSecundario}
         onClick={() => void usarGps()}
-        disabled={buscandoGps}
+        disabled={etapa !== null}
       >
         <span className="material-symbols-outlined" aria-hidden>my_location</span>
-        {buscandoGps ? "Buscando sua cidade…" : "Usar minha localização"}
+        {etapa === "gps"
+          ? "Achando você…"
+          : etapa === "cidade"
+            ? "Buscando sua cidade…"
+            : aviso
+              ? "Tentar de novo"
+              : "Usar minha localização"}
       </button>
       <label className={styles.rotulo}>
         Ou digite a cidade
@@ -100,7 +133,6 @@ export const CampoCidade = ({ valor, onChange }: Props) => {
           ))}
         </div>
       ) : null}
-      {aviso ? <p className={styles.erroTexto}>{aviso}</p> : null}
     </div>
   );
 };

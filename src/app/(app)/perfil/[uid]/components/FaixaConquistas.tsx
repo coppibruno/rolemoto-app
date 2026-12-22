@@ -13,7 +13,7 @@ import styles from "../perfil-publico.module.css";
 
 type Props = {
   conquistas: ConquistaPerfil[];
-  /** No próprio perfil: botão Ranking e chip que abre o placar (SPEC 058). */
+  /** No próprio perfil: botão "Ver conquistas" (tela /perfil/conquistas, SPEC 093 AB10) e chip que abre o placar (SPEC 058). */
   proprio?: boolean;
 };
 
@@ -27,16 +27,38 @@ export const FaixaConquistas = ({ conquistas, proprio = false }: Props) => {
   return (
     <div className={styles.faixaSelos} aria-label="Conquistas do piloto">
       <div className={styles.topoConquistas}>
-        <span className={styles.selosRotulo}>Conquistas</span>
         {proprio ? (
-          <Link href="/ranking" className={styles.botaoRanking}>
-            <span className="material-symbols-outlined" aria-hidden>
-              leaderboard
-            </span>
-            Ranking
+          <Link href="/perfil/conquistas" className={styles.selosRotulo}>
+            Conquistas
           </Link>
+        ) : (
+          <span className={styles.selosRotulo}>Conquistas</span>
+        )}
+        {proprio ? (
+          <div className={styles.botoesConquistas}>
+            <Link href="/perfil/conquistas" className={styles.botaoRanking}>
+              <span className="material-symbols-outlined" aria-hidden>
+                emoji_events
+              </span>
+              Ver conquistas
+            </Link>
+            <Link href="/ranking" className={styles.botaoRanking}>
+              <span className="material-symbols-outlined" aria-hidden>
+                leaderboard
+              </span>
+              Ranking
+            </Link>
+          </div>
         ) : null}
       </div>
+      {conquistas.length === 0 && proprio ? (
+        <div className={styles.vazio}>
+          <p>Suas conquistas aparecem conforme você roda.</p>
+          <Link href="/gravar-role" className={styles.botaoVazio}>
+            Gravar meu primeiro rolê
+          </Link>
+        </div>
+      ) : null}
       {visiveis.length > 0 ? (
         <ul className={styles.listaSelos}>
           {visiveis.map((conquista) => {
@@ -85,7 +107,7 @@ export const FaixaConquistas = ({ conquistas, proprio = false }: Props) => {
           className={styles.botaoVerSelos}
           onClick={() => setExpandido(true)}
         >
-          Ver conquistas
+          Ver todas
         </button>
       ) : null}
     </div>

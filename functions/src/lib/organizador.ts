@@ -1,5 +1,7 @@
+import type {Liberacao} from "../types/liberacao";
 import type {
   Organizador,
+  PedidoOrganizador,
   OrganizadorPublico,
   PermissaoOrganizador,
   StatusOrganizador,
@@ -58,10 +60,13 @@ export const validarEmpresa = (valor: unknown): Validado<string> => {
   return {ok: true, valor: empresa};
 };
 
-/** Corpo do pedido (cadastro ou perfil): empresa obrigatória, Instagram opcional. */
+/**
+ * Corpo do pedido (cadastro ou perfil): empresa obrigatória, Instagram opcional.
+ * `fotografo: true` (cliente antigo) vale como o chip `fotografo`.
+ */
 export const validarPedidoOrganizador = (
   body: unknown,
-): Validado<{empresa: string; instagram: string | null; fotografo: boolean}> => {
+): Validado<PedidoOrganizador> => {
   const bruto = body && typeof body === "object" ? body as Record<string, unknown> : {};
   const empresa = validarEmpresa(bruto.empresa);
   if (!empresa.ok) return empresa;
@@ -72,7 +77,11 @@ export const validarPedidoOrganizador = (
     valor: {
       empresa: empresa.valor,
       instagram: instagram.valor,
-      fotografo: bruto.fotografo === true,
+      instagramPublico: bruto.instagramPublico !== false,
+      permissoes: normalizarPermissoes([
+        ...(Array.isArray(bruto.permissoes) ? bruto.permissoes : []),
+        ...(bruto.fotografo === true ? ["fotografo"] : []),
+      ]),
     },
   };
 };
@@ -117,6 +126,18 @@ export const validarDecisaoAdmin = (body: unknown): Validado<DecisaoAdmin> => {
   };
 };
 
+/** `organizador.plano` (SPEC 091 Q27): datas como ISO string. */
+export const lerPlano = (valor: unknown): Liberacao | null => {
+  if (!valor || typeof valor !== "object") return null;
+  const bruto = valor as Record<string, unknown>;
+  return {
+    ativo: bruto.ativo === true,
+    liberadoPor: typeof bruto.liberadoPor === "string" ? bruto.liberadoPor : "",
+    liberadoEm: typeof bruto.liberadoEm === "string" ? bruto.liberadoEm : "",
+    ...(typeof bruto.ate === "string" && bruto.ate ? {ate: bruto.ate} : {}),
+  };
+};
+
 /** Lê `users.organizador` de um documento qualquer; formato estranho vira `null`. */
 export const lerOrganizador = (
   valor: unknown,
@@ -125,6 +146,10 @@ export const lerOrganizador = (
   if (!valor || typeof valor !== "object") return null;
   const bruto = valor as Record<string, unknown>;
   if (!ehStatusOrganizador(bruto.status)) return null;
+  const pedePermissoes = normalizarPermissoes([
+    ...(Array.isArray(bruto.pedePermissoes) ? bruto.pedePermissoes : []),
+    ...(bruto.pedeFotografo === true ? ["fotografo"] : []),
+  ]);
   return {
     status: bruto.status,
     empresa: typeof bruto.empresa === "string" ? bruto.empresa : "",
@@ -135,7 +160,10 @@ export const lerOrganizador = (
     decididoEm: data(bruto.decididoEm),
     decididoPor: typeof bruto.decididoPor === "string" ? bruto.decididoPor : null,
     origemLider: bruto.origemLider === true,
-    ...(bruto.pedeFotografo === true ? {pedeFotografo: true} : {}),
+    ...(pedePermissoes.length > 0 ? {pedePermissoes} : {}),
+    // Quem preencheu antes de existir a caixa continua sem mostrar (Q25).
+    instagramPublico: bruto.instagramPublico === true,
+    ...(lerPlano(bruto.plano) ? {plano: lerPlano(bruto.plano)} : {}),
   };
 };
 
@@ -169,8 +197,10 @@ export const organizadorPublico = (
   org && org.status === "aprovado" ?
     {
       empresa: org.empresa,
-      instagram: org.instagram,
+      instagram: org.instagramPublico === true ? org.instagram : null,
       fotografo: org.permissoes.includes("fotografo"),
+      organizaEventos: org.permissoes.includes("criarEvento"),
+      soFotografo: org.permissoes.length === 1 && org.permissoes[0] === "fotografo",
     } :
     null;
 
@@ -196,6 +226,7 @@ export const organizadorAoVirarLider = (
     decididoEm: agoraIso,
     decididoPor: "lideranca",
     origemLider: true,
+    instagramPublico: atual?.instagramPublico === true,
   };
   return {
     ...base,

@@ -25,7 +25,7 @@ type Contexto = (ctx: { roleId?: string | null; compartilhando?: boolean }) => P
  * SPEC 072 CB1/CB8 — `/gravar-role?roleId=`: com o rolê ao vivo e o usuário
  * participando, oferece "Gravar este rolê" e o interruptor do comboio.
  * `sessaoRoleId` vem da sessão em curso (tela reaberta durante a gravação).
- * `roleIdAoVivo` é o rolê do banner "Ao vivo": quem abre a gravação pelo "+"
+ * `roleIdAoVivo` é o rolê do banner "Ao vivo": quem abre a gravação por Atalhos
  * também grava vinculado, senão o resumo do rolê dizia que ninguém gravou.
  */
 export const useVinculoRole = (

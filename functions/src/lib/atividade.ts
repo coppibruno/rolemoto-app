@@ -15,6 +15,7 @@ const TIPOS_CONTEUDO: ReadonlySet<string> = new Set<TipoConteudo>([
   "avaliacao_local",
   "avaliacao_evento",
   "album_evento",
+  "album_role",
 ]);
 
 /** Álbum externo não abre comentário no Início (SPEC 065). */

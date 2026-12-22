@@ -114,6 +114,9 @@
 
 .fotoBloco {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   margin: 8px 0 12px;
 }
 
@@ -486,7 +489,7 @@
 }
 
 .cardPilotagemAtivo .cardPilotagemSub {
-  color: color-mix(in srgb, var(--on-primary) 90%, transparent);
+  color: var(--on-primary-container);
 }
 
 .erroGeral {
@@ -1013,6 +1016,7 @@
 
 .meusPontosNome {
   flex: 1;
+  text-align: left;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1058,4 +1062,126 @@
 .linkTipoConta:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+.erroSair {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--error, #ffb4ab);
+  text-align: center;
+}
+
+/* SPEC 092 AM11 — atalho do papel (até três lado a lado) e engrenagem de Configurações. */
+.atalhosPapel {
+  display: flex;
+  gap: 8px;
+}
+
+.atalhoPapel {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 72px;
+  padding: 10px 8px;
+  border: 1px solid color-mix(in srgb, var(--primary-container) 35%, transparent);
+  border-radius: 0.75rem;
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  text-align: center;
+  text-decoration: none;
+}
+
+.atalhoPapelUnico {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 10px 14px;
+  text-align: left;
+}
+
+.atalhoPapel .material-symbols-outlined {
+  color: var(--primary-container);
+}
+
+.atalhoPapelTextos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.atalhoPapelRotulo {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.atalhoPapelSub {
+  font-size: 11px;
+  color: var(--on-surface-variant);
+}
+
+.topoPerfil {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: -8px;
+}
+
+.botaoConfiguracoes {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--touch-min);
+  padding: 0 8px;
+  color: var(--on-surface-variant);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.configuracoes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: env(safe-area-inset-top, 0px) var(--gutter-md) 48px;
+}
+
+.configuracoesCabecalho {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+}
+
+.configuracoesVoltar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  margin-left: -8px;
+  color: var(--on-surface);
+  text-decoration: none;
+}
+
+.configuracoesTitulo {
+  margin: 0;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* SPEC 092 AM13 — Câmera e Galeria abaixo da foto de perfil. */
+.botoesFoto {
+  margin-top: 12px;
+  width: 220px;
+  max-width: 100%;
 }

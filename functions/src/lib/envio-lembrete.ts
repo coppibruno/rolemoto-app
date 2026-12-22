@@ -59,6 +59,7 @@ const enviarAvisoEvento = async (
     log.info("Lembrete", "Fora da janela", ctx(payload));
     return {ignorado: "fora da janela"};
   }
+  // Toda a base enquanto o app é pequeno (SPEC 092 Q1); rever com base maior.
   const uids = await dispositivoRepository.listarUids();
   log.info("Lembrete", "Aviso do evento para a base", {
     ...ctx(payload),

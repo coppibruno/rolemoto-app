@@ -49,6 +49,8 @@ export type PropsMapaEstatico = {
    * mover marcador (polling) não desfaz o zoom/arrasto do usuário.
    */
   manterVista?: boolean;
+  /** Dentro de um link: a atribuição vira texto (`<a>` dentro de `<a>` quebra a hidratação). */
+  dentroDeLink?: boolean;
   "aria-label"?: string;
 };
 
@@ -179,6 +181,7 @@ export const MapaEstatico = ({
   trajeto = SEM_TRAJETO,
   trajetoCores,
   onTocarTrajeto,
+  dentroDeLink = false,
   "aria-label": ariaLabel = "Mapa",
 }: PropsMapaEstatico) => {
   const [host, setHost] = useState<HTMLDivElement | null>(null);
@@ -348,14 +351,18 @@ export const MapaEstatico = ({
           })}
         </>
       ) : null}
-      <a
-        className={styles.atribuicao}
-        href="https://www.openstreetmap.org/copyright"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        © OpenStreetMap
-      </a>
+      {dentroDeLink ? (
+        <span className={styles.atribuicao}>© OpenStreetMap</span>
+      ) : (
+        <a
+          className={styles.atribuicao}
+          href="https://www.openstreetmap.org/copyright"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          © OpenStreetMap
+        </a>
+      )}
     </div>
   );
 };

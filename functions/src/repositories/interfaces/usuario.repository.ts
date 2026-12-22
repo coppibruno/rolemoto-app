@@ -33,6 +33,7 @@ export interface UsuarioRepository {
   /** SPEC 079 (sirene) — liga/desliga a sirene do push `sos`. */
   definirSosSirene(uid: string, valor: boolean): Promise<Usuario | null>;
   definirMarketplaceMensagens(uid: string, valor: boolean): Promise<Usuario | null>;
+  definirFotosEventos(uid: string, valor: boolean): Promise<Usuario | null>;
   definirAparecerNosRankings(uid: string, valor: boolean): Promise<Usuario | null>;
   remover(uid: string): Promise<boolean>;
   /** SPEC 076 — só o admin chama. */
@@ -41,7 +42,6 @@ export interface UsuarioRepository {
     ativo: boolean,
     adminUid: string,
   ): Promise<Usuario | null>;
-  listarVerificadosLocalizacao(): Promise<Usuario[]>;
   /** SPEC 080 — grava (ou apaga, com `null`) `users.organizador`. */
   definirOrganizador(uid: string, org: Organizador | null): Promise<Usuario | null>;
   listarOrganizadores(status: StatusOrganizador): Promise<Usuario[]>;

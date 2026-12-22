@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ModalConfirmar } from "@/components/confirmar/ModalConfirmar";
+import { useAuth } from "@/hooks/useAuth";
+import { ehFotografo } from "@/lib/organizador";
 import type { EventoDetalhe } from "@/types/evento";
 import { eventoDetalheService } from "../services/evento-detalhe.service";
 import styles from "../evento-detalhe.module.css";
@@ -25,11 +28,17 @@ export const BlocoAlbumEvento = ({ evento, destacar, onMudou }: Props) => {
   const [url, setUrl] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [removendoId, setRemovendoId] = useState<string | null>(null);
   const [destaqueAtivo, setDestaqueAtivo] = useState(destacar);
 
+  const { usuario } = useAuth();
   const temAlbum = evento.albuns.length > 0;
-  const mostrar =
-    temAlbum || evento.possoPublicarAlbum || evento.possoGerenciarFotografo;
+  // SPEC 093 AB4: fotógrafo vê o prazo de 60 dias em vez de o bloco sumir.
+  const passouDoPrazo =
+    ehFotografo(usuario) &&
+    !evento.possoPublicarAlbum &&
+    Date.parse(evento.dataHoraAbertura) < Date.now() - 60 * 24 * 60 * 60 * 1000;
+  const mostrar = temAlbum || evento.possoPublicarAlbum || passouDoPrazo;
 
   useEffect(() => {
     if (!destacar || !ref.current) return;
@@ -68,19 +77,6 @@ export const BlocoAlbumEvento = ({ evento, destacar, onMudou }: Props) => {
     }
   };
 
-  const removerFotografo = async () => {
-    setErro(null);
-    setOcupado(true);
-    try {
-      await eventoDetalheService.removerFotografo(evento.id);
-      onMudou();
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não deu para remover o fotógrafo");
-    } finally {
-      setOcupado(false);
-    }
-  };
-
   return (
     <section
       id="album-evento"
@@ -92,51 +88,12 @@ export const BlocoAlbumEvento = ({ evento, destacar, onMudou }: Props) => {
         Álbum de fotos
       </h3>
 
-      {evento.possoGerenciarFotografo ? (
-        <div className={styles.fotografoLinha}>
-          {evento.fotografo ? (
-            <>
-              <p className={styles.texto}>
-                Fotógrafo: <strong>{evento.fotografo.apelido || evento.fotografo.nome}</strong>
-              </p>
-              <div className={styles.fotografoAcoes}>
-                <Link
-                  href={`/eventos/${encodeURIComponent(evento.id)}/fotografo`}
-                  className={styles.linkSecundario}
-                >
-                  Trocar
-                </Link>
-                <button
-                  type="button"
-                  className={styles.linkSecundario}
-                  disabled={ocupado}
-                  onClick={() => void removerFotografo()}
-                >
-                  Remover
-                </button>
-              </div>
-            </>
-          ) : (
-            <Link
-              href={`/eventos/${encodeURIComponent(evento.id)}/fotografo`}
-              className={styles.ctaExterno}
-            >
-              Autorizar fotógrafo
-            </Link>
-          )}
-        </div>
-      ) : evento.fotografo ? (
-        <p className={styles.texto}>
-          Fotógrafo: {evento.fotografo.apelido || evento.fotografo.nome}
-        </p>
-      ) : null}
-
       {temAlbum ? (
         <ul className={styles.lista}>
           {evento.albuns.map((album) => (
             <li key={album.id} className={styles.itemLista}>
               <a
-                href={album.url}
+                href={`/a/${encodeURIComponent(album.id)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={styles.ctaExterno}
@@ -158,7 +115,7 @@ export const BlocoAlbumEvento = ({ evento, destacar, onMudou }: Props) => {
                   className={styles.linkSecundario}
                   disabled={ocupado}
                   aria-label="Remover álbum"
-                  onClick={() => void remover(album.id)}
+                  onClick={() => setRemovendoId(album.id)}
                 >
                   Remover
                 </button>
@@ -169,6 +126,10 @@ export const BlocoAlbumEvento = ({ evento, destacar, onMudou }: Props) => {
       ) : (
         <p className={styles.texto}>Ainda sem link de álbum.</p>
       )}
+
+      {passouDoPrazo ? (
+        <p className={styles.texto}>Álbuns podem ser publicados até 60 dias depois do evento.</p>
+      ) : null}
 
       {evento.possoPublicarAlbum && evento.albuns.length < 10 ? (
         <form
@@ -194,6 +155,26 @@ export const BlocoAlbumEvento = ({ evento, destacar, onMudou }: Props) => {
             {ocupado ? "Salvando…" : "Adicionar álbum"}
           </button>
         </form>
+      ) : null}
+
+      {removendoId ? (
+        <ModalConfirmar
+          titulo="Remover este álbum?"
+          corpo="O link some do evento. Quem tem o link do álbum continua acessando."
+          onFechar={() => setRemovendoId(null)}
+          acoes={[
+            {
+              rotulo: "Remover",
+              perigo: true,
+              onClick: () => {
+                const id = removendoId;
+                setRemovendoId(null);
+                void remover(id);
+              },
+            },
+            { rotulo: "Cancelar", onClick: () => setRemovendoId(null) },
+          ]}
+        />
       ) : null}
 
       {erro ? (

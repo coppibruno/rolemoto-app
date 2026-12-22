@@ -5,6 +5,7 @@ export type TipoNotificacaoInbox =
   | "lembrete_role"
   | "lembrete_evento"
   | "cancelamento_role"
+  | "evento_alterado"
   | "role_ao_vivo"
   | "comboio_afastado"
   | "novo_seguidor"

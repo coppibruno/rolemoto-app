@@ -9,11 +9,8 @@ import {
   preencherCaixa,
   quebrar,
 } from "@/lib/canvas-share";
-import {
-  montarTextosImagemEvento,
-  type DadosImagemEvento,
-  type TomChip,
-} from "@/lib/evento/imagem-share-evento";
+import { arteDeEvento, type ArteStory } from "@/lib/compartilhar/arte-story";
+import type { DadosImagemEvento, TomChip } from "@/lib/evento/imagem-share-evento";
 
 const LARGURA = 1080;
 const ALTURA = 1920;
@@ -43,6 +40,10 @@ const ESTILO_CHIP: Record<TomChip, { fundo: string; texto: string }> = {
 
 export const nomeArquivoShareEvento = (titulo: string): string =>
   nomeArquivoPng(titulo, "evento");
+
+/** Nome do arquivo da arte de story de qualquer tipo (SPEC 094 CP5). */
+export const nomeArquivoArteStory = (arte: ArteStory): string =>
+  nomeArquivoPng(arte.nomeArquivo, "compartilhar");
 
 const prepararFontes = async () => {
   if (!document.fonts?.load) return;
@@ -135,7 +136,16 @@ const desenharFundo = (
 
   const fimFoto = Math.min(ALTURA, yTexto + 200);
   if (capa) {
-    desenharCobrindo(ctx, capa, 0, 0, LARGURA, fimFoto);
+    // SPEC 091 AP10 (Q24): flyer inteiro sobre fundo desfocado da própria imagem.
+    ctx.save();
+    ctx.filter = "blur(40px)";
+    desenharCobrindo(ctx, capa, -40, -40, LARGURA + 80, fimFoto + 80);
+    ctx.restore();
+    const alturaUtil = Math.max(1, yTexto - 120);
+    const escala = Math.min(LARGURA / capa.naturalWidth, alturaUtil / capa.naturalHeight);
+    const w = capa.naturalWidth * escala;
+    const h = capa.naturalHeight * escala;
+    ctx.drawImage(capa, (LARGURA - w) / 2, (alturaUtil - h) / 2 + 60, w, h);
   } else {
     const brilho = ctx.createRadialGradient(LARGURA * 0.7, 360, 40, LARGURA * 0.7, 360, 900);
     brilho.addColorStop(0, "rgba(255, 107, 0, 0.45)");
@@ -163,13 +173,20 @@ const desenharFundo = (
 };
 
 /** Arte 1080×1920 (story do Instagram) do convite de um evento. */
-export const gerarImagemShareEvento = async (dados: DadosImagemEvento): Promise<Blob> => {
+export const gerarImagemShareEvento = (dados: DadosImagemEvento): Promise<Blob> =>
+  gerarImagemStory(arteDeEvento(dados));
+
+/**
+ * Arte 1080×1920 de story para qualquer conteúdo com capa (SPEC 094 CP5):
+ * capa inteira sobre o fundo desfocado, selos, título, blocos e o link no rodapé.
+ */
+export const gerarImagemStory = async (arte: ArteStory): Promise<Blob> => {
   const [, logo, capa] = await Promise.all([
     prepararFontes(),
     carregarLogo(),
-    carregarImagemRemota(dados.fotoCapaUrl),
+    carregarImagemRemota(arte.capaUrl),
   ]);
-  const textos = montarTextosImagemEvento(dados);
+  const textos = arte;
 
   const canvas = document.createElement("canvas");
   canvas.width = LARGURA;
@@ -181,13 +198,10 @@ export const gerarImagemShareEvento = async (dados: DadosImagemEvento): Promise<
   const alturaRodape = 168;
   const yRodape = ALTURA - ZONA_BASE - alturaRodape;
 
-  const blocos = [
-    medirBloco(ctx, "QUANDO", textos.quando, null),
-    medirBloco(ctx, "ONDE", textos.onde, textos.endereco),
-  ];
+  const blocos = textos.blocos.map((b) => medirBloco(ctx, b.rotulo, b.valor, b.sub));
   const gapBloco = 16;
   const alturaBlocos =
-    blocos.reduce((t, b) => t + b.altura, 0) + gapBloco * (blocos.length - 1);
+    blocos.reduce((t, b) => t + b.altura, 0) + gapBloco * Math.max(0, blocos.length - 1);
   const yBlocos = yRodape - 44 - alturaBlocos;
 
   ctx.font = fonte(800, 92, "barlow");

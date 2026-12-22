@@ -1,6 +1,7 @@
 "use client";
 
 import type { AcessoEvento } from "@/types/evento";
+import { useSubidaBanners } from "@/components/botao-mapa/useSubidaBanners";
 import styles from "../convidar.module.css";
 
 type Props = {
@@ -12,10 +13,12 @@ type Props = {
 };
 
 export const BarraConvidar = ({ acesso, total, enviando, avisoTeto, onConfirmar }: Props) => {
+  // Sobe acima do banner do rolê ao vivo, que cobria o botão.
+  const subida = useSubidaBanners();
   const rotulo = enviando ? "Convidando…" : total > 0 ? `Convidar (${total})` : "Convidar";
 
   return (
-    <div className={styles.barra}>
+    <div className={styles.barra} style={subida === null ? undefined : { bottom: `${subida + 8}px` }}>
       {acesso === "ingresso" ? (
         <p className={styles.avisoBarra}>
           Eles confirmam a inscrição. O ingresso continua por fora.

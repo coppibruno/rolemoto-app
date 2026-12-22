@@ -29,7 +29,7 @@ export const validarCriarLocal = (campos: {
   const erros: ErrosCriarLocal = {};
   const nome = campos.nome.trim();
 
-  if (!nome) erros.nome = "Informe o nome do local";
+  if (!nome) erros.nome = "Informe o nome";
   else if (nome.length < NOME_MIN) erros.nome = "Mínimo 3 caracteres";
   else if (nome.length > NOME_MAX) erros.nome = "Máximo 80 caracteres";
 
@@ -42,7 +42,7 @@ export const validarCriarLocal = (campos: {
   }
 
   if (!campos.categoria) {
-    erros.categoria = "Selecione a categoria do local";
+    erros.categoria = "Escolha a categoria";
   }
 
   if (!campos.aberto24h && !horarioValido(campos.horarios)) {

@@ -8,7 +8,7 @@ type Props = {
   desabilitado?: boolean;
 };
 
-/** SPEC 076 CR6 — só aparece para criador verificado pela operação. */
+/** SPEC 076 CR6 — liberado para qualquer piloto. */
 export const CampoLocalizacaoAoVivo = ({ valor, onChange, desabilitado }: Props) => (
   <div className={styles.cartao}>
     <div className={styles.labelLinha}>

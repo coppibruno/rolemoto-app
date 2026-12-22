@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { LocalFeedItem } from "@/types/local";
 import type { PontoFeed, RaioKm } from "../types";
 import { EstadoCarregando } from "./EstadoCarregando";
@@ -15,6 +16,8 @@ type Props = {
   semPonto: boolean;
   ponto: PontoFeed | null;
   raioKm: RaioKm;
+  /** SPEC 091 AP3: admin ou quem tem `criarLocal` vê "Criar local". */
+  podeCriar?: boolean;
   onTentarDeNovo: () => void;
 };
 
@@ -25,6 +28,7 @@ export const ListaLocais = ({
   semPonto,
   ponto,
   raioKm,
+  podeCriar = false,
   onTentarDeNovo,
 }: Props) => {
   const mostrarVazio = !semPonto && !carregando && !erro && itens.length === 0;
@@ -37,6 +41,16 @@ export const ListaLocais = ({
       className={styles.lista}
       aria-busy={carregando}
     >
+      {podeCriar ? (
+        <div className={styles.fotosTopo}>
+          <Link href="/criar-local" className={styles.botaoPublicarAlbum}>
+            <span className="material-symbols-outlined" aria-hidden>
+              add_business
+            </span>
+            Criar local
+          </Link>
+        </div>
+      ) : null}
       <FaixaStories aba="locais" ponto={ponto} raioKm={raioKm} />
       {erro ? (
         <div className={styles.erro} role="alert">

@@ -28,8 +28,23 @@ const textoComLinkDireto = (payload: Payload): string => {
   return texto ? `${texto}\n\n${url}` : url;
 };
 
+const abrirWhatsapp = (texto: string): boolean =>
+  Boolean(
+    window.open(
+      `https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`,
+      "_blank",
+      "noopener,noreferrer",
+    ),
+  );
+
+type OpcoesConteudo = {
+  /** Sem compartilhamento nativo: WhatsApp primeiro e copiar por último (SPEC 094 CP1). */
+  whatsappAntes?: boolean;
+};
+
 export const compartilharConteudo = async (
   payload: Payload,
+  opcoes: OpcoesConteudo = {},
 ): Promise<ResultadoCompartilhar> => {
   const texto = textoComLinkDireto(payload);
   const url = payload.url.trim();
@@ -45,13 +60,13 @@ export const compartilharConteudo = async (
     if (erro instanceof Error && erro.name === "AbortError") return "cancelado";
   }
 
+  if (opcoes.whatsappAntes && abrirWhatsapp(texto)) return "compartilhado";
+
   try {
     await navigator.clipboard.writeText(url || texto);
     return "copiado";
   } catch {
-    const wa = `https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`;
-    const janela = window.open(wa, "_blank", "noopener,noreferrer");
-    return janela ? "compartilhado" : "erro";
+    return abrirWhatsapp(texto) ? "compartilhado" : "erro";
   }
 };
 

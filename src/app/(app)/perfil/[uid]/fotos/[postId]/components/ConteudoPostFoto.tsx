@@ -59,6 +59,7 @@ export const ConteudoPostFoto = ({ postId, abrirComentarios, onApagado }: Props)
         fotos={fotosDoPost(post)}
         legenda={post.legenda}
         onCurtirDuplo={() => void detalhe.curtirSo()}
+        podeCurtir={podeInteragir}
         onIndice={setIndiceFoto}
       />
       <div className={styles.corpo}>

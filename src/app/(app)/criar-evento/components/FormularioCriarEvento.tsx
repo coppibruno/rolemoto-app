@@ -16,6 +16,7 @@ import { CampoCupomEvento } from "./CampoCupomEvento";
 import { CampoPontoOficial } from "./CampoPontoOficial";
 import { CampoNomeEvento } from "./CampoNomeEvento";
 import { FotoFlyer } from "./FotoFlyer";
+import { LeituraFlyer, MarcaConfira } from "./LeituraFlyer";
 import { ListaAtracoes } from "./ListaAtracoes";
 import { SeletorAcesso } from "./SeletorAcesso";
 import { SeletorParticipacao } from "./SeletorParticipacao";
@@ -30,6 +31,7 @@ type Props = {
 
 export const FormularioCriarEvento = ({ serieInicial, eventoInicial }: Props) => {
   const form = useFormularioCriarEvento(serieInicial, eventoInicial);
+  const conferir = form.lerFlyer.estado === "lido" ? form.lerFlyer.conferir : [];
   const cta = eventoInicial
     ? "Salvar alterações"
     : form.editando
@@ -41,25 +43,48 @@ export const FormularioCriarEvento = ({ serieInicial, eventoInicial }: Props) =>
   return (
     <>
       <form className={styles.formulario} onSubmit={form.publicar} noValidate>
-        <CampoNomeEvento
-          valor={form.titulo}
-          onChange={form.setTitulo}
-          erro={form.erros.titulo}
+        <FotoFlyer
+          titulo={form.editando ? undefined : "Tenho o flyer?"}
+          previewUrl={form.foto.previewUrl}
+          erro={form.foto.erro ?? form.erros.foto}
           desabilitado={form.publicando}
+          inputRef={form.foto.inputRef}
+          onAbrirSeletor={form.foto.abrirSeletor}
+          onSelecionar={form.selecionarFlyer}
+          onRemover={form.removerFlyer}
         />
+        {form.editando ? null : (
+          <LeituraFlyer
+            leitura={form.lerFlyer}
+            temImagem={Boolean(form.foto.arquivo)}
+            onLerDeNovo={() => form.lerFlyer.lerDeNovo(form.foto.arquivo)}
+            desabilitado={form.publicando}
+          />
+        )}
+        <MarcaConfira ativo={conferir.includes("Nome")}>
+          <CampoNomeEvento
+            valor={form.titulo}
+            onChange={form.setTitulo}
+            erro={form.erros.titulo}
+            desabilitado={form.publicando}
+          />
+        </MarcaConfira>
         <CampoMotoclubeEvento
           admin={form.admin}
           clubeDoLider={form.clubeDoLider}
+          liderPodeAberto={form.liderPodeAberto}
           valor={form.motoclubeId}
           onChange={form.setMotoclubeId}
           desabilitado={form.publicando}
         />
-        <SeletorTipoEvento
-          valor={form.tipo}
-          onChange={form.setTipo}
-          erro={form.erros.tipo}
-          desabilitado={form.publicando}
-        />
+        <MarcaConfira ativo={conferir.includes("Tipo")}>
+          <SeletorTipoEvento
+            valor={form.tipo}
+            onChange={form.setTipo}
+            erro={form.erros.tipo}
+            desabilitado={form.publicando}
+          />
+        </MarcaConfira>
         <CampoPontoOficial
           valor={form.pontoOficialId}
           onChange={(ponto) => {
@@ -76,11 +101,13 @@ export const FormularioCriarEvento = ({ serieInicial, eventoInicial }: Props) =>
           onChange={form.setCupomEvento}
           desabilitado={form.publicando}
         />
-        <CampoLocalEvento
-          campo={form.local}
-          erro={form.erros.local}
-          desabilitado={form.publicando}
-        />
+        <MarcaConfira ativo={conferir.includes("Endereço (escolha na lista)")}>
+          <CampoLocalEvento
+            campo={form.local}
+            erro={form.erros.local}
+            desabilitado={form.publicando}
+          />
+        </MarcaConfira>
         <div className={styles.campo}>
           <button
             type="button"
@@ -118,21 +145,23 @@ export const FormularioCriarEvento = ({ serieInicial, eventoInicial }: Props) =>
             }
           />
         ) : (
-        <CampoDataHorarios
-          dataEvento={form.dataEvento}
-          horaAbertura={form.horaAbertura}
-          dataEncerramento={form.dataEncerramento}
-          horaEncerramento={form.horaEncerramento}
-          onChangeData={form.setDataEvento}
-          onChangeAbertura={form.setHoraAbertura}
-          onChangeDataEncerramento={form.setDataEncerramento}
-          onChangeEncerramento={form.setHoraEncerramento}
-          erroData={form.erros.dataEvento}
-          erroAbertura={form.erros.horaAbertura}
-          erroDataEncerramento={form.erros.dataEncerramento}
-          erroEncerramento={form.erros.horaEncerramento}
-          desabilitado={form.publicando}
-        />
+        <MarcaConfira ativo={conferir.includes("Data e hora")}>
+          <CampoDataHorarios
+            dataEvento={form.dataEvento}
+            horaAbertura={form.horaAbertura}
+            dataEncerramento={form.dataEncerramento}
+            horaEncerramento={form.horaEncerramento}
+            onChangeData={form.setDataEvento}
+            onChangeAbertura={form.setHoraAbertura}
+            onChangeDataEncerramento={form.setDataEncerramento}
+            onChangeEncerramento={form.setHoraEncerramento}
+            erroData={form.erros.dataEvento}
+            erroAbertura={form.erros.horaAbertura}
+            erroDataEncerramento={form.erros.dataEncerramento}
+            erroEncerramento={form.erros.horaEncerramento}
+            desabilitado={form.publicando}
+          />
+        </MarcaConfira>
         )}
         <SeletorParticipacao
           comClube={Boolean(form.motoclubeId)}
@@ -141,34 +170,29 @@ export const FormularioCriarEvento = ({ serieInicial, eventoInicial }: Props) =>
           desabilitado={form.publicando}
         />
         {form.participacao === "aberto" ? (
-          <SeletorAcesso
-            valor={form.acesso}
-            onChange={form.setAcesso}
-            erro={form.erros.acesso}
-            desabilitado={form.publicando}
-          />
+          <MarcaConfira ativo={conferir.includes("Acesso")}>
+            <SeletorAcesso
+              valor={form.acesso}
+              onChange={form.setAcesso}
+              erro={form.erros.acesso}
+              desabilitado={form.publicando}
+            />
+          </MarcaConfira>
         ) : null}
         {form.participacao === "aberto" && form.acesso === "ingresso" ? (
-          <CampoLinkIngresso
-            valor={form.linkIngresso}
-            onChange={form.setLinkIngresso}
-            erro={form.erros.linkIngresso}
-            desabilitado={form.publicando}
-          />
+          <MarcaConfira ativo={conferir.includes("Link do ingresso")}>
+            <CampoLinkIngresso
+              valor={form.linkIngresso}
+              onChange={form.setLinkIngresso}
+              erro={form.erros.linkIngresso}
+              desabilitado={form.publicando}
+            />
+          </MarcaConfira>
         ) : null}
         <ListaAtracoes
           valores={form.atracoes}
           onToggle={form.alternarAtracao}
           desabilitado={form.publicando}
-        />
-        <FotoFlyer
-          previewUrl={form.foto.previewUrl}
-          erro={form.foto.erro ?? form.erros.foto}
-          desabilitado={form.publicando}
-          inputRef={form.foto.inputRef}
-          onAbrirSeletor={form.foto.abrirSeletor}
-          onSelecionar={form.foto.aoSelecionarArquivo}
-          onRemover={form.foto.remover}
         />
         <CampoInformacoes
           valor={form.informacoes}

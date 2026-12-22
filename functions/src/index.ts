@@ -63,6 +63,7 @@
  * - /stories/ao-vivo → GET
  * - /interno/stories/expirar → POST (Scheduler, sem Bearer)
  * - /interno/series-evento/gerar → POST (Scheduler, sem Bearer)
+ * - /interno/negocios/resumo-semanal → POST (Scheduler, sem Bearer)
  * - /series-evento → GET, POST, PUT, pausar, retomar, encerrar, excecoes
  * - /interno/sugestoes-locais/buscar → POST (Scheduler, sem Bearer)
  * - /interno/sugestoes-eventos/buscar → POST (Scheduler, sem Bearer)
@@ -149,6 +150,7 @@ import {locaisRouter} from "./routes/locais";
 import {servicosRouter} from "./routes/servicos";
 import {feedRouter} from "./routes/feed";
 import {fotosRouter} from "./routes/fotos";
+import {albunsRouter, albunsPublicoRouter} from "./routes/albuns";
 import {mapaRouter} from "./routes/mapa";
 import {desbravadoRouter} from "./routes/desbravado";
 import {rankingPublicoRouter} from "./routes/ranking-publico";
@@ -173,6 +175,10 @@ import {bloqueiosRouter, denunciasRouter} from "./routes/moderacao";
 import {mochilinhaRouter} from "./routes/mochilinha";
 import {adminUsuariosRouter} from "./routes/admin-usuarios";
 import {adminOrganizadoresRouter} from "./routes/admin-organizadores";
+import {adminPedidosDonoRouter} from "./routes/admin-pedidos-dono";
+import {pedidosDonoRouter} from "./routes/pedidos-dono";
+import {adminLiberacoesRouter} from "./routes/admin-liberacoes";
+import {liberacoesRouter} from "./routes/liberacoes";
 import {adminMetricasRouter} from "./routes/admin-metricas";
 import {meuMotoclubeRouter, motoclubesRouter} from "./routes/motoclubes";
 import {adminMotoclubesRouter} from "./routes/admin-motoclubes";
@@ -213,6 +219,8 @@ app.get("/", (_req: Request, res: Response) => {
       "/meus-roles",
       "/meus-roles/eventos",
       "/meus-roles/locais",
+      "/meus-roles/cupons/abertos",
+      "/meus-roles/cupons/disponiveis",
       "/roles",
       "/roles/:id/modelo",
       "/roles/:id/participantes",
@@ -263,6 +271,7 @@ app.get("/", (_req: Request, res: Response) => {
       "/stories/ao-vivo",
       "/interno/stories/expirar",
       "/interno/series-evento/gerar",
+      "/interno/negocios/resumo-semanal",
       "/series-evento",
       "/interno/sugestoes-locais/buscar",
       "/interno/sugestoes-eventos/buscar",
@@ -333,6 +342,7 @@ app.use("/auth", authRouter);
 app.use("/publico/roles", rolesPublicoRouter);
 app.use("/publico/eventos", eventosPublicoRouter);
 app.use("/publico/locais", locaisPublicoRouter);
+app.use("/publico/albuns", albunsPublicoRouter);
 app.use("/meus-roles", meusRolesRouter);
 // SPEC 073 — antes do rolesRouter; autentica só nas rotas de SOS.
 app.use("/roles", sosRolesRouter);
@@ -352,6 +362,7 @@ app.use("/locais", locaisRouter);
 app.use("/servicos", servicosRouter);
 app.use("/feed", feedRouter);
 app.use("/fotos", fotosRouter);
+app.use("/albuns", albunsRouter);
 app.use("/mapa", mapaRouter);
 app.use("/desbravado", desbravadoRouter);
 app.use("/ranking-publico", rankingPublicoRouter);
@@ -378,6 +389,10 @@ app.use("/interno/relampagos", relampagoInternoRouter);
 app.use("/mochilinha", mochilinhaRouter);
 app.use("/admin/usuarios", adminUsuariosRouter);
 app.use("/admin/organizadores", adminOrganizadoresRouter);
+app.use("/admin/pedidos-dono", adminPedidosDonoRouter);
+app.use("/pedidos-dono", pedidosDonoRouter);
+app.use("/admin/liberacoes", adminLiberacoesRouter);
+app.use("/liberacoes", liberacoesRouter);
 app.use("/admin/metricas", adminMetricasRouter);
 app.use("/motoclubes", motoclubesRouter);
 app.use("/motoclube", meuMotoclubeRouter);

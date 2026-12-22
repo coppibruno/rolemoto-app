@@ -292,7 +292,10 @@ describe("SPEC 081 — listagem do story de perfil", () => {
   });
 
   it("evento que já aconteceu continua com o selo encerrado", async () => {
-    (banco.eventos.get("e1") as Dado).dataHoraAbertura = new Date(Date.now() - 1000).toISOString();
+    // SPEC 092 AM2: sem encerramento vale até o fim do dia; aqui o evento tem encerramento vencido.
+    const e = banco.eventos.get("e1") as Dado;
+    e.dataHoraAbertura = new Date(Date.now() - 3 * 3600_000).toISOString();
+    e.dataHoraEncerramento = new Date(Date.now() - 1000).toISOString();
     await compartilhar("beto", "evento", "e1");
     const [s] = await listar("beto", "caio");
     expect(s.conteudo).toMatchObject({tipo: "evento", encerrado: true});

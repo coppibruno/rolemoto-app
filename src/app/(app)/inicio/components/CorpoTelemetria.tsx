@@ -24,6 +24,7 @@ export const CorpoTelemetria = ({ alvo, href }: Props) => {
       <div className={styles.mapa}>
         {inicio && fim ? (
           <MapaEstatico
+            dentroDeLink
             className={styles.mapa}
             aria-label={`Traçado de ${alvo.titulo}`}
             trajeto={trajeto}

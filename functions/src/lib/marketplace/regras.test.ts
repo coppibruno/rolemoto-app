@@ -70,10 +70,10 @@ const anuncio = (p: Partial<Anuncio> = {}): Anuncio => ({
 });
 
 describe("config e liberação", () => {
-  it("padrão desligado; admin sempre vê", () => {
+  it("qualquer usuário logado vê o Marketplace", () => {
     const config = lerConfigMarketplace(null);
     expect(config).toEqual(CONFIG_PADRAO);
-    expect(marketplaceLiberadoPara({admin: false}, config)).toBe(false);
+    expect(marketplaceLiberadoPara({admin: false}, config)).toBe(true);
     expect(marketplaceLiberadoPara({admin: true}, config)).toBe(true);
     expect(marketplaceLiberadoPara({admin: false}, {...config, ativo: true})).toBe(true);
     expect(marketplaceLiberadoPara(null, {...config, ativo: true})).toBe(false);

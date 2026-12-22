@@ -10,9 +10,11 @@ import styles from "../perfil-publico.module.css";
 type Props = {
   uid: string;
   apelido: string;
+  /** SPEC 091 AP5: quem só é fotógrafo vê "Perfil", não "Perfil do piloto". */
+  titulo?: string;
 };
 
-export const CabecalhoVisaoComunitaria = ({ uid, apelido }: Props) => {
+export const CabecalhoVisaoComunitaria = ({ uid, apelido, titulo = "Perfil do piloto" }: Props) => {
   const router = useRouter();
   const { usuario } = useAuth();
   const { compartilhar, feedback } = useCompartilharPerfil(uid, apelido);
@@ -38,7 +40,7 @@ export const CabecalhoVisaoComunitaria = ({ uid, apelido }: Props) => {
           <span className="material-symbols-outlined">arrow_back</span>
         </button>
         <div className={styles.cabecalhoTitulos}>
-          <h1 className={styles.tituloCabecalho}>Perfil do piloto</h1>
+          <h1 className={styles.tituloCabecalho}>{titulo}</h1>
         </div>
         <div className={styles.cabecalhoAcoes}>
           <button

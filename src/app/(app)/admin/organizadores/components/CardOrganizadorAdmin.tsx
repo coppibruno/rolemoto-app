@@ -9,6 +9,8 @@ import type {
   PermissaoOrganizador,
   StatusOrganizador,
 } from "@/types/organizador";
+import { SwitchPainelCompleto } from "@/components/painel/SwitchPainelCompleto";
+import { liberacaoService } from "@/lib/liberacao.service";
 import { organizadoresAdminService } from "../organizadores.service";
 import styles from "../organizadores.module.css";
 
@@ -22,21 +24,20 @@ const formatarData = (iso: string | null): string =>
     ? new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" })
     : "";
 
-/** Um pedido/organizador: dados, as 4 permissões e as ações da aba. */
+/** Um pedido/organizador: dados, as permissões e as ações da aba. */
 export const CardOrganizadorAdmin = ({ item, onSalvo }: Props) => {
   const org = item.organizador;
   const [empresa, setEmpresa] = useState(org.empresa);
   const [instagram, setInstagram] = useState(org.instagram ?? "");
-  const [permissoes, setPermissoes] = useState<PermissaoOrganizador[]>(
-    org.status === "aprovado"
-      ? org.pedeFotografo && !org.permissoes.includes("fotografo")
-        ? [...org.permissoes, "fotografo"]
-        : org.permissoes
-      : org.pedeFotografo
-        ? ["fotografo"]
-        : [],
+  // O card chega com as permissões marcadas conforme o pedido (SPEC 091 AP5, Q9).
+  const pedidas = org.pedePermissoes ?? [];
+  const [permissoes, setPermissoes] = useState<PermissaoOrganizador[]>(() =>
+    PERMISSOES_ORGANIZADOR.filter((p) =>
+      org.status === "aprovado"
+        ? org.permissoes.includes(p) || pedidas.includes(p)
+        : pedidas.includes(p),
+    ),
   );
-  const [aoVivo, setAoVivo] = useState(item.aoVivo);
   const [motivo, setMotivo] = useState(org.motivo ?? "");
   const [recusando, setRecusando] = useState(false);
   const [ocupado, setOcupado] = useState(false);
@@ -59,7 +60,6 @@ export const CardOrganizadorAdmin = ({ item, onSalvo }: Props) => {
         empresa: empresa.trim(),
         instagram: instagram.trim() || null,
         motivo: status === "recusado" ? motivo.trim() || null : null,
-        aoVivo: status === "aprovado" ? aoVivo : false,
       });
       setRecusando(false);
       setSalvoAgora(true);
@@ -72,7 +72,7 @@ export const CardOrganizadorAdmin = ({ item, onSalvo }: Props) => {
   };
 
   const ig = instagram.trim().replace(/^@/, "");
-  const semPermissao = permissoes.length === 0 && !aoVivo;
+  const semPermissao = permissoes.length === 0;
 
   return (
     <article className={styles.card}>
@@ -152,14 +152,18 @@ export const CardOrganizadorAdmin = ({ item, onSalvo }: Props) => {
           <label key={p} className={styles.permissao}>
             <input type="checkbox" checked={permissoes.includes(p)} onChange={() => alternar(p)} />
             {ROTULO_PERMISSAO[p]}
-            {p === "fotografo" && org.pedeFotografo ? " (pediu)" : ""}
+            {pedidas.includes(p) && !org.permissoes.includes(p) ? " (pediu)" : ""}
           </label>
         ))}
-        <label className={styles.permissao}>
-          <input type="checkbox" checked={aoVivo} onChange={() => setAoVivo((v) => !v)} />
-          Criar rolê com localização ao vivo
-        </label>
       </fieldset>
+
+      {org.status === "aprovado" ? (
+        <SwitchPainelCompleto
+          rotulo="Painel completo (assinante)"
+          inicial={org.plano ?? null}
+          onSalvar={async (dados) => (await liberacaoService.definirPessoa(item.uid, dados)).plano}
+        />
+      ) : null}
 
       {recusando ? (
         <label className={styles.label}>

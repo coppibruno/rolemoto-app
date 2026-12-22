@@ -176,7 +176,7 @@ const Conteudo = () => {
               <span className={styles.pessoaTextos}>
                 <span className={styles.clubeNome}>{c.nome}</span>
                 <span className={styles.pessoaMeta}>
-                  {c.sigla} · {c.cidade}/{c.uf} · {c.totalMembros} membros
+                  {c.sigla} · {c.cidade}/{c.uf} · {c.totalMembros} {c.totalMembros === 1 ? "membro" : "membros"}
                 </span>
                 <span className={styles.pessoaMeta}>
                   {c.status === "arquivado" ? (

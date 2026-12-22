@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { janelaLongaOferta } from "@/lib/oferta-local";
+import { janelaLongaOferta, textoLimiteUso } from "@/lib/oferta-local";
 import type { OfertaLocal } from "@/types/oferta-local";
 import styles from "../../ofertas.module.css";
 
@@ -35,6 +35,7 @@ export const CartaoOfertaBalcao = ({ localId, oferta, ocupada, onAlternarPausa, 
       <small className={styles.linhaJanela}>
         {janelaLongaOferta(oferta)}
         {oferta.tetoDia ? ` · até ${oferta.tetoDia} por dia` : ""}
+        {oferta.limiteUso ? ` · ${textoLimiteUso(oferta.limiteUso)}` : ""}
       </small>
       <div className={styles.cartaoAcoes}>
         {confirmandoApagar ? (

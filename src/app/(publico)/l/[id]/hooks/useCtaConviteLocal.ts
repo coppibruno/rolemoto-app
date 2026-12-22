@@ -4,12 +4,12 @@ import { useRouter } from "next/navigation";
 import { pedirPermissaoERegistrar } from "@/app/(app)/hooks/useRegistroFcm";
 import { useAuth } from "@/hooks/useAuth";
 import { urlLoginComNext, urlPrimeiroAcessoComNext } from "@/lib/destino-pos-auth";
-import { COPY_CTA, COPY_CTA_SUB } from "../constants";
+import { COPY_CTA, COPY_CTA_SERVICO, COPY_CTA_SUB, COPY_CTA_SUB_SERVICO } from "../constants";
 
-export const useCtaConviteLocal = (id: string) => {
+export const useCtaConviteLocal = (id: string, servico = false) => {
   const { firebaseUser, usuario, loading } = useAuth();
   const router = useRouter();
-  const destino = `/locais/${id}`;
+  const destino = servico ? `/servicos/${id}` : `/locais/${id}`;
   const autenticado = Boolean(firebaseUser) && Boolean(usuario);
 
   const acionar = () => {
@@ -30,7 +30,7 @@ export const useCtaConviteLocal = (id: string) => {
     acionar,
     disabled: loading,
     mostrarLinksAuth: !loading && !autenticado,
-    label: COPY_CTA,
-    subtitulo: COPY_CTA_SUB,
+    label: servico ? COPY_CTA_SERVICO : COPY_CTA,
+    subtitulo: servico ? COPY_CTA_SUB_SERVICO : COPY_CTA_SUB,
   };
 };

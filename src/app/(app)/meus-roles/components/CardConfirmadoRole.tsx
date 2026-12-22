@@ -4,7 +4,8 @@ import Link from "next/link";
 import type { MeuRoleItem } from "@/types/meus-roles";
 import { BlocoParticipantes } from "@/components/participantes/BlocoParticipantes";
 import { SeloAoVivo } from "@/components/roles/SeloAoVivo";
-import { BotaoCompartilharRole } from "@/app/(app)/feed/components/BotaoCompartilharRole";
+import { BotaoCompartilhar } from "@/components/compartilhar/BotaoCompartilhar";
+import { paramsRole } from "@/lib/compartilhar/params";
 import { formatarHorarioSaida, horaOuSigilo } from "@/app/(app)/feed/formatar-horario";
 import { hrefMeuRole, saidaFutura } from "../constants";
 import { dadosConviteDe, tituloSaidaMeuRole } from "../formatar-meus-roles";
@@ -66,7 +67,7 @@ export const CardConfirmadoRole = ({ item, cancelando, onCancelarRole }: Props) 
               fixado={item.fixado}
             />
           ) : null}
-          <BotaoCompartilharRole dados={dadosConviteDe(item)} />
+          <BotaoCompartilhar params={paramsRole(dadosConviteDe(item))} />
         </div>
       </div>
       {item.status === "lider" && saidaFutura(item.dataHoraSaida) && onCancelarRole ? (

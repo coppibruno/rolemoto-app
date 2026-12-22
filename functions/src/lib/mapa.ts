@@ -1,3 +1,4 @@
+import {fimDoEventoMs} from "./evento-encerrado";
 import {haversineKm} from "./geo";
 import {roleVisivelPara, type ClubesDoLeitor} from "./motoclube";
 import {
@@ -186,9 +187,7 @@ export const fimDoEvento = (
   evento: Pick<Evento, "dataHoraAbertura" | "dataHoraEncerramento">,
 ): number => {
   const abertura = Date.parse(evento.dataHoraAbertura);
-  const fim = evento.dataHoraEncerramento ?
-    Date.parse(evento.dataHoraEncerramento) :
-    abertura + DURACAO_PADRAO_EVENTO_MS;
+  const fim = fimDoEventoMs(evento);
   return Number.isFinite(fim) ? fim : abertura;
 };
 

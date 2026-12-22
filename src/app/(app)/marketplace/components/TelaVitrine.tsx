@@ -73,7 +73,7 @@ export const TelaVitrine = () => {
           <span className="material-symbols-outlined" aria-hidden>favorite</span>
           Salvos
         </Link>
-        <Link href="/marketplace/mensagens" className={styles.atalho}>
+        <Link href="/mensagens?secao=anuncios" className={styles.atalho}>
           <span className="material-symbols-outlined" aria-hidden>forum</span>
           Mensagens
           {naoLidas > 0 ? (

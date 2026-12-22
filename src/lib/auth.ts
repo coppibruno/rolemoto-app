@@ -28,6 +28,7 @@ import {
 } from "firebase/auth";
 import { dispositivosService } from "@/app/(app)/services/dispositivos.service";
 import { marcarLogoutRecente } from "./credenciais-login";
+import { limparRetornoTela } from "./retorno-tela";
 import { obterToken } from "./fcm";
 import { auth } from "./firebase";
 
@@ -154,5 +155,6 @@ export const logout = async () => {
     }
   }
 
+  limparRetornoTela();
   await signOut(auth);
 };

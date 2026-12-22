@@ -1,17 +1,31 @@
 "use client";
 
+import Link from "next/link";
+import { useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { COPY_CAIXA_VAZIA } from "../constants";
+import { COPY_CAIXA_VAZIA, COPY_CAIXA_VAZIA_BOTAO } from "../constants";
 import { useCaixaMensagens } from "../hooks/useCaixaMensagens";
+import { useConversasAnuncios } from "../hooks/useConversasAnuncios";
 import { CabecalhoMensagens } from "./CabecalhoMensagens";
 import { LinhaConversa } from "./LinhaConversa";
 import { LinhaChatClube } from "./LinhaChatClube";
+import { SecaoAnuncios } from "./SecaoAnuncios";
 import styles from "../mensagens.module.css";
 
 export const TelaMensagens = () => {
-  const { firebaseUser } = useAuth();
+  const { firebaseUser, usuario } = useAuth();
   const caixa = useCaixaMensagens();
+  const anuncios = useConversasAnuncios(usuario?.marketplaceLiberado === true);
+  const totalAnuncios = anuncios.conversas?.length ?? 0;
   const meuUid = firebaseUser?.uid ?? "";
+
+  // `/marketplace/mensagens` redireciona para `/mensagens?secao=anuncios`.
+  const rolarParaAnuncios = anuncios.conversas !== null;
+  useEffect(() => {
+    if (!rolarParaAnuncios) return;
+    if (new URLSearchParams(window.location.search).get("secao") !== "anuncios") return;
+    document.getElementById("anuncios")?.scrollIntoView({ block: "start" });
+  }, [rolarParaAnuncios]);
 
   return (
     <div className={styles.tela}>
@@ -35,8 +49,13 @@ export const TelaMensagens = () => {
           ))}
         </ul>
       ) : null}
-      {!caixa.carregando && !caixa.erro && caixa.itens.length === 0 && caixa.clubes.length === 0 ? (
-        <p className={styles.aviso}>{COPY_CAIXA_VAZIA}</p>
+      {!caixa.carregando && !caixa.erro && caixa.itens.length === 0 && caixa.clubes.length === 0 && totalAnuncios === 0 ? (
+        <div className={styles.vazio}>
+          <p>{COPY_CAIXA_VAZIA}</p>
+          <Link href="/pilotos" className={styles.botaoVazio}>
+            {COPY_CAIXA_VAZIA_BOTAO}
+          </Link>
+        </div>
       ) : null}
       {caixa.itens.length > 0 ? (
         <ul className={styles.lista}>
@@ -46,6 +65,13 @@ export const TelaMensagens = () => {
             </li>
           ))}
         </ul>
+      ) : null}
+      {anuncios.conversas !== null || anuncios.erro ? (
+        <SecaoAnuncios
+          conversas={anuncios.conversas ?? []}
+          erro={anuncios.erro}
+          onTentar={() => void anuncios.recarregar()}
+        />
       ) : null}
       {caixa.temMais ? (
         <button

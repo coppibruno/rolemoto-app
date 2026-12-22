@@ -4,9 +4,13 @@ import { SeloCarrossel } from "@/app/(app)/components/SeloCarrossel";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { FolhaCompartilhar } from "@/components/compartilhar/FolhaCompartilhar";
+import { useCompartilhar } from "@/components/compartilhar/useCompartilhar";
+import { paramsMotoclube } from "@/lib/compartilhar/params";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
 import { formatarKm, rotuloPapel, urlClube } from "@/lib/motoclube";
+import { podeCriarEvento } from "@/lib/permissao-evento";
 import { BotaoSeguir } from "@/app/(app)/seguir/components/BotaoSeguir";
 import { SheetDenuncia } from "@/app/(app)/moderacao/components/SheetDenuncia";
 import type { ItemGradeFoto, PaginaMotoclube, RoleMotoclubeResumo } from "@/types/motoclube";
@@ -69,15 +73,20 @@ export const TelaClube = ({ slug }: Props) => {
     setRealizados(r.itens);
   };
 
-  const compartilhar = async () => {
-    const url = `${window.location.origin}${urlClube(slug)}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      toast.mostrar("Link do clube copiado");
-    } catch {
-      toast.mostrar(url);
-    }
-  };
+  // SPEC 094 CP6: o clube usa a folha única, com o texto padrão do molde.
+  const compartilhar = useCompartilhar(
+    pagina
+      ? paramsMotoclube({
+          id: pagina.id,
+          slug: pagina.slug,
+          nome: pagina.nome,
+          sigla: pagina.sigla,
+          cidade: pagina.cidade ? `${pagina.cidade}${pagina.uf ? `, ${pagina.uf}` : ""}` : "",
+          capaUrl: pagina.capaUrl ?? undefined,
+          brasaoUrl: pagina.brasaoUrl,
+        })
+      : null,
+  );
 
   const solicitar = async () => {
     setOcupado(true);
@@ -157,7 +166,7 @@ export const TelaClube = ({ slug }: Props) => {
     ? new Date(pagina.minhaSolicitacao.podeSolicitarEm).toLocaleDateString("pt-BR")
     : null;
   const itensMenu: ItemMenu[] = [
-    { rotulo: "Compartilhar", icone: "share", onClick: () => void compartilhar() },
+    { rotulo: "Compartilhar", icone: "share", onClick: compartilhar.abrir },
   ];
   if (lider) {
     itensMenu.push({ rotulo: "Editar clube", icone: "edit", href: `${urlClube(slug)}/editar` });
@@ -309,7 +318,7 @@ export const TelaClube = ({ slug }: Props) => {
               Editar clube
             </Link>
           ) : null}
-          {lider ? (
+          {lider && podeCriarEvento(usuario) ? (
             <Link href="/criar-evento" className={styles.botaoSecundario}>
               <span className="material-symbols-outlined" aria-hidden>
                 flag
@@ -321,7 +330,7 @@ export const TelaClube = ({ slug }: Props) => {
       ) : null}
 
       <div className={styles.acoes}>
-        <button type="button" className={styles.botaoSecundario} onClick={() => void compartilhar()}>
+        <button type="button" className={styles.botaoSecundario} onClick={compartilhar.abrir}>
           <span className="material-symbols-outlined" aria-hidden>
             share
           </span>
@@ -516,7 +525,7 @@ export const TelaClube = ({ slug }: Props) => {
           texto={
             lider
               ? pagina.totalMembros <= 1
-                ? "Você é o último membro. Sair arquiva o clube."
+                ? "Você é o último membro. Sair exclui o clube e cancela os eventos futuros."
                 : "Transfira a liderança antes de sair."
               : `Você deixa de ser membro do ${pagina.nome}. Para voltar, só com novo convite do líder.`
           }
@@ -537,6 +546,7 @@ export const TelaClube = ({ slug }: Props) => {
           onEnviado={(m) => toast.mostrar(m)}
         />
       ) : null}
+      <FolhaCompartilhar controle={compartilhar} />
       {toast.elemento}
     </div>
   );

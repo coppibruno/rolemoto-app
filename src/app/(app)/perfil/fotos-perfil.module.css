@@ -5,6 +5,23 @@
   min-width: 0;
 }
 
+.listaAlbuns {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.contadorAberturas {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 0.75rem;
+  background: var(--surface-container);
+  color: var(--on-surface);
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .abas {
   display: grid;
   grid-template-columns: 1fr 1fr;

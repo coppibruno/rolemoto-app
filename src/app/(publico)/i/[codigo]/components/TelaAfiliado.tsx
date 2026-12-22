@@ -6,6 +6,7 @@ import { LogoRolemoto } from "@/components/marca/LogoRolemoto";
 import { normalizarCodigoAfiliado } from "@/lib/afiliado";
 import {
   COPY_CODIGO_HINT,
+  COPY_CONVITE_INEXISTENTE_TEXTO,
   COPY_LINK_INEXISTENTE,
   PONTOS_AFILIADO,
   URL_APP_STORE,
@@ -45,9 +46,12 @@ export const TelaAfiliado = ({ codigo }: Props) => {
       {estado === "inexistente" ? (
         <section className={styles.cartao}>
           <h1 className={styles.titulo}>{COPY_LINK_INEXISTENTE}</h1>
-          <p className={styles.texto}>Confira o endereço com quem te mandou.</p>
-          <Link href="/login" className={styles.botaoPrincipal}>
-            Conhecer o Rolê Moto
+          <p className={styles.texto}>{COPY_CONVITE_INEXISTENTE_TEXTO}</p>
+          <Link href="/login?modo=cadastro" className={styles.botaoPrincipal}>
+            Criar minha conta
+          </Link>
+          <Link href="/login" className={styles.botaoLoja}>
+            Já tenho conta
           </Link>
         </section>
       ) : null}

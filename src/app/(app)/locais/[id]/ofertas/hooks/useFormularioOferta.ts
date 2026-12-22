@@ -7,9 +7,10 @@ import {
   campoDoErroOferta,
   escreverValorOferta,
   lerValorOferta,
+  validarFormOferta,
   type CampoOferta,
 } from "@/lib/oferta-local";
-import type { OfertaLocal, OfertaLocalDados, TipoOfertaLocal } from "@/types/oferta-local";
+import type { OfertaLocal, OfertaLocalDados, PeriodoLimiteUso, TipoOfertaLocal } from "@/types/oferta-local";
 import { ofertaLocalService } from "../../../services/oferta-local.service";
 
 export type FormOferta = {
@@ -22,9 +23,26 @@ export type FormOferta = {
   dias: number[];
   horaInicio: string;
   horaFim: string;
+  /** "" = sem limite por piloto. */
+  limitePeriodo: PeriodoLimiteUso | "";
+  limiteVezes: string;
 };
 
 export type ErrosOferta = Partial<Record<CampoOferta, string>>;
+
+const ERRO_DO_CAMPO: Record<keyof FormOferta, CampoOferta> = {
+  tipo: "valor",
+  titulo: "titulo",
+  valor: "valor",
+  codigo: "codigo",
+  regra: "regra",
+  tetoDia: "tetoDia",
+  dias: "dias",
+  horaInicio: "faixa",
+  horaFim: "faixa",
+  limitePeriodo: "limiteUso",
+  limiteVezes: "limiteUso",
+};
 
 const VAZIO: FormOferta = {
   tipo: "preco",
@@ -36,6 +54,8 @@ const VAZIO: FormOferta = {
   dias: [],
   horaInicio: "",
   horaFim: "",
+  limitePeriodo: "",
+  limiteVezes: "1",
 };
 
 const doServidor = (o: OfertaLocal): FormOferta => ({
@@ -48,6 +68,8 @@ const doServidor = (o: OfertaLocal): FormOferta => ({
   dias: o.dias,
   horaInicio: o.horaInicio ?? "",
   horaFim: o.horaFim ?? "",
+  limitePeriodo: o.limiteUso?.periodo ?? "",
+  limiteVezes: String(o.limiteUso?.vezes ?? 1),
 });
 
 const paraDados = (f: FormOferta): OfertaLocalDados => ({
@@ -60,6 +82,7 @@ const paraDados = (f: FormOferta): OfertaLocalDados => ({
   dias: f.dias,
   horaInicio: f.horaInicio || null,
   horaFim: f.horaFim || null,
+  limiteUso: f.limitePeriodo ? { vezes: Number(f.limiteVezes), periodo: f.limitePeriodo } : null,
 });
 
 /** Dono ou admin; o resto volta ao detalhe do local. */
@@ -92,10 +115,24 @@ export const useFormularioOferta = (localId: string, ofertaId: string | null) =>
       .finally(() => setCarregando(false));
   }, [hrefBalcao, localId, ofertaId, router]);
 
-  const alterar = <K extends keyof FormOferta>(campo: K, valor: FormOferta[K]) =>
+  const alterar = <K extends keyof FormOferta>(campo: K, valor: FormOferta[K]) => {
     setForm((atual) => ({ ...atual, [campo]: valor }));
+    // Mexeu no campo: o erro dele sai na hora.
+    const chave = ERRO_DO_CAMPO[campo];
+    setErros((atual) => {
+      if (!atual[chave]) return atual;
+      const resto = { ...atual };
+      delete resto[chave];
+      return resto;
+    });
+  };
 
   const salvar = async () => {
+    const invalidos = validarFormOferta(form);
+    if (Object.keys(invalidos).length > 0) {
+      setErros(invalidos);
+      return;
+    }
     const dados = paraDados(form);
     if (dados.tetoDia !== null && !Number.isFinite(dados.tetoDia)) {
       setErros({ tetoDia: "O teto por dia é de 1 a 999" });

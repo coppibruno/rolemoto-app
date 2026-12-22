@@ -87,8 +87,8 @@ export const BannerRoleEmAndamento = () => {
     : !role.localizacaoAoVivo
     ? null
     : role.compartilhando
-      ? "Compartilhando localização"
-      : "Toque para compartilhar";
+      ? "você está compartilhando"
+      : "";
 
   return (
     <div className={`${styles.banner} ${sos ? styles.bannerSos : ""}`} role="status" data-banner-inferior>
@@ -101,15 +101,16 @@ export const BannerRoleEmAndamento = () => {
           {sos ? <span className={styles.sos}>SOS aberto — ver</span> : null}
         </span>
         <span className={styles.titulo}>{role.titulo}</span>
-        {aoVivo && estadoLocalizacao ? (
+        {aoVivo && (estadoLocalizacao || role.nCompartilhando > 0) ? (
           <span className={styles.detalhe}>
-            {role.nCompartilhando > 0 ? `${role.nCompartilhando} compartilhando · ` : ""}
-            {estadoLocalizacao}
+            {[role.nCompartilhando > 0 ? `${role.nCompartilhando} no mapa` : "", estadoLocalizacao]
+              .filter(Boolean)
+              .join(" · ")}
           </span>
         ) : null}
         {aoVivo && role.compartilhando && !nativo ? (
           <span className={styles.detalhe}>
-            Mantenha o app aberto ou instale o app para compartilhar com a tela apagada
+            Não feche esta tela: no navegador, o envio para se ela apagar
           </span>
         ) : null}
         {erro ? <span className={styles.erro}>{erro}</span> : null}

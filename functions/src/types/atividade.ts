@@ -23,7 +23,8 @@ export type TipoConteudo =
   | "role_realizado"
   | "avaliacao_local"
   | "avaliacao_evento"
-  | "album_evento";
+  | "album_evento"
+  | "album_role";
 
 export type TipoCompacto = "entrada_role" | "inscricao_evento" | "selo" | "entrada_motoclube";
 
@@ -99,6 +100,8 @@ export type AlvoRoleAtividade = {
   minhaParticipacao: MinhaParticipacaoRole;
   /** Rolê fechado e leitor não aceito: hora e local de saída escondidos. */
   saidaOculta?: true;
+  /** Só em `album_role` (SPEC 092 AM16): link do álbum mais recente do autor. */
+  albumUrl?: string | null;
   /** Só em `role_realizado`, até 5. */
   participantes?: {uid: string; fotoUrl: string}[];
   /** SPEC 078 — brasão do clube (rolê do clube ativo). */

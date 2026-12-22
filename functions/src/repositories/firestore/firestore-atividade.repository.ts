@@ -36,6 +36,7 @@ const TIPOS = new Set<string>([
   "avaliacao_local",
   "avaliacao_evento",
   "album_evento",
+  "album_role",
   "entrada_role",
   "inscricao_evento",
   "selo",

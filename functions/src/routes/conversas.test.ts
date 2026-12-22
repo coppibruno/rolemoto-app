@@ -51,6 +51,7 @@ vi.mock("../lib/notificacoes", () => ({notificarMensagem: espias.notificarMensag
 const STORY_BIA = {id: "s1", usuarioId: "bia", fotoUrl: "https://x/f.jpg", expiresAt: ""};
 
 vi.mock("../repositories", () => ({
+  bloqueioRepository: {setDoPar: async () => new Set<string>()},
   conversaRepository: {
     enviar: espias.enviar,
     marcarLida: espias.marcarLida,

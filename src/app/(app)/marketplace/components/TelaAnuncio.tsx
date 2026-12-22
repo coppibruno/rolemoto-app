@@ -6,10 +6,10 @@ import { useCallback, useEffect, useState } from "react";
 import { SheetDenuncia } from "@/app/(app)/moderacao/components/SheetDenuncia";
 import { CarrosselFotos } from "@/app/(app)/components/CarrosselFotos";
 import { ApiError } from "@/lib/api";
-import { compartilharArquivo } from "@/lib/compartilhar";
-import { imagemNativaDisponivel } from "@/lib/compartilhar-imagem-nativo";
+import { FolhaCompartilhar } from "@/components/compartilhar/FolhaCompartilhar";
+import { useCompartilhar } from "@/components/compartilhar/useCompartilhar";
+import { paramsAnuncio } from "@/lib/compartilhar/params";
 import { desdeQuando, formatarKm, formatarPreco } from "@/lib/marketplace/formato";
-import { origemConvite } from "@/lib/origem-convite";
 import {
   AVISO_SEGURANCA,
   CHIPS_INTERESSE,
@@ -45,7 +45,18 @@ export const TelaAnuncio = ({ anuncioId }: Props) => {
   const [aviso, setAviso] = useState<string | null>(null);
   const [denunciando, setDenunciando] = useState(false);
   const [vendendo, setVendendo] = useState(false);
-  const [compartilhando, setCompartilhando] = useState(false);
+  // SPEC 094 CP6: o anúncio usa a folha única; a foto do produto é a "Imagem para story".
+  const anuncioAtual = detalhe?.anuncio;
+  const compartilhar = useCompartilhar(
+    anuncioAtual
+      ? paramsAnuncio({
+          id: anuncioAtual.id,
+          titulo: anuncioAtual.titulo,
+          preco: formatarPreco(anuncioAtual.preco),
+          fotoUrl: anuncioAtual.fotos[0]?.url,
+        })
+      : null,
+  );
 
   const carregar = useCallback(async () => {
     try {
@@ -97,46 +108,6 @@ export const TelaAnuncio = ({ anuncioId }: Props) => {
       await marketplaceService.salvar(anuncio.id, proximo);
     } catch {
       setDetalhe({ ...detalhe, salvo: !proximo });
-    }
-  };
-
-  const urlAnuncio = `${origemConvite()}/m/${anuncio.id}`;
-  const textoCompartilhar = `${anuncio.titulo} por ${formatarPreco(anuncio.preco)} no Rolemoto\n${urlAnuncio}`;
-
-  /** Menu nativo do celular (apps, copiar link…). Sem ele, abre o modal próprio. */
-  const compartilhar = async () => {
-    try {
-      if (imagemNativaDisponivel() && anuncio.fotos[0]) {
-        const resposta = await fetch(anuncio.fotos[0].url);
-        const blob = await resposta.blob();
-        const arquivo = new File([blob], `anuncio-${anuncio.id}.jpg`, { type: "image/jpeg" });
-        const r = await compartilharArquivo(arquivo, textoCompartilhar);
-        if (r === "compartilhado" || r === "cancelado") return;
-      } else if (typeof navigator !== "undefined" && navigator.share) {
-        await navigator.share({ title: anuncio.titulo, text: textoCompartilhar });
-        return;
-      }
-    } catch (e) {
-      if (e instanceof Error && e.name === "AbortError") return;
-    }
-    setCompartilhando(true);
-  };
-
-  const copiarLink = async () => {
-    setCompartilhando(false);
-    try {
-      await navigator.clipboard.writeText(urlAnuncio);
-      setAviso("Link copiado");
-    } catch {
-      setAviso("Não foi possível copiar o link");
-    }
-  };
-
-  const abrirWhatsapp = () => {
-    setCompartilhando(false);
-    const wa = `https://wa.me/?text=${encodeURIComponent(textoCompartilhar)}`;
-    if (!window.open(wa, "_blank", "noopener,noreferrer")) {
-      window.location.assign(wa);
     }
   };
 
@@ -222,7 +193,7 @@ export const TelaAnuncio = ({ anuncioId }: Props) => {
               </button>
             ) : null}
             {disponivel ? (
-              <button type="button" className={styles.botaoRedondo} aria-label="Compartilhar" onClick={() => void compartilhar()}>
+              <button type="button" className={styles.botaoRedondo} aria-label="Compartilhar" onClick={compartilhar.abrir}>
                 <span className="material-symbols-outlined" aria-hidden>share</span>
               </button>
             ) : null}
@@ -310,7 +281,7 @@ export const TelaAnuncio = ({ anuncioId }: Props) => {
             </button>
           </div>
           {anuncio.qtdConversas > 0 ? (
-            <Link href="/marketplace/mensagens?aba=vendendo" className={styles.botaoTexto}>
+            <Link href="/mensagens?secao=anuncios" className={styles.botaoTexto}>
               Ver conversas deste anúncio
             </Link>
           ) : null}
@@ -416,37 +387,7 @@ export const TelaAnuncio = ({ anuncioId }: Props) => {
         </button>
       ) : null}
 
-      {compartilhando ? (
-        <div className={styles.folhaFundo} onClick={() => setCompartilhando(false)}>
-          <div
-            className={styles.folha}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="titulo-compartilhar"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 id="titulo-compartilhar" className={styles.folhaTitulo}>
-              Compartilhar anúncio
-              <button
-                type="button"
-                className={styles.botaoRedondo}
-                aria-label="Fechar"
-                onClick={() => setCompartilhando(false)}
-              >
-                <span className="material-symbols-outlined" aria-hidden>close</span>
-              </button>
-            </h2>
-            <button type="button" className={styles.itemMenu} onClick={() => void copiarLink()}>
-              <span className="material-symbols-outlined" aria-hidden>link</span>
-              Copiar link
-            </button>
-            <button type="button" className={styles.itemMenu} onClick={abrirWhatsapp}>
-              <span className="material-symbols-outlined" aria-hidden>chat</span>
-              Enviar pelo WhatsApp
-            </button>
-          </div>
-        </div>
-      ) : null}
+      <FolhaCompartilhar controle={compartilhar} />
 
       {denunciando ? (
         <SheetDenuncia

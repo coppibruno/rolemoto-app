@@ -173,8 +173,6 @@ export const FormularioCriarRole = ({
           capaHerdada={form.foto.urlHerdada}
           erro={form.foto.erro ?? form.erros.foto}
           desabilitado={form.publicando}
-          inputRef={form.foto.inputRef}
-          onAbrirSeletor={form.foto.abrirSeletor}
           onSelecionar={form.foto.aoSelecionarArquivo}
           onRemover={form.foto.remover}
         />

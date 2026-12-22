@@ -453,7 +453,7 @@
   height: 24px;
   border-radius: 50%;
   background: var(--primary-container);
-  color: #fff;
+  color: var(--on-primary-container);
   font-size: 13px;
   font-weight: 800;
 }

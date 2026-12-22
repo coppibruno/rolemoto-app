@@ -1,5 +1,6 @@
 "use client";
 
+import { eventoEncerrado } from "@/lib/evento-encerrado";
 import { useState } from "react";
 import Link from "next/link";
 import { ApiError } from "@/lib/api";
@@ -42,8 +43,7 @@ export const BlocoAdminSerie = ({ evento, onSalvo }: Props) => {
     return null;
   }
 
-  const fim = evento.dataHoraEncerramento ?? evento.dataHoraAbertura;
-  const podeAjustar = !evento.cancelada && Date.parse(fim) > Date.now();
+  const podeAjustar = !evento.cancelada && !eventoEncerrado(evento);
 
   const salvar = async () => {
     if (!encerramento) {

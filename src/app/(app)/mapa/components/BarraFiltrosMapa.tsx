@@ -3,7 +3,9 @@
 import { useState } from "react";
 import {
   COR_RELAMPAGO,
+  COR_TEXTO_TIPO,
   COR_TIPO,
+  ICONE_TIPO,
   JANELAS_MAPA_DIAS,
   RAIOS_MAPA_KM,
   ROTULO_TIPO,
@@ -113,12 +115,13 @@ export const BarraFiltrosMapa = ({
             className={styles.chip}
             style={{
               borderColor: COR_RELAMPAGO,
-              background: relampagoLigado ? COR_RELAMPAGO : "var(--surface-container-high)",
+              background: relampagoLigado ? COR_RELAMPAGO : "var(--surface)",
               color: relampagoLigado ? "#1a0d00" : "var(--on-surface)",
             }}
             onClick={onRelampago}
           >
-            ⚡ Relâmpago
+            <span className={`material-symbols-outlined ${styles.chipIcone}`} aria-hidden>bolt</span>
+            Relâmpago
           </button>
         )}
         {rodeiAtivo ? null : TIPOS_MAPA.map((t) => {
@@ -130,14 +133,21 @@ export const BarraFiltrosMapa = ({
               aria-pressed={ativo}
               className={styles.chip}
               style={{
+                // Ligado: preenchido com a cor do tipo. Desligado: fundo sólido, com contorno e
+                // ícone na cor do tipo. Tudo cinza parecia botão desabilitado.
                 borderColor: COR_TIPO[t],
-                // Ligado: cor do tipo com texto branco. Desligado: fundo do tema com texto do tema
-                // (o branco fixo sumia no modo claro).
-                background: ativo ? COR_TIPO[t] : "var(--surface-container-high)",
-                color: ativo ? "#fff" : "var(--on-surface)",
+                background: ativo ? COR_TIPO[t] : "var(--surface)",
+                color: ativo ? COR_TEXTO_TIPO[t] : "var(--on-surface)",
               }}
               onClick={() => onAlternarTipo(t)}
             >
+              <span
+                className={`material-symbols-outlined ${styles.chipIcone}`}
+                style={ativo ? undefined : { color: COR_TIPO[t] }}
+                aria-hidden
+              >
+                {ICONE_TIPO[t]}
+              </span>
               {ROTULO_TIPO[t]}
             </button>
           );
@@ -148,7 +158,7 @@ export const BarraFiltrosMapa = ({
           className={styles.chip}
           style={{
             borderColor: "var(--primary-container)",
-            background: rodeiAtivo ? "var(--primary-container)" : "var(--surface-container-high)",
+            background: rodeiAtivo ? "var(--primary-container)" : "var(--surface)",
             color: rodeiAtivo ? "#1a0d00" : "var(--on-surface)",
           }}
           onClick={onRodei}

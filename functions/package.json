@@ -12,6 +12,12 @@
     "fotos:locais": "npm run build && node lib/scripts/completar-fotos-locais.js",
     "migrar:servicos": "npm run build && node lib/scripts/migrar-servicos.js",
     "mover:estetica": "npm run build && node lib/scripts/mover-servico-estetica.js",
+    "migrar:dono-locais": "npm run build && node lib/scripts/dono-locais-sem-dono.js",
+    "migrar:origem-sugestao": "npm run build && node lib/scripts/origem-sugestao-evento.js",
+    "migrar:liberar-painel-donos": "npm run build && node lib/scripts/liberar-painel-donos-atuais.js",
+    "migrar:preencher-albuns": "npm run build && node lib/scripts/preencher-albuns.js",
+    "limpar:flyers-orfaos": "npm run build && node lib/scripts/limpar-flyers-orfaos.js",
+    "migrar:limpar-fotografo": "npm run build && node lib/scripts/limpar-fotografo-evento.js",
     "fipe:motos": "npm run build && node lib/scripts/importar-fipe-motos.js"
   },
   "engines": {

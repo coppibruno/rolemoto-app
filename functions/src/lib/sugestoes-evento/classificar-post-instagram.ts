@@ -25,7 +25,8 @@ const textoDoPedido = (legenda: string): string =>
     "Foto de moto, rolê sem data, meme e anúncio de peça ficam com eEvento false.",
     "A data do post não é a abertura. Sem data futura no cartaz ou na legenda, eEvento false.",
     "abertura e encerramento em ISO 8601 com fuso de America/Sao_Paulo.",
-    "tipo: moto_point_semanal, track_day, cafe_pilotos ou exposicao_custom.",
+    "tipo: moto_point, track_day, cafe_pilotos, exposicao_custom, " +
+      "festival, beneficente ou festa_clube.",
     "acesso: gratis ou ingresso.",
     "linkIngresso: null. O servidor lê a URL da legenda.",
     "Link na bio não é URL.",

@@ -105,6 +105,23 @@ implements ConviteEventoRepository {
     });
   }
 
+  async resumoDoEvento(
+    eventoId: string,
+  ): Promise<{enviados: number; convidadoIds: string[]}> {
+    const snap = await firestore
+      .collection(COLECAO)
+      .where("eventoId", "==", eventoId)
+      .limit(2000)
+      .select("convidadoId")
+      .get();
+    const convidados = new Set<string>();
+    for (const doc of snap.docs) {
+      const id = doc.get("convidadoId");
+      if (typeof id === "string" && id) convidados.add(id);
+    }
+    return {enviados: snap.size, convidadoIds: [...convidados]};
+  }
+
   async removerPorEvento(eventoId: string): Promise<number> {
     return apagarPorCampo(COLECAO, "eventoId", eventoId);
   }

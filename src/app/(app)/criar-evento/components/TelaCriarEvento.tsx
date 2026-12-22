@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
-import { podeCriarEvento } from "@/lib/permissao-evento";
+import { clubeLideradoDe, podeCriarEvento } from "@/lib/permissao-evento";
 import { CabecalhoCriarEvento } from "./CabecalhoCriarEvento";
 import { FormularioCriarEvento } from "./FormularioCriarEvento";
 import { IntroPainelAdmin } from "./IntroPainelAdmin";
@@ -29,12 +30,19 @@ export const TelaCriarEvento = () => {
       <CabecalhoCriarEvento fotoUrl={usuario.fotoUrl} nome={usuario.nome} />
       <IntroPainelAdmin
         clube={
-          usuario.admin === true || usuario.motoclube?.papel !== "lider"
-            ? null
-            : (usuario.motoclube?.sigla ?? null)
+          usuario.admin === true ? null : (clubeLideradoDe(usuario)?.sigla ?? null)
         }
         organizador={usuario.admin !== true}
       />
+      <Link href="/series-evento" className={styles.linkSerie}>
+        <span className="material-symbols-outlined" aria-hidden>
+          event_repeat
+        </span>
+        Ver meus encontros semanais
+        <span className={`material-symbols-outlined ${styles.linkSerieSeta}`} aria-hidden>
+          chevron_right
+        </span>
+      </Link>
       <FormularioCriarEvento />
     </div>
   );

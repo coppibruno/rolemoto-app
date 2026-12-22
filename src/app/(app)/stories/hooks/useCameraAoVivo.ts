@@ -9,6 +9,10 @@ const soltar = (fluxo: MediaStream | null) => {
   fluxo?.getTracks().forEach((faixa) => faixa.stop());
 };
 
+/** Stream já encerrado toca sem erro, mas só mostra preto. */
+const ligado = (fluxo: MediaStream): boolean =>
+  fluxo.getVideoTracks().some((faixa) => faixa.readyState === "live");
+
 const esperar = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const midiaPronta = (): boolean =>
@@ -74,6 +78,8 @@ export const useCameraAoVivo = (pedidoInicial: Promise<MediaStream>) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const fluxoRef = useRef<MediaStream | null>(null);
   const geracao = useRef(0);
+  /** Pedido em uso pelo efeito montado agora; `null` = câmera fechada. */
+  const pedidoAtivoRef = useRef<Promise<MediaStream> | null>(null);
   const frenteRef = useRef(false);
   const [pronto, setPronto] = useState(false);
   const [falhou, setFalhou] = useState(false);
@@ -120,15 +126,19 @@ export const useCameraAoVivo = (pedidoInicial: Promise<MediaStream>) => {
 
   useEffect(() => {
     const minha = ++geracao.current;
+    pedidoAtivoRef.current = pedidoInicial;
     setPronto(false);
     setFalhou(false);
     setAviso(null);
     pedidoInicial
-      .then(async (stream) => {
+      .then(async (recebido) => {
         if (geracao.current !== minha) {
-          soltar(stream);
+          // Efeito remontado com o mesmo pedido: o stream é da execução nova.
+          // Desligar aqui deixava a câmera preta até virar.
+          if (pedidoAtivoRef.current !== pedidoInicial) soltar(recebido);
           return;
         }
+        const stream = ligado(recebido) ? recebido : await pedirCamera(false);
         const ok = await exibirRef.current(stream, false, minha);
         if (geracao.current === minha && !ok) setFalhou(true);
       })
@@ -137,6 +147,7 @@ export const useCameraAoVivo = (pedidoInicial: Promise<MediaStream>) => {
       });
     return () => {
       geracao.current += 1;
+      pedidoAtivoRef.current = null;
       soltar(fluxoRef.current);
       fluxoRef.current = null;
       if (videoRef.current) videoRef.current.srcObject = null;

@@ -69,6 +69,10 @@ export const verboConteudo = (item: ItemAtividade): string => {
       return item.alvo.tipo === "evento"
         ? `publicou as fotos de ${item.alvo.titulo}`
         : "publicou as fotos do evento";
+    case "album_role":
+      return item.alvo.tipo === "role"
+        ? `publicou as fotos de ${item.alvo.titulo}`
+        : "publicou as fotos do rolê";
     default:
       return "";
   }
@@ -89,6 +93,11 @@ export const hrefAlvo = (item: ItemAtividade): string => {
     case "telemetria":
       return `/telemetria/${encodeURIComponent(alvo.id)}`;
     case "role":
+      if (item.tipo === "album_role") {
+        const url = alvo.albumUrl?.trim();
+        if (url && ehHrefExterno(url)) return url;
+        return `/r/${encodeURIComponent(alvo.id)}?album=1`;
+      }
       return `/r/${encodeURIComponent(alvo.id)}`;
     case "evento":
       if (item.tipo === "album_evento") {
@@ -132,6 +141,7 @@ export const ctaDoItem = (item: ItemAtividade): CtaAtividade | null => {
     case "avaliacao_evento":
       return { rotulo: "Ver evento", href };
     case "album_evento":
+    case "album_role":
       return { rotulo: "Ver álbum", href };
     case "role_criado":
     case "entrada_role":

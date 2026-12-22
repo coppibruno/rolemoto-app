@@ -9,7 +9,7 @@ import {
 describe("mostrarBotaoMapa", () => {
   it.each([
     "/", "/explorar", "/perfil", "/meus-roles", "/roles/abc", "/eventos/1", "/locais", "/servicos",
-    "/mensagens", "/marketplace", "/marketplace/mensagens", "/notificacoes",
+    "/mensagens", "/marketplace", "/marketplace/mensagens", "/notificacoes", "/locais/1/ofertas",
   ])("aparece em %s", (p) => {
     expect(mostrarBotaoMapa(p, false)).toBe(true);
   });
@@ -17,7 +17,8 @@ describe("mostrarBotaoMapa", () => {
   it.each([
     "/mapa", "/criar-role", "/criar-role/passo", "/criar-evento", "/criar-local", "/criar-servico",
     "/roles/abc/editar", "/eventos/1/editar", "/locais/1/editar", "/gravar-role", "/telemetria",
-    "/telemetria/x", "/mensagens/c1", "/marketplace/mensagens/c1", "/stories", "/stories/u1",
+    "/telemetria/x", "/locais/1/ofertas/nova", "/locais/1/ofertas/o1", "/mensagens/c1", "/marketplace/mensagens/c1", "/stories", "/stories/u1",
+    "/roles/abc/ao-vivo", "/eventos/1/convidar", "/roles/abc/ao-vivo/comboio",
   ])("some em %s", (p) => {
     expect(mostrarBotaoMapa(p, false)).toBe(false);
   });
@@ -30,10 +31,10 @@ describe("mostrarBotaoMapa", () => {
 
 describe("destinoBotaoMapa", () => {
   it("no Explorar leva aba e raio", () => {
-    expect(destinoBotaoMapa("/explorar", { aba: "eventos", raioKm: 50 })).toBe("/mapa?tipos=eventos&raio=50");
+    expect(destinoBotaoMapa("/explorar", { aba: "eventos", raioKm: 50 })).toBe("/mapa?raio=50");
   });
-  it("sem raio, só a aba", () => {
-    expect(destinoBotaoMapa("/explorar", { aba: "roles", raioKm: null })).toBe("/mapa?tipos=roles");
+  it("sem raio, só /mapa", () => {
+    expect(destinoBotaoMapa("/explorar", { aba: "roles", raioKm: null })).toBe("/mapa");
   });
   it("fora do Explorar, mapa padrão", () => {
     expect(destinoBotaoMapa("/perfil", { aba: "roles", raioKm: 25 })).toBe("/mapa");

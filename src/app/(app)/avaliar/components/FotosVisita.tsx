@@ -1,9 +1,8 @@
 "use client";
 
-import { lerArquivosDoInput } from "../fotos-visita";
+import { EscolhaCameraGaleria } from "@/components/fotos/EscolhaCameraGaleria";
 import type { FotoPendente } from "../hooks/useFotosVisita";
 import {
-  CTA_ANEXAR,
   LABEL_FOTOS,
   LABEL_FOTOS_LIMITE,
   LIMITE_FOTOS,
@@ -16,11 +15,12 @@ type Props = {
   urlsRemotas?: string[];
   podeAnexar: boolean;
   erroFoto: string | null;
-  inputRef: React.RefObject<HTMLInputElement | null>;
+  /** Sem uso: a escolha agora é do `EscolhaCameraGaleria` (SPEC 092 AM13). */
+  inputRef?: React.RefObject<HTMLInputElement | null>;
   onAnexar: (arquivos: readonly File[]) => void;
   onRemover: (id: string) => void;
   onRemoverRemota?: (url: string) => void;
-  onAbrirSeletor: () => void;
+  onAbrirSeletor?: () => void;
 };
 
 export const FotosVisita = ({
@@ -29,11 +29,9 @@ export const FotosVisita = ({
   urlsRemotas = [],
   podeAnexar,
   erroFoto,
-  inputRef,
   onAnexar,
   onRemover,
   onRemoverRemota,
-  onAbrirSeletor,
 }: Props) => {
   return (
     <section className={styles.blocoFotos}>
@@ -83,32 +81,14 @@ export const FotosVisita = ({
             </button>
           </div>
         ))}
-        {podeAnexar ? (
-          <button
-            type="button"
-            className={styles.slotAnexar}
-            onClick={onAbrirSeletor}
-            aria-label={`Anexar foto, ${fotos.length + urlsRemotas.length} de ${LIMITE_FOTOS}`}
-          >
-            <span className="material-symbols-outlined" aria-hidden>
-              add_a_photo
-            </span>
-            {CTA_ANEXAR}
-          </button>
-        ) : null}
       </div>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/jpeg,image/png"
-        multiple
-        className={styles.inputFile}
-        onChange={(e) => {
-          const selecionados = lerArquivosDoInput(e.target.files);
-          e.target.value = "";
-          onAnexar(selecionados);
-        }}
-      />
+      {podeAnexar ? (
+        <EscolhaCameraGaleria
+          multiple
+          rotuloDe="da visita"
+          onArquivos={onAnexar}
+        />
+      ) : null}
       {erroFoto ? (
         <p className={styles.erroFoto} role="alert">
           {erroFoto}

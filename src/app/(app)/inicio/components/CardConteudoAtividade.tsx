@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import { useCompartilhar } from "@/components/compartilhar/useCompartilhar";
 import { FolhaCurtidas } from "@/components/curtidas/FolhaCurtidas";
 import type { ItemAtividade } from "@/types/atividade";
 import { ehConteudo } from "@/types/atividade";
@@ -9,7 +10,7 @@ import {
   hrefAlvo,
   verboConteudo,
 } from "../atividade-texto";
-import { useCompartilharAtividade } from "../hooks/useCompartilharAtividade";
+import { paramsCompartilharAtividade } from "../compartilhar-atividade";
 import { useCurtidaAtividade } from "../hooks/useCurtidaAtividade";
 import { BarraAcoesAtividade } from "./BarraAcoesAtividade";
 import { CabecalhoCardAtividade } from "./CabecalhoCardAtividade";
@@ -39,10 +40,10 @@ export const CardConteudoAtividade = ({
     { curtidoPorMim: item.curtidoPorMim, totalCurtidas: item.totalCurtidas },
     (estado) => onCurtidaMudou(item.id, estado.curtidoPorMim, estado.totalCurtidas),
   );
-  const share = useCompartilharAtividade(item);
-  const [folhaAberta, setFolhaAberta] = useState(false);
+  const [indiceFoto, setIndiceFoto] = useState(0);
+  const params = useMemo(() => paramsCompartilharAtividade(item, indiceFoto), [item, indiceFoto]);
+  const compartilhar = useCompartilhar(params);
   const [curtidasAberta, setCurtidasAberta] = useState(false);
-  const indiceFoto = useRef(0);
 
   if (!ehConteudo(item.tipo)) return null;
 
@@ -64,9 +65,8 @@ export const CardConteudoAtividade = ({
           alvo={item.alvo}
           hrefPost={href}
           onCurtirDuplo={() => void curtida.curtirSo()}
-          onIndice={(i) => {
-            indiceFoto.current = i;
-          }}
+          podeCurtir={item.podeInteragir !== false}
+          onIndice={setIndiceFoto}
         />
       ) : null}
       {item.alvo.tipo === "telemetria" ? (
@@ -85,32 +85,27 @@ export const CardConteudoAtividade = ({
         curtido={curtida.curtido}
         totalCurtidas={curtida.total}
         totalComentarios={item.totalComentarios}
-        podeComentar={item.tipo !== "album_evento" && item.podeInteragir !== false}
+        podeComentar={item.tipo !== "album_evento" && item.tipo !== "album_role" && item.podeInteragir !== false}
         podeCurtir={item.podeInteragir !== false}
-        podeCompartilhar={share.podeCompartilhar}
+        podeCompartilhar={Boolean(params)}
         cta={cta}
         onCurtir={() => void curtida.alternar()}
         onVerCurtidas={() => setCurtidasAberta(true)}
         onComentar={() => onComentar(item)}
-        onCompartilhar={() => setFolhaAberta(true)}
+        onCompartilhar={compartilhar.abrir}
       />
-      {folhaAberta ? (
-        <FolhaCompartilharAtividade
-          item={item}
-          tokenUid={tokenUid}
-          indiceFoto={indiceFoto.current}
-          podeCopiar={share.podeCompartilhar}
-          onCopiar={() => void share.copiarLink()}
-          onAviso={share.avisar}
-          onFechar={() => setFolhaAberta(false)}
-        />
-      ) : null}
+      <FolhaCompartilharAtividade
+        item={item}
+        tokenUid={tokenUid}
+        indiceFoto={indiceFoto}
+        controle={compartilhar}
+      />
       {curtidasAberta ? (
         <FolhaCurtidas atividadeId={item.id} onFechar={() => setCurtidasAberta(false)} />
       ) : null}
-      {curtida.toast || share.feedback ? (
+      {curtida.toast ? (
         <div className={styles.toast} role="status">
-          {curtida.toast ?? share.feedback}
+          {curtida.toast}
         </div>
       ) : null}
     </article>

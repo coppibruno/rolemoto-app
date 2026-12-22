@@ -1,5 +1,6 @@
 import {apelidoExibicao} from "./apelido";
 import {copiarParaStoryPerfil} from "./copiar-foto-story";
+import {fimDoEventoMs} from "./evento-encerrado";
 import {adminStorage} from "./firebase-admin";
 import {filtrarEventosFeed, filtrarLocaisFeed} from "./feed-filtros";
 import {erroDe, log} from "./log";
@@ -76,7 +77,7 @@ export const eventoEstaAoVivo = (evento: Evento, agora = new Date()): boolean =>
   }
   const ms = agora.getTime();
   const abertura = Date.parse(evento.dataHoraAbertura);
-  const fim = Date.parse(evento.dataHoraEncerramento ?? evento.dataHoraAbertura);
+  const fim = fimDoEventoMs(evento);
   if (!Number.isFinite(abertura) || !Number.isFinite(fim)) {
     return false;
   }

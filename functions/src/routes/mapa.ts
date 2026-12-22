@@ -23,6 +23,7 @@ import {
 import {clubesDoUsuario, roleVisivelPara} from "../lib/motoclube";
 import {param} from "../lib/params";
 import {enriquecerParticipantesEventos, enriquecerParticipantesRoles} from "../lib/participantes";
+import {ofertaDoCard, resumoVigente} from "../lib/oferta-local";
 import {leitorDe, aplicarSigiloEventos} from "../lib/sigilo-evento";
 import {
   diaDaSaida,
@@ -38,6 +39,7 @@ import {
   eventoRepository,
   localRepository,
   motoclubeRepository,
+  ofertaLocalRepository,
   roleRepository,
   usuarioEventoRepository,
   usuarioRepository,
@@ -326,7 +328,10 @@ mapaRouter.get("/item/:tipo/:id", async (req: Request, res: Response) => {
       naoEncontrado(res);
       return;
     }
+    // SPEC 091 AP15: selo e faixa da oferta só no card de prévia (o pino não muda).
+    const vigente = ofertaDoCard(await ofertaLocalRepository.listarPorLocal(local.id), new Date());
     res.json({
+      ofertaVigente: vigente ? resumoVigente(vigente) : null,
       tipo: ehRotaBiker(local) ? "rotabiker" : tipo,
       rotaBikerNumero: ehRotaBiker(local) ? local.rotaBikerNumero ?? null : null,
       id: local.id,

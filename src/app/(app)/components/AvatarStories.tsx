@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { VisualizadorFotos } from "@/components/fotos/VisualizadorFotos";
 import { ComposerStory } from "@/app/(app)/stories/components/ComposerStory";
 import { EntradaFotoStory } from "@/app/(app)/stories/components/EntradaFotoStory";
 import { PlayerStories } from "@/app/(app)/components/PlayerStories";
@@ -33,8 +35,17 @@ const AvatarFoto = ({ fotoUrl, tamanho }: Pick<Props, "fotoUrl" | "tamanho">) =>
   </span>
 );
 
+/** Só no cartão do perfil e só com foto: a inicial não é clicável (SPEC 092 AM13). */
+const podeAmpliar = ({ fotoUrl, tamanho }: Pick<Props, "fotoUrl" | "tamanho">) =>
+  tamanho === "cartao" && fotoUrl.trim() !== "";
+
+const FotoAmpliada = ({ fotoUrl, nome, onFechar }: { fotoUrl: string; nome: string; onFechar: () => void }) => (
+  <VisualizadorFotos fotos={[fotoUrl]} indiceInicial={0} rotulo={`Foto de ${nome}`} onFechar={onFechar} />
+);
+
 const AvatarProprio = ({ uid, fotoUrl, nome, tamanho }: Props) => {
-  const anel = useAnelStories(uid, nome);
+  const [ampliada, setAmpliada] = useState(false);
+  const anel = useAnelStories(uid, nome, podeAmpliar({ fotoUrl, tamanho }) ? () => setAmpliada(true) : undefined);
 
   return (
     <span className={styles.wrap}>
@@ -87,17 +98,31 @@ const AvatarProprio = ({ uid, fotoUrl, nome, tamanho }: Props) => {
         inicial={anel.player.inicial}
         onFechar={anel.player.fechar}
       />
+      {ampliada ? <FotoAmpliada fotoUrl={fotoUrl} nome={nome} onFechar={() => setAmpliada(false)} /> : null}
     </span>
   );
 };
 
 /** SPEC 081 — foto simples, mas `?stories=1` (aviso "compartilhou no story") abre o player. */
-const AvatarOutro = ({ uid, fotoUrl, tamanho }: Props) => {
+const AvatarOutro = ({ uid, fotoUrl, nome, tamanho }: Props) => {
   const tem = useTemStories(uid);
   const player = usePlayerDetalhe(tem);
+  const [ampliada, setAmpliada] = useState(false);
   return (
     <>
-      <AvatarFoto fotoUrl={fotoUrl} tamanho={tamanho} />
+      {podeAmpliar({ fotoUrl, tamanho }) ? (
+        <button
+          type="button"
+          className={styles.botao}
+          aria-label={`Ver foto de ${nome}`}
+          onClick={() => setAmpliada(true)}
+        >
+          <AvatarFoto fotoUrl={fotoUrl} tamanho={tamanho} />
+        </button>
+      ) : (
+        <AvatarFoto fotoUrl={fotoUrl} tamanho={tamanho} />
+      )}
+      {ampliada ? <FotoAmpliada fotoUrl={fotoUrl} nome={nome} onFechar={() => setAmpliada(false)} /> : null}
       <PlayerStories
         aberto={player.aberto}
         alvo={{ tipo: "usuario", id: uid }}

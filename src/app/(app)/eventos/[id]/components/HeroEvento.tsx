@@ -6,6 +6,11 @@ import { urlClube } from "@/lib/motoclube";
 import { OPCOES_TIPO } from "@/app/(app)/criar-evento/constants";
 import { labelCountdownEvento } from "@/lib/countdown-evento";
 import { VisualizadorFotos } from "@/components/fotos/VisualizadorFotos";
+import {
+  classeFundoCapa,
+  classeImagemInteira,
+  estiloFundoCapa,
+} from "@/components/capa/capa-inteira";
 import type { EventoDetalhe } from "@/types/evento";
 import type { StoryPublica } from "@/types/story-local";
 import { BotaoPostarStory } from "@/app/(app)/components/BotaoPostarStory";
@@ -18,12 +23,16 @@ type Props = {
   onStoryCriada: (story: StoryPublica) => void;
 };
 
+/** Legado: `moto_point_semanal` virou `moto_point` + série (SPEC 092 AM14). */
+const tipoNormalizado = (tipo: string): string =>
+  tipo === "moto_point_semanal" ? "moto_point" : tipo;
+
 export const HeroEvento = ({
   evento,
   onAbrirStories,
   onStoryCriada,
 }: Props) => {
-  const tipo = OPCOES_TIPO.find((item) => item.valor === evento.tipo);
+  const tipo = OPCOES_TIPO.find((item) => item.valor === tipoNormalizado(evento.tipo));
   const countdown = labelCountdownEvento(
     evento.dataHoraAbertura,
     evento.dataHoraEncerramento,
@@ -39,8 +48,11 @@ export const HeroEvento = ({
       {evento.fotoCapaUrl || evento.storiesAtivas > 0 ? (
         <div
           className={
-            evento.fotoCapaUrl ? styles.heroCapa : styles.heroCapaVazia
+            evento.fotoCapaUrl
+              ? `${styles.heroCapa} ${classeFundoCapa}`
+              : styles.heroCapaVazia
           }
+          style={evento.fotoCapaUrl ? estiloFundoCapa(evento.fotoCapaUrl) : undefined}
         >
           {evento.fotoCapaUrl ? (
             <button
@@ -52,7 +64,7 @@ export const HeroEvento = ({
               <img
                 src={evento.fotoCapaUrl}
                 alt=""
-                className={styles.heroCapaImg}
+                className={`${styles.heroCapaImg} ${classeImagemInteira}`}
               />
             </button>
           ) : null}
@@ -70,7 +82,7 @@ export const HeroEvento = ({
       ) : null}
       <div className={styles.heroCorpo}>
         <p className={styles.kicker}>
-          {tipo?.label ?? evento.tipo}
+          {tipo?.label ?? "Evento"}
           <span className={styles.kickerSep} aria-hidden>
             /
           </span>

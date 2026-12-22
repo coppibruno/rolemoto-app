@@ -47,9 +47,7 @@ export const TelaEventosPassados = () => {
               const selo =
                 item.totalAlbuns > 0
                   ? `${item.totalAlbuns} álbum${item.totalAlbuns > 1 ? "s" : ""}`
-                  : item.fotografoId
-                    ? "Fotógrafo"
-                    : "Sem álbum";
+                  : "Sem álbum";
               return (
                 <li key={item.id}>
                   <Link

@@ -35,7 +35,7 @@ export const BlocoPresencasEvento = ({ evento, onMudou }: Props) => {
       ) : null}
       {evento.cancelada ? (
         <FaixaDataCancelada />
-      ) : (
+      ) : evento.souOrganizador ? null : (
         <>
           <BotaoInscreverEvento
             id={evento.id}

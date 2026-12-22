@@ -3,19 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import { CarrosselFotos } from "@/app/(app)/components/CarrosselFotos";
 import { DURACAO_CORACAO_MS } from "@/app/(app)/inicio/constants";
+import { acaoDoToqueFoto } from "@/app/(app)/inicio/toque-foto";
 import styles from "../post-foto.module.css";
-
-const JANELA_MS = 300;
 
 type Props = {
   fotos: string[];
   legenda: string;
   onCurtirDuplo: () => void;
+  /** `false` (foto de clube para quem é de fora): o toque duplo não curte. */
+  podeCurtir?: boolean;
   /** Imagem do carrossel na tela (vai para o story). */
   onIndice?: (indice: number) => void;
 };
 
-export const FotoComToqueDuplo = ({ fotos, legenda, onCurtirDuplo, onIndice }: Props) => {
+export const FotoComToqueDuplo = ({ fotos, legenda, onCurtirDuplo, podeCurtir = true, onIndice }: Props) => {
   const [flash, setFlash] = useState(false);
   const ultimoRef = useRef(0);
 
@@ -27,14 +28,15 @@ export const FotoComToqueDuplo = ({ fotos, legenda, onCurtirDuplo, onIndice }: P
 
   const aoToque = () => {
     const agora = Date.now();
-    if (agora - ultimoRef.current < JANELA_MS) {
+    const acao = acaoDoToqueFoto({ agora, ultimo: ultimoRef.current, podeCurtir });
+    if (acao === "curtir") {
       ultimoRef.current = 0;
       window.getSelection()?.removeAllRanges();
       setFlash(true);
       onCurtirDuplo();
       return;
     }
-    ultimoRef.current = agora;
+    if (acao === "agendar-abrir") ultimoRef.current = agora;
   };
 
   const coracao = flash ? (

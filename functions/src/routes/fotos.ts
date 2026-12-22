@@ -8,6 +8,7 @@ import {validarQueryGeoOpcional} from "../lib/feed-query";
 import {
   LIMITE_EVENTOS_FOTOS,
   achatarAlbuns,
+  type AlbumFoto,
   deEvento,
   deRole,
   paginarFotos,
@@ -24,6 +25,7 @@ import {
   usuarioRepository,
 } from "../repositories";
 import type {Evento} from "../types/evento";
+import type {Usuario} from "../types/usuario";
 
 /**
  * SPEC 087
@@ -68,6 +70,25 @@ export const albunsVisiveis = async (
   return achatarAlbuns(fontes, origem, q).filter((i) => !bloqueados.has(i.criadoPor));
 };
 
+/** Item da lista de álbuns (aba Fotos e aba Álbuns do perfil do fotógrafo). */
+export const itemFotoJson = (i: AlbumFoto, autor: Usuario | undefined) => ({
+  albumId: i.albumId,
+  url: i.url,
+  createdAt: i.createdAt,
+  evento: {
+    tipo: i.fonte.tipo,
+    id: i.fonte.id,
+    titulo: i.fonte.titulo,
+    capaUrl: i.fonte.capaUrl,
+    dataInicio: i.fonte.dataInicio,
+    cidade: i.fonte.cidade,
+    distanciaKm: i.distanciaKm,
+  },
+  fotografo: autor ?
+    {uid: autor.uid, apelido: apelidoExibicao(autor), fotoUrl: autor.fotoUrl} :
+    null,
+});
+
 fotosRouter.get("/", async (req: Request, res: Response) => {
   try {
     const uid = req.usuario?.uid as string;
@@ -96,26 +117,7 @@ fotosRouter.get("/", async (req: Request, res: Response) => {
     const autorPor = new Map(autores.map((u) => [u.uid, u]));
 
     res.json({
-      itens: pagina.pagina.map((i) => {
-        const autor = autorPor.get(i.criadoPor);
-        return {
-          albumId: i.albumId,
-          url: i.url,
-          createdAt: i.createdAt,
-          evento: {
-            tipo: i.fonte.tipo,
-            id: i.fonte.id,
-            titulo: i.fonte.titulo,
-            capaUrl: i.fonte.capaUrl,
-            dataInicio: i.fonte.dataInicio,
-            cidade: i.fonte.cidade,
-            distanciaKm: i.distanciaKm,
-          },
-          fotografo: autor ?
-            {uid: autor.uid, apelido: apelidoExibicao(autor), fotoUrl: autor.fotoUrl} :
-            null,
-        };
-      }),
+      itens: pagina.pagina.map((i) => itemFotoJson(i, autorPor.get(i.criadoPor))),
       proximoCursor: pagina.proximoCursor,
     });
   } catch (error) {

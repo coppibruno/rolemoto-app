@@ -286,6 +286,7 @@
 .linkReviews {
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   gap: 2px;
   color: var(--primary);
   font-family: "Plus Jakarta Sans", sans-serif;
@@ -574,4 +575,74 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   text-decoration: none;
+}
+
+.notaDono {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 0.5rem;
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.blocoDono {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 0.75rem;
+  background: var(--surface-container);
+}
+
+.blocoDonoTexto {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.botaoDono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--touch-min);
+  padding: 0 16px;
+  border: none;
+  border-radius: 0.5rem;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.botaoDono:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* SPEC 091 AP15 — linha no topo do detalhe quando há oferta no ar. */
+.linhaDesconto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--primary-container) 14%, transparent);
+  color: var(--on-surface);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.linhaDesconto .material-symbols-outlined {
+  font-size: 20px;
+  color: var(--primary-container);
 }

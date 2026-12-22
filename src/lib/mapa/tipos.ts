@@ -1,3 +1,5 @@
+import type { OfertaVigenteResumo } from "@/types/oferta-local";
+
 /** SPEC 082 — contrato do mapa (espelha `functions/src/lib/mapa.ts`). */
 
 /** `rotabiker` = locais marcados como Rota Biker; o filtro "Locais" também os mostra. */
@@ -136,6 +138,8 @@ export type CardLocal = {
   totalAvaliacoes: number;
   aberto24h: boolean;
   horarios: HorarioDiaLocal[];
+  /** SPEC 091 AP15: oferta de parceria no ar agora (só no card de prévia). */
+  ofertaVigente?: OfertaVigenteResumo | null;
 };
 
 export type CardMapa = CardRole | CardEvento | CardLocal;
@@ -155,6 +159,15 @@ export const COR_TIPO: Record<TipoMapa, string> = {
   local: "#3B82F6",
   rotabiker: "#F59E0B",
   servico: "#22C55E",
+};
+
+/** Texto legível sobre `COR_TIPO` (contraste mínimo de 4,5:1). */
+export const COR_TEXTO_TIPO: Record<TipoMapa, string> = {
+  role: "#1a0d00",
+  evento: "#140a2e",
+  local: "#04132e",
+  rotabiker: "#1a0d00",
+  servico: "#04210f",
 };
 
 export const ROTULO_TIPO: Record<TipoMapa, string> = {

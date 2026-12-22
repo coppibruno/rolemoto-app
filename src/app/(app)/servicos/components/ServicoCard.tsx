@@ -8,6 +8,8 @@ import {
   ICONES_CATEGORIA_SERVICO,
   LABELS_CATEGORIA_SERVICO,
 } from "@/lib/categoria-servico";
+import { BotaoCompartilhar } from "@/components/compartilhar/BotaoCompartilhar";
+import { paramsLocal } from "@/lib/compartilhar/params";
 import { formatarHorarioLocal } from "@/lib/horario-local";
 import type { ServicoItem } from "@/types/local";
 import styles from "../../feed/feed.module.css";
@@ -66,7 +68,21 @@ export const ServicoCard = ({ servico }: Props) => {
       <div className={styles.cardCorpo}>
         <p className={styles.cardLocalEndereco}>{servico.endereco}</p>
         {oferta ? <FaixaOferta oferta={oferta} /> : null}
-        <div className={styles.cardDetalheAcao}>
+        <div className={`${styles.cardDetalheAcao} ${styles.linhaAcoesServico}`}>
+          <BotaoCompartilhar
+            params={paramsLocal(
+              {
+                id: servico.id,
+                nome: servico.nome,
+                endereco: servico.endereco,
+                categoria: servico.categoria,
+                aberto24h: servico.aberto24h,
+                horarios: servico.horarios,
+                fotoUrl: servico.fotoFachadaUrl,
+              },
+              true,
+            )}
+          />
           <BotaoAbrirMaps
             ponto={{
               lat: servico.lat,

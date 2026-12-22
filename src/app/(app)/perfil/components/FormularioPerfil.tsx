@@ -43,8 +43,6 @@ export const FormularioPerfil = ({ usuario, onSalvo, onCancelar }: Props) => {
         previewUrl={form.foto.previewUrl}
         erroFoto={form.foto.erro ?? form.erros.foto}
         desabilitado={form.salvando}
-        inputRef={form.foto.inputRef}
-        onAbrirSeletor={form.foto.abrirSeletor}
         onSelecionarFoto={form.foto.aoSelecionarArquivo}
       />
 

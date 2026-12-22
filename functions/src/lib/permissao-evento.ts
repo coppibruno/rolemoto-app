@@ -69,21 +69,35 @@ export const resolverClubeDoEvento = async (
     if (pedido !== null) return {ok: false, status: 403, erro: ERRO_CLUBE_DE_OUTRO};
     return {ok: true, motoclubeId: null};
   }
+  // Grupo não dá permissão de evento: só o líder que também tem `criarEvento` (criar rolê é livre).
+  if (meuClube.tipo === "grupo" && !(await podeCriarEventoSemClube(uid))) {
+    return {ok: false, status: 403, erro: ERRO_SEM_PERMISSAO_EVENTO};
+  }
   if (pedido !== null && pedido !== meuClube.id) {
     return {ok: false, status: 403, erro: ERRO_CLUBE_DE_OUTRO};
+  }
+  // SPEC 092 AM3 (Q13): o líder que também tem `criarEvento` escolhe "sem clube" (evento aberto).
+  if (pedido === null && await podeCriarEventoSemClube(uid)) {
+    return {ok: true, motoclubeId: null};
   }
   return {ok: true, motoclubeId: meuClube.id};
 };
 
-/** Admin, o líder atual do clube do evento, ou o organizador que criou (sem clube). */
+/**
+ * Admin, o líder atual do clube do evento, o organizador que criou (sem clube)
+ * ou o dono do evento (`organizadorId`, SPEC 091 AP6): o dono sempre gerencia o que é dele.
+ */
 export const podeGerenciarEvento = async (
   uid: string,
   motoclubeId: string | null,
   criadorId?: string,
+  organizadorId?: string | null,
 ): Promise<boolean> => {
+  if (organizadorId && organizadorId === uid) return true;
   if (await ehAdmin(uid)) return true;
   if (!motoclubeId) {
-    return criadorId === uid && await podeCriarEventoSemClube(uid);
+    // SPEC 093 AB4: o criador sempre gerencia o evento que criou, mesmo sem a permissão hoje.
+    return Boolean(criadorId) && criadorId === uid;
   }
   const clube = await clubeAtivo(motoclubeId);
   return Boolean(clube && clube.liderId === uid);

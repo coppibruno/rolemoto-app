@@ -2,7 +2,6 @@
 
 import { FotoPerfil } from "./FotoPerfil";
 import styles from "../perfil.module.css";
-import type { RefObject } from "react";
 
 type Props = {
   nome: string;
@@ -10,8 +9,6 @@ type Props = {
   previewUrl: string;
   erroFoto?: string;
   desabilitado?: boolean;
-  inputRef: RefObject<HTMLInputElement | null>;
-  onAbrirSeletor: () => void;
   onSelecionarFoto: (file: File | undefined) => void;
 };
 
@@ -21,8 +18,6 @@ export const CartaoIdentidade = ({
   previewUrl,
   erroFoto,
   desabilitado,
-  inputRef,
-  onAbrirSeletor,
   onSelecionarFoto,
 }: Props) => {
   return (
@@ -33,8 +28,6 @@ export const CartaoIdentidade = ({
         nome={nome}
         erro={erroFoto}
         desabilitado={desabilitado}
-        inputRef={inputRef}
-        onAbrirSeletor={onAbrirSeletor}
         onSelecionar={onSelecionarFoto}
       />
       <h1 className={styles.nomeExibicao}>{nome || "Nome completo"}</h1>

@@ -12,7 +12,7 @@ import { ConsentimentoLocalizacao } from "./ConsentimentoLocalizacao";
 import { CorpoSheet } from "./CorpoSheet";
 import { MiniCardRole } from "./MiniCardRole";
 import { StatusAguardando } from "./StatusAguardando";
-import { COPY_SHEET } from "../constants";
+import { COPY_SHEET, ROTULO_SAIR_DO_ROLE } from "../constants";
 import type { RoleDetalhe } from "@/types/role";
 import type { EstadoSheet } from "../types";
 import styles from "../confirmacao-role.module.css";
@@ -111,7 +111,11 @@ export const SheetConfirmacao = ({
               disabled={ocupado}
               onClick={onAlternarNotificar}
             />
-            <BotaoCancelarPedido disabled={ocupado} onClick={onCancelar} />
+            <BotaoCancelarPedido
+              disabled={ocupado}
+              rotulo={estado === "confirmado" ? ROTULO_SAIR_DO_ROLE : undefined}
+              onClick={onCancelar}
+            />
           </div>
         ) : null}
         <BotaoApagarCatalogo

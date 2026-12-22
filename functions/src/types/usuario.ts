@@ -3,7 +3,7 @@ import type {RoleFixadoResumo} from "./role";
 import type {SeloPublico} from "./selo";
 import type {TipoConta, VinculoPublico} from "./vinculo-mochilinha";
 import type {MotoclubeUsuario} from "./motoclube";
-import type {Organizador, OrganizadorPublico} from "./organizador";
+import type {Organizador, OrganizadorPublico, PedidoOrganizador} from "./organizador";
 
 export type {TipoConta} from "./vinculo-mochilinha";
 
@@ -30,6 +30,8 @@ export interface Usuario {
   sosSirene?: boolean;
   /** SPEC 084 — push de mensagens do marketplace. Ausente = true. */
   marketplaceMensagens?: boolean;
+  /** SPEC 092 AM16 — push de álbum de fotos dos meus eventos. Ausente = true. */
+  fotosEventos?: boolean;
   /** Ranking público (km, países, cidades). Ausente = true. */
   aparecerNosRankings?: boolean;
   /** SPEC 076 — ligado só pelo admin. Libera criar rolê com localização ao vivo. */
@@ -140,7 +142,7 @@ export type UsuarioPrimeiroAcesso = {
   /** SPEC 070 — mochilinha conclui sem moto. */
   tipoConta: TipoConta;
   /** SPEC 080 — só quando `tipoConta = organizador`. */
-  pedidoOrganizador: {empresa: string; instagram: string | null} | null;
+  pedidoOrganizador: PedidoOrganizador | null;
 };
 
 /** Edição autenticada do próprio perfil — moto obrigatória só para piloto. */

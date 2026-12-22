@@ -11,10 +11,10 @@ import {
 } from "../lib/album-evento";
 import {ehFotografo} from "../lib/organizador";
 import {registrarAtividade, removerAtividade} from "../lib/atividade-gancho";
+import {gravarIndiceAlbum, removerIndiceAlbum} from "../lib/album-indice";
 import {erroDe, log} from "../lib/log";
 import {notificarAlbumEvento} from "../lib/notificacoes";
 import {param} from "../lib/params";
-import {exigirAdmin} from "../middleware/exigir-admin";
 import {responderErro} from "../middleware/errors";
 import {
   eventoRepository,
@@ -24,7 +24,6 @@ import {
 import type {AlbumEventoPublico} from "../types/evento";
 
 /**
- * POST|DELETE /eventos/:id/fotografo
  * POST /eventos/:id/albuns
  * DELETE /eventos/:id/albuns/:albumId
  */
@@ -48,74 +47,6 @@ const albumPublico = (album: {
   url: album.url,
   createdAt: album.createdAt,
 });
-
-albumEventoRouter.post(
-  "/:id/fotografo",
-  exigirAdmin,
-  async (req: Request, res: Response) => {
-    try {
-      const token = uidAutenticado(req, res);
-      if (!token) {
-        return;
-      }
-      const usuarioId =
-        req.body && typeof req.body === "object" ?
-          String((req.body as {usuarioId?: unknown}).usuarioId ?? "").trim() :
-          "";
-      if (!usuarioId || usuarioId.length > 128) {
-        res.status(400).json({erro: "informe o piloto"});
-        return;
-      }
-
-      const evento = await eventoRepository.buscarPorId(param(req, "id"));
-      if (!evento) {
-        res.status(404).json({erro: "Evento não encontrado"});
-        return;
-      }
-
-      const piloto = await usuarioRepository.buscarPorId(usuarioId);
-      if (!piloto) {
-        res.status(404).json({erro: "piloto não encontrado"});
-        return;
-      }
-
-      const atualizado = await eventoRepository.definirFotografo(evento.id, usuarioId);
-      if (!atualizado) {
-        res.status(404).json({erro: "Evento não encontrado"});
-        return;
-      }
-
-      log.info("Evento", "Fotógrafo definido", {
-        eventoId: evento.id,
-        fotografoId: usuarioId,
-        adminId: token,
-      });
-      res.json({fotografoId: usuarioId});
-    } catch (error) {
-      responderErro(res, error);
-    }
-  },
-);
-
-albumEventoRouter.delete(
-  "/:id/fotografo",
-  exigirAdmin,
-  async (req: Request, res: Response) => {
-    try {
-      if (!uidAutenticado(req, res)) {
-        return;
-      }
-      const atualizado = await eventoRepository.definirFotografo(param(req, "id"), null);
-      if (!atualizado) {
-        res.status(404).json({erro: "Evento não encontrado"});
-        return;
-      }
-      res.status(204).send();
-    } catch (error) {
-      responderErro(res, error);
-    }
-  },
-);
 
 albumEventoRouter.post("/:id/albuns", async (req: Request, res: Response) => {
   try {
@@ -146,14 +77,13 @@ albumEventoRouter.post("/:id/albuns", async (req: Request, res: Response) => {
     if (
       !podePublicarAlbum({
         uid,
-        fotografoId: evento.fotografoId,
         admin,
         fotografo,
         dataEvento: evento.dataHoraAbertura,
         agora: new Date(),
       })
     ) {
-      const janela = foraDaJanela({uid, fotografoId: evento.fotografoId, admin, fotografo});
+      const janela = foraDaJanela({admin, fotografo});
       res.status(403).json({
         erro: janela ? "evento fora da janela de publicação" : "sem permissão para o álbum",
       });
@@ -178,6 +108,15 @@ albumEventoRouter.post("/:id/albuns", async (req: Request, res: Response) => {
       return;
     }
 
+    await gravarIndiceAlbum({
+      id: resultado.album.id,
+      autorId: uid,
+      tipo: "evento",
+      alvoId: evento.id,
+      url: resultado.album.url,
+      createdAt: resultado.album.createdAt,
+    });
+
     const antes = resultado.evento.albuns.filter((a) => a.id !== resultado.album.id);
     if (primeiroDoAutor(antes, uid)) {
       await registrarAtividade({
@@ -198,7 +137,7 @@ albumEventoRouter.post("/:id/albuns", async (req: Request, res: Response) => {
         .filter((id) => id && id !== uid);
       const body = fraseAlbum(apelidoExibicao(perfil), evento.titulo);
       try {
-        await notificarAlbumEvento(destinatarios, evento.id, body);
+        await notificarAlbumEvento(destinatarios, {tipo: "evento", id: evento.id}, body);
       } catch (error) {
         log.warn("Evento", "Falha ao notificar álbum", {
           eventoId: evento.id,
@@ -243,8 +182,6 @@ albumEventoRouter.delete(
           uid,
           album: albumAlvo,
           admin,
-          fotografoAtivo: ehFotografo(perfil),
-          fotografoId: evento.fotografoId,
         })
       ) {
         res.status(403).json({erro: "sem permissão para o álbum"});
@@ -263,6 +200,8 @@ albumEventoRouter.delete(
         res.status(404).json({erro: "álbum não encontrado"});
         return;
       }
+
+      await removerIndiceAlbum(albumAlvo.id);
 
       if (autorFicouSemAlbum(resultado.evento.albuns, resultado.album.criadoPor)) {
         await removerAtividade("album_evento", [evento.id, resultado.album.criadoPor]);

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChangeEvent, RefObject } from "react";
+import { EscolhaCameraGaleria } from "@/components/fotos/EscolhaCameraGaleria";
 import styles from "../perfil.module.css";
 
 type Props = {
@@ -8,70 +8,41 @@ type Props = {
   nome: string;
   erro?: string;
   desabilitado?: boolean;
-  inputRef: RefObject<HTMLInputElement | null>;
-  onAbrirSeletor: () => void;
   onSelecionar: (file: File | undefined) => void;
 };
 
-export const FotoPerfil = ({
-  previewUrl,
-  nome,
-  erro,
-  desabilitado,
-  inputRef,
-  onAbrirSeletor,
-  onSelecionar,
-}: Props) => {
-  const aoMudar = (e: ChangeEvent<HTMLInputElement>) => {
-    onSelecionar(e.target.files?.[0]);
-    e.target.value = "";
-  };
-
-  return (
-    <div className={styles.fotoBloco}>
-      <div className={styles.avatarAnel}>
-        {previewUrl ? (
-          <img
-            src={previewUrl}
-            alt={nome ? `Foto de ${nome}` : "Foto de perfil"}
-            className={styles.avatarImagem}
-            referrerPolicy="no-referrer"
-          />
-        ) : (
-          <span className={styles.avatarPlaceholder} aria-hidden>
-            <span className="material-symbols-outlined">person</span>
-          </span>
-        )}
-      </div>
-
-      <button
-        type="button"
-        className={styles.botaoCamera}
-        aria-label="Trocar foto de perfil"
-        aria-invalid={Boolean(erro)}
-        aria-describedby={erro ? "foto-erro" : undefined}
-        onClick={onAbrirSeletor}
-        disabled={desabilitado}
-      >
-        <span className={styles.botaoCameraIcone}>
-          <span className="material-symbols-outlined">photo_camera</span>
+/** SPEC 092 AM13 — foto de perfil com dois botões: Câmera (frontal) e Galeria. */
+export const FotoPerfil = ({ previewUrl, nome, erro, desabilitado, onSelecionar }: Props) => (
+  <div className={styles.fotoBloco}>
+    <div className={styles.avatarAnel}>
+      {previewUrl ? (
+        <img
+          src={previewUrl}
+          alt={nome ? `Foto de ${nome}` : "Foto de perfil"}
+          className={styles.avatarImagem}
+          referrerPolicy="no-referrer"
+        />
+      ) : (
+        <span className={styles.avatarPlaceholder} aria-hidden>
+          <span className="material-symbols-outlined">person</span>
         </span>
-      </button>
-
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/jpeg,image/png"
-        className={styles.inputFile}
-        onChange={aoMudar}
-        disabled={desabilitado}
-      />
-
-      {erro ? (
-        <p id="foto-erro" className={styles.erroCampo} role="alert">
-          {erro}
-        </p>
-      ) : null}
+      )}
     </div>
-  );
-};
+
+    <div className={styles.botoesFoto}>
+      <EscolhaCameraGaleria
+        camera="user"
+        compacto
+        rotuloDe="de perfil"
+        desabilitado={desabilitado}
+        onArquivos={(arquivos) => onSelecionar(arquivos[0])}
+      />
+    </div>
+
+    {erro ? (
+      <p id="foto-erro" className={styles.erroCampo} role="alert">
+        {erro}
+      </p>
+    ) : null}
+  </div>
+);

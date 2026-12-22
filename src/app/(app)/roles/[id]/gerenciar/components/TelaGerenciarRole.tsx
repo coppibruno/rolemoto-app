@@ -1,6 +1,6 @@
 "use client";
 
-import type { DadosConvite } from "@/lib/convite";
+import type { DadosCompartilharRole } from "@/lib/compartilhar/params";
 import { useDecisaoPiloto } from "@/app/(app)/aprovacoes/hooks/useDecisaoPiloto";
 import { ToastDecisao } from "@/app/(app)/aprovacoes/components/ToastDecisao";
 import { useGerenciarRole } from "../hooks/useGerenciarRole";
@@ -20,13 +20,14 @@ export const TelaGerenciarRole = ({ roleId }: Props) => {
   const gerenciar = useGerenciarRole(roleId);
   const decisao = useDecisaoPiloto({ onDecidido: gerenciar.aplicarDecisao });
 
-  const convite: DadosConvite | null = gerenciar.detalhe
+  const convite: DadosCompartilharRole | null = gerenciar.detalhe
     ? {
         id: gerenciar.detalhe.id,
         titulo: gerenciar.detalhe.titulo,
         dataHoraSaida: gerenciar.detalhe.dataHoraSaida,
         localSaidaEndereco: gerenciar.detalhe.localSaida.endereco,
         localSaidaNome: gerenciar.detalhe.localSaida.nome,
+        fotoCapaUrl: gerenciar.detalhe.fotoCapaUrl,
       }
     : null;
 
@@ -70,7 +71,12 @@ export const TelaGerenciarRole = ({ roleId }: Props) => {
               saindo={decisao.saindo}
               onDecidir={decisao.decidir}
             />
-            <SecaoConfirmados itens={gerenciar.confirmados} />
+            <SecaoConfirmados
+              roleId={gerenciar.detalhe.id}
+              criadorId={gerenciar.detalhe.criadorId}
+              total={gerenciar.detalhe.participantes.confirmados}
+              itens={gerenciar.confirmados}
+            />
           </>
         ) : null}
       </div>

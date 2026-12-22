@@ -1,11 +1,12 @@
 export type ItemMenuConfig = {
-  href: "/" | "/explorar" | "/marketplace" | "/meus-roles" | "/criar-role" | "/perfil";
+  href: "/" | "/explorar" | "/meus-roles" | "/atalhos" | "/perfil";
   label: string;
-  icone: "home" | "explore" | "sports_score" | "storefront" | "add" | "account_circle";
+  icone: "home" | "explore" | "event" | "apps" | "account_circle";
   ariaLabel: string;
   tipo: "lateral" | "fab";
 };
 
+/** SPEC 093 AB5 — menu fixo para todos: Início · Explorar · Atalhos · Agenda · Perfil. */
 export const ITENS_MENU: readonly [
   ItemMenuConfig,
   ItemMenuConfig,
@@ -28,17 +29,17 @@ export const ITENS_MENU: readonly [
     tipo: "lateral",
   },
   {
-    href: "/criar-role",
-    label: "Incluir",
-    icone: "add",
-    ariaLabel: "Incluir",
+    href: "/atalhos",
+    label: "Atalhos",
+    icone: "apps",
+    ariaLabel: "Atalhos",
     tipo: "fab",
   },
   {
     href: "/meus-roles",
-    label: "Meus Rolês",
-    icone: "sports_score",
-    ariaLabel: "Meus rolês",
+    label: "Agenda",
+    icone: "event",
+    ariaLabel: "Agenda",
     tipo: "lateral",
   },
   {
@@ -49,12 +50,3 @@ export const ITENS_MENU: readonly [
     tipo: "lateral",
   },
 ];
-
-/** Ocupa o lugar de "Meus Rolês" no menu (que passa a abrir pelo Perfil). */
-export const ITEM_MENU_MARKETPLACE: ItemMenuConfig = {
-  href: "/marketplace",
-  label: "Marketplace",
-  icone: "storefront",
-  ariaLabel: "Marketplace de motos e acessórios",
-  tipo: "lateral",
-};

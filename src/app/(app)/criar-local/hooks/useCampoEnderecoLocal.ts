@@ -3,29 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import { DEBOUNCE_BUSCA_MS, ENDERECO_MIN } from "../constants";
 import { geocodeService, type SugestaoEndereco } from "@/lib/geocode";
+import { mensagemErroGps, obterPosicao } from "@/lib/gps/gps";
 import { ERRO_FORA_DO_SUL, pontoEstaNoSul } from "@/lib/regiao-sul";
 
 export type GpsStatus = "idle" | "buscando" | "fixado" | "erro";
 
 const DEBOUNCE_REVERSO_MAPA_MS = 350;
 
-const obterGps = (): Promise<GeolocationPosition> =>
-  new Promise((resolve, reject) => {
-    if (!navigator.geolocation) {
-      reject(new Error("indisponivel"));
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(resolve, reject, {
-      enableHighAccuracy: false,
-      timeout: 10000,
-      maximumAge: 0,
-    });
-  });
+export type PontoInicial = { endereco: string; lat: number; lng: number };
 
-export const useCampoEnderecoLocal = () => {
-  const [endereco, setEndereco] = useState("");
-  const [lat, setLat] = useState<number | null>(null);
-  const [lng, setLng] = useState<number | null>(null);
+/** `inicial` preenche o campo na edição (SPEC 091 AP7). */
+export const useCampoEnderecoLocal = (inicial?: PontoInicial) => {
+  const [endereco, setEndereco] = useState(inicial?.endereco ?? "");
+  const [lat, setLat] = useState<number | null>(inicial?.lat ?? null);
+  const [lng, setLng] = useState<number | null>(inicial?.lng ?? null);
   const [sugestoes, setSugestoes] = useState<SugestaoEndereco[]>([]);
   const [buscando, setBuscando] = useState(false);
   const [resolvendoEndereco, setResolvendoEndereco] = useState(false);
@@ -36,9 +27,9 @@ export const useCampoEnderecoLocal = () => {
   const escolhendoRef = useRef(false);
   const reversoTimerRef = useRef<number | null>(null);
   const reversoSeqRef = useRef(0);
-  const enderecoRef = useRef("");
-  const latRef = useRef<number | null>(null);
-  const lngRef = useRef<number | null>(null);
+  const enderecoRef = useRef(inicial?.endereco ?? "");
+  const latRef = useRef<number | null>(inicial?.lat ?? null);
+  const lngRef = useRef<number | null>(inicial?.lng ?? null);
   const pendenteMapaRef = useRef<{ lat: number; lng: number } | null>(null);
 
   useEffect(() => {
@@ -194,7 +185,7 @@ export const useCampoEnderecoLocal = () => {
     setErroGps(undefined);
     setListaAberta(false);
     try {
-      const pos = await obterGps();
+      const pos = await obterPosicao();
       const novaLat = pos.coords.latitude;
       const novaLng = pos.coords.longitude;
       if (!pontoEstaNoSul(novaLat, novaLng)) {
@@ -214,9 +205,9 @@ export const useCampoEnderecoLocal = () => {
       setSugestoes([]);
       setGpsStatus("fixado");
       setVooId((n) => n + 1);
-    } catch {
+    } catch (erro) {
       setGpsStatus("erro");
-      setErroGps("Autorize a localização ou busque o endereço");
+      setErroGps(mensagemErroGps(erro));
     }
   };
 

@@ -15,6 +15,8 @@ export type DadosImagemEvento = {
   localEndereco: string;
   acesso: AcessoEvento;
   cancelada: boolean;
+  /** Evento restrito (SPEC 094 CP5): a arte e o texto não mostram data nem lugar. */
+  oculto?: boolean;
 };
 
 export type TomChip = "tipo" | "tempo" | "acesso" | "alerta";

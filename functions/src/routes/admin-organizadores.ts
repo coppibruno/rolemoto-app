@@ -8,6 +8,7 @@ import {log} from "../lib/log";
 import {param} from "../lib/params";
 import {ehStatusOrganizador, validarDecisaoAdmin} from "../lib/organizador";
 import {avisarDecisaoOrganizador} from "../lib/organizador-servico";
+import {soltarItensDoUsuario} from "../lib/pedido-dono-servico";
 import {usuarioRepository} from "../repositories";
 import type {Organizador} from "../types/organizador";
 import type {Usuario} from "../types/usuario";
@@ -97,8 +98,10 @@ adminOrganizadoresRouter.put("/:uid", async (req: Request, res: Response) => {
     const d = v.valor;
     const antes = atual.organizador;
     const mudouStatus = antes.status !== d.status;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const {pedePermissoes: _pedido, ...restoAntes} = antes;
     const proximo: Organizador = {
-      ...antes,
+      ...restoAntes,
       status: d.status,
       empresa: d.empresa,
       instagram: d.instagram,
@@ -115,8 +118,23 @@ adminOrganizadoresRouter.put("/:uid", async (req: Request, res: Response) => {
     if (aoVivo !== null && aoVivo !== (atual.verificadoLocalizacaoAoVivo === true)) {
       await usuarioRepository.definirVerificadoLocalizacao(alvo, aoVivo, adminUid);
     }
-    if (mudouStatus) {
-      await avisarDecisaoOrganizador(alvo, proximo, adminUid);
+    // Só o que passou a valer agora (AP4): aprovação nova ou permissão a mais.
+    const liberadas = antes.status === "aprovado" ?
+      proximo.permissoes.filter((p) => !antes.permissoes.includes(p)) :
+      proximo.permissoes;
+    // AP6 item 7: perdeu a permissão, o item que era dele volta a ficar sem dono.
+    const perdidas = antes.status === "aprovado" ?
+      antes.permissoes.filter((p) => !proximo.permissoes.includes(p)) :
+      [];
+    if (perdidas.length > 0) {
+      await soltarItensDoUsuario(alvo, {
+        locais: perdidas.includes("criarLocal"),
+        servicos: perdidas.includes("criarServico"),
+        eventos: perdidas.includes("criarEvento"),
+      });
+    }
+    if (mudouStatus || liberadas.length > 0) {
+      await avisarDecisaoOrganizador(alvo, proximo, adminUid, liberadas);
     }
     log.info("Organizador", "Decisão do admin", {
       adminUid,

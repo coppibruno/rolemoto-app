@@ -110,6 +110,8 @@ export type MeuEventoGaragemItem = {
   totalAvaliacoes: number;
   /** Há link de álbum publicado (SPEC 065). Docs antigos / API antiga = false. */
   temAlbum?: boolean;
+  /** Ausente em resposta antiga = grátis. `ingresso` ganha selo próprio na Agenda (AP9). */
+  acesso?: "gratis" | "ingresso";
 };
 
 export type MeusEventosGaragemPayload = {

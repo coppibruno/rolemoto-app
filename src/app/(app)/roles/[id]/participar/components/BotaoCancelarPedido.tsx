@@ -4,20 +4,22 @@ import styles from "../confirmacao-role.module.css";
 
 type Props = {
   disabled?: boolean;
+  /** "Sair do rolê" quando a pessoa já está dentro (rolê aberto). */
+  rotulo?: string;
   onClick: () => void;
 };
 
-export const BotaoCancelarPedido = ({ disabled, onClick }: Props) => {
+export const BotaoCancelarPedido = ({ disabled, rotulo = "Cancelar Pedido", onClick }: Props) => {
   return (
     <button
       type="button"
       className={`${styles.botaoSecundario} ${styles.botaoCancelar}`}
       onClick={onClick}
       disabled={disabled}
-      aria-label="Cancelar pedido de participação"
+      aria-label={rotulo}
     >
       <span className="material-symbols-outlined">close</span>
-      <span className={styles.labelSecundario}>Cancelar Pedido</span>
+      <span className={styles.labelSecundario}>{rotulo}</span>
     </button>
   );
 };

@@ -5,6 +5,7 @@ import {
   janelaCurtaOferta,
   janelaLongaOferta,
   lerValorOferta,
+  validarFormOferta,
 } from "./oferta-local";
 
 const janela = (patch: Record<string, unknown> = {}) => ({
@@ -71,5 +72,23 @@ describe("campoDoErroOferta", () => {
     expect(campoDoErroOferta("Dia inválido")).toBe("dias");
     expect(campoDoErroOferta("O fim precisa ser depois do início")).toBe("faixa");
     expect(campoDoErroOferta("Este local já tem 5 ofertas")).toBe("geral");
+  });
+});
+
+describe("validarFormOferta", () => {
+  const ok = { tipo: "preco" as const, titulo: "Combo", valor: "32", codigo: "MOTO10", regra: "Na compra" };
+  it("form completo não tem erro", () => {
+    expect(validarFormOferta(ok)).toEqual({});
+  });
+  it("marca cada campo obrigatório vazio", () => {
+    const e = validarFormOferta({ tipo: "preco", titulo: " ", valor: "", codigo: "AB", regra: "" });
+    expect(e.titulo).toBe("Informe o nome da oferta");
+    expect(e.valor).toBe("Informe o valor");
+    expect(e.codigo).toBeDefined();
+    expect(e.regra).toBe("A regra é obrigatória");
+  });
+  it("brinde não exige valor; regra longa dá erro de limite", () => {
+    expect(validarFormOferta({ ...ok, tipo: "brinde", valor: "" }).valor).toBeUndefined();
+    expect(validarFormOferta({ ...ok, regra: "x".repeat(281) }).regra).toBe("A regra pode ter até 280 caracteres");
   });
 });

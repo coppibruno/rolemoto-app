@@ -5,7 +5,9 @@ import {
   podeRemoverAlbum,
   primeiroDoAutor,
   ultimoAlbumEmDe,
+  chaveAvisoAlbum,
   deveNotificarAlbum,
+  entregaDoAlbum,
   fraseAlbum,
   podePublicarAlbum,
   TETO_ALBUNS_EVENTO,
@@ -26,11 +28,18 @@ describe("AF1 — álbum do fotógrafo", () => {
     expect(validarUrlAlbum(null).ok).toBe(false);
   });
 
-  it("notifica só na primeira publicação", () => {
-    expect(deveNotificarAlbum(0, false)).toBe(true);
-    expect(deveNotificarAlbum(1, false)).toBe(false);
-    expect(deveNotificarAlbum(0, true)).toBe(false);
-    expect(deveNotificarAlbum(2, true)).toBe(false);
+  it("notifica a cada novo autor, não só no primeiro álbum do evento (AM16)", () => {
+    expect(deveNotificarAlbum([], "ana")).toBe(true);
+    expect(deveNotificarAlbum([{criadoPor: "bia"}], "ana")).toBe(true);
+    expect(deveNotificarAlbum([{criadoPor: "ana"}], "ana")).toBe(false);
+    expect(deveNotificarAlbum([{criadoPor: "bia"}, {criadoPor: "ana"}], "ana")).toBe(false);
+  });
+
+  it("push de álbum: 1 por evento, pessoa e dia; preferência desligada vai só à caixa (AM16)", () => {
+    expect(entregaDoAlbum({preferenciaLigada: true, primeiroPushDoDia: true})).toBe("push");
+    expect(entregaDoAlbum({preferenciaLigada: true, primeiroPushDoDia: false})).toBe("inbox");
+    expect(entregaDoAlbum({preferenciaLigada: false, primeiroPushDoDia: true})).toBe("inbox");
+    expect(chaveAvisoAlbum("u1", "2026-12-19")).toBe("albumpush_u1_2026-12-19");
   });
 
   it("monta a frase e a permissão", () => {
@@ -43,7 +52,7 @@ describe("AF1 — álbum do fotógrafo", () => {
 const AGORA = new Date("2026-12-15T12:00:00Z");
 const diasAtras = (n: number) => new Date(AGORA.getTime() - n * 86400000).toISOString();
 const base = {
-  uid: "ana", fotografoId: null as string | null, admin: false, fotografo: false,
+  uid: "ana", admin: false, fotografo: false,
   dataEvento: diasAtras(1), agora: AGORA,
 };
 
@@ -58,24 +67,17 @@ describe("FT1 — permissão de fotógrafo", () => {
   it("admin publica em evento de 1 ano atrás", () => {
     expect(podePublicarAlbum({...base, admin: true, dataEvento: diasAtras(365)})).toBe(true);
   });
-  it("fotografoId publica fora da janela", () => {
-    expect(
-      podePublicarAlbum({...base, fotografoId: "ana", dataEvento: diasAtras(300)}),
-    ).toBe(true);
-  });
   it("sem a permissão (ou pendente) não publica", () => {
     expect(podePublicarAlbum({...base, fotografo: false})).toBe(false);
     expect(ehFotografo({organizador: {status: "pendente", permissoes: ["fotografo"]}} as never)).toBe(false);
     expect(ehFotografo({organizador: {status: "aprovado", permissoes: ["fotografo"]}} as never)).toBe(true);
     expect(ehFotografo({organizador: {status: "aprovado", permissoes: []}} as never)).toBe(false);
   });
-  it("remoção: autor sem permissão não remove; admin remove; fotografoId de outro não", () => {
+  it("remoção: só o autor do registro e o admin (tenha o autor o papel ou não)", () => {
     const album = {criadoPor: "ana"};
-    const r = {uid: "ana", album, admin: false, fotografoAtivo: false, fotografoId: null};
-    expect(podeRemoverAlbum(r)).toBe(false);
-    expect(podeRemoverAlbum({...r, fotografoAtivo: true})).toBe(true);
-    expect(podeRemoverAlbum({...r, uid: "bia", fotografoAtivo: true})).toBe(false);
-    expect(podeRemoverAlbum({...r, uid: "bia", fotografoId: "bia"})).toBe(false);
+    const r = {uid: "ana", album, admin: false};
+    expect(podeRemoverAlbum(r)).toBe(true);
+    expect(podeRemoverAlbum({...r, uid: "bia"})).toBe(false);
     expect(podeRemoverAlbum({...r, uid: "adm", admin: true})).toBe(true);
   });
   it("autor e último álbum", () => {

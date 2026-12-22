@@ -59,8 +59,11 @@ export interface EventoRepository {
     agoraIso: string,
     limite: number,
   ): Promise<Evento[]>;
-  /** Define ou zera o fotógrafo. Álbuns permanecem. */
-  definirFotografo(id: string, fotografoId: string | null): Promise<Evento | null>;
+  /** SPEC 091 AP6: define ou solta o dono do evento (`organizadorId`). */
+  definirOrganizador(id: string, organizadorId: string | null): Promise<Evento | null>;
+  listarPorOrganizador(organizadorId: string): Promise<Evento[]>;
+  /** SPEC 091 AP12: eventos criados pela pessoa (índice em `criadorId`). */
+  listarPorCriador(criadorId: string): Promise<Evento[]>;
   adicionarAlbum(
     id: string,
     url: string,

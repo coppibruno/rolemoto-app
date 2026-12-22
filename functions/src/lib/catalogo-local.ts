@@ -5,6 +5,7 @@ import {ofertaDoCard, resumoVigente} from "./oferta-local";
 import {detalheStoriesLocal} from "./story-local";
 import {
   ofertaLocalRepository,
+  pedidoDonoRepository,
   usuarioLocalCheckinRepository,
   usuarioLocalFavoritoRepository,
   usuarioLocalFeedbackRepository,
@@ -47,7 +48,7 @@ export const marcarAvaliadosEFavoritos = async <T extends {id: string}>(
 export const camposDonoDetalhe = async (uid: string, donoId: string | null) => {
   const souDono = donoId === uid;
   const [perfil, dono] = await Promise.all([
-    souDono ? null : usuarioRepository.buscarPorId(uid),
+    usuarioRepository.buscarPorId(uid),
     donoId ? usuarioRepository.buscarPorId(donoId) : null,
   ]);
   if (perfil?.admin !== true) {
@@ -80,7 +81,10 @@ export const montarDetalheCatalogo = async (
   local: Local,
   donoId: string | null,
 ) => {
-  const [feedback, favorito, jaPassou, stories, ofertas, camposDono] = await Promise.all([
+  const tipoPedido = local.tipo === "servico" ? "servico" : "local";
+  const [
+    feedback, favorito, jaPassou, stories, ofertas, camposDono, pedidoDono, pedidoEndereco,
+  ] = await Promise.all([
     usuarioLocalFeedbackRepository.buscarPorUsuarioELocal(uid, local.id),
     usuarioLocalFavoritoRepository.buscarPorUsuarioELocal(uid, local.id),
     checkinProprio(uid, local),
@@ -90,6 +94,8 @@ export const montarDetalheCatalogo = async (
     }),
     ofertaLocalRepository.listarPorLocal(local.id),
     camposDonoDetalhe(uid, donoId),
+    donoId ? null : pedidoDonoRepository.buscarPendente(uid, tipoPedido, local.id),
+    donoId === uid ? pedidoDonoRepository.buscarPendente(uid, "endereco", local.id) : null,
   ]);
   const vigente = ofertaDoCard(ofertas, new Date());
   return {
@@ -100,6 +106,10 @@ export const montarDetalheCatalogo = async (
     storiesAtivas: stories.storiesAtivas,
     eventoAoVivo: stories.eventoAoVivo,
     ofertaVigente: vigente ? resumoVigente(vigente) : null,
+    // SPEC 091 AP6: "É o meu negócio" só aparece sem dono.
+    semDono: donoId === null,
+    pedidoDonoPendente: pedidoDono !== null,
+    pedidoEnderecoPendente: pedidoEndereco !== null,
     ...camposDono,
   };
 };

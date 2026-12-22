@@ -24,6 +24,12 @@ import { telemetriaBuffer } from "./telemetria-buffer";
 import { gerarTracado } from "./tracado";
 import { publicarEstadoGravacao } from "./estado-gravacao";
 import {
+  CHAVE_DONO_GRAVACAO,
+  CHAVE_RESUMO_BASE,
+  CHAVE_SESSAO_BASE,
+  chaveDaConta,
+} from "./chaves-gravacao";
+import {
   LEMBRETE_PAUSA_MS,
   LIMITE_GRAVACAO_MS,
   concatenarTracados,
@@ -48,8 +54,6 @@ import {
   type TelemetriaGpsAdapter,
 } from "./telemetria-gps.adapter";
 
-const KEY_SESSAO = "rolemoto.telemetria.sessao";
-const KEY_RESUMO = "rolemoto.telemetria.resumo";
 const HEADER_SESSAO = "X-Rolemoto-Sessao-Token";
 const TIMEOUT_SESSAO_MS = 5_000;
 
@@ -89,6 +93,8 @@ const RETENTAR_CATALOGO_MS = 60_000;
 const TIMEOUT_CATALOGO_STOP_MS = 5_000;
 
 let memoria: SessaoPersistida | null = null;
+/** Conta dona da `memoria`: outra conta nunca reaproveita a sessão em cache. */
+let memoriaUid: string | null = null;
 /**
  * O catálogo baixado no play pode falhar com sinal ruim (serra) e o trecho
  * criado depois do último download some do passeio. Até dar certo, cada ponto
@@ -176,27 +182,70 @@ const publicarEstado = (s: SessaoPersistida | null) =>
       : null,
   );
 
+/**
+ * SPEC 091 AP1: a gravação guardada é de quem a iniciou. Com a conta ainda não
+ * restaurada (parada pela notificação com o app morto) vale o dono gravado.
+ */
+const uidDaGravacao = async (): Promise<string | null> => {
+  const uid = auth.currentUser?.uid;
+  if (uid) return uid;
+  try {
+    const { value } = await Preferences.get({ key: CHAVE_DONO_GRAVACAO });
+    return value || null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Gravação da versão antiga (chave sem uid): fica para a primeira conta que
+ * abrir depois da atualização, uma vez, e a chave antiga some.
+ */
+const adotarChaveAntiga = async (base: string, uid: string | null) => {
+  if (!uid) return;
+  const { value } = await Preferences.get({ key: base });
+  if (!value) return;
+  const destino = chaveDaConta(base, uid);
+  const { value: existente } = await Preferences.get({ key: destino });
+  if (!existente) await Preferences.set({ key: destino, value });
+  await Preferences.remove({ key: base });
+};
+
 const lerSessao = async (): Promise<SessaoPersistida | null> => {
-  if (memoria) return memoria;
-  const { value } = await Preferences.get({ key: KEY_SESSAO });
+  const uid = await uidDaGravacao();
+  if (memoria && memoriaUid === uid) return memoria;
+  memoria = null;
+  await adotarChaveAntiga(CHAVE_SESSAO_BASE, uid);
+  const { value } = await Preferences.get({
+    key: chaveDaConta(CHAVE_SESSAO_BASE, uid),
+  });
   if (!value) return null;
   const bruto = JSON.parse(value) as SessaoPersistida;
   // Sessão gravada antes da SPEC 088 não tem os campos de pausa.
   memoria = { ...bruto, ...lerEstadoPausa(bruto) };
+  memoriaUid = uid;
   return memoria;
 };
 
 const gravarSessao = async (sessao: SessaoPersistida | null) => {
+  const uid = await uidDaGravacao();
   memoria = sessao;
+  memoriaUid = uid;
+  const chave = chaveDaConta(CHAVE_SESSAO_BASE, uid);
   if (!sessao) {
-    await Preferences.remove({ key: KEY_SESSAO });
+    await Preferences.remove({ key: chave });
     return;
   }
-  await Preferences.set({ key: KEY_SESSAO, value: JSON.stringify(sessao) });
+  if (uid) await Preferences.set({ key: CHAVE_DONO_GRAVACAO, value: uid });
+  await Preferences.set({ key: chave, value: JSON.stringify(sessao) });
 };
 
 const lerResumo = async (): Promise<ResumoTelemetriaPendente | null> => {
-  const { value } = await Preferences.get({ key: KEY_RESUMO });
+  const uid = await uidDaGravacao();
+  await adotarChaveAntiga(CHAVE_RESUMO_BASE, uid);
+  const { value } = await Preferences.get({
+    key: chaveDaConta(CHAVE_RESUMO_BASE, uid),
+  });
   if (!value) return null;
   const bruto = JSON.parse(value) as ResumoTelemetriaPendente & {
     roleId?: string;
@@ -212,11 +261,12 @@ const lerResumo = async (): Promise<ResumoTelemetriaPendente | null> => {
 };
 
 const gravarResumo = async (resumo: ResumoTelemetriaPendente | null) => {
+  const chave = chaveDaConta(CHAVE_RESUMO_BASE, await uidDaGravacao());
   if (!resumo) {
-    await Preferences.remove({ key: KEY_RESUMO });
+    await Preferences.remove({ key: chave });
     return;
   }
-  await Preferences.set({ key: KEY_RESUMO, value: JSON.stringify(resumo) });
+  await Preferences.set({ key: chave, value: JSON.stringify(resumo) });
 };
 
 /** Revisão/edição do mesmo passeio mantém o marcador da SPEC 074. */
@@ -472,24 +522,35 @@ const pedirPermissao = async (
   return ok(await lerPermissoes());
 };
 
-const exigirBackground = async () => {
+/**
+ * SPEC 091 AP1: gravar com a tela ligada só pede localização "durante o uso"
+ * (e notificação, que mantém o serviço vivo). O "o tempo todo" é opcional.
+ */
+const exigirBasico = async () => {
   // Já liberado nos ajustes: não chama o pedido nativo (é ele que pode travar).
   const atual = await lerPermissoes();
-  if (localizacaoOk(atual) && backgroundOkStatus(atual) && notificacaoOk(atual)) return;
+  if (localizacaoOk(atual) && notificacaoOk(atual)) return;
 
   if (!localizacaoOk(atual) && !(await pedirPermissao("location", localizacaoOk))) {
     throw new TelemetriaGpsErro("permissao_background", MSG_LOCALIZACAO);
-  }
-  if (
-    !backgroundOkStatus(atual) &&
-    !(await pedirPermissao("backgroundLocation", backgroundOkStatus))
-  ) {
-    throw new TelemetriaGpsErro("permissao_background", MSG_BACKGROUND);
   }
   if (!notificacaoOk(atual) && !(await pedirPermissao("notification", notificacaoOk))) {
     throw new TelemetriaGpsErro("permissao_background", MSG_NOTIFICACAO);
   }
 };
+
+/** Comboio com a tela apagada: aqui o "o tempo todo" é obrigatório. */
+const exigirBackground = async () => {
+  await exigirBasico();
+  const atual = await lerPermissoes();
+  if (backgroundOkStatus(atual)) return;
+  if (!(await pedirPermissao("backgroundLocation", backgroundOkStatus))) {
+    throw new TelemetriaGpsErro("permissao_background", MSG_BACKGROUND);
+  }
+};
+
+const segundoPlanoLiberado = async (): Promise<boolean> =>
+  backgroundOkStatus(await lerPermissoes());
 
 const pontoDe = (
   coord: { lat: number; lng: number } | null,
@@ -895,6 +956,18 @@ export const nativeAdapter: TelemetriaGpsAdapter = {
 
   exigirPermissoes: exigirBackground,
 
+  segundoPlanoLiberado,
+
+  /** Pede o "o tempo todo". No Android abre os ajustes do app; devolve se foi liberado. */
+  pedirSegundoPlano: async () => {
+    try {
+      await exigirBackground();
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
   pedirPermissoes: async () => {
     try {
       await exigirBackground();
@@ -963,7 +1036,7 @@ export const nativeAdapter: TelemetriaGpsAdapter = {
       );
     }
 
-    await exigirBackground();
+    await exigirBasico();
     limparPontosCallback();
     iniciarRenovacaoCatalogo();
 
@@ -1040,7 +1113,7 @@ export const nativeAdapter: TelemetriaGpsAdapter = {
     if (sessao.pausadoEm === null) return paraSessao(sessao);
 
     // Q16: permissão revogada na pausa → o mesmo aviso do play.
-    await exigirBackground();
+    await exigirBasico();
     iniciarRenovacaoCatalogo();
     const agora = Date.now();
     const retomada: SessaoPersistida = {

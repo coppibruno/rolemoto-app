@@ -3,7 +3,8 @@ import type {Server} from "node:http";
 import express from "express";
 import type {NextFunction, Request, Response} from "express";
 import {afterAll, beforeAll, beforeEach, describe, expect, it, vi} from "vitest";
-import type {OfertaLocal, OfertaLocalDados} from "../types/oferta-local";
+import {situacaoUso} from "../lib/limite-uso-oferta";
+import type {LimiteUsoOferta, OfertaLocal, OfertaLocalDados} from "../types/oferta-local";
 
 type LocalMem = {id: string; nome: string; lat: number; lng: number; donoId: string | null};
 type UsuarioMem = {nome: string; apelido: string; moto: string; admin: boolean};
@@ -13,6 +14,7 @@ const banco = vi.hoisted(() => ({
   usuarios: new Map<string, UsuarioMem>(),
   ofertas: new Map<string, OfertaLocal>(),
   cupons: new Map<string, {localId: string; createdAt: number}>(),
+  usos: new Map<string, {uid: string; ofertaId: string; localId: string; createdAt: string}>(),
   checkins: [] as Array<{localId: string; createdAt: number}>,
   seq: 0,
   tick: 0,
@@ -121,6 +123,7 @@ vi.mock("../repositories", () => {
 
   return {
     localRepository: {
+      buscarPlano: async () => null,
       listar: async () => [...banco.locais.values()].map(toLocal),
       buscarPorId: async (id: string) =>
         banco.locais.has(id) ? toLocal(banco.locais.get(id) as LocalMem) : null,
@@ -137,6 +140,8 @@ vi.mock("../repositories", () => {
           .map((l) => ({id: l.id, nome: l.nome}))
           .sort((a, b) => a.nome.localeCompare(b.nome)),
     },
+    pedidoDonoRepository: {buscarPendente: async () => null},
+    bloqueioRepository: {setDoPar: async () => new Set<string>()},
     ofertaLocalRepository: {
       listarPorLocal: async (localId: string) =>
         doLocal(localId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
@@ -195,8 +200,37 @@ vi.mock("../repositories", () => {
         [...banco.cupons.values()].filter((c) =>
           c.localId === localId && c.createdAt >= desde.getTime(),
         ).length,
+      listarPorLocalDesde: async () => [],
+      listarUsosPorLocalDesde: async () => [],
+      contarUsosPorLocalDesde: async (localId: string, desde: Date) =>
+        [...banco.usos.values()].filter((u) =>
+          u.localId === localId && Date.parse(u.createdAt) >= desde.getTime(),
+        ).length,
+      abertoNosDias: async (uid: string, ofertaId: string, ymds: string[]) =>
+        ymds.some((ymd) => banco.cupons.has(`${uid}_${ofertaId}_${ymd}`)),
+      listarUsosDaOferta: async (uid: string, ofertaId: string) =>
+        [...banco.usos.values()].filter((u) => u.uid === uid && u.ofertaId === ofertaId).map((u) => u.createdAt),
+      registrarUso: async (
+        d: {usuarioId: string; ofertaId: string; localId: string},
+        o: {chave: string; limite: LimiteUsoOferta | null; agora: Date},
+      ) => {
+        const usos = [...banco.usos.values()]
+          .filter((u) => u.uid === d.usuarioId && u.ofertaId === d.ofertaId).map((u) => u.createdAt);
+        const id = `${d.usuarioId}_${d.ofertaId}_${o.chave}`;
+        const antes = banco.usos.get(id);
+        if (antes) return {tipo: "registrado", usadoEm: antes.createdAt, usos};
+        if (situacaoUso(o.limite, usos, o.agora).esgotado) return {tipo: "limite", usos};
+        const createdAt = o.agora.toISOString();
+        banco.usos.set(id, {uid: d.usuarioId, ofertaId: d.ofertaId, localId: d.localId, createdAt});
+        return {tipo: "registrado", usadoEm: createdAt, usos: [...usos, createdAt]};
+      },
+    },
+    contadorDiarioRepository: {
+      registrar: async () => true,
+      listar: async () => [],
     },
     usuarioLocalCheckinRepository: {
+      listarDatasPorLocalDesde: async () => [],
       contarPorLocalDesde: async (localId: string, desde: Date) =>
         banco.checkins.filter((c) => c.localId === localId && c.createdAt >= desde.getTime())
           .length,
@@ -210,8 +244,10 @@ vi.mock("../repositories", () => {
     usuarioLocalFeedbackRepository: {
       buscarPorIds: async () => [],
       buscarPorUsuarioELocal: async () => null,
+      listarPorLocal: async () => [],
     },
     usuarioLocalFavoritoRepository: {
+      listarUsuarioIdsPorLocal: async () => [],
       listarLocalIdsPorUsuario: async () => [],
       buscarPorUsuarioELocal: async () => null,
     },
@@ -255,6 +291,7 @@ beforeEach(() => {
   banco.usuarios.clear();
   banco.ofertas.clear();
   banco.cupons.clear();
+  banco.usos.clear();
   banco.checkins = [];
   banco.seq = 0;
   banco.tick = 0;
@@ -562,5 +599,53 @@ describe("VP5 — cupom e balcão", () => {
     expect((r.json.ofertas as Json[])[0].codigo).toBe("MOTO10");
     expect((await chamar("GET", "/locais/posto/balcao", "rafa")).status).toBe(403);
     expect((await chamar("GET", "/locais/posto/balcao", "admin")).status).toBe(200);
+  });
+});
+
+describe("Já usei — uso confirmado no caixa", () => {
+  const cupom = (id: unknown, uid = "rafa") => chamar("POST", `/locais/posto/ofertas/${id}/cupom`, uid);
+  const usar = (id: unknown, chave: string, uid = "rafa") =>
+    chamar("POST", `/locais/posto/ofertas/${id}/cupom/uso`, uid, {chave});
+
+  it("só confirma cupom que foi aberto", async () => {
+    const {json} = await criar();
+    expect((await usar(json.id, "toque-0001")).status).toBe(409);
+    await cupom(json.id);
+    expect((await usar(json.id, "toque-0001")).status).toBe(200);
+  });
+
+  it("repetir o mesmo toque não conta em dobro", async () => {
+    const {json} = await criar();
+    await cupom(json.id);
+    await usar(json.id, "toque-0001");
+    await usar(json.id, "toque-0001");
+    expect((await chamar("GET", "/locais/posto/balcao", "dono")).json.semana)
+      .toEqual({cuponsAbertos: 1, cuponsUsados: 1, checkins: 0});
+  });
+
+  it("1x por semana: esconde o código, recusa o segundo uso e volta na segunda", async () => {
+    const {json} = await criar({limiteUso: {vezes: 1, periodo: "semana"}});
+    expect(json.limiteUso).toEqual({vezes: 1, periodo: "semana"});
+    await cupom(json.id);
+    expect((await usar(json.id, "toque-0001")).json.uso).toMatchObject({esgotado: true, liberaEm: "2026-11-16T03:00:00.000Z"});
+    expect((await usar(json.id, "toque-0002")).status).toBe(409);
+    expect((await cupom(json.id)).json).toMatchObject({codigo: null, uso: {esgotado: true}});
+    expect((await cupom(json.id, "admin")).json.codigo).toBe("MOTO10");
+    vi.setSystemTime(new Date("2026-11-16T10:00:00-03:00"));
+    expect((await cupom(json.id)).json.codigo).toBe("MOTO10");
+  });
+
+  it("sem limite usa quantas vezes quiser", async () => {
+    const {json} = await criar();
+    await cupom(json.id);
+    expect((await usar(json.id, "toque-0001")).status).toBe(200);
+    expect((await usar(json.id, "toque-0002")).status).toBe(200);
+  });
+
+  it("recusa limite inválido e chave inválida", async () => {
+    expect((await criar({limiteUso: {vezes: 0, periodo: "mes"}})).status).toBe(400);
+    const {json} = await criar();
+    await cupom(json.id);
+    expect((await usar(json.id, "x")).status).toBe(400);
   });
 });

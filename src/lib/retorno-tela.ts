@@ -1,5 +1,7 @@
 const CHAVE_ROLAGEM = "rolemoto.retorno.rolagem";
 const CHAVE_ESTADO = "rolemoto.retorno.estado";
+/** Mesma chave de `STORAGE_ABA` (aba do Explorar); fica aqui para não importar a tela. */
+const CHAVE_ABA_EXPLORAR = "rolemoto.feed.aba";
 
 type MapaRolagem = Record<string, number>;
 type MapaEstado = Record<string, unknown>;
@@ -180,4 +182,23 @@ export const iniciarReposicao = (alvo: number) => {
 export const cancelarReposicao = () => {
   reposicaoPendente = false;
   window.cancelAnimationFrame(quadro);
+};
+
+/**
+ * Troca de conta: esquece a rolagem e o estado guardados da conta anterior,
+ * e a aba do Explorar (SPEC 091 AP11, B13).
+ */
+export const limparRetornoTela = () => {
+  rolagem = {};
+  estados = {};
+  hidratado = true;
+  listas.clear();
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.removeItem(CHAVE_ROLAGEM);
+    sessionStorage.removeItem(CHAVE_ESTADO);
+    sessionStorage.removeItem(CHAVE_ABA_EXPLORAR);
+  } catch {
+    /* sessionStorage indisponível */
+  }
 };

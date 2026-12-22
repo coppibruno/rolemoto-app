@@ -17,7 +17,7 @@ export const ERRO_ARQUIVO_GARAGEM = "Não foi possível remover";
 
 export const VAZIO_GRAVADOS = {
   titulo: "Nenhum passeio gravado",
-  corpo: "Toque no + e escolha Gravar meu rolê para registrar um trajeto com GPS.",
+  corpo: "Toque em Atalhos e escolha Gravar meu rolê para registrar um trajeto com GPS.",
 } as const;
 
 export const confirmaRemoverDaLista = (titulo: string): string =>
@@ -76,8 +76,8 @@ export const PILLS_AVALIACAO: {
 
 export const VAZIOS: Record<AbaMeusRoles | "tune", { titulo: string; corpo: string }> = {
   proximos: {
-    titulo: "Nenhum comboio na garagem",
-    corpo: "Peça vaga num rolê do feed ou toque no + para organizar o seu.",
+    titulo: "Você ainda não tem rolês marcados",
+    corpo: "Peça vaga num rolê do Explorar ou toque em Atalhos para organizar o seu.",
   },
   confirmados: {
     titulo: "Nenhuma vaga assegurada",
@@ -164,13 +164,6 @@ export const OPCOES_PAPEL: { id: PapelMeuRole | "todos"; label: string }[] = [
   { id: "participante", label: "Participante" },
   { id: "organizador", label: "Organizador" },
 ];
-
-export const LABELS_TELEMETRIA = {
-  rolesFeitos: "Rolês feitos",
-  eventosParticipados: "Eventos",
-  locaisFavoritos: "Locais favoritos",
-  gravados: "Gravados",
-} as const;
 
 export const hrefMeuRole = (item: MeuRoleItem): string => {
   // SPEC 071 — durante a janela ao vivo, líder e confirmados abrem a central.

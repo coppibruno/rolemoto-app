@@ -1,5 +1,5 @@
 import { formatarHora } from "@/app/(app)/feed/formatar-horario";
-import type { DadosConvite } from "@/lib/convite";
+import type { DadosCompartilharRole } from "@/lib/compartilhar/params";
 import { tituloLocal } from "@/lib/localizacao";
 import type { MeuRoleItem } from "@/types/meus-roles";
 
@@ -74,13 +74,14 @@ export const formatarKm = (km: number | null | undefined): string => {
   return `${valor.toLocaleString("pt-BR")} km`;
 };
 
-export const dadosConviteDe = (item: MeuRoleItem): DadosConvite => ({
+export const dadosConviteDe = (item: MeuRoleItem): DadosCompartilharRole => ({
   id: item.roleId,
   titulo: item.titulo,
   dataHoraSaida: item.dataHoraSaida,
   localSaidaEndereco: item.localSaidaEndereco,
   localSaidaNome: item.localSaidaNome,
   saidaOculta: item.saidaOculta,
+  fotoCapaUrl: item.fotoCapaUrl,
 });
 
 export const tituloSaidaMeuRole = (item: MeuRoleItem): string =>

@@ -1,35 +1,35 @@
 "use client";
 
-import type { DadosConviteLocal } from "@/lib/convite-local";
+import { FolhaCompartilhar } from "@/components/compartilhar/FolhaCompartilhar";
+import { useCompartilhar } from "@/components/compartilhar/useCompartilhar";
 import { CabecalhoDetalhe } from "@/components/detalhe/CabecalhoDetalhe";
 import { useAuth } from "@/hooks/useAuth";
+import { paramsLocal, type DadosCompartilharLocal } from "@/lib/compartilhar/params";
 import { CabecalhoPublico } from "@/app/(publico)/r/[id]/components/CabecalhoPublico";
-import { useCompartilharLocal } from "@/app/(app)/locais/[id]/hooks/useCompartilharLocal";
 
 type Props = {
-  convite: DadosConviteLocal;
+  convite: DadosCompartilharLocal;
+  /** SPEC 094 CP4: a página pública do local também serve ao serviço. */
+  servico?: boolean;
 };
 
-export const CabecalhoConviteLocal = ({ convite }: Props) => {
+export const CabecalhoConviteLocal = ({ convite, servico = false }: Props) => {
   const { firebaseUser, loading } = useAuth();
-  const { compartilhar, feedback } = useCompartilharLocal(convite);
-
-  if (!loading && firebaseUser) {
-    return (
-      <CabecalhoDetalhe
-        titulo={convite.nome}
-        onCompartilhar={() => void compartilhar()}
-        feedback={feedback}
-      />
-    );
-  }
+  const compartilhar = useCompartilhar(paramsLocal(convite, servico));
 
   return (
-    <CabecalhoPublico
-      caminhoConvite={`/l/${convite.id}`}
-      onCompartilhar={() => void compartilhar()}
-      feedback={feedback}
-      loading={loading}
-    />
+    <>
+      {!loading && firebaseUser ? (
+        <CabecalhoDetalhe titulo={convite.nome} onCompartilhar={compartilhar.abrir} feedback={null} />
+      ) : (
+        <CabecalhoPublico
+          caminhoConvite={`/l/${convite.id}`}
+          onCompartilhar={compartilhar.abrir}
+          feedback={null}
+          loading={loading}
+        />
+      )}
+      <FolhaCompartilhar controle={compartilhar} />
+    </>
   );
 };

@@ -25,7 +25,7 @@ export const useItemMenuAtivo = () => {
     if (pathname === "/mapa") {
       return false; // o Mapa é uma sobreposição: nenhum item do menu acende
     }
-    if (href === "/criar-role") {
+    if (href === "/atalhos") {
       return (
         pathname === "/criar-role" ||
         Boolean(pathname?.startsWith("/criar-role/")) ||
@@ -36,9 +36,12 @@ export const useItemMenuAtivo = () => {
         pathname === "/criar-servico" ||
         pathname === "/conquistas" ||
         pathname === "/gravar-role" ||
+        pathname === "/fotos/publicar" ||
+        pathname === "/marketplace/novo" ||
         Boolean(pathname?.startsWith("/telemetria"))
       );
     }
+    // O ranking e as conquistas do piloto abrem pelo Perfil (SPEC 093 AB10).
     if (href === "/perfil" && (pathname === "/ranking" || pathname?.startsWith("/ranking/"))) {
       return true;
     }

@@ -113,6 +113,9 @@ export const useFiltrosFeed = () => {
     );
   };
 
+  /** Volta ao filtro de data padrão (SPEC 093 AB9: "Limpar" do chip em outras abas). */
+  const limparQuando = () => setQuando(QUANDO_PADRAO);
+
   const restaurar = (salvo: {
     raioKm: RaioKm;
     quando: FiltroQuando | null;
@@ -134,6 +137,7 @@ export const useFiltrosFeed = () => {
     alternarQuando,
     escolherData,
     limparData,
+    limparQuando,
     ritmo,
     setRitmo,
     busca,

@@ -15,6 +15,7 @@ import type {
   ResultadoAdicionarAlbum,
   ResultadoRemoverAlbum,
 } from "../interfaces/evento.repository";
+import {fimDoEventoMs} from "../../lib/evento-encerrado";
 import {TETO_ALBUNS_EVENTO, deveNotificarAlbum, ultimoAlbumEmDe} from "../../lib/album-evento";
 import {toIso, toIsoOrNull, toTimestamp} from "./mapper";
 import {reservarYmd} from "./reservar-ymd";
@@ -57,6 +58,18 @@ const lerAlbuns = (bruto: unknown): AlbumEvento[] => {
   return saida;
 };
 
+const lerOrigemSugestao = (bruto: unknown): Evento["origemSugestao"] => {
+  if (!bruto || typeof bruto !== "object") {
+    return null;
+  }
+  const o = bruto as Record<string, unknown>;
+  const fonte = o.fonte === "motoclub" ? "motoclub" : o.fonte === "instagram" ? "instagram" : null;
+  if (!fonte) {
+    return null;
+  }
+  return {fonte, urlOrigem: typeof o.urlOrigem === "string" ? o.urlOrigem : ""};
+};
+
 const lerParticipacao = (valor: unknown): Evento["participacao"] =>
   valor === "fechado" || valor === "so_membros" || valor === "membros_e_pedidos" ?
     valor :
@@ -96,7 +109,8 @@ const toEvento = (snap: DocumentSnapshot): Evento => {
   return {
     id: snap.id,
     titulo: String(data.titulo ?? ""),
-    tipo: data.tipo ?? "moto_point_semanal",
+    // Legado: `moto_point_semanal` virou `moto_point` + série (SPEC 092 AM14).
+    tipo: !data.tipo || data.tipo === "moto_point_semanal" ? "moto_point" : data.tipo,
     local: {
       lat: data.local?.lat ?? 0,
       lng: data.local?.lng ?? 0,
@@ -129,10 +143,11 @@ const toEvento = (snap: DocumentSnapshot): Evento => {
         null,
     ocorrenciaAjustada: data.ocorrenciaAjustada === true,
     cancelada: data.cancelada === true,
-    fotografoId:
-      typeof data.fotografoId === "string" && data.fotografoId ?
-        data.fotografoId :
+    organizadorId:
+      typeof data.organizadorId === "string" && data.organizadorId ?
+        data.organizadorId :
         null,
+    origemSugestao: lerOrigemSugestao(data.origemSugestao),
     albuns: lerAlbuns(data.albuns),
     albumNotificado: data.albumNotificado === true,
     ultimoAlbumEm:
@@ -173,7 +188,8 @@ const documentoNovo = (dados: EventoCreate) => ({
   ocorrenciaYmd: dados.ocorrenciaYmd,
   ocorrenciaAjustada: dados.ocorrenciaAjustada,
   cancelada: dados.cancelada,
-  fotografoId: null,
+  organizadorId: null,
+  origemSugestao: null,
   albuns: [],
   albumNotificado: false,
   ultimoAlbumEm: null,
@@ -301,9 +317,7 @@ export class FirestoreEventoRepository implements EventoRepository {
     return snap.docs
       .map(toEvento)
       .filter((evento) => {
-        const fim = Date.parse(
-          evento.dataHoraEncerramento ?? evento.dataHoraAbertura,
-        );
+        const fim = fimDoEventoMs(evento);
         return Number.isFinite(fim) && fim >= inicioMs;
       });
   }
@@ -409,28 +423,38 @@ export class FirestoreEventoRepository implements EventoRepository {
     return snap.docs
       .map(toEvento)
       .filter((evento) => {
-        const fim = Date.parse(
-          evento.dataHoraEncerramento ?? evento.dataHoraAbertura,
-        );
+        const fim = fimDoEventoMs(evento);
         return Number.isFinite(fim) && fim < agoraMs;
       })
       .slice(0, teto);
   }
 
-  async definirFotografo(
-    id: string,
-    fotografoId: string | null,
-  ): Promise<Evento | null> {
+  async definirOrganizador(id: string, organizadorId: string | null): Promise<Evento | null> {
     const ref = firestore.collection(COLECAO).doc(id);
     const snap = await ref.get();
     if (!snap.exists) {
       return null;
     }
-    await ref.update({
-      fotografoId,
-      updatedAt: FieldValue.serverTimestamp(),
-    });
+    await ref.update({organizadorId, updatedAt: FieldValue.serverTimestamp()});
     return this.buscarPorId(id);
+  }
+
+  async listarPorCriador(criadorId: string): Promise<Evento[]> {
+    const snap = await firestore
+      .collection(COLECAO)
+      .where("criadorId", "==", criadorId)
+      .limit(LIMITE_LISTAGEM)
+      .get();
+    return snap.docs.map(toEvento);
+  }
+
+  async listarPorOrganizador(organizadorId: string): Promise<Evento[]> {
+    const snap = await firestore
+      .collection(COLECAO)
+      .where("organizadorId", "==", organizadorId)
+      .limit(LIMITE_LISTAGEM)
+      .get();
+    return snap.docs.map(toEvento);
   }
 
   async adicionarAlbum(
@@ -451,7 +475,7 @@ export class FirestoreEventoRepository implements EventoRepository {
       if (atual.albuns.some((item) => item.url === url)) {
         return {tipo: "duplicado" as const};
       }
-      const notificou = deveNotificarAlbum(atual.albuns.length, atual.albumNotificado);
+      const notificou = deveNotificarAlbum(atual.albuns, criadoPor);
       const agora = new Date().toISOString();
       const album: AlbumEvento = {
         id: randomUUID().replace(/-/g, "").slice(0, 16),
@@ -462,7 +486,7 @@ export class FirestoreEventoRepository implements EventoRepository {
       const albuns = [...atual.albuns, album];
       tx.update(ref, {
         albuns,
-        albumNotificado: notificou ? true : atual.albumNotificado,
+        albumNotificado: atual.albumNotificado || notificou,
         ultimoAlbumEm: album.createdAt,
         updatedAt: FieldValue.serverTimestamp(),
       });
@@ -473,7 +497,7 @@ export class FirestoreEventoRepository implements EventoRepository {
         evento: {
           ...atual,
           albuns,
-          albumNotificado: notificou ? true : atual.albumNotificado,
+          albumNotificado: atual.albumNotificado || notificou,
           ultimoAlbumEm: album.createdAt,
           updatedAt: agora,
         },

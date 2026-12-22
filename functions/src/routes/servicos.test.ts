@@ -108,6 +108,7 @@ vi.mock("../repositories", () => {
         return semDono(l);
       },
     },
+    pedidoDonoRepository: {buscarPendente: async () => null},
     ofertaLocalRepository: {
       listarPorLocal: async () => [],
       listarAtivas: async () => [],

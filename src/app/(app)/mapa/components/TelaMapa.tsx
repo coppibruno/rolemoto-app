@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usarMapaNativo } from "@/lib/mapa/plataforma";
 import { mapaService } from "@/lib/mapa/mapa.service";
 import {
@@ -23,11 +23,12 @@ import {
 import { relampagoService } from "@/lib/mapa/relampago.service";
 import { useLocalizacaoFeed } from "../../feed/hooks/useLocalizacaoFeed";
 import { SeletorLocalizacao } from "../../feed/components/SeletorLocalizacao";
-import { useFiltrosMapa } from "../hooks/useFiltrosMapa";
+import { TIPOS_TODOS, useFiltrosMapa } from "../hooks/useFiltrosMapa";
 import { usePinosMapa } from "../hooks/usePinosMapa";
 import { useRelampagos } from "../hooks/useRelampagos";
 import { CardRelampago } from "./CardRelampago";
 import { SheetCriarRelampago } from "./SheetCriarRelampago";
+import { useSubidaBanners } from "@/components/botao-mapa/useSubidaBanners";
 import estilosRelampago from "../relampago.module.css";
 import type { ComandoCamera, PropsMapaTela } from "../tipos-mapa";
 import { useEstadoRetorno } from "@/hooks/useEstadoRetorno";
@@ -36,12 +37,10 @@ import { CardPreviaMapa } from "./CardPreviaMapa";
 import { EstadoVazioMapa } from "./EstadoVazioMapa";
 import { ListaItensPonto } from "./ListaItensPonto";
 import { PlacarDesbravado } from "./PlacarDesbravado";
-import { ModalCompartilharImagem } from "@/components/compartilhar-imagem/ModalCompartilharImagem";
+import { FolhaCompartilhar } from "@/components/compartilhar/FolhaCompartilhar";
+import { useCompartilhar } from "@/components/compartilhar/useCompartilhar";
+import { paramsDesbravado } from "@/lib/compartilhar/params-conteudo";
 import { useDesbravado } from "../hooks/useDesbravado";
-import {
-  MODAL_COMPARTILHAR_DESBRAVADO,
-  useCompartilharDesbravado,
-} from "../hooks/useCompartilharDesbravado";
 import styles from "../mapa.module.css";
 
 const MapaNativo = dynamic(() => import("./MapaNativo").then((m) => m.MapaNativo), { ssr: false });
@@ -67,7 +66,7 @@ export const TelaMapa = () => {
   };
   const params = useSearchParams();
   const localizacao = useLocalizacaoFeed();
-  const { filtros, pronto, alternarTipo, definirRaio, definirDias } = useFiltrosMapa({
+  const { filtros, pronto, alternarTipo, mostrarTudo, definirRaio, definirDias } = useFiltrosMapa({
     tipos: params.get("tipos"),
     raio: params.get("raio"),
   });
@@ -157,7 +156,9 @@ export const TelaMapa = () => {
   const desbravado = useDesbravado(rodei);
   // Rota Biker: pontos fixos pelo Brasil, sem raio.
   const rotaBikerAtivo = !rodei && filtros.tipos.length === 1 && filtros.tipos[0] === "rotabiker";
-  const compartilharMapa = useCompartilharDesbravado(desbravado.dados, desbravado.malha);
+  const compartilharMapa = useCompartilhar(
+    desbravado.dados && desbravado.malha ? paramsDesbravado(desbravado.dados, desbravado.malha) : null,
+  );
 
   // Ao escolher Rota Biker, a câmera enquadra todos os pontos que chegarem.
   const enquadradoRB = useRef(false);
@@ -326,6 +327,25 @@ export const TelaMapa = () => {
     setCriandoRelampago(!negado);
   };
 
+  // SPEC 093 AB5: o atalho "Rolê relâmpago" abre `/mapa?criar=relampago` com a sheet já aberta.
+  const criarPorLink = useRef(false);
+  const pedeCriarRelampago = params.get("criar") === "relampago";
+  useEffect(() => {
+    if (!pedeCriarRelampago || criarPorLink.current || rodei) return;
+    criarPorLink.current = true;
+    void abrirCriarRelampago();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedeCriarRelampago, rodei]);
+
+  // SPEC 093 AB10: "Ver no mapa" da tela de Conquistas abre `/mapa?rodei=1` já com "Onde já rodei" ligado.
+  const rodeiPorLink = useRef(false);
+  const pedeRodei = params.get("rodei") === "1";
+  useEffect(() => {
+    if (!pedeRodei || rodeiPorLink.current) return;
+    rodeiPorLink.current = true;
+    setRodei(true);
+  }, [pedeRodei]);
+
   // Altura do painel de baixo (card ou lista), para o `setPadding` do mapa.
   const painelRef = useRef<HTMLDivElement | null>(null);
   const [alturaPainel, setAlturaPainel] = useState(0);
@@ -347,6 +367,13 @@ export const TelaMapa = () => {
   // Rolê: o card cresce quando os detalhes chegam; o enquadramento já reserva a altura final.
   const alturaReservada = selecionado?.tipo === "role" ? Math.max(alturaPainel, 270) : alturaPainel;
   const paddingInferior = rodei ? 170 + ALTURA_MENU_PX : temPainel ? alturaReservada + ALTURA_MENU_PX : 0;
+
+  // Banner fixo embaixo (rolê ao vivo, instalar app) cobria "Relâmpago", GPS, "Fechar" e o card do pino.
+  const subidaBanners = useSubidaBanners();
+  const sobraBanner =
+    subidaBanners === null
+      ? "0px"
+      : `max(0px, calc(${subidaBanners}px - ${ALTURA_MENU_PX}px - env(safe-area-inset-bottom, 0px)))`;
 
   // "Buscar nesta área" (Q2).
   const mostrarBuscarArea =
@@ -451,8 +478,11 @@ export const TelaMapa = () => {
 
   const vazio = !rodei && !rotaBikerAtivo && !carregando && !erro && centroBusca !== null && pinos.length === 0;
 
+  // Sem este aviso a Rota Biker vazia deixava só o mapa, sem dizer que não achou nada.
+  const rotaBikerVazia = rotaBikerAtivo && !carregando && !erro && centroBusca !== null && pinos.length === 0;
+
   return (
-    <div className={styles.tela}>
+    <div className={styles.tela} style={{ "--sobra-banner": sobraBanner } as CSSProperties}>
       {propsMapa ? (nativo ? <MapaNativo {...propsMapa} /> : <MapaWeb {...propsMapa} />) : (
         <div className={styles.carregandoMapa} role="status">Localizando você…</div>
       )}
@@ -504,7 +534,7 @@ export const TelaMapa = () => {
         onClick={fecharMapa}
         aria-label="Fechar mapa"
         className={styles.botaoLista}
-        style={{ bottom: `calc(${paddingInferior || ALTURA_MENU_PX + (vazio ? 110 : 0)}px + 16px + env(safe-area-inset-bottom, 0px))` }}
+        style={{ bottom: `calc(${paddingInferior || ALTURA_MENU_PX + (vazio || rotaBikerVazia ? 110 : 0)}px + 16px + env(safe-area-inset-bottom, 0px) + var(--sobra-banner, 0px))` }}
         data-card-mapa
       >
         <span className="material-symbols-outlined" aria-hidden>close</span>
@@ -515,12 +545,13 @@ export const TelaMapa = () => {
         <button
           type="button"
           className={estilosRelampago.botao}
-          style={{ bottom: `calc(${paddingInferior || ALTURA_MENU_PX + (vazio ? 110 : 0)}px + 76px + env(safe-area-inset-bottom, 0px))` }}
+          style={{ bottom: `calc(${paddingInferior || ALTURA_MENU_PX + (vazio || rotaBikerVazia ? 110 : 0)}px + 76px + env(safe-area-inset-bottom, 0px) + var(--sobra-banner, 0px))` }}
           onClick={() => void abrirCriarRelampago()}
           aria-label="Criar rolê relâmpago"
           data-card-mapa
         >
           <span className="material-symbols-outlined" aria-hidden>bolt</span>
+          <span className={estilosRelampago.botaoRotulo}>Relâmpago</span>
         </button>
       )}
 
@@ -545,7 +576,7 @@ export const TelaMapa = () => {
       <button
         type="button"
         className={styles.botaoGps}
-        style={{ bottom: `calc(${paddingInferior || ALTURA_MENU_PX + (vazio ? 110 : 0)}px + 16px + env(safe-area-inset-bottom, 0px))` }}
+        style={{ bottom: `calc(${paddingInferior || ALTURA_MENU_PX + (vazio || rotaBikerVazia ? 110 : 0)}px + 16px + env(safe-area-inset-bottom, 0px) + var(--sobra-banner, 0px))` }}
         onClick={() => void recentrar()}
         aria-label="Voltar para a minha localização"
         data-card-mapa
@@ -558,6 +589,8 @@ export const TelaMapa = () => {
         <EstadoVazioMapa
           dias={filtros.dias}
           podeAmpliar={filtros.raioKm < 500}
+          filtrado={filtros.tipos.length < TIPOS_TODOS.length}
+          onMostrarTudo={mostrarTudo}
           onAmpliar={ampliar}
           proximaJanela={JANELAS_MAPA_DIAS.find((d) => d > filtros.dias) ?? null}
           onMaisDias={() => {
@@ -565,6 +598,17 @@ export const TelaMapa = () => {
             if (proxima) definirDias(proxima);
           }}
         />
+      ) : null}
+
+      {rotaBikerVazia && !temPainel ? (
+        <div className={styles.vazio} role="status">
+          <p className={styles.vazioTitulo}>Nenhum ponto da Rota Biker ainda</p>
+          <div className={styles.vazioAcoes}>
+            <button type="button" className={styles.botaoPrimario} onClick={mostrarTudo}>
+              Mostrar tudo
+            </button>
+          </div>
+        </div>
       ) : null}
 
       {rodei ? (
@@ -578,19 +622,7 @@ export const TelaMapa = () => {
           />
         </div>
       ) : null}
-      {compartilharMapa.aberto ? (
-        <ModalCompartilharImagem
-          textos={MODAL_COMPARTILHAR_DESBRAVADO}
-          previewUrl={compartilharMapa.previewUrl}
-          ocupado={compartilharMapa.ocupado}
-          onCompartilhar={() => void compartilharMapa.compartilhar()}
-          onSalvar={() => void compartilharMapa.salvar()}
-          onFechar={compartilharMapa.fechar}
-        />
-      ) : null}
-      {compartilharMapa.feedback ? (
-        <p className={styles.erroMapa} role="status">{compartilharMapa.feedback}</p>
-      ) : null}
+      <FolhaCompartilhar controle={compartilharMapa} />
 
       <div ref={painelRef} className={styles.painel}>
         {relampagoSelecionado ? (

@@ -13,7 +13,7 @@ const classeInput = (erro?: string) => `${styles.input} ${erro ? styles.inputCom
 export const CamposValorOferta = ({ form, erros, alterar }: Props) => (
   <div className={styles.linha2}>
     {form.tipo !== "brinde" ? (
-      <CampoOferta rotulo={form.tipo === "preco" ? "No caixa (R$)" : "Desconto (%)"} erro={erros.valor}>
+      <CampoOferta rotulo={form.tipo === "preco" ? "No caixa (R$)" : "Desconto (%)"} obrigatorio erro={erros.valor}>
         <input
           className={classeInput(erros.valor)}
           inputMode={form.tipo === "preco" ? "decimal" : "numeric"}

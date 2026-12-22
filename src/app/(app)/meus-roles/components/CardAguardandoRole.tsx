@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { MeuRoleItem } from "@/types/meus-roles";
-import { BotaoCompartilharRole } from "@/app/(app)/feed/components/BotaoCompartilharRole";
+import { BotaoCompartilhar } from "@/components/compartilhar/BotaoCompartilhar";
+import { paramsRole } from "@/lib/compartilhar/params";
 import { hrefMeuRole } from "../constants";
 import { dadosConviteDe, formatarPedidoRelativo } from "../formatar-meus-roles";
 import styles from "../meus-roles.module.css";
@@ -51,7 +52,7 @@ export const CardAguardandoRole = ({ item, processando, onCancelar }: Props) => 
         >
           Cancelar Solicitação
         </button>
-        <BotaoCompartilharRole dados={dadosConviteDe(item)} />
+        <BotaoCompartilhar params={paramsRole(dadosConviteDe(item))} />
       </div>
     </article>
   );

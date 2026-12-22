@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChangeEvent, RefObject } from "react";
+import { EscolhaCameraGaleria } from "@/components/fotos/EscolhaCameraGaleria";
 import { BADGE_CAPA, BADGE_CAPA_ORIGINAL } from "../constants";
 import styles from "../criar-role.module.css";
 
@@ -9,8 +9,6 @@ type Props = {
   capaHerdada?: boolean;
   erro?: string;
   desabilitado?: boolean;
-  inputRef: RefObject<HTMLInputElement | null>;
-  onAbrirSeletor: () => void;
   onSelecionar: (file: File | undefined) => void;
   onRemover: () => void;
 };
@@ -20,17 +18,10 @@ export const FotoCapa = ({
   capaHerdada,
   erro,
   desabilitado,
-  inputRef,
-  onAbrirSeletor,
   onSelecionar,
   onRemover,
 }: Props) => {
   const erroId = "foto-capa-erro";
-
-  const aoMudar = (e: ChangeEvent<HTMLInputElement>) => {
-    onSelecionar(e.target.files?.[0]);
-    e.target.value = "";
-  };
 
   return (
     <div className={`${styles.cartao} ${erro ? styles.cartaoErro : ""}`}>
@@ -67,34 +58,21 @@ export const FotoCapa = ({
           </div>
         </div>
       ) : (
-        <button
-          type="button"
-          className={styles.dropzone}
-          onClick={onAbrirSeletor}
-          disabled={desabilitado}
-          aria-label="Anexar foto de capa do rolê (opcional)"
-          aria-invalid={Boolean(erro)}
-          aria-describedby={erro ? erroId : undefined}
-        >
+        <div className={`${styles.dropzone} ${styles.dropzoneEscolha}`} aria-invalid={Boolean(erro)} aria-describedby={erro ? erroId : undefined}>
           <span className={styles.dropzoneIcone} aria-hidden>
             <span className="material-symbols-outlined">two_wheeler</span>
           </span>
-          <span className={styles.dropzoneTitulo}>Toque para anexar foto da rota</span>
+          <span className={styles.dropzoneTitulo}>Anexe uma foto da rota</span>
           <span className={styles.dropzoneHint}>
             Mostre o ponto de encontro ou as curvas da estrada
           </span>
-        </button>
+          <EscolhaCameraGaleria
+            rotuloDe="de capa do rolê"
+            desabilitado={desabilitado}
+            onArquivos={(arquivos) => onSelecionar(arquivos[0])}
+          />
+        </div>
       )}
-
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/jpeg,image/png"
-        className={styles.inputFile}
-        onChange={aoMudar}
-        disabled={desabilitado}
-        aria-label="Anexar foto de capa do rolê"
-      />
 
       {erro ? (
         <p id={erroId} className={styles.erroCampo} role="alert">

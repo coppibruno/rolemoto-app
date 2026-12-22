@@ -129,10 +129,7 @@
 }
 
 .filtroOpcao input {
-  width: 18px;
-  height: 18px;
   margin: 0;
-  accent-color: var(--primary-container);
 }
 
 .introTitulo {

@@ -1,4 +1,4 @@
-import { janelaLongaOferta } from "@/lib/oferta-local";
+import { janelaLongaOferta, textoLimiteUso } from "@/lib/oferta-local";
 import type { OfertaLocal } from "@/types/oferta-local";
 import styles from "../ofertas.module.css";
 
@@ -15,6 +15,7 @@ export const LinhaOferta = ({ oferta, onAbrir }: Props) => {
       <small className={styles.linhaJanela}>
         {janelaLongaOferta(oferta)}
         {oferta.tetoDia ? ` · até ${oferta.tetoDia} por dia` : ""}
+        {oferta.limiteUso ? ` · ${textoLimiteUso(oferta.limiteUso)}` : ""}
       </small>
     </>
   );

@@ -12,6 +12,16 @@
   line-height: 24px;
 }
 
+/* O texto rola por baixo da hora/bateria do aparelho: faixa fixa da cor da tela. */
+.tela::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 5;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--surface);
+}
+
 .cabecalho {
   display: flex;
   flex-direction: column;

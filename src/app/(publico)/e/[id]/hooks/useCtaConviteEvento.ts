@@ -6,14 +6,13 @@ import {
   urlLoginComNext,
   urlPrimeiroAcessoComNext,
 } from "@/lib/destino-pos-auth";
+import { eventoEncerrado } from "@/lib/evento-encerrado";
 import type { EventoPublico } from "@/types/evento-publico";
 import { pedirPermissaoERegistrar } from "@/app/(app)/hooks/useRegistroFcm";
 import { COPY_CTA, COPY_CTA_SUB, COPY_ENCERRADO, COPY_VER_EVENTO } from "../constants";
 
-const eventoEncerrou = (evento: Pick<EventoPublico, "dataHoraAbertura" | "dataHoraEncerramento">) => {
-  const limite = evento.dataHoraEncerramento ?? evento.dataHoraAbertura;
-  return Date.parse(limite) <= Date.now();
-};
+const eventoEncerrou = (evento: Pick<EventoPublico, "dataHoraAbertura" | "dataHoraEncerramento">) =>
+  eventoEncerrado(evento);
 
 export const useCtaConviteEvento = (
   evento: Pick<EventoPublico, "id" | "dataHoraAbertura" | "dataHoraEncerramento" | "criador">,

@@ -2,8 +2,10 @@
 
 import type { RolePublico } from "@/types/role-publico";
 import { CabecalhoDetalhe } from "@/components/detalhe/CabecalhoDetalhe";
+import { FolhaCompartilhar } from "@/components/compartilhar/FolhaCompartilhar";
+import { useCompartilhar } from "@/components/compartilhar/useCompartilhar";
 import { useAuth } from "@/hooks/useAuth";
-import { useCompartilharConvite } from "../hooks/useCompartilharConvite";
+import { paramsRole } from "@/lib/compartilhar/params";
 import { CabecalhoPublico } from "./CabecalhoPublico";
 
 type Props = {
@@ -12,33 +14,32 @@ type Props = {
 
 export const CabecalhoConviteRole = ({ role }: Props) => {
   const { firebaseUser, loading } = useAuth();
-  const dados = {
-    id: role.id,
-    titulo: role.titulo,
-    dataHoraSaida: role.dataHoraSaida,
-    localSaidaEndereco: role.localSaidaEndereco,
-    localSaidaNome: role.localSaidaNome,
-    saidaOculta: role.saidaOculta,
-  };
-  const { compartilhar, feedback } = useCompartilharConvite(dados);
+  const compartilhar = useCompartilhar(
+    paramsRole({
+      id: role.id,
+      titulo: role.titulo,
+      dataHoraSaida: role.dataHoraSaida,
+      localSaidaEndereco: role.localSaidaEndereco,
+      localSaidaNome: role.localSaidaNome,
+      saidaOculta: role.saidaOculta,
+      fotoCapaUrl: role.fotoCapaUrl,
+    }),
+  );
   const logado = Boolean(firebaseUser);
 
-  if (!loading && logado) {
-    return (
-      <CabecalhoDetalhe
-        titulo={role.titulo}
-        onCompartilhar={() => void compartilhar()}
-        feedback={feedback}
-      />
-    );
-  }
-
   return (
-    <CabecalhoPublico
-      caminhoConvite={`/r/${role.id}`}
-      onCompartilhar={() => void compartilhar()}
-      feedback={feedback}
-      loading={loading}
-    />
+    <>
+      {!loading && logado ? (
+        <CabecalhoDetalhe titulo={role.titulo} onCompartilhar={compartilhar.abrir} feedback={null} />
+      ) : (
+        <CabecalhoPublico
+          caminhoConvite={`/r/${role.id}`}
+          onCompartilhar={compartilhar.abrir}
+          feedback={null}
+          loading={loading}
+        />
+      )}
+      <FolhaCompartilhar controle={compartilhar} />
+    </>
   );
 };

@@ -97,6 +97,9 @@ export const LABELS_CATEGORIA_ALVO: Record<CategoriaCatalogo, string> = {
   bar_moto_point: "Bar & Moto Point",
   restaurante_estrada: "Restaurante Estrada",
   mirante: "Mirante",
+  cafe: "Café",
+  padaria: "Padaria",
+  pousada: "Pousada",
   ...LABELS_CATEGORIA_SERVICO,
 };
 
@@ -106,6 +109,9 @@ export const LABELS_TIPO_EVENTO_ALVO = {
   track_day: "Track Day",
   cafe_pilotos: "Café dos Pilotos",
   exposicao_custom: "Exposição & Custom",
+  festival: "Festival / Moto fest",
+  beneficente: "Beneficente",
+  festa_clube: "Festa de clube",
 } as const;
 
 export const ariaEstrela = (n: NotaAvaliacao): string =>

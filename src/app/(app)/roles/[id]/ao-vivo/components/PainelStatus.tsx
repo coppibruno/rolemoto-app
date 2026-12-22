@@ -52,12 +52,16 @@ export const PainelStatus = ({ dados, desvioMs }: Props) => {
       <h2 className={styles.tituloRole}>{dados.role.titulo}</h2>
       <p className={styles.linhaTempo}>{linhaTempo(dados, agora)}</p>
       <p className={styles.rota}>
-        <span className="material-symbols-outlined" aria-hidden>
+        <span className="material-symbols-outlined" role="img" aria-label="Saída">
           trip_origin
         </span>
-        {dados.role.localSaida.nome || dados.role.localSaida.endereco}
-        <span aria-hidden>→</span>
-        {dados.role.destinoFinal.nome || dados.role.destinoFinal.endereco}
+        <span>{dados.role.localSaida.nome || dados.role.localSaida.endereco}</span>
+      </p>
+      <p className={styles.rota}>
+        <span className="material-symbols-outlined" role="img" aria-label="Destino">
+          flag
+        </span>
+        <span>{dados.role.destinoFinal.nome || dados.role.destinoFinal.endereco}</span>
       </p>
     </section>
   );

@@ -1,0 +1,24 @@
+/*
+ * SPEC 091 AP10 (Q24) — flyer inteiro sobre fundo desfocado da própria imagem.
+ * O contêiner recebe `--capa-fundo: url(...)`; a imagem usa `.inteira` (contain).
+ */
+.fundo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: var(--surface-container-lowest);
+}
+
+.fundo::before {
+  content: "";
+  position: absolute;
+  inset: -24px;
+  z-index: -1;
+  background: var(--capa-fundo) center / cover no-repeat;
+  filter: blur(22px) saturate(1.1);
+  transform: scale(1.05);
+}
+
+.inteira {
+  object-fit: contain !important;
+}

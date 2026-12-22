@@ -56,7 +56,7 @@ export const AlbumCard = ({ item }: { item: ItemFoto }) => {
             </Link>
           ) : null}
           <a
-            href={item.url}
+            href={`/a/${encodeURIComponent(item.albumId)}`}
             target="_blank"
             rel="noopener noreferrer"
             className={styles.albumAcessar}

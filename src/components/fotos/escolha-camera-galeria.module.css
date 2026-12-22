@@ -1,0 +1,48 @@
+.linha {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.botao {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--touch-min);
+  padding: 0 14px;
+  border: 1.5px solid var(--borda-neutra, color-mix(in srgb, var(--outline) 50%, transparent));
+  border-radius: 0.75rem;
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botao .material-symbols-outlined {
+  font-size: 20px;
+  color: var(--primary-container);
+}
+
+.botao:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.botao:focus-visible {
+  outline: 2px solid var(--primary-container);
+  outline-offset: 2px;
+}
+
+.compacto .botao {
+  min-height: 40px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.input {
+  display: none;
+}

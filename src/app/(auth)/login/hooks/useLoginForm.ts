@@ -7,6 +7,7 @@ import {
   contaGoogleSemSenha,
   deveTentarAutoLogin,
   lerCredenciais,
+  limparCredenciais,
   persistirAposSenha,
   salvarCredenciais,
 } from "@/lib/credenciais-login";
@@ -84,6 +85,8 @@ export const useLoginForm = (modoCadastro: boolean) => {
     try {
       if (modo === "cadastro") {
         await cadastrarComEmail(identificador, senhaConta);
+        // SPEC 093 AB1: a conta nova não herda nada da anterior.
+        limparCredenciais();
         persistir(identificador, senhaConta);
         return;
       }
@@ -121,15 +124,22 @@ export const useLoginForm = (modoCadastro: boolean) => {
     }
   };
 
-  useEffect(() => {
+  // SPEC 093 AB1: as credenciais salvas só preenchem a tela de entrar.
+  const hidratarSalvas = () => {
     const salvas = lerCredenciais();
-    if (!salvas) return;
+    if (!salvas) return null;
     setEmail(salvas.email);
     if (salvas.senha) setSenha(salvas.senha);
     setSalvarSenha(Boolean(salvas.senha) || salvas.entrarAutomatico);
     setEntrarAutomatico(salvas.entrarAutomatico);
     setAvisoGoogle(salvas.metodo === "google" && !salvas.temSenha && !salvas.senha);
+    return salvas;
+  };
 
+  useEffect(() => {
+    if (modoCadastro) return;
+    const salvas = hidratarSalvas();
+    if (!salvas) return;
     if (modoCadastro || !deveTentarAutoLogin(salvas)) return;
     void entrar(salvas.email, salvas.senha);
     // Só hidrata / tenta auto-login uma vez ao montar.
@@ -137,7 +147,17 @@ export const useLoginForm = (modoCadastro: boolean) => {
   }, []);
 
   const alternarModo = () => {
-    setModo((m) => (m === "login" ? "cadastro" : "login"));
+    const indoParaCadastro = modo === "login";
+    setModo(indoParaCadastro ? "cadastro" : "login");
+    setSenha("");
+    setAvisoGoogle(false);
+    if (indoParaCadastro) {
+      setEmail("");
+      setSalvarSenha(true);
+      setEntrarAutomatico(true);
+    } else {
+      hidratarSalvas();
+    }
     setErro(null);
     setCampoErro(null);
     setConfirmarSenha("");

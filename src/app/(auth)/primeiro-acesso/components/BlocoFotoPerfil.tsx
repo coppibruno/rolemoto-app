@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChangeEvent, RefObject } from "react";
+import { EscolhaCameraGaleria } from "@/components/fotos/EscolhaCameraGaleria";
 import { COPY } from "../constants";
 import styles from "../primeiro-acesso.module.css";
 
@@ -9,8 +9,6 @@ type Props = {
   nome: string;
   erro?: string;
   desabilitado?: boolean;
-  inputRef: RefObject<HTMLInputElement | null>;
-  onAbrirSeletor: () => void;
   onSelecionar: (file: File | undefined) => void;
 };
 
@@ -19,26 +17,12 @@ export const BlocoFotoPerfil = ({
   nome,
   erro,
   desabilitado,
-  inputRef,
-  onAbrirSeletor,
   onSelecionar,
 }: Props) => {
-  const aoMudar = (e: ChangeEvent<HTMLInputElement>) => {
-    onSelecionar(e.target.files?.[0]);
-    e.target.value = "";
-  };
 
   return (
     <section className={styles.fotoBloco}>
-      <button
-        type="button"
-        className={styles.avatar}
-        aria-label={previewUrl ? COPY.fotoTrocar : COPY.fotoAdicionar}
-        aria-invalid={Boolean(erro)}
-        aria-describedby={erro ? "foto-erro" : undefined}
-        onClick={onAbrirSeletor}
-        disabled={desabilitado}
-      >
+      <span className={styles.avatar} aria-hidden={previewUrl ? undefined : true}>
         {previewUrl ? (
           <img
             src={previewUrl}
@@ -51,26 +35,16 @@ export const BlocoFotoPerfil = ({
             add_a_photo
           </span>
         )}
-      </button>
+      </span>
 
-      <button
-        type="button"
-        className={styles.botaoFoto}
-        onClick={onAbrirSeletor}
-        disabled={desabilitado}
-      >
-        {previewUrl ? COPY.fotoTrocar : COPY.fotoAdicionar}
-        {previewUrl ? null : <span className={styles.opcional}>· {COPY.fotoOpcional}</span>}
-      </button>
-
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/jpeg,image/png"
-        className={styles.inputFile}
-        onChange={aoMudar}
-        disabled={desabilitado}
+      <EscolhaCameraGaleria
+        camera="user"
+        compacto
+        rotuloDe="de perfil"
+        desabilitado={desabilitado}
+        onArquivos={(arquivos) => onSelecionar(arquivos[0])}
       />
+      {previewUrl ? null : <span className={styles.opcional}>{COPY.fotoOpcional}</span>}
 
       {erro ? (
         <p id="foto-erro" className={styles.erroCampo} role="alert">

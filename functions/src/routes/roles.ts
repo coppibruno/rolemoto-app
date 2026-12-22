@@ -67,6 +67,7 @@ import {
 } from "../lib/participantes";
 import {omitirBloqueados} from "../lib/moderacao";
 import {filtrarAoVivoPerto, janelaBuscaAoVivo} from "../lib/ao-vivo-perto";
+import {listarRolesDoFeed} from "../lib/roles-feed";
 import {clubesDoUsuario, roleVisivelPara, validarCamposRoleClube} from "../lib/motoclube";
 import {avisarNovoRoleDoClube, recalcularEstatisticas} from "../lib/motoclube-servico";
 import {
@@ -399,11 +400,7 @@ rolesRouter.get("/", async (req: Request, res: Response) => {
 
     const intervalo = resolverIntervaloQuando(query.quando, query.data);
     const [listados, pedidosUsuario] = await Promise.all([
-      roleRepository.listar({
-        dataInicioIso: intervalo.dataInicioIso,
-        dataFimIso: intervalo.dataFimIso,
-        ritmo: query.ritmo,
-      }),
+      listarRolesDoFeed(intervalo, query.ritmo),
       usuarioRoleRepository.listarPorUsuario(uid),
     ]);
 
@@ -696,7 +693,7 @@ rolesRouter.get("/:id", async (req: Request, res: Response) => {
           {uid: autor.uid, apelido: apelidoExibicao(autor), fotoUrl: autor.fotoUrl} :
           null,
         possoRemover: podeRemoverAlbum({
-          uid, album: a, admin, fotografoAtivo: ehFotografo(perfilLeitor), fotografoId: null,
+          uid, album: a, admin,
         }),
       };
     }) : [];
@@ -706,7 +703,6 @@ rolesRouter.get("/:id", async (req: Request, res: Response) => {
       albuns,
       possoPublicarAlbum: roleAceitaAlbum(role) && podePublicarAlbum({
         uid,
-        fotografoId: null,
         admin,
         fotografo: ehFotografo(perfilLeitor),
         dataEvento: role.dataHoraSaida,
@@ -1182,7 +1178,11 @@ rolesRouter.delete("/:id", async (req: Request, res: Response) => {
       await usuarioRoleFeedbackRepository.removerPorRole(id);
     await roleRepository.remover(id);
     await recalcularEstatisticas(existente.motoclubeId);
-    await removerAtividadesDoAlvo("role", id, ["role_criado", "role_realizado", "entrada_role"]);
+    await removerAtividadesDoAlvo(
+      "role",
+      id,
+      ["role_criado", "role_realizado", "entrada_role", "album_role"],
+    );
     // SPEC 072: rolê apagado não deixa posição do comboio para trás.
     try {
       await presencaComboioRepository.apagarPorRole(id);

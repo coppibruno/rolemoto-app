@@ -4,7 +4,8 @@ import {responderErro} from "../middleware/errors";
 import {rateLimitAutenticado} from "../middleware/rate-limit";
 import {apelidoExibicao} from "../lib/apelido";
 import {normalizarBusca, ordenarBuscaComSeguidos, termoBusca} from "../lib/busca-piloto";
-import {log} from "../lib/log";
+import {cancelarEventosFuturosDoClube} from "../lib/cancelar-evento";
+import {erroDe, log} from "../lib/log";
 import {estaNoParBloqueado, omitirBloqueados} from "../lib/moderacao";
 import {
   AMOSTRA_MEMBROS,
@@ -824,6 +825,15 @@ motoclubesRouter.delete("/:slug/membros/:uid", async (req: Request, res: Respons
     if (decisao.tipo === "arquivar") {
       await motoclubeRepository.arquivar(c.clube.id, agora);
       await aposSaida(c.clube.id, c.uid);
+      // SPEC 093 AB4: sem clube ativo os eventos ficariam órfãos; os futuros são cancelados.
+      try {
+        await cancelarEventosFuturosDoClube(c.clube.id);
+      } catch (error) {
+        log.warn("Motoclube", "Cancelar eventos do clube arquivado falhou", {
+          clubeId: c.clube.id,
+          ...erroDe(error),
+        });
+      }
       if (c.clube.tipo === "motoclube") {
         await sincronizarLiderOrganizador(null, c.clube.liderId, c.clube.nome);
       }

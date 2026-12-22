@@ -2,9 +2,11 @@
 
 import type { EventoPublico } from "@/types/evento-publico";
 import { CabecalhoDetalhe } from "@/components/detalhe/CabecalhoDetalhe";
+import { FolhaCompartilhar } from "@/components/compartilhar/FolhaCompartilhar";
+import { useCompartilhar } from "@/components/compartilhar/useCompartilhar";
 import { useAuth } from "@/hooks/useAuth";
+import { paramsEvento } from "@/lib/compartilhar/params";
 import { CabecalhoPublico } from "@/app/(publico)/r/[id]/components/CabecalhoPublico";
-import { useCompartilharConviteEvento } from "../hooks/useCompartilharConviteEvento";
 
 type Props = {
   evento: EventoPublico;
@@ -12,33 +14,35 @@ type Props = {
 
 export const CabecalhoConviteEvento = ({ evento }: Props) => {
   const { firebaseUser, loading } = useAuth();
-  const dados = {
-    id: evento.id,
-    titulo: evento.titulo,
-    dataHoraAbertura: evento.dataHoraAbertura,
-    dataHoraEncerramento: evento.dataHoraEncerramento,
-    localNome: evento.localNome,
-    localEndereco: evento.localEndereco,
-  };
-  const { compartilhar, feedback } = useCompartilharConviteEvento(dados);
+  const compartilhar = useCompartilhar(
+    paramsEvento({
+      id: evento.id,
+      titulo: evento.titulo,
+      dataHoraAbertura: evento.dataHoraAbertura,
+      dataHoraEncerramento: evento.dataHoraEncerramento,
+      localNome: evento.localNome,
+      localEndereco: evento.localEndereco,
+      fotoCapaUrl: evento.fotoCapaUrl,
+      acesso: evento.acesso,
+      cancelada: evento.cancelada,
+      oculto: evento.horarioOculto === true,
+    }),
+  );
   const logado = Boolean(firebaseUser);
 
-  if (!loading && logado) {
-    return (
-      <CabecalhoDetalhe
-        titulo={evento.titulo}
-        onCompartilhar={() => void compartilhar()}
-        feedback={feedback}
-      />
-    );
-  }
-
   return (
-    <CabecalhoPublico
-      caminhoConvite={`/e/${evento.id}`}
-      onCompartilhar={() => void compartilhar()}
-      feedback={feedback}
-      loading={loading}
-    />
+    <>
+      {!loading && logado ? (
+        <CabecalhoDetalhe titulo={evento.titulo} onCompartilhar={compartilhar.abrir} feedback={null} />
+      ) : (
+        <CabecalhoPublico
+          caminhoConvite={`/e/${evento.id}`}
+          onCompartilhar={compartilhar.abrir}
+          feedback={null}
+          loading={loading}
+        />
+      )}
+      <FolhaCompartilhar controle={compartilhar} />
+    </>
   );
 };

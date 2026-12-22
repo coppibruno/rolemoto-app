@@ -1,6 +1,10 @@
 import {Router, Request, Response} from "express";
 import {apelidoExibicao} from "../lib/apelido";
 import {papelNoLocal, soltarDono} from "../lib/dono-local";
+import {liberacaoVigente} from "../lib/liberacao";
+import {chaveControleMetrica} from "../lib/metricas-evento";
+import {TIPO_VISITA} from "../lib/painel-negocio";
+import {carregarPainelNegocio} from "../lib/painel-negocio-carga";
 import {log} from "../lib/log";
 import {
   LIMITE_OFERTAS_POR_LOCAL,
@@ -11,9 +15,12 @@ import {
   validarOferta,
 } from "../lib/oferta-local";
 import {param} from "../lib/params";
-import {ymdSaoPaulo} from "../lib/quando";
+import {tipoDoDocumento} from "../lib/tipo-local";
+import {situacaoUso} from "../lib/limite-uso-oferta";
+import {somarDiasYmd, ymdSaoPaulo} from "../lib/quando";
 import {responderErro} from "../middleware/errors";
 import {
+  contadorDiarioRepository,
   localRepository,
   ofertaLocalRepository,
   usuarioLocalCheckinRepository,
@@ -31,7 +38,9 @@ import type {BalcaoLocal, CupomOferta, OfertaLocal} from "../types/oferta-local"
  * POST   /locais/:id/ofertas                   (dono ou admin)
  * PUT|PATCH|DELETE /locais/:id/ofertas/:ofertaId (dono ou admin)
  * POST   /locais/:id/ofertas/:ofertaId/cupom
+ * POST   /locais/:id/ofertas/:ofertaId/cupom/uso (confirmado no caixa)
  * GET    /locais/:id/balcao                    (dono ou admin)
+ * POST   /locais/:id/visita                    (conta 1 visita por pessoa e dia)
  */
 export const ofertaLocalRouter = Router();
 
@@ -281,12 +290,22 @@ ofertaLocalRouter.post(
         res.status(409).json({erro: "Essa oferta não está no ar agora"});
         return;
       }
+      const limiteUso = oferta.limiteUso ?? null;
+      const usos = limiteUso ?
+        await usuarioOfertaCupomRepository.listarUsosDaOferta(ctx.uid, oferta.id) :
+        [];
+      const uso = situacaoUso(limiteUso, usos, agora);
       const [{novo}, perfil] = await Promise.all([
-        usuarioOfertaCupomRepository.abrir({
+        // Já usou tudo o que podia: não conta como cupom aberto e o código não aparece.
+        uso.esgotado ? {novo: false} : usuarioOfertaCupomRepository.abrir({
           usuarioId: ctx.uid,
           ofertaId: oferta.id,
           localId: ctx.local.id,
           ymd: ymdSaoPaulo(agora),
+          titulo: oferta.titulo,
+          rotulo: rotuloOferta(oferta.tipo, oferta.valor),
+          localNome: ctx.local.nome,
+          localTipo: tipoDoDocumento(ctx.local),
         }),
         usuarioRepository.buscarPorId(ctx.uid),
       ]);
@@ -299,7 +318,9 @@ ofertaLocalRouter.post(
         dias: oferta.dias,
         horaInicio: oferta.horaInicio,
         horaFim: oferta.horaFim,
-        codigo: oferta.codigo,
+        codigo: uso.esgotado ? null : oferta.codigo,
+        limiteUso,
+        uso,
         piloto: {nome: apelidoExibicao(perfil), moto: perfil?.moto.trim() ?? ""},
         novo,
       };
@@ -310,6 +331,90 @@ ofertaLocalRouter.post(
   },
 );
 
+/**
+ * "Já usei": o atendente confirma no celular do piloto, depois de dar o desconto.
+ * Vale para cupom aberto hoje ou ontem (a oferta pode ter saído do ar na fila do caixa).
+ */
+ofertaLocalRouter.post(
+  "/:id/ofertas/:ofertaId/cupom/uso",
+  async (req: Request, res: Response) => {
+    try {
+      const ctx = await carregarLocal(req, res);
+      if (!ctx) {
+        return;
+      }
+      const chave = (req.body as {chave?: unknown} | undefined)?.chave;
+      if (typeof chave !== "string" || !/^[A-Za-z0-9-]{8,64}$/.test(chave)) {
+        res.status(400).json({erro: "chave inválida"});
+        return;
+      }
+      const oferta = await ofertaDoLocal(req, res, ctx.local.id);
+      if (!oferta) {
+        return;
+      }
+      const agora = new Date();
+      const hoje = ymdSaoPaulo(agora);
+      const aberto = await usuarioOfertaCupomRepository.abertoNosDias(
+        ctx.uid,
+        oferta.id,
+        [hoje, somarDiasYmd(hoje, -1)],
+      );
+      if (!aberto) {
+        res.status(409).json({erro: "Abra o cupom de novo antes de confirmar"});
+        return;
+      }
+      const limite = oferta.limiteUso ?? null;
+      const resultado = await usuarioOfertaCupomRepository.registrarUso(
+        {
+          usuarioId: ctx.uid,
+          ofertaId: oferta.id,
+          localId: ctx.local.id,
+          titulo: oferta.titulo,
+          rotulo: rotuloOferta(oferta.tipo, oferta.valor),
+          localNome: ctx.local.nome,
+          localTipo: tipoDoDocumento(ctx.local),
+        },
+        {chave, limite, agora},
+      );
+      if (resultado.tipo === "limite") {
+        res.status(409).json({erro: "Este cupom já foi usado o máximo de vezes permitido"});
+        return;
+      }
+      log.info("OfertaLocal", "Cupom usado", {localId: ctx.local.id, ofertaId: oferta.id});
+      res.json({usadoEm: resultado.usadoEm, uso: situacaoUso(limite, resultado.usos, agora)});
+    } catch (error) {
+      responderErro(res, error);
+    }
+  },
+);
+
+/**
+ * SPEC 092 AM15 (Q17) — conta 1 visita por pessoa e dia ao detalhe do negócio,
+ * para todos os negócios, antes mesmo de o painel completo existir.
+ */
+ofertaLocalRouter.post("/:id/visita", async (req: Request, res: Response) => {
+  try {
+    const ctx = await carregarLocal(req, res);
+    if (!ctx) {
+      return;
+    }
+    if (ctx.donoId === ctx.uid) {
+      res.status(204).send();
+      return;
+    }
+    const ymd = ymdSaoPaulo(new Date());
+    await contadorDiarioRepository.registrar(
+      {colecao: "locais", id: ctx.local.id},
+      TIPO_VISITA,
+      ymd,
+      chaveControleMetrica(ctx.uid, TIPO_VISITA, ctx.local.id, ymd),
+    );
+    res.status(204).send();
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
 ofertaLocalRouter.get("/:id/balcao", async (req: Request, res: Response) => {
   try {
     const ctx = await carregarComoGestor(req, res);
@@ -318,15 +423,22 @@ ofertaLocalRouter.get("/:id/balcao", async (req: Request, res: Response) => {
     }
     const agora = new Date();
     const desde = inicioSemanaSaoPaulo(agora);
-    const [ofertas, cuponsAbertos, checkins] = await Promise.all([
+    const [ofertas, cuponsAbertos, cuponsUsados, checkins, plano, perfil] = await Promise.all([
       ofertaLocalRepository.listarPorLocal(ctx.local.id),
       usuarioOfertaCupomRepository.contarPorLocalDesde(ctx.local.id, desde),
+      usuarioOfertaCupomRepository.contarUsosPorLocalDesde(ctx.local.id, desde),
       usuarioLocalCheckinRepository.contarPorLocalDesde(ctx.local.id, desde),
+      localRepository.buscarPlano(ctx.local.id),
+      usuarioRepository.buscarPorId(ctx.uid),
     ]);
+    const admin = perfil?.admin === true;
+    const liberado = liberacaoVigente(plano, agora);
     const balcao: BalcaoLocal = {
       local: {id: ctx.local.id, nome: ctx.local.nome},
-      semana: {cuponsAbertos, checkins},
+      semana: {cuponsAbertos, cuponsUsados, checkins},
       ofertas: ofertas.map((oferta) => paraOfertaCliente(oferta, agora, true)),
+      painel: await carregarPainelNegocio(ctx.local, ofertas, admin || liberado, agora),
+      ...(admin ? {visaoAdmin: {liberado}} : {}),
     };
     res.json(balcao);
   } catch (error) {

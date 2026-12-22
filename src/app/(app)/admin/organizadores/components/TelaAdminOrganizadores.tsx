@@ -1,11 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { GuardaAdmin } from "@/app/(app)/components/GuardaAdmin";
 import type { ItemOrganizadorAdmin, StatusOrganizador } from "@/types/organizador";
+import type { ItemPedidoDono } from "@/types/pedido-dono";
+import { pedidosDonoAdminService } from "../../pedidos-dono/pedidos-dono.service";
 import { organizadoresAdminService } from "../organizadores.service";
 import { CardOrganizadorAdmin } from "./CardOrganizadorAdmin";
+import { CardPedidoDono } from "./CardPedidoDono";
 import styles from "../organizadores.module.css";
 
 const ABAS: { status: StatusOrganizador; rotulo: string }[] = [
@@ -16,31 +19,51 @@ const ABAS: { status: StatusOrganizador; rotulo: string }[] = [
 
 const VAZIO: Record<StatusOrganizador, string> = {
   pendente: "Nenhum pedido esperando aprovação.",
-  aprovado: "Nenhum organizador aprovado ainda.",
+  aprovado: "Nada aprovado ainda.",
   recusado: "Nenhum pedido recusado.",
 };
 
-/** SPEC 080 — aprovar organizadores e liberar o que cada um pode criar. */
+const contarPendentes = async (): Promise<number> => {
+  const [org, dono] = await Promise.all([
+    organizadoresAdminService.contagem(),
+    pedidosDonoAdminService.contagem(),
+  ]);
+  return org.pendentes + dono.pendentes;
+};
+
+/**
+ * SPEC 080 + 091 AP6 — quem pode publicar e quem é dono de local, serviço ou evento,
+ * na mesma tela e com as mesmas abas.
+ */
 const Conteudo = () => {
   const router = useRouter();
   const [aba, setAba] = useState<StatusOrganizador>("pendente");
   const [itens, setItens] = useState<ItemOrganizadorAdmin[] | null>(null);
+  const [donos, setDonos] = useState<ItemPedidoDono[]>([]);
   const [pendentes, setPendentes] = useState<number | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  // Trocar de aba com internet lenta: a resposta da aba anterior não pode cair nesta.
+  const pedidoRef = useRef(0);
 
   const carregar = useCallback(async (status: StatusOrganizador) => {
+    const pedido = ++pedidoRef.current;
     setErro(null);
     setItens(null);
     try {
-      const [lista, contagem] = await Promise.all([
+      const [lista, listaDonos, total] = await Promise.all([
         organizadoresAdminService.listar(status),
-        organizadoresAdminService.contagem(),
+        pedidosDonoAdminService.listar(status),
+        contarPendentes(),
       ]);
+      if (pedido !== pedidoRef.current) return;
       setItens(lista.itens);
-      setPendentes(contagem.pendentes);
+      setDonos(listaDonos.itens);
+      setPendentes(total);
     } catch {
+      if (pedido !== pedidoRef.current) return;
       setErro("Não foi possível carregar a lista.");
       setItens([]);
+      setDonos([]);
     }
   }, []);
 
@@ -55,10 +78,7 @@ const Conteudo = () => {
         .map((i) => (i.uid === salvo.uid ? salvo : i))
         .filter((i) => i.organizador.status === aba),
     );
-    void organizadoresAdminService
-      .contagem()
-      .then((r) => setPendentes(r.pendentes))
-      .catch(() => undefined);
+    void contarPendentes().then(setPendentes).catch(() => undefined);
   };
 
   return (
@@ -103,16 +123,40 @@ const Conteudo = () => {
 
       {itens === null ? (
         <p className={styles.vazio}>Carregando…</p>
-      ) : itens.length === 0 ? (
-        <p className={styles.vazio}>{VAZIO[aba]}</p>
+      ) : itens.length + donos.length === 0 ? (
+        erro ? null : <p className={styles.vazio}>{VAZIO[aba]}</p>
       ) : (
-        <ul className={styles.lista}>
-          {itens.map((item) => (
-            <li key={item.uid}>
-              <CardOrganizadorAdmin item={item} onSalvo={aoSalvar} />
-            </li>
-          ))}
-        </ul>
+        <>
+          {itens.length > 0 ? (
+            <section className={styles.grupo} aria-labelledby="grupo-publicar">
+              <h2 id="grupo-publicar" className={styles.tituloGrupo}>
+                Publicar no app ({itens.length})
+              </h2>
+              <ul className={styles.lista}>
+                {itens.map((item) => (
+                  <li key={item.uid}>
+                    <CardOrganizadorAdmin item={item} onSalvo={aoSalvar} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {donos.length > 0 ? (
+            <section className={styles.grupo} aria-labelledby="grupo-dono">
+              <h2 id="grupo-dono" className={styles.tituloGrupo}>
+                Dono de local, serviço ou evento ({donos.length})
+              </h2>
+              <ul className={styles.lista}>
+                {donos.map((item) => (
+                  <li key={item.id}>
+                    {/* Recarrega: aprovar um pedido recusa os outros do mesmo item. */}
+                    <CardPedidoDono item={item} onDecidido={() => void carregar(aba)} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </>
       )}
     </div>
   );

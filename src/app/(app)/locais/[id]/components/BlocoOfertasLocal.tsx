@@ -29,6 +29,7 @@ export const BlocoOfertasLocal = ({ localId }: Props) => {
       </ul>
       {folha.oferta ? (
         <FolhaCupom
+          localId={localId}
           oferta={folha.oferta}
           cupom={folha.cupom}
           erro={folha.erro}

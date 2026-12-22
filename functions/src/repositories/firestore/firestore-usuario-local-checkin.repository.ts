@@ -62,6 +62,22 @@ implements UsuarioLocalCheckinRepository {
     return snap.data().count;
   }
 
+  async listarDatasPorLocalDesde(
+    localId: string,
+    desde: Date,
+    limite = 5000,
+  ): Promise<string[]> {
+    const snap = await firestore
+      .collection(COLECAO)
+      .where("localId", "==", localId)
+      .where("createdAt", ">=", Timestamp.fromDate(desde))
+      .orderBy("createdAt", "desc")
+      .limit(limite)
+      .select("createdAt")
+      .get();
+    return snap.docs.map((doc) => (doc.get("createdAt") as Timestamp).toDate().toISOString());
+  }
+
   async criar(
     dados: UsuarioLocalCheckinCreate,
   ): Promise<UsuarioLocalCheckin> {

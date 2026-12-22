@@ -76,6 +76,7 @@ export const montarItensEventosGaragem = (
       notaMedia: evento.notaMedia,
       totalAvaliacoes: evento.totalAvaliacoes,
       temAlbum: evento.albuns.length > 0,
+      acesso: evento.acesso,
     });
   }
 

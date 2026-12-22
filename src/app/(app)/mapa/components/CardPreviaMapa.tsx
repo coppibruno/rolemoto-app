@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { FaixaOferta } from "@/components/oferta-local/FaixaOferta";
+import { SeloParceiro } from "@/components/oferta-local/SeloParceiro";
 import { ICONE_TIPO, COR_TIPO, ROTULO_TIPO, distanciaKm, type CardMapa, type Coord, type PinoMapa } from "@/lib/mapa/tipos";
 import { LABELS_CATEGORIA_LOCAL } from "../../feed/constants";
 import { formatarKm, formatarQuando, statusAberto } from "../formatar";
@@ -100,6 +102,7 @@ const Linhas = ({ card, pino, origem }: { card: CardMapa; pino: PinoMapa; origem
         {statusAberto(card)}
         {origem ? ` · ${formatarKm(distanciaKm(origem, pino))}` : ""}
       </p>
+      {card.ofertaVigente ? <FaixaOferta oferta={card.ofertaVigente} /> : null}
     </>
   );
 };
@@ -128,6 +131,7 @@ export const CardPreviaMapa = ({
           </span>
           {pino.aoVivo ? <Selo texto="AO VIVO" vivo /> : null}
           {card && "participando" in card && card.participando ? <Selo texto="Participando" /> : null}
+          {card && "ofertaVigente" in card && card.ofertaVigente ? <SeloParceiro /> : null}
         </div>
         <h2 className={styles.cardTitulo}>{pino.titulo}</h2>
         {card ? (

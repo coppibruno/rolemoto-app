@@ -8,6 +8,7 @@ import type {
 } from "../types/avaliacao-experiencia";
 import type {Usuario} from "../types/usuario";
 import {apelidoExibicao} from "./apelido";
+import {eventoEncerrado} from "./evento-encerrado";
 
 export const LIMITE_COMENTARIO_AVALIACAO = 500;
 export const LIMITE_FOTOS_AVALIACAO = 4;
@@ -28,10 +29,7 @@ export const arredondarNotaMedia = (soma: number, total: number): number => {
 };
 
 /** Spec 027: now >= (encerramento ?? abertura). */
-export const eventoEncerrouParaAvaliacao = (evento: Evento): boolean => {
-  const limite = evento.dataHoraEncerramento ?? evento.dataHoraAbertura;
-  return Date.parse(limite) <= Date.now();
-};
+export const eventoEncerrouParaAvaliacao = (evento: Evento): boolean => eventoEncerrado(evento);
 
 export const validarBodyAvaliacao = (
   body: Record<string, unknown>,

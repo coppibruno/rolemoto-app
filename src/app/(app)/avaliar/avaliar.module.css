@@ -835,3 +835,7 @@
   color: var(--on-surface-variant);
   font-size: 14px;
 }
+
+.badgeRecomenda :global(.material-symbols-outlined) {
+  color: var(--secondary-container);
+}

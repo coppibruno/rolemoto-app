@@ -22,6 +22,9 @@ export const LABELS_TIPO_EVENTO: Record<TipoEvento, string> = {
   track_day: "Track Day / Pista",
   cafe_pilotos: "Café dos Pilotos",
   exposicao_custom: "Exposição & Custom",
+  festival: "Festival / Moto fest",
+  beneficente: "Beneficente",
+  festa_clube: "Festa de clube",
 };
 
 /** Faixa de números do convite. */

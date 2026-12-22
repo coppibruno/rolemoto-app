@@ -22,6 +22,9 @@ const TIPOS: TipoEvento[] = [
   "track_day",
   "cafe_pilotos",
   "exposicao_custom",
+  "festival",
+  "beneficente",
+  "festa_clube",
 ];
 const ACESSOS: AcessoEvento[] = ["gratis", "ingresso"];
 
@@ -139,9 +142,9 @@ export const validarCriarEvento = (campos: {
 
   const horaFim = campos.horaEncerramento.trim();
   const dataFim = campos.dataEncerramento.trim() || campos.dataEvento;
-  if (!campos.semanal?.ativo && campos.dataEncerramento.trim() && !horaFim) {
-    erros.horaEncerramento = "Informe o horário de encerramento";
-  } else if (!campos.semanal?.ativo && horaFim) {
+  // SPEC 092 AM2: o encerramento é opcional. Sem a hora, a data de encerramento é ignorada
+  // (o evento vale até o fim do dia da abertura).
+  if (!campos.semanal?.ativo && horaFim) {
     if (!HORA_RE.test(horaFim)) {
       erros.horaEncerramento = "Informe o horário de encerramento";
     } else if (!dataCalendarioValida(dataFim)) {

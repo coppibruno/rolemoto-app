@@ -1,5 +1,6 @@
 import {Router, Request, Response} from "express";
 import {responderErro} from "../middleware/errors";
+import {eventoEncerrado} from "../lib/evento-encerrado";
 import {log} from "../lib/log";
 import {registrarAtividade, removerAtividade} from "../lib/atividade-gancho";
 import {agendarLembreteEvento, cancelarLembreteEvento} from "../lib/lembretes";
@@ -81,11 +82,8 @@ const liderAtualDe = async (evento: Evento): Promise<{lider: string | null; sigl
   };
 };
 
-/** Evento ainda aceita inscrição se now <= (encerramento ?? abertura). */
-export const eventoAindaAberto = (evento: Evento): boolean => {
-  const limiteIso = evento.dataHoraEncerramento ?? evento.dataHoraAbertura;
-  return Date.parse(limiteIso) >= Date.now();
-};
+/** Evento ainda aceita inscrição até o fim (SPEC 092 AM2: sem encerramento, até o fim do dia). */
+export const eventoAindaAberto = (evento: Evento): boolean => !eventoEncerrado(evento);
 
 inscricaoEventoRouter.get(
   "/:id/inscricao",

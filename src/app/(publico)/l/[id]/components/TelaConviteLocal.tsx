@@ -13,10 +13,14 @@ type Props = {
 };
 
 export const TelaConviteLocal = ({ local }: Props) => {
+  // SPEC 094 CP4: a mesma página pública serve ao serviço, com o rótulo "serviço".
+  const servico = local.tipo === "servico";
   return (
     <div className={styles.tela}>
       <CabecalhoConviteLocal
+        servico={servico}
         convite={{
+          fotoUrl: local.fotoFachadaUrl,
           id: local.id,
           nome: local.nome,
           endereco: local.endereco,
@@ -30,9 +34,9 @@ export const TelaConviteLocal = ({ local }: Props) => {
       <HeroCapaLocal local={local} />
       <div className={styles.corpo}>
         <TituloConviteLocal nome={local.nome} endereco={local.endereco} />
-        <FichaLocal local={local} />
+        <FichaLocal local={local} servico={servico} />
       </div>
-      <RodapeConversaoLocal id={local.id} />
+      <RodapeConversaoLocal id={local.id} servico={servico} />
     </div>
   );
 };

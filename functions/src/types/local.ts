@@ -4,7 +4,10 @@ export type CategoriaLocal =
   | "posto"
   | "bar_moto_point"
   | "restaurante_estrada"
-  | "mirante";
+  | "mirante"
+  | "cafe"
+  | "padaria"
+  | "pousada";
 
 /** SPEC 075. Serviços ficam na mesma coleção `locais`, com `tipo = servico`. */
 export type CategoriaServico =
@@ -15,7 +18,9 @@ export type CategoriaServico =
   | "guincho_socorro"
   | "vestuario_capacete"
   | "eletrica_injecao"
-  | "estetica";
+  | "estetica"
+  | "hotel"
+  | "concessionaria";
 
 /** Documento sem o campo é lido como `local`. */
 export type TipoLocal = "local" | "servico";
@@ -68,6 +73,9 @@ export interface Local {
   rotaBiker?: boolean;
   /** Número oficial do monumento (1–47). */
   rotaBikerNumero?: number | null;
+  /** SPEC 091 AP7: última vez que o dono mudou o nome (limite de 1 por mês). */
+  nomeAlteradoEm?: string | null;
+  nomeAlteradoPor?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -84,6 +92,8 @@ export type LocalPublicacao = Omit<
   | "recomendacoesComboio"
   | "googlePlaceId"
   | "fotoAtribuicao"
+  | "nomeAlteradoEm"
+  | "nomeAlteradoPor"
 >;
 
 export type LocalCreate = LocalPublicacao & {
@@ -107,6 +117,10 @@ export type LocalDetalhe = Local & {
   checkinProprio: boolean;
   ofertaVigente: OfertaVigenteResumo | null;
   souDono: boolean;
+  /** Sem `donoId`: o botão "É o meu negócio" pode aparecer (SPEC 091 AP6). */
+  semDono: boolean;
+  pedidoDonoPendente: boolean;
+  pedidoEnderecoPendente: boolean;
   /** Só para admin; a chave não vai no JSON de quem não é. */
   dono?: {uid: string; nome: string} | null;
 };
@@ -116,6 +130,9 @@ export const CATEGORIAS_LOCAL: CategoriaLocal[] = [
   "bar_moto_point",
   "restaurante_estrada",
   "mirante",
+  "cafe",
+  "padaria",
+  "pousada",
 ];
 
 export const CATEGORIAS_SERVICO: CategoriaServico[] = [
@@ -127,6 +144,8 @@ export const CATEGORIAS_SERVICO: CategoriaServico[] = [
   "vestuario_capacete",
   "eletrica_injecao",
   "estetica",
+  "hotel",
+  "concessionaria",
 ];
 
 /** Categoria antiga de `locais`, migrada para serviço (`oficina_mecanica`). */

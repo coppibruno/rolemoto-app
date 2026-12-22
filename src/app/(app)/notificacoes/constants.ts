@@ -3,7 +3,8 @@ import type { TipoNotificacaoInbox } from "@/types/notificacao";
 export const COPY = {
   titulo: "Notificações",
   marcarTodas: "Marcar todas",
-  empty: "Nenhuma notificação ainda.",
+  empty: "Tudo em dia por aqui.",
+  emptyBotao: "Ver rolês",
   erro: "Não foi possível carregar as notificações.",
   tentar: "Tentar de novo",
 } as const;
@@ -21,6 +22,7 @@ export const iconeDoTipo = (tipo: TipoNotificacaoInbox): string => {
     case "comboio_afastado":
       return "groups";
     case "lembrete_evento":
+    case "evento_alterado":
     case "convite_evento":
     case "album_evento":
       return "event";

@@ -9,10 +9,11 @@ import styles from "../../../r/[id]/convite-role.module.css";
 
 type Props = {
   id: string;
+  servico?: boolean;
 };
 
-export const RodapeConversaoLocal = ({ id }: Props) => {
-  const cta = useCtaConviteLocal(id);
+export const RodapeConversaoLocal = ({ id, servico = false }: Props) => {
+  const cta = useCtaConviteLocal(id, servico);
   const convite = `/l/${id}`;
 
   return (

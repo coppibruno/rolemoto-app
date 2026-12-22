@@ -28,7 +28,6 @@
 .cabecalhoEsquerda {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 8px;
   min-width: 0;
 }
@@ -64,14 +63,24 @@
 }
 
 .linkSerie {
-  font-family: "Barlow Condensed", sans-serif;
-  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch-min);
+  margin: 12px var(--gutter-md) 0;
+  padding: 0 14px;
+  border-radius: 0.75rem;
+  background: var(--surface-container);
+  color: var(--on-surface);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--primary-container);
   text-decoration: none;
-  white-space: nowrap;
+}
+
+.linkSerieSeta {
+  margin-left: auto;
+  color: var(--on-surface-variant);
 }
 
 .tituloPagina {
@@ -230,8 +239,9 @@
 .labelLinha {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px;
+  gap: 0 8px;
 }
 
 .hintOpcional {
@@ -241,7 +251,7 @@
   line-height: 16px;
   text-transform: none;
   letter-spacing: 0;
-  color: color-mix(in srgb, var(--on-surface-variant) 60%, transparent);
+  color: var(--on-surface-variant);
 }
 
 .hintStory {
@@ -536,7 +546,6 @@
 
 .cardAcessoAtivo .cardAcessoSub {
   color: inherit;
-  opacity: 0.8;
 }
 
 .iconeIngresso {
@@ -592,9 +601,6 @@
 }
 
 .checkbox {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--primary-container);
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -602,7 +608,8 @@
 .flyer {
   position: relative;
   width: 100%;
-  height: 176px;
+  aspect-ratio: 16 / 9;
+  min-height: 176px;
   border: none;
   border-radius: 0.75rem;
   overflow: hidden;
@@ -656,7 +663,7 @@
 .dropzoneHint {
   font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 12px;
-  color: color-mix(in srgb, var(--on-surface-variant) 70%, transparent);
+  color: var(--on-surface-variant);
 }
 
 .previewImg {
@@ -1014,4 +1021,107 @@
 
 .apoioParticipacao .material-symbols-outlined {
   font-size: 16px;
+}
+
+/* SPEC 091 AP10 — leitura do flyer */
+.leituraFlyer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.legendaFlyer summary {
+  min-height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  color: var(--on-surface-variant);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.legendaFlyer summary::after {
+  content: "expand_more";
+  margin-left: auto;
+  font-family: "Material Symbols Outlined";
+  font-size: 22px;
+  line-height: 1;
+  font-feature-settings: "liga";
+}
+
+.legendaFlyer[open] summary::after {
+  content: "expand_less";
+}
+
+.legendaFlyer textarea {
+  width: 100%;
+  min-height: 96px;
+  padding: 12px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 0.5rem;
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+  font: inherit;
+  resize: vertical;
+}
+
+.statusFlyer {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--on-surface-variant);
+  font-size: 14px;
+}
+
+.avisoFlyer {
+  margin: 0;
+  color: var(--error);
+  font-size: 14px;
+}
+
+.chipsConfira {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chipConfira {
+  padding: 2px 10px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--primary-container) 18%, transparent);
+  color: var(--on-surface);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.botaoLerDeNovo {
+  align-self: flex-start;
+  min-height: var(--touch-min);
+  padding: 0 12px;
+  border: 1px solid var(--outline);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--on-surface);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.marcaConfira {
+  position: relative;
+  padding-left: 10px;
+  border-left: 3px solid var(--primary-container);
+}
+
+.marcaConfiraTag {
+  display: inline-block;
+  margin-bottom: 2px;
+  padding: 0 8px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--primary-container) 18%, transparent);
+  color: var(--on-surface);
+  font-size: 11px;
+  font-weight: 700;
 }

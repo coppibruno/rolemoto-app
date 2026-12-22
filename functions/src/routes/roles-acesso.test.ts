@@ -261,7 +261,7 @@ describe("aviso de entrada no rolê aberto — NE1", () => {
     const entrada = await chamar("POST", `/roles/${criado.json.id}/participacao`, undefined, "bia");
     expect(entrada.status).toBe(201);
     expect(espias.entradaRole).toHaveBeenCalledTimes(1);
-    expect(espias.entradaRole).toHaveBeenCalledWith("ana", criado.json.id, "Serra aberta");
+    expect(espias.entradaRole).toHaveBeenCalledWith("ana", criado.json.id, "Serra aberta", "bia");
   });
 
   it("o segundo POST devolve o vínculo e não manda outro push", async () => {
@@ -360,7 +360,9 @@ describe("seguidoPorMim no card — CG6", () => {
 });
 
 describe("sigilo da saída no rolê fechado", () => {
-  const saida20h = "2026-12-08T23:00:00.000Z"; // 08/12 20:00 em SP
+  // Daqui a 3 dias, 20:00 em SP (23:00Z): data fixa vence e o rolê vira passado.
+  const diaSaida = new Date(Date.now() + 3 * DIA_MS).toISOString().slice(0, 10);
+  const saida20h = `${diaSaida}T23:00:00.000Z`;
 
   const criarFechado = async () => {
     const criado = await chamar("POST", "/roles", corpo({acesso: "fechado"}));
@@ -375,7 +377,7 @@ describe("sigilo da saída no rolê fechado", () => {
     const lido = await chamar("GET", `/roles/${id}`, undefined, "bia");
     expect(lido.status).toBe(200);
     expect(lido.json.saidaOculta).toBe(true);
-    expect(lido.json.dataHoraSaida).toBe("2026-12-08T15:00:00.000Z");
+    expect(lido.json.dataHoraSaida).toBe(`${diaSaida}T15:00:00.000Z`);
     expect(lido.json.localSaida.endereco).not.toContain("Blumenau");
     expect(lido.json.localSaida.lat).toBe(JOINVILLE.lat);
     expect(JSON.stringify(lido.json)).not.toContain(String(BLUMENAU.lat));

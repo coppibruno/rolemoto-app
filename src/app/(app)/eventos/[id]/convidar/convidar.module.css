@@ -378,12 +378,16 @@
 }
 
 .botaoVoltar:focus-visible,
-.campo input:focus-visible,
 .chip:focus-visible,
 .chipAtivo:focus-visible,
 .erro button:focus-visible,
 .linha:focus-visible,
 .confirmar:focus-visible {
+  outline: 2px solid var(--primary-container);
+  outline-offset: 2px;
+}
+
+.campo:focus-within {
   outline: 2px solid var(--primary-container);
   outline-offset: 2px;
 }

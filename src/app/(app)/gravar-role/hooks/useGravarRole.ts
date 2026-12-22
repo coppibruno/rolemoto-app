@@ -123,6 +123,8 @@ export const useGravarRole = () => {
   const [orientacaoNotificacao, setOrientacaoNotificacao] = useState<
     string | null
   >(null);
+  /** SPEC 091 AP1: `false` = só "durante o uso"; a gravação para com a tela apagada. */
+  const [segundoPlano, setSegundoPlano] = useState<boolean | null>(null);
   const redirectRef = useRef<number | undefined>(undefined);
 
   const aplicarSessao = useCallback((sessao: SessaoTelemetriaLocal) => {
@@ -223,6 +225,18 @@ export const useGravarRole = () => {
       cancelado = true;
     };
   }, [aplicarSessao, abrirResumoPendente]);
+
+  // SPEC 091 AP1: sem "o tempo todo", a tela avisa para manter o app aberto.
+  useEffect(() => {
+    if (fase !== "gravando" || !adapter?.segundoPlanoLiberado) return;
+    let cancelado = false;
+    void adapter.segundoPlanoLiberado().then((ok) => {
+      if (!cancelado) setSegundoPlano(ok);
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, [fase, adapter]);
 
   // SPEC 088: "Pausar" na notificação com a tela aberta.
   useEffect(() => {
@@ -500,6 +514,26 @@ export const useGravarRole = () => {
     setFase(adapter?.isNative() ? "idle" : "web");
   }, [adapter]);
 
+  /** SPEC 091 AP1: a localização "o tempo todo" já está liberada? (sem o adapter nativo, sim) */
+  const temSegundoPlano = useCallback(async (): Promise<boolean> => {
+    if (!adapter?.segundoPlanoLiberado) return true;
+    try {
+      return await adapter.segundoPlanoLiberado();
+    } catch {
+      return false;
+    }
+  }, [adapter]);
+
+  /** Abre o pedido (e os ajustes do Android). `true` se a pessoa liberou. */
+  const pedirSegundoPlano = useCallback(async (): Promise<boolean> => {
+    if (!adapter?.pedirSegundoPlano) return true;
+    try {
+      return await adapter.pedirSegundoPlano();
+    } catch {
+      return false;
+    }
+  }, [adapter]);
+
   const abrirAjustes = useCallback(async () => {
     await adapter?.abrirAjustes();
   }, [adapter]);
@@ -537,6 +571,9 @@ export const useGravarRole = () => {
     frasesConquista,
     bandeirasNovas,
     orientacaoNotificacao,
+    segundoPlano,
+    temSegundoPlano,
+    pedirSegundoPlano,
     iniciar,
     finalizar,
     salvar,

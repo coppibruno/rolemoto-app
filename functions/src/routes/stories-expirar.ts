@@ -1,6 +1,7 @@
 import {Router, Request, Response} from "express";
 import {cargaInicialFeed, registrarRolesRealizados} from "../lib/atividade-jobs";
 import {cronSecretConfere} from "../lib/cron-secret";
+import {enviarResumosSemanais} from "../lib/resumo-semanal-negocio";
 import {gerarHorizonteAtivas} from "../lib/serie-evento-operacao";
 import {expirarStoriesLote} from "../lib/story-local";
 import {responderErro} from "../middleware/errors";
@@ -105,6 +106,22 @@ internoRouter.post("/clubes/solicitacoes/expirar", async (req: Request, res: Res
   }
   try {
     res.json({expiradas: await solicitacaoClubeRepository.expirarVencidas(new Date())});
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+/**
+ * SPEC 092 AM15 — resumo semanal do painel do negócio (assinantes).
+ * Cloud Scheduler, segunda 09:00: POST {FUNCTIONS_BASE_URL}/interno/negocios/resumo-semanal
+ */
+internoRouter.post("/negocios/resumo-semanal", async (req: Request, res: Response) => {
+  if (!cronSecretConfere(req.get("x-cron-secret"))) {
+    res.status(404).json({erro: "Não encontrado"});
+    return;
+  }
+  try {
+    res.json(await enviarResumosSemanais());
   } catch (error) {
     responderErro(res, error);
   }

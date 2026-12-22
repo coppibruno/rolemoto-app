@@ -191,7 +191,10 @@
   color: var(--tertiary);
 }
 
-.statIcone_ambar,
+.statIcone_ambar {
+  color: var(--secondary-container);
+}
+
 .statUnidade_ambar {
   color: var(--secondary-container);
 }
@@ -1687,4 +1690,297 @@
 /* SPEC 071 — selo AO VIVO no hero */
 .seloHero {
   margin-bottom: 6px;
+}
+
+/* SPEC 091 AP9 — pílulas da Agenda, lista por data e "Meus cupons". */
+.pilulasAgenda {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0;
+  scrollbar-width: none;
+}
+
+.pilulaAgenda {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid color-mix(in srgb, var(--outline) 40%, transparent);
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.pilulaAgenda .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.pilulaAgendaAtiva {
+  border-color: transparent;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.agenda {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.agendaDia {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.agendaDiaTitulo {
+  margin: 0;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+
+.agendaLista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agendaLinha {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--touch-min);
+  padding: 10px 14px;
+  border-radius: 1rem;
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  text-decoration: none;
+}
+
+.agendaHora {
+  min-width: 44px;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.agendaTitulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.agendaSelo {
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--primary-container) 22%, transparent);
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.agendaSeloAguardando {
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+}
+
+.agendaSeloEvento {
+  background: color-mix(in srgb, var(--tertiary) 22%, transparent);
+  color: var(--tertiary);
+}
+
+.secaoHistorico {
+  margin: 8px 0 0;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+
+.botaoVazio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+  padding: 0 20px;
+  border: none;
+  border-radius: 9999px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cupons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.abasCupons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 1.5rem;
+  background: var(--surface-container-lowest);
+}
+
+.abaCupom {
+  min-height: 44px;
+  border: none;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.abaCupomAtiva {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-weight: 700;
+}
+
+.buscaCupons {
+  min-height: var(--touch-min);
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--outline) 40%, transparent);
+  border-radius: 9999px;
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  font: inherit;
+}
+
+.chipsCupons {
+  display: flex;
+  gap: 8px;
+}
+
+.chipCupom {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--outline) 40%, transparent);
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chipCupomAtivo {
+  border-color: transparent;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.listaCupons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linhaCupom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--primary-container) 40%, transparent);
+  border-radius: 1rem;
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.linhaCupomEncerrada {
+  border-color: transparent;
+  opacity: 0.7;
+  cursor: default;
+}
+
+.linhaCupomEsgotado {
+  border-color: transparent;
+}
+
+.linhaCupomTextos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.linhaCupomNome {
+  font-weight: 700;
+  color: var(--on-surface);
+  text-decoration: none;
+}
+
+.linhaCupomOferta {
+  font-size: 13px;
+  color: var(--on-surface-variant);
+}
+
+.linhaCupomLado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.linhaCupomRotulo {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 20px;
+  color: var(--primary);
+}
+
+.linhaCupomMeta,
+.cupomApoio {
+  font-size: 12px;
+  color: var(--on-surface-variant);
+}
+
+.cupomApoio {
+  text-align: center;
+  min-height: 1px;
 }

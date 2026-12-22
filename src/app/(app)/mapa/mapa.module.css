@@ -92,6 +92,18 @@
   z-index: 5;
 }
 
+/* Hora e bateria do celular ficam sobre o mapa escuro: sem isto somem no tema claro. */
+.topo::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--surface);
+  pointer-events: none;
+}
+
 .topoLinha {
   display: flex;
   gap: 8px;
@@ -275,12 +287,12 @@
 .erroBusca {
   border: 0;
   text-align: left;
-  color: #fca5a5;
+  color: var(--error);
   top: calc(env(safe-area-inset-top, 0px) + 190px);
 }
 
 .erroMapa {
-  color: #fca5a5;
+  color: var(--error);
   top: calc(env(safe-area-inset-top, 0px) + 230px);
 }
 
@@ -333,7 +345,7 @@
   position: absolute;
   left: 8px;
   right: 8px;
-  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px) + var(--sobra-banner, 0px));
   max-width: 544px;
   margin: 0 auto;
 }
@@ -448,7 +460,7 @@
   padding: 8px 16px 12px;
   border: 0;
   background: transparent;
-  color: #fca5a5;
+  color: var(--error);
   text-align: left;
   font-size: 12px;
 }
@@ -512,7 +524,7 @@
   position: absolute;
   left: 16px;
   right: 16px;
-  bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(104px + env(safe-area-inset-bottom, 0px) + var(--sobra-banner, 0px));
   max-width: 512px;
   margin: 0 auto;
   padding: 16px;
@@ -673,8 +685,8 @@
   .pinoRelampago { animation: none; }
 }
 
-.chipRelampago {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.chipIcone {
+  margin-right: 4px;
+  font-size: 18px;
+  vertical-align: middle;
 }

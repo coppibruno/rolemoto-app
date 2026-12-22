@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { classeFundoCapa, classeImagemInteira, estiloFundoCapa } from "@/components/capa/capa-inteira";
 import styles from "./capa-card.module.css";
 
 type Props = {
@@ -16,6 +17,10 @@ type Props = {
   rodapeFoto?: ReactNode;
   /** Encerrado: foto em tom neutro. */
   esmaecida?: boolean;
+  /** Flyer inteiro sobre fundo desfocado (SPEC 091 AP10, Q24). */
+  inteira?: boolean;
+  /** Capa mais baixa (SPEC 093 AB9: card de rolê, 2 ou 3 por tela). */
+  baixa?: boolean;
 };
 
 /** SPEC 085 — capa comum dos cards de Rolê, Evento, Local e Serviço (foto + degradê + título). */
@@ -29,10 +34,20 @@ export const CapaCard = ({
   badgeDireita,
   rodapeFoto,
   esmaecida = false,
+  inteira = false,
+  baixa = false,
 }: Props) => (
-  <div className={`${styles.capa} ${esmaecida ? styles.esmaecida : ""} ${rodapeFoto ? styles.comCredito : ""}`}>
+  <div
+    className={`${styles.capa} ${esmaecida ? styles.esmaecida : ""} ${rodapeFoto ? styles.comCredito : ""} ${inteira && fotoUrl ? classeFundoCapa : ""} ${baixa ? styles.baixa : ""}`}
+    style={inteira && fotoUrl ? estiloFundoCapa(fotoUrl) : undefined}
+  >
     {fotoUrl ? (
-      <img src={fotoUrl} alt="" loading="lazy" className={styles.capaImg} />
+      <img
+        src={fotoUrl}
+        alt=""
+        loading="lazy"
+        className={`${styles.capaImg} ${inteira ? classeImagemInteira : ""}`}
+      />
     ) : (
       <div className={styles.capaPlaceholder} aria-hidden>
         <span className="material-symbols-outlined">{iconePlaceholder}</span>

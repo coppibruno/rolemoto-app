@@ -1,4 +1,5 @@
 import {
+  eventoRepository,
   localRepository,
   ofertaLocalRepository,
   usuarioRepository,
@@ -26,11 +27,19 @@ export const soltarDono = async (localId: string): Promise<void> => {
   await ofertaLocalRepository.pausarPorLocal(localId);
 };
 
+/** SPEC 091 AP6: eventos que a pessoa adotou voltam a ficar sem dono. */
+export const soltarEventosDoUsuario = async (uid: string): Promise<void> => {
+  for (const evento of await eventoRepository.listarPorOrganizador(uid)) {
+    await eventoRepository.definirOrganizador(evento.id, null);
+  }
+};
+
 export const soltarLocaisDoUsuario = async (uid: string): Promise<void> => {
   const locais = await localRepository.listarPorDono(uid);
   for (const local of locais) {
     await soltarDono(local.id);
   }
+  await soltarEventosDoUsuario(uid);
 };
 
 /** Oferta do card por local, entre as ativas. */

@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {
+  lerOrganizador,
   normalizarInstagram,
   organizadorAoDeixarLider,
   organizadorAoVirarLider,
@@ -20,6 +21,7 @@ const base: Organizador = {
   decididoEm: null,
   decididoPor: "script",
   origemLider: false,
+  instagramPublico: false,
 };
 
 describe("normalizarInstagram", () => {
@@ -41,7 +43,28 @@ describe("validarPedidoOrganizador", () => {
   it("exige empresa", () => {
     expect(validarPedidoOrganizador({empresa: " "}).ok).toBe(false);
     expect(validarPedidoOrganizador({empresa: "RidersBnu", instagram: "@ridersblumenau"}))
-      .toEqual({ok: true, valor: {empresa: "RidersBnu", instagram: "ridersblumenau", fotografo: false}});
+      .toEqual({
+        ok: true,
+        valor: {
+          empresa: "RidersBnu",
+          instagram: "ridersblumenau",
+          instagramPublico: true,
+          permissoes: [],
+        },
+      });
+  });
+  it("chips viram permissões na ordem canônica; fotografo:true antigo vale", () => {
+    const v = validarPedidoOrganizador({
+      empresa: "Júlia Fotos",
+      permissoes: ["fotografo", "criarEvento", "hack"],
+      instagramPublico: false,
+    });
+    expect(v).toMatchObject({
+      ok: true,
+      valor: {permissoes: ["criarEvento", "fotografo"], instagramPublico: false},
+    });
+    expect(validarPedidoOrganizador({empresa: "Ana", fotografo: true}))
+      .toMatchObject({ok: true, valor: {permissoes: ["fotografo"]}});
   });
 });
 
@@ -131,7 +154,34 @@ describe("liderança", () => {
 
 describe("organizadorPublico", () => {
   it("só aprovado vira tag", () => {
-    expect(organizadorPublico(base)).toEqual({empresa: "Binski Detail", instagram: "binskidetail", fotografo: false});
+    expect(organizadorPublico(base)).toEqual({
+      empresa: "Binski Detail",
+      instagram: null,
+      fotografo: false,
+      organizaEventos: false,
+      soFotografo: false,
+    });
+    expect(organizadorPublico({...base, permissoes: ["fotografo"]})?.soFotografo).toBe(true);
+    expect(organizadorPublico({...base, instagramPublico: true})?.instagram).toBe("binskidetail");
     expect(organizadorPublico({...base, status: "pendente"})).toBeNull();
+  });
+});
+
+describe("lerOrganizador (pedidos)", () => {
+  const data = (v: unknown) => (typeof v === "string" ? v : null);
+  it("pedeFotografo antigo vira pedePermissoes e instagramPublico ausente é false", () => {
+    const org = lerOrganizador({status: "aprovado", empresa: "X", pedeFotografo: true}, data);
+    expect(org).toMatchObject({pedePermissoes: ["fotografo"], instagramPublico: false});
+  });
+  it("junta pedePermissoes com o dado antigo, sem repetir", () => {
+    const org = lerOrganizador({
+      status: "aprovado",
+      empresa: "X",
+      pedePermissoes: ["criarLocal", "fotografo"],
+      pedeFotografo: true,
+      instagramPublico: true,
+    }, data);
+    expect(org?.pedePermissoes).toEqual(["criarLocal", "fotografo"]);
+    expect(org?.instagramPublico).toBe(true);
   });
 });

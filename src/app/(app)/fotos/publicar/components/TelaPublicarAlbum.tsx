@@ -72,7 +72,12 @@ export const TelaPublicarAlbum = () => {
       } catch {
         /* ignore */
       }
-      window.setTimeout(() => router.push("/explorar"), 1200);
+      // SPEC 091 AP11: o álbum recém-publicado aparece no evento (ou rolê).
+      const destino =
+        escolhido.tipo === "role"
+          ? `/r/${encodeURIComponent(escolhido.id)}?album=1`
+          : `/eventos/${encodeURIComponent(escolhido.id)}?album=1`;
+      window.setTimeout(() => router.push(destino), 1200);
     } catch (e) {
       setErroEnvio(e instanceof Error ? e.message : "Não deu para publicar o álbum");
     } finally {

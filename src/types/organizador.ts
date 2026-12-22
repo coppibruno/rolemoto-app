@@ -20,7 +20,12 @@ export type Organizador = {
   decididoEm: string | null;
   decididoPor: string | null;
   origemLider: boolean;
-  pedeFotografo?: boolean;
+  /** Permissões pedidas e ainda não decididas (SPEC 091 Q17). */
+  pedePermissoes?: PermissaoOrganizador[];
+  /** Mostra o Instagram no perfil público (SPEC 091 Q25). */
+  instagramPublico?: boolean;
+  /** Painel completo liberado à mão pelo admin (SPEC 091 Q27). */
+  plano?: { ativo: boolean; liberadoPor: string; liberadoEm: string; ate?: string | null } | null;
 };
 
 /** Perfil público: só organizador aprovado. */
@@ -28,6 +33,9 @@ export type OrganizadorPublico = {
   empresa: string;
   instagram: string | null;
   fotografo?: boolean;
+  /** Tem `criarEvento`: o selo continua "Organizador · nome". */
+  organizaEventos?: boolean;
+  soFotografo?: boolean;
 };
 
 /** Item da tela `/admin/organizadores`. */
@@ -39,8 +47,6 @@ export type ItemOrganizadorAdmin = {
   tipoConta: string;
   moto: string;
   organizador: Organizador;
-  /** `verificadoLocalizacaoAoVivo`: criar rolê com localização ao vivo. */
-  aoVivo: boolean;
 };
 
 export type DecisaoOrganizador = {
@@ -49,5 +55,4 @@ export type DecisaoOrganizador = {
   empresa: string;
   instagram: string | null;
   motivo: string | null;
-  aoVivo: boolean;
 };

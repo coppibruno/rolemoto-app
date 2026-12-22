@@ -9,12 +9,11 @@ import { FaixaFotosTelemetria } from "@/components/telemetria/FaixaFotosTelemetr
 import { SeletorVisibilidade } from "@/components/telemetria/SeletorVisibilidade";
 import styles from "@/components/telemetria/telemetria.module.css";
 import { HREF_GRAVADOS } from "@/app/(app)/meus-roles/constants";
-import { BotaoCompartilharTelemetria } from "./BotaoCompartilharTelemetria";
 import { EditorFotosTelemetria } from "./EditorFotosTelemetria";
 import { FolhaMedalha } from "./FolhaMedalha";
-import { MODAL_COMPARTILHAR_TELEMETRIA } from "../constants";
-import { ModalCompartilharImagem } from "@/components/compartilhar-imagem/ModalCompartilharImagem";
-import { useCompartilharTelemetria } from "../hooks/useCompartilharTelemetria";
+import { FolhaCompartilhar } from "@/components/compartilhar/FolhaCompartilhar";
+import { useCompartilhar } from "@/components/compartilhar/useCompartilhar";
+import { paramsTelemetria } from "@/lib/compartilhar/params-conteudo";
 import { useTelemetriaDetalhe } from "../hooks/useTelemetriaDetalhe";
 
 type Props = {
@@ -43,7 +42,7 @@ export const TelaTelemetriaDetalhe = ({ id }: Props) => {
       tracado: doc.tracado,
     };
   }, [apelido, doc, eDono]);
-  const share = useCompartilharTelemetria(dadosShare);
+  const share = useCompartilhar(dadosShare ? paramsTelemetria(id, dadosShare) : null);
   const [medalhaAberta, setMedalhaAberta] = useState<number | null>(null);
   const medalha = medalhaAberta === null ? null : doc?.medalhas?.[medalhaAberta] ?? null;
 
@@ -54,7 +53,6 @@ export const TelaTelemetriaDetalhe = ({ id }: Props) => {
         hrefVoltar="/"
         voltarNoHistorico
         onCompartilhar={eDono ? share.abrir : undefined}
-        compartilhando={share.ocupado}
       />
       <div className={styles.conteudo}>
         {carregando ? (
@@ -139,26 +137,12 @@ export const TelaTelemetriaDetalhe = ({ id }: Props) => {
               />
             ) : null}
             {eDono ? (
-              <BotaoCompartilharTelemetria
-                ocupado={share.ocupado}
-                onCompartilhar={share.abrir}
-              />
+              <button type="button" className={styles.cta} onClick={share.abrir}>
+                <span className="material-symbols-outlined">ios_share</span>
+                Compartilhar
+              </button>
             ) : null}
-            {share.aberto ? (
-              <ModalCompartilharImagem
-                textos={MODAL_COMPARTILHAR_TELEMETRIA}
-                previewUrl={share.previewUrl}
-                ocupado={share.ocupado}
-                onCompartilhar={() => void share.compartilhar()}
-                onSalvar={() => void share.salvar()}
-                onFechar={share.fechar}
-              />
-            ) : null}
-            {share.feedback ? (
-              <p className={styles.toast} role="status">
-                {share.feedback}
-              </p>
-            ) : null}
+            <FolhaCompartilhar controle={share} />
           </>
         ) : null}
       </div>

@@ -26,7 +26,8 @@ export const EntradaFotoStory = ({ captura, multiplo = false }: Props) => (
       ref={captura.inputSistemaRef}
       hidden
       type="file"
-      accept="image/jpeg,image/png"
+      // Exatamente `image/*`: com outro valor o WebView do Android ignora o `capture` e abre a galeria.
+      accept="image/*"
       capture="environment"
       onChange={(evento) => {
         captura.receber(evento.target.files?.[0]);

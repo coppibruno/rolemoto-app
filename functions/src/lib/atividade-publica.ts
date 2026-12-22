@@ -274,6 +274,15 @@ const alvoDe = (atividade: Atividade, ctx: Contexto): AlvoAtividade | null => {
   case "role_realizado":
   case "entrada_role":
     return alvoRole(atividade, ctx);
+  case "album_role": {
+    const role = ctx.roles.get(atividade.alvoId);
+    const albuns = role?.albuns ?? [];
+    if (!role || albuns.length === 0) return null;
+    const doAutor = albuns.filter((a) => a.criadoPor === atividade.autorId);
+    const recente = (doAutor.length > 0 ? doAutor : albuns).slice(-1)[0];
+    const alvo = alvoRole(atividade, ctx);
+    return alvo ? {...alvo, albumUrl: recente?.url ?? null} : null;
+  }
   case "inscricao_evento":
   case "album_evento": {
     const evento = ctx.eventos.get(atividade.alvoId);
@@ -361,7 +370,11 @@ const alvoDe = (atividade: Atividade, ctx: Contexto): AlvoAtividade | null => {
 };
 
 const totalComentarios = (atividade: Atividade, ctx: Contexto): number | null => {
-  if (ehCompacto(atividade.tipo) || atividade.tipo === "album_evento") return null;
+  if (
+    ehCompacto(atividade.tipo) ||
+    atividade.tipo === "album_evento" ||
+    atividade.tipo === "album_role"
+  ) return null;
   if (atividade.tipo === "foto") return ctx.posts.get(atividade.alvoId)?.totalComentarios ?? 0;
   return atividade.totalComentarios;
 };

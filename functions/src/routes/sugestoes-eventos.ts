@@ -219,6 +219,7 @@ sugestoesEventosRouter.post("/:id/aprovar", async (req: Request, res: Response) 
       ...validado.dados,
       fotoCapaUrl: sugestao.fotoCapaUrl,
       criadorId: uid,
+      origemSugestao: {fonte: sugestao.fonte, urlOrigem: sugestao.urlOrigem},
     });
     await agendarAvisoEvento(
       {eventoId: criado.id, titulo: criado.titulo},

@@ -17,6 +17,11 @@ export const LABELS_RITMO_FUNDO: Record<RitmoRole, string> = {
   agressiva: "Ritmo Agressivo",
 };
 
+/** SPEC 093 AB7: a entrada aparece para quem segue a pessoa. */
+export const AVISO_APARECE_PARA_SEGUIDORES = "Isso aparece para quem te segue.";
+
+export const ROTULO_SAIR_DO_ROLE = "Sair do rolê";
+
 type CopySheet = {
   faixa: string;
   titulo: string;
@@ -27,15 +32,15 @@ export const COPY_SHEET: Record<Exclude<EstadoSheet, "organizador" | "admin">, C
   {
     aguardando: {
       faixa: "Aguardando Piloto Líder",
-      titulo: "Solicitação enviada com sucesso!",
+      titulo: "Pedido enviado",
       corpo: (apelido) =>
         `Você pediu para entrar no comboio. @${apelido} vai ver seu perfil e você recebe um aviso quando a vaga for confirmada.`,
     },
     confirmado: {
       faixa: "Vaga confirmada",
-      titulo: "Você está no comboio!",
+      titulo: "Você entrou no rolê!",
       corpo: (apelido) =>
-        `O organizador @${apelido} confirmou sua vaga.`,
+        `Você está no comboio de @${apelido}. ${AVISO_APARECE_PARA_SEGUIDORES}`,
     },
     recusado: {
       faixa: "Pedido recusado",

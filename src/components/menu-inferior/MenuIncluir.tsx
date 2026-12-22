@@ -1,34 +1,30 @@
 "use client";
 
 import type { RefObject } from "react";
-import { useAuth } from "@/hooks/useAuth";
-import type { PermissaoOrganizador } from "@/types/organizador";
+import { PRAZO_APROVACAO } from "@/lib/organizador";
+import { usePendenciasAdmin } from "./hooks/usePendenciasAdmin";
 import { ItemMenuIncluir } from "./ItemMenuIncluir";
-import { itensMenuIncluirPara } from "./itens-menu-incluir";
+import {
+  blocosMenuAtalhos,
+  itensMenuIncluirPara,
+  MOTIVO_AGUARDANDO,
+  type ContextoMenuAtalhos,
+} from "./itens-menu-incluir";
 import styles from "./menu-inferior.module.css";
 
 type Props = {
   id: string;
   aberto: boolean;
   menuRef: RefObject<HTMLDivElement | null>;
-  admin?: boolean;
-  lider?: boolean;
-  /** SPEC 080 — permissões do organizador aprovado. */
-  permissoes?: readonly PermissaoOrganizador[];
+  contexto: ContextoMenuAtalhos;
   onFechar: () => void;
 };
 
-export const MenuIncluir = ({
-  id,
-  aberto,
-  menuRef,
-  admin,
-  lider,
-  permissoes,
-  onFechar,
-}: Props) => {
-  const { usuario } = useAuth();
+/** SPEC 093 AB5 — menu Atalhos, dividido por intenção. */
+export const MenuIncluir = ({ id, aberto, menuRef, contexto, onFechar }: Props) => {
+  const pendencias = usePendenciasAdmin(aberto && contexto.admin);
   if (!aberto) return null;
+  const blocos = blocosMenuAtalhos(itensMenuIncluirPara(contexto));
 
   return (
     <div
@@ -36,25 +32,36 @@ export const MenuIncluir = ({
       ref={menuRef}
       className={styles.menuIncluir}
       role="menu"
-      aria-label="Incluir"
+      aria-label="Atalhos"
     >
-      {itensMenuIncluirPara(
-        admin === true,
-        lider === true,
-        permissoes,
-        usuario?.marketplaceLiberado === true,
-      ).map((item) => (
-        <ItemMenuIncluir
-          key={item.id}
-          href={item.href ?? undefined}
-          icone={item.icone}
-          titulo={item.titulo}
-          subtitulo={item.subtitulo}
-          desabilitado={item.emBreve}
-          selo={item.emBreve ? "Em breve" : undefined}
-          onNavigate={onFechar}
-        />
-      ))}
+      <div className={styles.menuCorpo}>
+        {blocos.map((bloco) => (
+          <div key={bloco.bloco} role="group" aria-label={bloco.titulo ?? "Marketplace"}>
+            {bloco.titulo ? <p className={styles.menuBlocoTitulo}>{bloco.titulo}</p> : null}
+            {bloco.itens.map((item) => (
+              <ItemMenuIncluir
+                key={item.id}
+                href={item.href ?? undefined}
+                icone={item.icone}
+                titulo={item.titulo}
+                subtitulo={
+                  item.motivoBloqueio === MOTIVO_AGUARDANDO ? PRAZO_APROVACAO : item.motivoBloqueio ?? item.subtitulo
+                }
+                desabilitado={item.emBreve || Boolean(item.motivoBloqueio)}
+                selo={
+                  item.selo ??
+                  (pendencias[item.id]
+                    ? `${pendencias[item.id]} pendente${pendencias[item.id] > 1 ? "s" : ""}`
+                    : item.emBreve
+                      ? "Em breve"
+                      : undefined)
+                }
+                onNavigate={onFechar}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 };

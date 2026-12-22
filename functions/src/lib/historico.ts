@@ -1,3 +1,4 @@
+import {eventoEncerrado} from "./evento-encerrado";
 import {distanciaViagemKm} from "./mapa-viagem";
 import type {Evento} from "../types/evento";
 import type {Role} from "../types/role";
@@ -28,10 +29,7 @@ export const ePedidoRecusado = (pedido: UsuarioRole): boolean =>
 
 const saidaPassou = (iso: string): boolean => Date.parse(iso) <= Date.now();
 
-const eventoEncerrou = (evento: Evento): boolean => {
-  const limite = evento.dataHoraEncerramento ?? evento.dataHoraAbertura;
-  return Date.parse(limite) <= Date.now();
-};
+const eventoEncerrou = (evento: Evento): boolean => eventoEncerrado(evento);
 
 const distanciaKm = (role: Role): number => distanciaViagemKm(role);
 

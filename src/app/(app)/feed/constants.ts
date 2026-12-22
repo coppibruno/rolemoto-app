@@ -53,7 +53,7 @@ export const ABAS_FEED: {
   },
   {
     id: "fotos",
-    label: "Fotos",
+    label: "Álbuns de eventos",
     icone: "photo_camera",
     painelId: "painel-fotos",
   },
@@ -82,7 +82,7 @@ export const ESTADOS_VAZIOS: Record<
     texto:
       "Não encontramos rolês com esses filtros. Aumente o raio, mude a data ou o ritmo.",
     textoSemLimite:
-      "Nenhum rolê com esses filtros. Mude a data ou o ritmo, ou organize um no +.",
+      "Nenhum rolê com esses filtros. Mude a data ou o ritmo, ou organize um em Atalhos.",
   },
   eventos: {
     titulo: "Nenhum evento por aqui",
@@ -101,7 +101,7 @@ export const ESTADOS_VAZIOS: Record<
     texto:
       "Não encontramos pontos oficiais nesse raio. Aumente o raio ou limpe a busca.",
     textoSemLimite:
-      "Nenhum ponto oficial com essa busca. Limpe o termo ou sugira um local pelo +.",
+      "Nenhum ponto oficial com essa busca. Limpe o termo ou sugira um local em Atalhos.",
   },
   servicos: {
     titulo: "Nenhum serviço por aqui",
@@ -119,8 +119,9 @@ export const LABELS_ACESSO_EVENTO = {
   ingresso: "Ingresso",
 } as const;
 
-export const TOAST_INSCRICAO_OK = "Inscrição confirmada!";
-export const TOAST_INSCRICAO_MS = 2800;
+/** SPEC 093 AB7: a inscrição aparece para quem segue a pessoa. */
+export const TOAST_INSCRICAO_OK = "Inscrição confirmada! Isso aparece para quem te segue.";
+export const TOAST_INSCRICAO_MS = 3800;
 export const CONFIRMA_CANCELAR_INSCRICAO =
   "Cancelar sua inscrição neste evento?";
 export const CONFIRMA_CANCELAR_PEDIDO = "Cancelar seu pedido para participar?";
@@ -155,6 +156,9 @@ export const LABELS_CATEGORIA_LOCAL: Record<CategoriaCatalogo, string> = {
   bar_moto_point: "Bar & Moto Point",
   restaurante_estrada: "Restaurante Estrada",
   mirante: "Mirante",
+  cafe: "Café",
+  padaria: "Padaria",
+  pousada: "Pousada",
   ...LABELS_CATEGORIA_SERVICO,
 };
 
@@ -163,6 +167,9 @@ export const ICONES_CATEGORIA_LOCAL: Record<CategoriaCatalogo, string> = {
   bar_moto_point: "sports_bar",
   restaurante_estrada: "restaurant",
   mirante: "landscape",
+  cafe: "local_cafe",
+  padaria: "bakery_dining",
+  pousada: "cottage",
   ...ICONES_CATEGORIA_SERVICO,
 };
 

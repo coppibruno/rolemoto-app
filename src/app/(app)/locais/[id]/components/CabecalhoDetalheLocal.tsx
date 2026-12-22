@@ -1,22 +1,28 @@
 "use client";
 
+import { FolhaCompartilhar } from "@/components/compartilhar/FolhaCompartilhar";
+import { useCompartilhar } from "@/components/compartilhar/useCompartilhar";
 import { CabecalhoDetalhe } from "@/components/detalhe/CabecalhoDetalhe";
-import type { DadosConviteLocal } from "@/lib/convite-local";
+import { paramsLocal, type DadosCompartilharLocal } from "@/lib/compartilhar/params";
 import { TITULO_PAGINA } from "../constants";
-import { useCompartilharLocal } from "../hooks/useCompartilharLocal";
 
 type Props = {
-  convite: DadosConviteLocal;
+  convite: DadosCompartilharLocal;
   titulo?: string;
+  /** SPEC 094 CP4: serviço compartilha com a mesma folha (emoji 🛠️). */
+  servico?: boolean;
 };
 
-export const CabecalhoDetalheLocal = ({ convite, titulo = TITULO_PAGINA }: Props) => {
-  const { compartilhar, feedback } = useCompartilharLocal(convite);
+export const CabecalhoDetalheLocal = ({
+  convite,
+  titulo = TITULO_PAGINA,
+  servico = false,
+}: Props) => {
+  const compartilhar = useCompartilhar(paramsLocal(convite, servico));
   return (
-    <CabecalhoDetalhe
-      titulo={titulo}
-      onCompartilhar={() => void compartilhar()}
-      feedback={feedback}
-    />
+    <>
+      <CabecalhoDetalhe titulo={titulo} onCompartilhar={compartilhar.abrir} feedback={null} />
+      <FolhaCompartilhar controle={compartilhar} />
+    </>
   );
 };

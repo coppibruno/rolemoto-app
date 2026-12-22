@@ -2,24 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { geocodeService, type SugestaoEndereco } from "@/lib/geocode";
+import { mensagemErroGps, obterPosicao } from "@/lib/gps/gps";
 import { ERRO_FORA_DO_SUL, pontoEstaNoSul } from "@/lib/regiao-sul";
 import { DEBOUNCE_BUSCA_MS, ENDERECO_MIN } from "../constants";
 import type { GpsStatus, LocalizacaoForm } from "../types";
 
 const DEBOUNCE_REVERSO_MAPA_MS = 350;
-
-const obterGps = (): Promise<GeolocationPosition> =>
-  new Promise((resolve, reject) => {
-    if (!navigator.geolocation) {
-      reject(new Error("indisponivel"));
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(resolve, reject, {
-      enableHighAccuracy: false,
-      timeout: 10000,
-      maximumAge: 0,
-    });
-  });
 
 export const useCampoLocalEvento = (inicial?: LocalizacaoForm) => {
   const [endereco, setEndereco] = useState(inicial?.endereco ?? "");
@@ -201,7 +189,7 @@ export const useCampoLocalEvento = (inicial?: LocalizacaoForm) => {
     setErroGps(undefined);
     setListaAberta(false);
     try {
-      const pos = await obterGps();
+      const pos = await obterPosicao();
       const novaLat = pos.coords.latitude;
       const novaLng = pos.coords.longitude;
       if (!pontoEstaNoSul(novaLat, novaLng)) {
@@ -223,9 +211,9 @@ export const useCampoLocalEvento = (inicial?: LocalizacaoForm) => {
       setSugestoes([]);
       setGpsStatus("fixado");
       setVooId((n) => n + 1);
-    } catch {
+    } catch (erro) {
       setGpsStatus("erro");
-      setErroGps("Autorize a localização ou busque o endereço");
+      setErroGps(mensagemErroGps(erro));
     }
   };
 

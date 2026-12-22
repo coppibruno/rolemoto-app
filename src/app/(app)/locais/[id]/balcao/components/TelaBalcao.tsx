@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { CabecalhoOfertas } from "../../components/CabecalhoOfertas";
 import { useBalcao } from "../hooks/useBalcao";
+import { PainelNegocio } from "./PainelNegocio";
 import { CartaoOfertaBalcao } from "./CartaoOfertaBalcao";
 import { SemanaBalcao } from "./SemanaBalcao";
 import styles from "../../ofertas.module.css";
@@ -36,6 +37,7 @@ export const TelaBalcao = ({ localId }: Props) => {
         <>
           <p className={styles.subtitulo}>{balcao.local.nome}</p>
           <SemanaBalcao semana={balcao.semana} />
+          <PainelNegocio localId={localId} painel={balcao.painel} visaoAdmin={balcao.visaoAdmin} />
           <section className={styles.bloco} aria-labelledby="titulo-ofertas-balcao">
             <h2 id="titulo-ofertas-balcao" className={styles.secao}>
               Ofertas

@@ -12,6 +12,8 @@ type Props = {
   onMudarDia: (dia: HorarioDiaForm["dia"], patch: Partial<HorarioDiaForm>) => void;
   erro?: string;
   desabilitado?: boolean;
+  /** SPEC 091 AP7 — copia o primeiro dia aberto para os demais. */
+  onRepetirParaTodos?: () => void;
 };
 
 export const SeletorHorarioLocal = ({
@@ -21,6 +23,7 @@ export const SeletorHorarioLocal = ({
   onMudarDia,
   erro,
   desabilitado,
+  onRepetirParaTodos,
 }: Props) => {
   const erroId = "horario-local-erro";
 
@@ -78,6 +81,19 @@ export const SeletorHorarioLocal = ({
             );
           })}
         </div>
+      ) : null}
+      {!aberto24h && onRepetirParaTodos ? (
+        <button
+          type="button"
+          className={styles.botaoGps}
+          onClick={onRepetirParaTodos}
+          disabled={desabilitado}
+        >
+          <span className="material-symbols-outlined" aria-hidden>
+            content_copy
+          </span>
+          Repetir para todos os dias
+        </button>
       ) : null}
       {erro ? (
         <p id={erroId} className={styles.erroCampo} role="alert">

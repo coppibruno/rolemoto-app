@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useAuth } from "@/hooks/useAuth";
 import { AvatarStories } from "@/app/(app)/components/AvatarStories";
 import { LogoRolemoto } from "@/components/marca/LogoRolemoto";
-import { BotaoTema } from "@/components/tema/BotaoTema";
 import { BotaoMensagens } from "./BotaoMensagens";
 import { BotaoNotificacoes } from "./BotaoNotificacoes";
 import styles from "../feed.module.css";
@@ -22,7 +21,6 @@ export const CabecalhoFeed = () => {
         </h1>
 
         <div className={styles.cabecalhoAcoes}>
-          <BotaoTema />
           <Link
             href="/pilotos"
             className={styles.encontrarPilotos}

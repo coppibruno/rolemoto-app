@@ -63,10 +63,15 @@ export const lerConfigMarketplace = (dados: unknown): ConfigMarketplace => {
   };
 };
 
+/**
+ * Marketplace aberto para todo usuário logado
+ * (a chave `config.ativo` não restringe mais o acesso).
+ */
 export const marketplaceLiberadoPara = (
   usuario: {admin?: boolean} | null | undefined,
-  config: ConfigMarketplace,
-): boolean => Boolean(usuario) && (usuario?.admin === true || config.ativo);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  _config?: ConfigMarketplace,
+): boolean => Boolean(usuario);
 
 /** Minúsculas, sem acento. */
 export const normalizar = (valor: string): string =>

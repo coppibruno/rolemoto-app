@@ -9,6 +9,7 @@ import {log} from "../lib/log";
 import {ERRO_SEM_PERMISSAO} from "../lib/organizador";
 import {param} from "../lib/params";
 import {removerAtividadesDoAlvo} from "../lib/atividade-gancho";
+import {locaisParecidos} from "../lib/local-duplicado";
 import {buscarPontoProximo} from "../lib/ponto-proximo";
 import {validarPublicacaoLocal} from "../lib/validar-local";
 import {apagarLocal} from "../lib/apagar-catalogo";
@@ -18,7 +19,8 @@ import {
   montarDetalheCatalogo,
 } from "../lib/catalogo-local";
 import {ehLocal, filtrarPorTipo} from "../lib/tipo-local";
-import {bloqueioRepository, localRepository} from "../repositories";
+import {bloqueioRepository, localRepository, usuarioRepository} from "../repositories";
+import {editarNegocio} from "./editar-negocio";
 import {avaliacaoLocalRouter} from "./avaliacao-local";
 import {checkinLocalRouter} from "./checkin-local";
 import {favoritoLocalRouter} from "./favorito-local";
@@ -34,8 +36,10 @@ import {storiesLocalRouter} from "./stories-local";
  *
  * GET    /locais
  * GET    /locais/proximo
+ * GET    /locais/duplicados?lat&lng&tipo
  * GET    /locais/:id
- * POST   /locais   (admin do documento users)
+ * POST   /locais   (admin ou organizador com `criarLocal`; quem cria vira dono)
+ * PUT    /locais/:id (dono ou admin; SPEC 091 AP7)
  * DELETE /locais/:id (admin)
  * GET|POST /locais/:id/avaliacoes
  * GET    /locais/:id/avaliacao
@@ -128,6 +132,28 @@ locaisRouter.get("/proximo", async (req: Request, res: Response) => {
   }
 });
 
+/** SPEC 091 AP6 item 8 — locais ou serviços já cadastrados perto do ponto. */
+locaisRouter.get("/duplicados", async (req: Request, res: Response) => {
+  try {
+    const lat = numeroQuery(req.query.lat);
+    const lng = numeroQuery(req.query.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      res.status(400).json({erro: "lat e lng são obrigatórios"});
+      return;
+    }
+    const tipo = req.query.tipo === "servico" ? "servico" : "local";
+    const todos = await localRepository.listar();
+    const parecidos = locaisParecidos(todos, {lat, lng, tipo});
+    const itens = await Promise.all(parecidos.map(async (p) => ({
+      ...p,
+      semDono: (await localRepository.buscarComDono(p.id))?.donoId == null,
+    })));
+    res.json({itens});
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
 locaisRouter.get("/:id", async (req: Request, res: Response) => {
   try {
     const uid = req.usuario?.uid;
@@ -166,8 +192,21 @@ locaisRouter.post("/", exigirPermissao("criarLocal"), async (req: Request, res: 
       tipo: "local",
       criadorId: uid,
     });
+    // SPEC 091 AP3 (Q2) — quem cria vira dono na hora; o admin cadastra sem ser dono.
+    const perfil = await usuarioRepository.buscarPorId(uid);
+    if (perfil?.admin !== true) {
+      await localRepository.definirDono(criado.id, uid);
+    }
     log.info("Local", "Local criado", {localId: criado.id, criadorId: uid});
     res.status(201).json(criado);
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+locaisRouter.put("/:id", async (req: Request, res: Response) => {
+  try {
+    await editarNegocio(req, res, "local", "Local não encontrado");
   } catch (error) {
     responderErro(res, error);
   }

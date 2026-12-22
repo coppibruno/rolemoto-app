@@ -6,6 +6,5 @@ export type EventoPassadoAdmin = {
   localNome: string;
   fotoCapaUrl: string;
   cancelada: boolean;
-  fotografoId: string | null;
   totalAlbuns: number;
 };

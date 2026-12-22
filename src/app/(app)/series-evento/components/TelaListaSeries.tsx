@@ -82,7 +82,12 @@ export const TelaListaSeries = () => {
           </p>
         ) : null}
         {!lista.carregando && lista.itens.length === 0 ? (
-          <p className={styles.vazio}>Nenhum encontro semanal ainda.</p>
+          <>
+            <p className={styles.vazio}>Nenhum encontro semanal ainda.</p>
+            <Link href="/criar-evento?semanal=1" className={styles.cta}>
+              Criar encontro semanal
+            </Link>
+          </>
         ) : null}
         {lista.itens.length > 0 ? (
           <ul className={styles.lista}>

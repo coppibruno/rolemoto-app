@@ -124,11 +124,12 @@ const camposEvento = (dados: AprovarSugestaoEvento) => ({
   fotoCapaUrl: dados.fotoCapaUrl,
   informacoes: dados.informacoes,
   criadorId: dados.criadorId,
+  organizadorId: null,
+  origemSugestao: dados.origemSugestao ?? null,
   serieId: null,
   ocorrenciaYmd: null,
   ocorrenciaAjustada: false,
   cancelada: false,
-  fotografoId: null,
   albuns: [],
   albumNotificado: false,
   ultimoAlbumEm: null,
@@ -234,6 +235,8 @@ export class FirestoreSugestaoEventoRepository implements SugestaoEventoReposito
       criadorId: String(data.criadorId ?? ""),
       motoclubeId: null,
       participacao: "aberto",
+      organizadorId: null,
+      origemSugestao: dados.origemSugestao ?? null,
       serieId: typeof data.serieId === "string" && data.serieId ? data.serieId : null,
       ocorrenciaYmd:
         typeof data.ocorrenciaYmd === "string" && data.ocorrenciaYmd ?
@@ -241,10 +244,6 @@ export class FirestoreSugestaoEventoRepository implements SugestaoEventoReposito
           null,
       ocorrenciaAjustada: data.ocorrenciaAjustada === true,
       cancelada: data.cancelada === true,
-      fotografoId:
-        typeof data.fotografoId === "string" && data.fotografoId ?
-          data.fotografoId :
-          null,
       albuns: [],
       albumNotificado: data.albumNotificado === true,
       ultimoAlbumEm: null,

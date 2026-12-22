@@ -4,6 +4,7 @@ import type {
   CupomOferta,
   OfertaLocal,
   OfertaLocalDados,
+  SituacaoUsoCupom,
 } from "@/types/oferta-local";
 
 const base = (localId: string) => `/locais/${encodeURIComponent(localId)}`;
@@ -15,6 +16,13 @@ export const ofertaLocalService = {
 
   abrirCupom: (localId: string, ofertaId: string) =>
     api<CupomOferta>(`${daOferta(localId, ofertaId)}/cupom`, { method: "POST" }),
+
+  /** `chave` identifica o toque: repetir a mesma não conta em dobro. */
+  confirmarUso: (localId: string, ofertaId: string, chave: string) =>
+    api<{ usadoEm: string; uso: SituacaoUsoCupom }>(`${daOferta(localId, ofertaId)}/cupom/uso`, {
+      method: "POST",
+      body: JSON.stringify({ chave }),
+    }),
 
   balcao: (localId: string) => api<BalcaoLocal>(`${base(localId)}/balcao`),
 

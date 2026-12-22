@@ -1,6 +1,11 @@
 "use client";
 
 import type { ChangeEvent, RefObject } from "react";
+import {
+  classeFundoCapa,
+  classeImagemInteira,
+  estiloFundoCapa,
+} from "@/components/capa/capa-inteira";
 import { BADGE_PREVIA } from "../constants";
 import styles from "../criar-evento.module.css";
 
@@ -12,6 +17,8 @@ type Props = {
   onAbrirSeletor: () => void;
   onSelecionar: (file: File | undefined) => void;
   onRemover: () => void;
+  /** Criar evento: "Tenho o flyer?" (SPEC 091 AP10). Edição mantém o rótulo antigo. */
+  titulo?: string;
 };
 
 export const FotoFlyer = ({
@@ -22,6 +29,7 @@ export const FotoFlyer = ({
   onAbrirSeletor,
   onSelecionar,
   onRemover,
+  titulo = "Flyer ou Foto de Capa",
 }: Props) => {
   const erroId = "flyer-evento-erro";
 
@@ -34,20 +42,21 @@ export const FotoFlyer = ({
     <div className={styles.campo}>
       <div className={styles.labelLinha}>
         <span className={styles.label}>
-          Flyer ou Foto de Capa <span className={styles.obrigatorio}>*</span>
+          {titulo} <span className={styles.obrigatorio}>*</span>
         </span>
-        <span className={styles.hintOpcional}>Formato 16:9 ou banner</span>
       </div>
 
-      <div className={`${styles.flyer} ${erro ? styles.cartaoErro : ""}`}>
+      <div
+        className={`${styles.flyer} ${previewUrl ? classeFundoCapa : ""} ${erro ? styles.cartaoErro : ""}`}
+        style={previewUrl ? estiloFundoCapa(previewUrl) : undefined}
+      >
         {previewUrl ? (
           <>
             <img
               src={previewUrl}
               alt="Prévia do flyer do evento"
-              className={styles.previewImg}
+              className={`${styles.previewImg} ${classeImagemInteira}`}
             />
-            <div className={styles.previewGradiente} aria-hidden />
             <span className={styles.badgePrevia}>
               <span className="material-symbols-outlined" aria-hidden>
                 photo_camera
@@ -92,7 +101,7 @@ export const FotoFlyer = ({
               <span className="material-symbols-outlined">add_photo_alternate</span>
             </span>
             <span className={styles.dropzoneTitulo}>Toque para anexar o flyer</span>
-            <span className={styles.dropzoneHint}>Formato 16:9 ou banner</span>
+            <span className={styles.dropzoneHint}>Pode ser o flyer do Instagram</span>
           </button>
         )}
       </div>

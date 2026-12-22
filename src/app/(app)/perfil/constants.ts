@@ -78,7 +78,7 @@ export const FILTROS_TIPO_HISTORICO = [
 
 export const VAZIO_TELEMETRIA = {
   titulo: "Nenhum passeio gravado",
-  corpo: "Toque no + e escolha Gravar meu rolê.",
+  corpo: "Toque em Atalhos e escolha Gravar meu rolê.",
   icone: "speed",
 };
 
@@ -99,7 +99,7 @@ export const VAZIOS_HISTORICO: Record<
   },
   criados: {
     titulo: "Você ainda não publicou",
-    corpo: "Toque no + do dock para organizar um rolê.",
+    corpo: "Toque em Atalhos e escolha Organizar rolê.",
     icone: "add_road",
   },
 };

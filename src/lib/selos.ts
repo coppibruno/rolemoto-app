@@ -8,6 +8,9 @@ const ICONES: Record<CategoriaLocal, string> = {
   bar_moto_point: "sports_bar",
   restaurante_estrada: "restaurant",
   mirante: "landscape",
+  cafe: "local_cafe",
+  padaria: "bakery_dining",
+  pousada: "cottage",
 };
 
 export const ehCarimboRotaBiker = (selo: SeloPublico): boolean =>

@@ -1,8 +1,12 @@
 import {erroDe, log} from "./log";
 import {notificarOrganizador} from "./notificacoes";
-import {organizadorAoDeixarLider, organizadorAoVirarLider} from "./organizador";
+import {
+  normalizarPermissoes,
+  organizadorAoDeixarLider,
+  organizadorAoVirarLider,
+} from "./organizador";
 import {usuarioRepository} from "../repositories";
-import type {Organizador} from "../types/organizador";
+import type {Organizador, PermissaoOrganizador} from "../types/organizador";
 import type {Usuario} from "../types/usuario";
 
 /** Efeitos do papel de organizador (SPEC 080): gravar, avisar e liderança. */
@@ -13,12 +17,19 @@ const nomeDe = (u: Pick<Usuario, "nome" | "apelido">): string =>
   u.nome?.trim() || (u.apelido ? `@${u.apelido}` : "Alguém");
 
 /** Avisar não pode derrubar o pedido. */
-const avisarAdmins = async (pedinte: Usuario, empresa: string): Promise<void> => {
+const avisarAdmins = async (
+  pedinte: Usuario,
+  empresa: string,
+  permissoes: PermissaoOrganizador[] = [],
+): Promise<void> => {
   try {
     const admins = (await usuarioRepository.listarAdmins()).filter((uid) => uid !== pedinte.uid);
+    const quer = permissoes.length > 0 ?
+      ` Quer: ${permissoes.map((p) => ROTULO_PEDIDO[p]).join(", ")}.` :
+      "";
     await notificarOrganizador(admins, {
-      title: "Novo pedido de organizador",
-      body: `${nomeDe(pedinte)} (${empresa}) quer publicar no Rolê Moto.`,
+      title: "Novo pedido para publicar no app",
+      body: `${nomeDe(pedinte)} (${empresa}) quer publicar no Rolê Moto.${quer}`,
       url: URL_ADMIN_ORGANIZADORES,
       atorUid: pedinte.uid,
     });
@@ -27,30 +38,44 @@ const avisarAdmins = async (pedinte: Usuario, empresa: string): Promise<void> =>
   }
 };
 
+export type PedidoPublicar = {
+  empresa: string;
+  instagram: string | null;
+  instagramPublico?: boolean;
+  permissoes?: PermissaoOrganizador[];
+};
+
 /**
- * Novo pedido (ou de novo, depois de recusado). Aprovado não pede de novo:
- * devolve `null` para a rota responder 409.
+ * Novo pedido (ou de novo, depois de recusado). Quem já é aprovado pede só o
+ * que ainda não tem (SPEC 091 Q17); se nada falta, devolve `null` para a rota
+ * responder 409.
  */
 export const registrarPedidoOrganizador = async (
   usuario: Usuario,
-  pedido: {empresa: string; instagram: string | null; fotografo?: boolean},
+  pedido: PedidoPublicar,
   agora: Date = new Date(),
 ): Promise<Usuario | null> => {
   const atualOrg = usuario.organizador;
+  const pedidas = pedido.permissoes ?? [];
   if (atualOrg?.status === "aprovado") {
-    // SPEC 087: já organizador pode pedir só a permissão de fotógrafo.
-    if (!pedido.fotografo || atualOrg.permissoes.includes("fotografo")) {
+    const faltam = pedidas.filter((p) => !atualOrg.permissoes.includes(p));
+    if (faltam.length === 0) {
       return null;
     }
-    if (atualOrg.pedeFotografo) {
+    const jaPedidas = atualOrg.pedePermissoes ?? [];
+    const todas = normalizarPermissoes([...jaPedidas, ...faltam]);
+    if (todas.length === jaPedidas.length) {
       return usuario;
     }
-    const salvoFoto = await usuarioRepository.definirOrganizador(usuario.uid, {
+    const salvoMais = await usuarioRepository.definirOrganizador(usuario.uid, {
       ...atualOrg,
-      pedeFotografo: true,
+      pedePermissoes: todas,
+      ...(pedido.instagram ?
+        {instagram: pedido.instagram, instagramPublico: pedido.instagramPublico !== false} :
+        {}),
     });
-    await avisarAdmins(usuario, atualOrg.empresa);
-    return salvoFoto;
+    await avisarAdmins(usuario, atualOrg.empresa, faltam);
+    return salvoMais;
   }
   const org: Organizador = {
     status: "pendente",
@@ -62,12 +87,13 @@ export const registrarPedidoOrganizador = async (
     decididoEm: null,
     decididoPor: null,
     origemLider: false,
-    ...(pedido.fotografo ? {pedeFotografo: true} : {}),
+    instagramPublico: pedido.instagramPublico !== false,
+    ...(pedidas.length > 0 ? {pedePermissoes: pedidas} : {}),
   };
   const salvo = await usuarioRepository.definirOrganizador(usuario.uid, org);
   log.info("Organizador", "Pedido registrado", {uid: usuario.uid, empresa: pedido.empresa});
   if (usuario.organizador?.status !== "pendente") {
-    await avisarAdmins(usuario, pedido.empresa);
+    await avisarAdmins(usuario, pedido.empresa, pedidas);
   }
   return salvo;
 };
@@ -97,25 +123,81 @@ export const avisarClubeCriadoPorOrganizador = async (
   }
 };
 
-/** Push para quem pediu, quando o status muda. */
+const ROTULO_PEDIDO: Record<PermissaoOrganizador, string> = {
+  fotografo: "fotógrafo",
+  criarLocal: "local",
+  criarServico: "serviço",
+  criarEvento: "evento",
+  criarMotoclube: "motoclube",
+};
+
+type AvisoLiberacao = {title: string; body: string; url: string};
+
+const AVISO_POR_PERMISSAO: Record<PermissaoOrganizador, AvisoLiberacao> = {
+  fotografo: {
+    title: "Você já pode publicar álbuns",
+    body: "Escolha o evento e cole o link do seu álbum.",
+    url: "/fotos/publicar",
+  },
+  criarLocal: {
+    title: "Seu local já pode entrar no app",
+    body: "Toque em Criar local, na aba Locais do Explorar.",
+    url: "/explorar?aba=locais",
+  },
+  criarServico: {
+    title: "Seu serviço já pode entrar no app",
+    body: "Toque em Criar serviço, na aba Serviços do Explorar.",
+    url: "/explorar?aba=servicos",
+  },
+  criarEvento: {
+    title: "Você já pode criar eventos",
+    body: "Toque aqui para criar o seu primeiro evento.",
+    url: "/criar-evento",
+  },
+  criarMotoclube: {
+    title: "Você já pode criar um motoclube",
+    body: "Toque aqui para cadastrar o seu clube.",
+    url: "/motoclubes/novo",
+  },
+};
+
+/**
+ * Texto do push de aprovação (SPEC 091 AP4): diz o que foi liberado e abre o
+ * lugar certo. Mais de uma permissão: lista curta e a tela "Publicar no app".
+ */
+export const avisoDeLiberacao = (liberadas: PermissaoOrganizador[]): AvisoLiberacao | null => {
+  if (liberadas.length === 0) return null;
+  if (liberadas.length === 1) return AVISO_POR_PERMISSAO[liberadas[0]];
+  return {
+    title: "Você já pode publicar no Rolê Moto",
+    body: `Liberado: ${liberadas.map((p) => ROTULO_PEDIDO[p]).join(", ")}. Toque para ver.`,
+    url: "/perfil/organizador",
+  };
+};
+
+/**
+ * Push para quem pediu. `liberadas` = permissões que passaram a valer agora
+ * (aprovação nova ou pedido de mais permissões depois de aprovado).
+ */
 export const avisarDecisaoOrganizador = async (
   uid: string,
   org: Organizador,
   adminUid: string,
+  liberadas: PermissaoOrganizador[] = org.permissoes,
 ): Promise<void> => {
   try {
     if (org.status === "aprovado") {
-      await notificarOrganizador([uid], {
-        title: "Você agora é organizador no Rolê Moto",
-        body: "Seu perfil foi aprovado. Toque em + para começar a publicar.",
-        url: "/perfil",
-        atorUid: adminUid,
-      });
+      const aviso = avisoDeLiberacao(liberadas) ?? {
+        title: "Seu pedido foi aprovado",
+        body: "Abra o Publicar no app para ver o que está liberado.",
+        url: "/perfil/organizador",
+      };
+      await notificarOrganizador([uid], {...aviso, atorUid: adminUid});
     } else if (org.status === "recusado") {
       await notificarOrganizador([uid], {
-        title: "Pedido de organizador não aprovado",
+        title: "Pedido para publicar no app não aprovado",
         body: org.motivo ?? "Fale com a gente no Instagram @rolemotobr.",
-        url: "/perfil",
+        url: "/perfil/organizador",
         atorUid: adminUid,
       });
     }

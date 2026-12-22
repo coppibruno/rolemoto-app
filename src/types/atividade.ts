@@ -10,7 +10,8 @@ export type TipoConteudo =
   | "role_realizado"
   | "avaliacao_local"
   | "avaliacao_evento"
-  | "album_evento";
+  | "album_evento"
+  | "album_role";
 
 export type TipoCompacto = "entrada_role" | "inscricao_evento" | "selo" | "entrada_motoclube";
 
@@ -59,6 +60,8 @@ export type AlvoRole = {
   participantes?: { uid: string; fotoUrl: string }[];
   /** SPEC 078 — brasão do rolê do clube. */
   motoclube?: BrasaoMotoclube | null;
+  /** Só em `album_role` (SPEC 092 AM16): link do álbum. */
+  albumUrl?: string | null;
 };
 
 export type AlvoMotoclube = {
@@ -151,6 +154,7 @@ export const TIPOS_CONTEUDO: readonly TipoAtividade[] = [
   "avaliacao_local",
   "avaliacao_evento",
   "album_evento",
+  "album_role",
 ];
 
 export const ehConteudo = (tipo: TipoAtividade): boolean => TIPOS_CONTEUDO.includes(tipo);

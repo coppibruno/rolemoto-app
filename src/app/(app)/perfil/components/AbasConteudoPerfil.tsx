@@ -3,32 +3,44 @@
 import { useId, useState, type ReactNode } from "react";
 import styles from "../fotos-perfil.module.css";
 
-type Aba = "fotos" | "historico";
+type Aba = "fotos" | "albuns" | "historico";
 
-const ABAS_COM_HISTORICO: { id: Aba; icone: string; rotulo: string }[] = [
+const TODAS_ABAS: { id: Aba; icone: string; rotulo: string }[] = [
   { id: "fotos", icone: "grid_view", rotulo: "Fotos" },
+  { id: "albuns", icone: "photo_library", rotulo: "Álbuns" },
   { id: "historico", icone: "history", rotulo: "Histórico" },
 ];
 
 type Props = {
   fotos: ReactNode;
+  /** SPEC 091 AP14 — só no perfil de quem é fotógrafo. */
+  albuns?: ReactNode;
   /** Omitido no perfil próprio — histórico vive em Meus Rolês. */
   historico?: ReactNode;
 };
 
-export const AbasConteudoPerfil = ({ fotos, historico }: Props) => {
+export const AbasConteudoPerfil = ({ fotos, albuns, historico }: Props) => {
   const [aba, setAba] = useState<Aba>("fotos");
   const base = useId();
-  const abas = historico ? ABAS_COM_HISTORICO : ABAS_COM_HISTORICO.filter((a) => a.id === "fotos");
-  const paineis: Record<Aba, ReactNode> = { fotos, historico: historico ?? null };
+  const paineis: Record<Aba, ReactNode> = {
+    fotos,
+    albuns: albuns ?? null,
+    historico: historico ?? null,
+  };
+  const abas = TODAS_ABAS.filter((a) => a.id === "fotos" || paineis[a.id]);
 
-  if (!historico) {
+  if (abas.length === 1) {
     return <section className={styles.conteudo}>{fotos}</section>;
   }
 
   return (
     <section className={styles.conteudo}>
-      <div className={styles.abas} role="tablist" aria-label="Perfil">
+      <div
+        className={styles.abas}
+        role="tablist"
+        aria-label="Perfil"
+        style={{ gridTemplateColumns: `repeat(${abas.length}, 1fr)` }}
+      >
         {abas.map((item) => (
           <button
             key={item.id}

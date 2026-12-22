@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { eventoEncerrado } from "@/lib/evento-encerrado";
 import { eventoAceitaConvite } from "@/lib/evento-aberto";
 import { ROTULO_PARTICIPACAO, horaOcultaEvento } from "@/lib/sigilo-saida";
 import type { EventoFeedItem } from "@/types/evento";
 import { LABELS_ACESSO_EVENTO } from "../constants";
 import { formatarPeriodoEvento } from "../formatar-horario";
-import { BotaoCompartilharEvento } from "./BotaoCompartilharEvento";
+import { BotaoCompartilhar } from "@/components/compartilhar/BotaoCompartilhar";
+import { paramsEvento } from "@/lib/compartilhar/params";
 import { BotaoInscreverEvento } from "./BotaoInscreverEvento";
 import { SeloMediaAvaliacoes } from "./SeloMediaAvaliacoes";
 import {
@@ -22,10 +24,7 @@ type Props = {
   evento: EventoFeedItem;
 };
 
-const eventoEncerrou = (evento: EventoFeedItem): boolean => {
-  const limite = evento.dataHoraEncerramento ?? evento.dataHoraAbertura;
-  return Date.parse(limite) <= Date.now();
-};
+const eventoEncerrou = (evento: EventoFeedItem): boolean => eventoEncerrado(evento);
 
 export const EventoCard = ({ evento }: Props) => {
   const href = `/eventos/${evento.id}`;
@@ -41,6 +40,10 @@ export const EventoCard = ({ evento }: Props) => {
     dataHoraEncerramento: evento.dataHoraEncerramento,
     localNome: evento.local.nome,
     localEndereco: evento.local.endereco,
+    fotoCapaUrl: evento.fotoCapaUrl,
+    acesso: evento.acesso,
+    cancelada: evento.cancelada,
+    oculto: evento.horarioOculto === true,
   };
 
   const periodo = formatarPeriodoEvento(
@@ -59,6 +62,7 @@ export const EventoCard = ({ evento }: Props) => {
       />
       <CapaCard
         fotoUrl={evento.fotoCapaUrl}
+        inteira
         iconePlaceholder="local_activity"
         titulo={evento.titulo}
         esmaecida={encerrado}
@@ -130,7 +134,7 @@ export const EventoCard = ({ evento }: Props) => {
             totalAvaliacoes={evento.totalAvaliacoes ?? 0}
             href={`/eventos/${evento.id}/avaliacoes`}
           />
-          <BotaoCompartilharEvento dados={dadosConvite} />
+          <BotaoCompartilhar params={paramsEvento(dadosConvite)} />
           {podeConvidar ? (
             <Link
               href={`/eventos/${evento.id}/convidar`}

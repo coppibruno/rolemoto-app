@@ -488,19 +488,23 @@ perfilRouter.patch("/preferencias", async (req: Request, res: Response) => {
     const body = (req.body ?? {}) as {
       sosSirene?: unknown;
       marketplaceMensagens?: unknown;
+      fotosEventos?: unknown;
       aparecerNosRankings?: unknown;
     };
     const temSirene = body.sosSirene !== undefined;
     const temMarketplace = body.marketplaceMensagens !== undefined;
+    const temFotos = body.fotosEventos !== undefined;
     const temRankings = body.aparecerNosRankings !== undefined;
     if (
-      (!temSirene && !temMarketplace && !temRankings) ||
+      (!temSirene && !temMarketplace && !temFotos && !temRankings) ||
       (temSirene && typeof body.sosSirene !== "boolean") ||
       (temMarketplace && typeof body.marketplaceMensagens !== "boolean") ||
+      (temFotos && typeof body.fotosEventos !== "boolean") ||
       (temRankings && typeof body.aparecerNosRankings !== "boolean")
     ) {
       res.status(400).json({
-        erro: "sosSirene/marketplaceMensagens/aparecerNosRankings devem ser booleanos",
+        erro: "sosSirene/marketplaceMensagens/fotosEventos/aparecerNosRankings " +
+          "devem ser booleanos",
       });
       return;
     }
@@ -513,6 +517,10 @@ perfilRouter.patch("/preferencias", async (req: Request, res: Response) => {
         uid,
         body.marketplaceMensagens as boolean,
       );
+    }
+    if (temFotos) {
+      // SPEC 092 AM16 — interruptor "Fotos dos meus eventos".
+      atualizado = await usuarioRepository.definirFotosEventos(uid, body.fotosEventos as boolean);
     }
     if (temRankings) {
       atualizado = await usuarioRepository.definirAparecerNosRankings(
@@ -528,6 +536,7 @@ perfilRouter.patch("/preferencias", async (req: Request, res: Response) => {
       aparecerNosRankings: atualizado.aparecerNosRankings !== false,
       sosSirene: atualizado.sosSirene !== false,
       marketplaceMensagens: atualizado.marketplaceMensagens !== false,
+      fotosEventos: atualizado.fotosEventos !== false,
     });
   } catch (error) {
     responderErro(res, error);

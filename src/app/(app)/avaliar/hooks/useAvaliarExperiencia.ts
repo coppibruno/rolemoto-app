@@ -1,5 +1,6 @@
 "use client";
 
+import { eventoEncerrado } from "@/lib/evento-encerrado";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
@@ -35,10 +36,7 @@ export type AlvoAvaliacao =
       dados: Evento & { avaliado?: boolean; inscrito?: boolean };
     };
 
-const eventoEncerrou = (evento: Evento): boolean => {
-  const limite = evento.dataHoraEncerramento ?? evento.dataHoraAbertura;
-  return Date.parse(limite) <= Date.now();
-};
+const eventoEncerrou = (evento: Evento): boolean => eventoEncerrado(evento);
 
 export const useAvaliarExperiencia = (
   tipo: TipoAlvoAvaliacao,

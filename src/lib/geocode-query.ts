@@ -5,6 +5,8 @@ const STOPWORDS = new Set([
   "de",
   "da",
   "do",
+  "das",
+  "dos",
 ]);
 
 export const normalizarQueryGeocode = (q: string): string =>

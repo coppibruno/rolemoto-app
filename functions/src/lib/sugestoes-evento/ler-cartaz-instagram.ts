@@ -3,10 +3,13 @@ import {encerramentoValido, instanteDoJsonLd} from "./datas-evento";
 import {tituloCurto} from "./texto-sugestao-evento";
 
 const TIPOS: TipoEvento[] = [
-  "moto_point_semanal",
+  "moto_point",
   "track_day",
   "cafe_pilotos",
   "exposicao_custom",
+  "festival",
+  "beneficente",
+  "festa_clube",
 ];
 
 const MOTIVO_SETE_DIAS = "encerramento limitado a 7 dias";
@@ -99,13 +102,14 @@ const ufDe = (valor: unknown): string => {
 };
 
 const tipoDe = (valor: unknown): TipoEvento => {
-  if (valor === "moto_point") {
-    return "moto_point_semanal";
+  // O encontro semanal é uma série, não um tipo (SPEC 092 AM14): vira `moto_point`.
+  if (valor === "moto_point_semanal") {
+    return "moto_point";
   }
   if (typeof valor === "string" && (TIPOS as string[]).includes(valor)) {
     return valor as TipoEvento;
   }
-  return "moto_point_semanal";
+  return "moto_point";
 };
 
 const motivosDe = (valor: unknown, limitado: boolean): string[] => {

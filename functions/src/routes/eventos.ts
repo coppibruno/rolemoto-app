@@ -1,7 +1,7 @@
 import {Router, Request, Response} from "express";
 import {autenticar} from "../middleware/auth";
 import {exigirAdmin} from "../middleware/exigir-admin";
-import {ehFotografo, temPermissao} from "../lib/organizador";
+import {ehFotografo} from "../lib/organizador";
 import {responderErro} from "../middleware/errors";
 import {rateLimitAutenticado} from "../middleware/rate-limit";
 import {apagarEvento} from "../lib/apagar-catalogo";
@@ -26,6 +26,9 @@ import {
   enriquecerParticipantesEventos,
   listarParticipantesEvento,
 } from "../lib/participantes";
+import {avisarEventoRemarcado, cancelarEventoComAviso} from "../lib/cancelar-evento";
+import {lerFlyerDoUsuario, registrarCorrecoesFlyer} from "../lib/ler-flyer-servico";
+import {eventoAceitaPedidoDono} from "../lib/pedido-dono";
 import {resolverIntervaloQuando} from "../lib/quando";
 import {omitirBloqueados} from "../lib/moderacao";
 import {
@@ -34,6 +37,7 @@ import {
   localRepository,
   motoclubeRepository,
   ofertaLocalRepository,
+  pedidoDonoRepository,
   pedidoEventoRepository,
   usuarioEventoFeedbackRepository,
   usuarioEventoRepository,
@@ -45,6 +49,7 @@ import {inscricaoEventoRouter} from "./inscricao-evento";
 import {conviteEventoRouter} from "./convite-evento";
 import {albumEventoRouter} from "./album-evento";
 import {avaliacaoEventoRouter} from "./avaliacao-evento";
+import {eventosPainelRouter} from "./eventos-painel";
 import {storiesEventoRouter} from "./stories-evento";
 import {apelidoExibicao} from "../lib/apelido";
 import {podePublicarAlbum, podeRemoverAlbum} from "../lib/album-evento";
@@ -90,11 +95,15 @@ import {
  */
 export const eventosRouter = Router();
 
+const ERRO_APAGAR_COM_INSCRITOS =
+  "Este evento tem inscritos. Cancele o evento para avisar todo mundo.";
+
 eventosRouter.use(autenticar);
 eventosRouter.use(rateLimitAutenticado);
 eventosRouter.use(inscricaoEventoRouter);
 eventosRouter.use(conviteEventoRouter);
 eventosRouter.use(albumEventoRouter);
+eventosRouter.use(eventosPainelRouter);
 eventosRouter.use(avaliacaoEventoRouter);
 eventosRouter.use(storiesEventoRouter);
 
@@ -354,7 +363,6 @@ eventosRouter.get("/admin/passados", exigirAdmin, async (req: Request, res: Resp
         localNome: evento.local.nome,
         fotoCapaUrl: evento.fotoCapaUrl,
         cancelada: evento.cancelada,
-        fotografoId: evento.fotografoId,
         totalAlbuns: evento.albuns.length,
       })),
     );
@@ -397,7 +405,7 @@ eventosRouter.get("/:id", async (req: Request, res: Response) => {
       return;
     }
 
-    const [inscricao, total, feedback, participantes, stories, perfil, fotografoDoc] =
+    const [inscricao, total, feedback, participantes, stories, perfil] =
       await Promise.all([
         usuarioEventoRepository.buscarPorUsuarioEEvento(uid, evento.id),
         usuarioEventoRepository.contarPorEvento(evento.id),
@@ -408,28 +416,19 @@ eventosRouter.get("/:id", async (req: Request, res: Response) => {
           return {storiesAtivas: 0, podePostarStory: eventoEstaAoVivo(evento)};
         }),
         usuarioRepository.buscarPorId(uid),
-        evento.fotografoId ?
-          usuarioRepository.buscarPorId(evento.fotografoId) :
-          Promise.resolve(null),
       ]);
 
     const admin = perfil?.admin === true;
     const clube = evento.motoclubeId ?
       await motoclubeRepository.buscarPorId(evento.motoclubeId) :
       null;
-    const possoGerenciar =
-      admin || Boolean(clube && clube.status === "ativo" && clube.liderId === uid) ||
-      // SPEC 080 — organizador que criou o evento sem clube.
-      (!evento.motoclubeId && evento.criadorId === uid && temPermissao(perfil, "criarEvento"));
-    const fotografo = fotografoDoc ?
-      {
-        uid: fotografoDoc.uid,
-        nome: fotografoDoc.nome,
-        apelido: apelidoExibicao(fotografoDoc),
-        fotoUrl: fotografoDoc.fotoUrl,
-      } :
-      null;
-
+    // SPEC 091 AP12: quem organiza de verdade (não só admin) não se inscreve no próprio evento.
+    // SPEC 093 AB4: o criador sempre gerencia o que criou, mesmo sem a permissão hoje.
+    const souOrganizador =
+      Boolean(clube && clube.status === "ativo" && clube.liderId === uid) ||
+      evento.organizadorId === uid ||
+      (!evento.motoclubeId && evento.criadorId === uid);
+    const possoGerenciar = admin || souOrganizador;
     const autoresAlbum = new Map(
       (await usuarioRepository.buscarPorIds(
         [...new Set(evento.albuns.map((a) => a.criadoPor).filter(Boolean))],
@@ -444,7 +443,6 @@ eventosRouter.get("/:id", async (req: Request, res: Response) => {
       participantes,
       storiesAtivas: stories.storiesAtivas,
       podePostarStory: stories.podePostarStory,
-      fotografo,
       albuns: evento.albuns.map((a) => {
         const autor = autoresAlbum.get(a.criadoPor);
         return {
@@ -458,21 +456,18 @@ eventosRouter.get("/:id", async (req: Request, res: Response) => {
             uid,
             album: a,
             admin,
-            fotografoAtivo: ehFotografo(perfil),
-            fotografoId: evento.fotografoId,
           }),
         };
       }),
       possoPublicarAlbum: podePublicarAlbum({
         uid,
-        fotografoId: evento.fotografoId,
         admin,
         fotografo: ehFotografo(perfil),
         dataEvento: evento.dataHoraAbertura,
         agora: new Date(),
       }),
-      possoGerenciarFotografo: admin,
       possoGerenciar,
+      souOrganizador,
       motoclube: clube ?
         {
           id: clube.id,
@@ -507,6 +502,11 @@ eventosRouter.get("/:id", async (req: Request, res: Response) => {
       cupomConfig: possoConfigurarCupom || possoGerenciar ?
         evento.cupomEvento ?? null :
         null,
+      // SPEC 091 AP6 (Q19): "Este evento é seu?" só em evento da fila de sugestões, sem dono.
+      semDono: eventoAceitaPedidoDono(evento),
+      pedidoDonoPendente: eventoAceitaPedidoDono(evento) ?
+        (await pedidoDonoRepository.buscarPendente(uid, "evento", evento.id)) !== null :
+        false,
       possoAprovar,
       pedidosPendentes: possoAprovar ?
         (await pedidoEventoRepository.listarPendentes(evento.id)).length :
@@ -515,6 +515,26 @@ eventosRouter.get("/:id", async (req: Request, res: Response) => {
   } catch (error) {
     responderErro(res, error);
   }
+});
+
+/** SPEC 091 AP10 — lê o flyer e devolve um rascunho (limite de 10 por dia). */
+eventosRouter.post("/ler-flyer", async (req: Request, res: Response) => {
+  try {
+    const uid = req.usuario?.uid;
+    if (!uid) {
+      res.status(401).json({erro: "Não autenticado"});
+      return;
+    }
+    const r = await lerFlyerDoUsuario(uid, req.body);
+    res.status(r.status).json(r.corpo);
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+eventosRouter.post("/ler-flyer/medicao", (req: Request, res: Response) => {
+  if (req.usuario?.uid) registrarCorrecoesFlyer(req.usuario.uid, req.body);
+  res.status(204).send();
 });
 
 eventosRouter.post("/", async (req: Request, res: Response) => {
@@ -602,7 +622,9 @@ const exigirGerenciarEvento = async (
     res.status(404).json({erro: "Evento não encontrado"});
     return null;
   }
-  if (!(await podeGerenciarEvento(uid, evento.motoclubeId, evento.criadorId))) {
+  if (!(await podeGerenciarEvento(
+    uid, evento.motoclubeId, evento.criadorId, evento.organizadorId,
+  ))) {
     res.status(403).json({erro: ERRO_GERENCIAR_EVENTO});
     return null;
   }
@@ -817,6 +839,7 @@ eventosRouter.put("/:id", async (req: Request, res: Response) => {
     }
     if (aberturaMudou) {
       await agendarTodas(atualizado);
+      await avisarEventoRemarcado(atualizado, req.usuario?.uid);
     }
     log.info("Evento", "Evento editado", {eventoId: atual.id, uid: req.usuario?.uid});
     res.json(semCamposInternos(atualizado));
@@ -825,12 +848,43 @@ eventosRouter.put("/:id", async (req: Request, res: Response) => {
   }
 });
 
+/** SPEC 092 AM7 — cancela o evento e avisa os inscritos (o doc fica, com `cancelada`). */
+eventosRouter.post("/:id/cancelar", async (req: Request, res: Response) => {
+  try {
+    const atual = await exigirGerenciarEvento(req, res);
+    if (!atual) {
+      return;
+    }
+    if (atual.serieId) {
+      res.status(400).json({erro: "cancele a data pelo encontro semanal"});
+      return;
+    }
+    const cancelado = await cancelarEventoComAviso(atual, req.usuario?.uid);
+    if (!cancelado) {
+      res.status(404).json({erro: "Evento não encontrado"});
+      return;
+    }
+    res.json(semCamposInternos(cancelado));
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
 eventosRouter.delete("/:id", async (req: Request, res: Response) => {
   try {
-    if (!(await exigirGerenciarEvento(req, res))) {
+    const atual = await exigirGerenciarEvento(req, res);
+    if (!atual) {
       return;
     }
     const id = param(req, "id");
+    // SPEC 092 AM7: apagar fica para evento sem inscrito; com inscrito, cancela-se.
+    const leitor = await usuarioRepository.buscarPorId(req.usuario?.uid ?? "");
+    const ehAdminReq = leitor?.admin === true;
+    if (!ehAdminReq && !atual.serieId &&
+      (await usuarioEventoRepository.contarPorEvento(id)) > 0) {
+      res.status(409).json({erro: ERRO_APAGAR_COM_INSCRITOS});
+      return;
+    }
     const resultado = await apagarEvento(id);
     if (resultado === "ausente") {
       res.status(404).json({erro: "Evento não encontrado"});

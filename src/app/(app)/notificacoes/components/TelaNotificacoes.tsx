@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { COPY } from "../constants";
 import { useNotificacoes } from "../hooks/useNotificacoes";
 import styles from "../notificacoes.module.css";
@@ -30,7 +31,12 @@ export const TelaNotificacoes = () => {
       ) : null}
 
       {!tela.carregando && !tela.erro && tela.itens.length === 0 ? (
-        <p className={styles.aviso}>{COPY.empty}</p>
+        <div className={styles.vazio}>
+          <p>{COPY.empty}</p>
+          <Link href="/explorar" className={styles.botaoVazio}>
+            {COPY.emptyBotao}
+          </Link>
+        </div>
       ) : null}
 
       {tela.itens.length > 0 ? (

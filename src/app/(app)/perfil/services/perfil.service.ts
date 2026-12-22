@@ -33,6 +33,13 @@ export const perfilService = {
       body: JSON.stringify({ marketplaceMensagens }),
     }),
 
+  /** SPEC 092 AM16 — push de álbum de fotos dos meus eventos (ausente = ligado). */
+  definirFotosEventos: (fotosEventos: boolean) =>
+    api<{ fotosEventos: boolean }>("/perfil/preferencias", {
+      method: "PATCH",
+      body: JSON.stringify({ fotosEventos }),
+    }),
+
   /** Ranking público: aparecer nas listas de km, países e cidades (ausente = ligado). */
   definirAparecerNosRankings: (aparecerNosRankings: boolean) =>
     api<{ aparecerNosRankings: boolean }>("/perfil/preferencias", {

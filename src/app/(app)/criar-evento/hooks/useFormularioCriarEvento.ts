@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
+import { temPermissao } from "@/lib/organizador";
+import { clubeLideradoDe } from "@/lib/permissao-evento";
 import type {
   AcessoEvento,
   AtracaoEvento,
@@ -22,6 +24,8 @@ import type { ErrosCriarEvento } from "../types";
 import type { CupomEventoForm } from "../components/CampoCupomEvento";
 import { useCampoLocalEvento } from "./useCampoLocalEvento";
 import { useFotoFlyer } from "./useFotoFlyer";
+import { useLerFlyer } from "./useLerFlyer";
+import type { RascunhoFlyer } from "../services/eventos.service";
 import { validarCriarEvento } from "./validar-criar-evento";
 
 const tipoDoForm = (tipo: SerieEvento["tipo"] | undefined): TipoEvento | null => {
@@ -29,7 +33,10 @@ const tipoDoForm = (tipo: SerieEvento["tipo"] | undefined): TipoEvento | null =>
     tipo === "moto_point" ||
     tipo === "track_day" ||
     tipo === "cafe_pilotos" ||
-    tipo === "exposicao_custom"
+    tipo === "exposicao_custom" ||
+    tipo === "festival" ||
+    tipo === "beneficente" ||
+    tipo === "festa_clube"
   ) {
     return tipo;
   }
@@ -43,11 +50,13 @@ export const useFormularioCriarEvento = (
   const router = useRouter();
   const { firebaseUser, usuario } = useAuth();
   const admin = usuario?.admin === true;
-  const clubeDoLider = usuario?.motoclube?.papel === "lider" ? usuario.motoclube : null;
+  const clubeDoLider = clubeLideradoDe(usuario);
+  // SPEC 092 AM3: líder com `criarEvento` escolhe entre o clube e evento aberto.
+  const liderPodeAberto = Boolean(clubeDoLider) && !admin && temPermissao(usuario, "criarEvento");
   const editandoEvento = Boolean(eventoInicial);
   const editando = Boolean(serieInicial) || editandoEvento;
   const origem = serieInicial ?? eventoInicial;
-  const foto = useFotoFlyer(origem?.fotoCapaUrl ?? "");
+  const foto = useFotoFlyer(origem?.fotoCapaUrl ?? "", firebaseUser?.uid);
   const local = useCampoLocalEvento(
     origem
       ? {
@@ -62,6 +71,10 @@ export const useFormularioCriarEvento = (
   const [titulo, setTitulo] = useState(origem?.titulo ?? "");
   const [tipo, setTipo] = useState<TipoEvento | null>(tipoDoForm(origem?.tipo));
   const [todaSemana, setTodaSemana] = useState(Boolean(serieInicial));
+  // SPEC 091 AM14: `/criar-evento?semanal=1` já abre em "toda semana".
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("semanal") === "1") setTodaSemana(true);
+  }, []);
   const [diaSemana, setDiaSemana] = useState<number | null>(serieInicial?.diaSemana ?? null);
   const [aPartirDe, setAPartirDe] = useState(serieInicial?.aPartirDe ?? "");
   const [dataEvento, setDataEvento] = useState(
@@ -116,6 +129,75 @@ export const useFormularioCriarEvento = (
       if (redirectRef.current) window.clearTimeout(redirectRef.current);
     };
   }, []);
+
+  // SPEC 091 AP10 — leitura do flyer: preenche só o que está vazio, nada é publicado.
+  const atualRef = useRef({
+    titulo, tipo, todaSemana, dataEvento, horaEncerramento, linkIngresso, enderecoVazio: true,
+  });
+  useEffect(() => {
+    atualRef.current = {
+      titulo, tipo, todaSemana, dataEvento, horaEncerramento, linkIngresso,
+      enderecoVazio: local.valor.lat == null && !local.valor.endereco.trim(),
+    };
+  });
+
+  const aplicarRascunho = (r: RascunhoFlyer): string[] => {
+    const a = atualRef.current;
+    const preenchidos: string[] = [];
+    const marcar = (campo: string, valor: string, rotulo: string) => {
+      lerFlyer.lembrarPreenchido(campo, valor);
+      if (!preenchidos.includes(rotulo)) preenchidos.push(rotulo);
+    };
+    if (r.titulo && !a.titulo.trim()) {
+      setTitulo(r.titulo);
+      marcar("titulo", r.titulo, "Nome");
+    }
+    if (r.abertura && !a.todaSemana && !a.dataEvento) {
+      const dia = ymdSaoPaulo(r.abertura);
+      const hora = horaSaoPaulo(r.abertura);
+      setDataEvento(dia);
+      setHoraAbertura(hora);
+      setDataEncerramento((atual) => atual || dia);
+      marcar("dataEvento", dia, "Data e hora");
+      marcar("horaAbertura", hora, "Data e hora");
+    }
+    if (r.encerramento && !a.todaSemana && !a.horaEncerramento) {
+      setDataEncerramento(ymdSaoPaulo(r.encerramento));
+      setHoraEncerramento(horaSaoPaulo(r.encerramento));
+      marcar("horaEncerramento", horaSaoPaulo(r.encerramento), "Encerramento");
+    }
+    if (r.tipo && !a.tipo) {
+      setTipo(r.tipo);
+      marcar("tipo", r.tipo, "Tipo");
+    }
+    if (r.acesso) {
+      setAcesso(r.acesso);
+      marcar("acesso", r.acesso, "Acesso");
+    }
+    if (r.linkIngresso && !a.linkIngresso) {
+      setLinkIngresso(r.linkIngresso);
+      marcar("linkIngresso", r.linkIngresso, "Link do ingresso");
+    }
+    const lugar = [r.lugar, r.cidade].filter(Boolean).join(", ");
+    if (lugar && a.enderecoVazio) {
+      // Só o texto da busca: a coordenada vem da sugestão que a pessoa confirmar.
+      local.aoDigitar(lugar);
+      preenchidos.push("Endereço (escolha na lista)");
+    }
+    return preenchidos;
+  };
+
+  const lerFlyer = useLerFlyer({ subir: foto.subirArquivo, aplicar: aplicarRascunho });
+
+  const selecionarFlyer = (file: File | undefined) => {
+    const aceito = foto.aoSelecionarArquivo(file);
+    if (aceito && !editando) lerFlyer.ler(aceito);
+  };
+
+  const removerFlyer = () => {
+    foto.remover();
+    lerFlyer.limpar();
+  };
 
   const alternarAtracao = (valor: AtracaoEvento) => {
     setAtracoes((atuais) =>
@@ -191,7 +273,7 @@ export const useFormularioCriarEvento = (
           atracoes,
           fotoCapaUrl,
           informacoes: informacoes.trim(),
-          motoclubeId: admin ? motoclubeId : (clubeDoLider?.id ?? null),
+          motoclubeId: admin || liderPodeAberto ? motoclubeId : (clubeDoLider?.id ?? null),
           participacao,
         };
         if (serieInicial) {
@@ -199,7 +281,7 @@ export const useFormularioCriarEvento = (
           router.push(`/series-evento/${serieInicial.id}`);
         } else {
           const criada = await seriesEventoService.criar(payload);
-          router.push(`/series-evento/${criada.serie.id}`);
+          router.push(`/series-evento/${criada.serie.id}?novo=1`);
         }
         return;
       }
@@ -226,7 +308,7 @@ export const useFormularioCriarEvento = (
         return;
       }
 
-      await eventosService.criar({
+      const criado = await eventosService.criar({
         titulo: titulo.trim(),
         tipo,
         local: localPayload,
@@ -244,12 +326,22 @@ export const useFormularioCriarEvento = (
         informacoes: informacoes.trim(),
         localId: pontoOficialId,
         ...(cupomEvento && pontoOficialId ? { cupomEvento } : {}),
-        motoclubeId: admin ? motoclubeId : (clubeDoLider?.id ?? null),
+        motoclubeId: admin || liderPodeAberto ? motoclubeId : (clubeDoLider?.id ?? null),
         participacao,
+      });
+      lerFlyer.medir({
+        titulo: titulo.trim(),
+        dataEvento,
+        horaAbertura,
+        horaEncerramento: horaEncerramento.trim(),
+        tipo: tipo ?? "",
+        acesso: acessoEfetivo,
+        linkIngresso: linkIngresso.trim(),
       });
       setSucesso(true);
       redirectRef.current = window.setTimeout(() => {
-        router.push("/explorar");
+        // SPEC 091 AP11: vai para o evento, com a folha "Evento no ar!".
+        router.push(`/eventos/${encodeURIComponent(criado.id)}?novo=1`);
       }, REDIRECT_SUCESSO_MS);
     } catch (erro) {
       console.error(erro);
@@ -298,6 +390,10 @@ export const useFormularioCriarEvento = (
     setCupomEvento,
     admin,
     clubeDoLider,
+    lerFlyer,
+    selecionarFlyer,
+    removerFlyer,
+    liderPodeAberto,
     motoclubeId,
     setMotoclubeId,
     participacao,

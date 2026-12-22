@@ -26,26 +26,44 @@ import {
   TETO_MEUS_ROLES,
   unirComCriados,
 } from "../lib/meus-roles";
+import {montarEventosOrganizados} from "../lib/eventos-organizados";
+import {
+  combinaComBusca,
+  desdeDoPeriodo,
+  lerPeriodo,
+  chaveOfertaDia,
+  montarCupomAberto,
+  montarCupomUsado,
+  montarDisponiveis,
+  TAMANHO_PAGINA_CUPONS,
+} from "../lib/meus-cupons";
+import {ofertaVigente} from "../lib/oferta-local";
+import {tipoDoDocumento} from "../lib/tipo-local";
+import {clubeLideradoPor} from "../lib/permissao-evento";
 import {carregarConfigRoleAoVivo} from "../lib/config-role-ao-vivo";
 import {statusRole} from "../lib/status-role";
 import {
   eventoRepository,
   historicoOcultoRepository,
   localRepository,
+  ofertaLocalRepository,
   presencaComboioRepository,
   sosRepository,
   roleRepository,
   roleTelemetriaRepository,
+  serieEventoRepository,
   usuarioEventoFeedbackRepository,
   usuarioEventoRepository,
   usuarioLocalCheckinRepository,
   usuarioLocalFavoritoRepository,
   usuarioLocalFeedbackRepository,
+  usuarioOfertaCupomRepository,
   usuarioRepository,
   usuarioRoleRepository,
 } from "../repositories";
 import type {Evento} from "../types/evento";
 import type {Local} from "../types/local";
+import type {CupomAbertoItem, OfertaLocal} from "../types/oferta-local";
 import type {Role} from "../types/role";
 import type {Usuario} from "../types/usuario";
 import type {
@@ -58,7 +76,10 @@ import type {
  *
  * GET /meus-roles
  * GET /meus-roles/eventos
+ * GET /meus-roles/eventos-organizados  (SPEC 091 AP12 — o que a pessoa organiza)
  * GET /meus-roles/locais
+ * GET /meus-roles/cupons/abertos      (SPEC 091 AP15)
+ * GET /meus-roles/cupons/disponiveis  (SPEC 091 AP15)
  */
 export const meusRolesRouter = Router();
 
@@ -316,6 +337,46 @@ meusRolesRouter.get("/eventos", async (req: Request, res: Response) => {
   }
 });
 
+/** SPEC 091 AP12 — eventos que a pessoa organiza (criou, é dona ou lidera o clube). */
+meusRolesRouter.get("/eventos-organizados", async (req: Request, res: Response) => {
+  try {
+    const uid = req.usuario?.uid;
+    if (!uid) {
+      res.status(401).json({erro: "Não autenticado"});
+      return;
+    }
+    const clube = await clubeLideradoPor(uid);
+    const series = clube ?
+      (await serieEventoRepository.listar(500)).filter((serie) => serie.motoclubeId === clube.id) :
+      [];
+    const [criados, organizados, ocorrencias] = await Promise.all([
+      eventoRepository.listarPorCriador(uid),
+      eventoRepository.listarPorOrganizador(uid),
+      Promise.all(series.map((serie) => eventoRepository.listarPorSerie(serie.id))),
+    ]);
+    // Série de outro clube criada por esta pessoa também conta como um grupo só.
+    const serieIdsCriadas = [...new Set(criados.map((e) => e.serieId).filter(Boolean))] as string[];
+    const jaCarregadas = new Set(series.map((serie) => serie.id));
+    const ocorrenciasCriadas = await Promise.all(
+      serieIdsCriadas
+        .filter((id) => !jaCarregadas.has(id))
+        .map((id) => eventoRepository.listarPorSerie(id)),
+    );
+    const todos = [...criados, ...organizados, ...ocorrencias.flat(), ...ocorrenciasCriadas.flat()];
+    const inscritos = await usuarioEventoRepository.contarPorEventos(
+      [...new Set(todos.map((e) => e.id))],
+    );
+    res.json(montarEventosOrganizados({
+      uid,
+      clubeLideradoId: clube?.id ?? null,
+      eventos: todos,
+      inscritos,
+    }));
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
 const recorteLocais = (req: Request): "favoritos" | "visitados" => {
   const bruto = req.query.recorte;
   return bruto === "visitados" ? "visitados" : "favoritos";
@@ -383,6 +444,121 @@ meusRolesRouter.get("/locais", async (req: Request, res: Response) => {
     res.json(
       montarItensLocaisGaragem(favoritos, locaisPorId, feedbacksPorLocalId),
     );
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+/**
+ * SPEC 091 AP15 — "Meus cupons › Já abri": todos os cupons abertos, do mais novo
+ * para o mais antigo, 20 por vez. `q` filtra pelo nome do negócio, `periodo`
+ * por 30d, 6m ou tudo (sem limite de data). `cursor` é o `abertoEm` do último item.
+ */
+meusRolesRouter.get("/cupons/abertos", async (req: Request, res: Response) => {
+  try {
+    const uid = req.usuario?.uid;
+    if (!uid) {
+      res.status(401).json({erro: "Não autenticado"});
+      return;
+    }
+    const agora = new Date();
+    const busca = typeof req.query.q === "string" ? req.query.q : "";
+    const cursorBruto = typeof req.query.cursor === "string" ? Date.parse(req.query.cursor) : NaN;
+    const desde = desdeDoPeriodo(lerPeriodo(req.query.periodo), agora);
+    let antesDe = Number.isNaN(cursorBruto) ? undefined : new Date(cursorBruto);
+    const itens: CupomAbertoItem[] = [];
+    const usos = await usuarioOfertaCupomRepository.listarUsosPorUsuario(uid);
+    const usados = new Set(usos.map(chaveOfertaDia));
+    let temMais = true;
+    // A busca por nome é feita aqui (o nome mora no negócio): lê em lotes até juntar a página.
+    for (let lote = 0; lote < 5 && itens.length < TAMANHO_PAGINA_CUPONS && temMais; lote += 1) {
+      const docs = await usuarioOfertaCupomRepository.listarPorUsuario(uid, {
+        limite: TAMANHO_PAGINA_CUPONS * 2,
+        ...(antesDe ? {antesDe} : {}),
+        ...(desde ? {desde} : {}),
+      });
+      if (docs.length === 0) {
+        temMais = false;
+        break;
+      }
+      temMais = docs.length === TAMANHO_PAGINA_CUPONS * 2;
+      const ofertaIds = [...new Set(docs.map((d) => d.ofertaId))];
+      const localIds = [...new Set(docs.map((d) => d.localId))];
+      const [ofertas, locais] = await Promise.all([
+        Promise.all(ofertaIds.map((id) => ofertaLocalRepository.buscarPorId(id))),
+        localRepository.buscarPorIds(localIds),
+      ]);
+      const ofertaPorId = new Map(
+        ofertas.filter((o): o is OfertaLocal => o !== null).map((o) => [o.id, o]),
+      );
+      const localPorId = new Map(locais.map((l) => [l.id, l]));
+      for (const [i, doc] of docs.entries()) {
+        if (itens.length >= TAMANHO_PAGINA_CUPONS) {
+          temMais = true; // sobraram docs deste lote
+          break;
+        }
+        const item = montarCupomAberto(
+          doc,
+          ofertaPorId.get(doc.ofertaId) ?? null,
+          localPorId.get(doc.localId) ?? null,
+          agora,
+          usados.has(chaveOfertaDia(doc)),
+        );
+        antesDe = new Date(doc.createdAt);
+        if (combinaComBusca(item.localNome, busca)) {
+          itens.push(item);
+        }
+        if (
+          i === docs.length - 1 &&
+          itens.length >= TAMANHO_PAGINA_CUPONS &&
+          docs.length < TAMANHO_PAGINA_CUPONS * 2
+        ) {
+          temMais = false;
+        }
+      }
+    }
+    res.json({itens, proximoCursor: temMais && antesDe ? antesDe.toISOString() : null});
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+/** "Meus cupons › Usados": usos confirmados no caixa, do mais novo para o mais antigo. */
+meusRolesRouter.get("/cupons/usados", async (req: Request, res: Response) => {
+  try {
+    const uid = req.usuario?.uid;
+    if (!uid) {
+      res.status(401).json({erro: "Não autenticado"});
+      return;
+    }
+    const usos = await usuarioOfertaCupomRepository.listarUsosPorUsuario(uid, 200);
+    res.json({itens: usos.map(montarCupomUsado)});
+  } catch (error) {
+    responderErro(res, error);
+  }
+});
+
+/** SPEC 091 AP15 — "Meus cupons › Disponíveis": ofertas no ar agora, da mais perto. */
+meusRolesRouter.get("/cupons/disponiveis", async (req: Request, res: Response) => {
+  try {
+    const uid = req.usuario?.uid;
+    if (!uid) {
+      res.status(401).json({erro: "Não autenticado"});
+      return;
+    }
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+    const origem = Number.isFinite(lat) && Number.isFinite(lng) &&
+      req.query.lat !== undefined && req.query.lng !== undefined ? {lat, lng} : null;
+    const agora = new Date();
+    const ativas = (await ofertaLocalRepository.listarAtivas())
+      .filter((oferta) => ofertaVigente(oferta, agora));
+    const locais = await localRepository.buscarPorIds([...new Set(ativas.map((o) => o.localId))]);
+    const porId = new Map(
+      locais.map((l) => [l.id, {nome: l.nome, lat: l.lat, lng: l.lng, tipo: tipoDoDocumento(l)}]),
+    );
+    const usos = await usuarioOfertaCupomRepository.listarUsosPorUsuario(uid);
+    res.json({itens: montarDisponiveis(ativas, porId, origem, agora, usos)});
   } catch (error) {
     responderErro(res, error);
   }

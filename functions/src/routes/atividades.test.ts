@@ -24,6 +24,7 @@ const banco = vi.hoisted(() => ({
   confirmados: new Map<string, number>(),
   telemetrias: new Map<string, {id: string; publica: boolean}>(),
   bloqueios: new Map<string, Set<string>>(),
+  clubes: new Map<string, string[]>(),
   config: new Map<string, Record<string, unknown>>(),
   removidas: [] as string[],
   push: [] as Array<{tipo: string; para: string; url?: string; titulo?: string}>,
@@ -232,7 +233,17 @@ vi.mock("../repositories", () => {
     },
   };
 
-  const usuario = (uid: string) => ({uid, nome: `Piloto ${uid}`, apelido: uid, fotoUrl: ""});
+  const usuario = (uid: string) => {
+    const clubes = banco.clubes.get(uid) ?? [];
+    return {
+      uid,
+      nome: `Piloto ${uid}`,
+      apelido: uid,
+      fotoUrl: "",
+      motoclube: clubes[0] ? {id: clubes[0], slug: clubes[0], nome: clubes[0], sigla: "", brasaoUrl: ""} : null,
+      grupos: clubes.slice(1).map((id) => ({id, slug: id, nome: id, sigla: "", brasaoUrl: ""})),
+    };
+  };
 
   return {
     atividadeRepository,
@@ -359,6 +370,7 @@ beforeEach(() => {
   banco.confirmados.clear();
   banco.telemetrias.clear();
   banco.bloqueios.clear();
+  banco.clubes.clear();
   // Os testes de leitura (FA3) são do feed só de quem segue.
   banco.config.clear();
   banco.config.set("feedPublico", {ativo: false});
@@ -645,6 +657,42 @@ describe("Quem curtiu", () => {
     const p = banco.posts.get("p1");
     if (p) Object.assign(p, {marcaTipo: "motoclube", marcaId: "c1"});
     expect((await chamar("GET", "/atividades/foto_p1/curtidas", "zeca")).status).toBe(403);
+  });
+});
+
+describe("SPEC 092 AM16 — foto de motoclube para quem não é do clube", () => {
+  const fotoDoClube = () => {
+    post("p1", "ana");
+    const p = banco.posts.get("p1");
+    if (p) Object.assign(p, {marcaTipo: "motoclube", marcaId: "c1"});
+  };
+
+  it("quem é de fora: item sem curtir/comentar e a API recusa as duas ações", async () => {
+    fotoDoClube();
+    banco.clubes.set("ana", ["c1"]);
+    const item = await chamar("GET", "/atividades/foto_p1", "zeca");
+    expect(item.json).toMatchObject({podeInteragir: false, podeCurtir: false});
+    expect((await chamar("POST", "/atividades/foto_p1/curtida", "zeca")).status).toBe(403);
+    expect(
+      (await chamar("POST", "/atividades/foto_p1/comentarios", "zeca", {texto: "oi"})).status,
+    ).toBe(403);
+  });
+
+  it("quem está em mais de um clube (motoclube + grupo) interage no clube do grupo", async () => {
+    fotoDoClube();
+    banco.clubes.set("beto", ["c0", "c1"]);
+    const item = await chamar("GET", "/atividades/foto_p1", "beto");
+    expect(item.json).toMatchObject({podeInteragir: true});
+    expect((await chamar("POST", "/atividades/foto_p1/curtida", "beto")).status).toBe(201);
+  });
+
+  it("o feed também marca a foto do clube como sem interação para quem é de fora", async () => {
+    fotoDoClube();
+    banco.seguindo.set("zeca", ["ana"]);
+    const feed = await chamar("GET", "/feed/amigos", "zeca");
+    const itens = (feed.json.itens ?? []) as Array<{podeInteragir?: boolean}>;
+    expect(itens.length).toBeGreaterThan(0);
+    expect(itens.every((i) => i.podeInteragir === false)).toBe(true);
   });
 });
 

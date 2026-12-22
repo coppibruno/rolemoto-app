@@ -1,14 +1,23 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { ModalConfirmar } from "@/components/confirmar/ModalConfirmar";
 import { CabecalhoTelemetria } from "@/components/telemetria/CabecalhoTelemetria";
 import styles from "@/components/telemetria/telemetria.module.css";
 import { useFotosVisita } from "@/app/(app)/avaliar/hooks/useFotosVisita";
 import { useAuth } from "@/hooks/useAuth";
 import { useEmAndamento } from "@/app/(app)/components/em-andamento/EmAndamentoProvider";
 import { uploadFotoTelemetria } from "@/lib/storage";
+import {
+  AVISO_MANTENHA_APP_ABERTO,
+  CONFIRMAR_DESCARTAR,
+  CONFIRMAR_ENCERRAR,
+  MODAL_SEGUNDO_PLANO,
+  TEXTO_CARREGANDO_GRAVACAO,
+  TEXTO_ENCERRANDO_GRAVACAO,
+} from "../constants";
 import { useGravarRole } from "../hooks/useGravarRole";
 import { useVinculoRole } from "../hooks/useVinculoRole";
 import { PainelVinculoRole } from "./PainelVinculoRole";
@@ -44,10 +53,34 @@ export const TelaGravarRole = () => {
     if (fotosSalvas) definirRemotas(fotosSalvas.split("\n"));
   }, [fotosSalvas, definirRemotas]);
 
+  const [explicandoSegundoPlano, setExplicandoSegundoPlano] = useState(false);
+  const [confirmando, setConfirmando] = useState<"encerrar" | "descartar" | null>(null);
+
   // SPEC 072: grava vinculado ao rolê e liga o comboio logo depois do start.
-  const iniciar = async () => {
+  const iniciarAgora = async () => {
     const iniciou = await g.iniciar({ roleId: v.roleIdParaGravar });
     if (iniciou) await v.aoIniciar(g.definirContextoGravacao);
+  };
+
+  // SPEC 091 AP1: sem "o tempo todo", explica antes de abrir os ajustes do Android.
+  const iniciar = async () => {
+    if (await g.temSegundoPlano()) {
+      await iniciarAgora();
+      return;
+    }
+    setExplicandoSegundoPlano(true);
+  };
+
+  const permitirSegundoPlano = async () => {
+    setExplicandoSegundoPlano(false);
+    await g.pedirSegundoPlano();
+    // Liberando ou não, a gravação começa (sem a permissão, com o aviso na tela).
+    await iniciarAgora();
+  };
+
+  const soComAppAberto = async () => {
+    setExplicandoSegundoPlano(false);
+    await iniciarAgora();
   };
 
   const finalizar = async () => {
@@ -91,7 +124,10 @@ export const TelaGravarRole = () => {
       <CabecalhoTelemetria titulo="Gravar rolê" hrefVoltar={hrefVoltar} />
       <div className={styles.conteudo}>
         {g.fase === "carregando" ? (
-          <p className={styles.statusHint}>Preparando GPS…</p>
+          <p className={styles.carregando} role="status">
+            <span className={styles.spinner} aria-hidden />
+            {TEXTO_CARREGANDO_GRAVACAO}
+          </p>
         ) : null}
 
         {g.fase === "web" ? (
@@ -116,7 +152,7 @@ export const TelaGravarRole = () => {
           <section className={`${styles.card} ${styles.cardCockpit}`}>
             <StatusGravacao
               label="GPS pronto"
-              hint="Permita localização sempre para medir com a tela off."
+              hint={"Grave com o app aberto ou com a tela apagada (permita a localização \"o tempo todo\")."}
             />
             {g.orientacaoNotificacao ? (
               <p className={styles.statusHint} role="note">
@@ -145,10 +181,23 @@ export const TelaGravarRole = () => {
             pausadoEm={g.pausadoEm}
             tempoPausadoMs={g.tempoPausadoMs}
             ocupado={g.ocupado}
-            onEncerrar={() => void finalizar()}
+            onEncerrar={() => setConfirmando("encerrar")}
             onPausar={g.podePausar ? () => void g.pausar() : undefined}
             onRetomar={g.podePausar ? () => void g.retomar() : undefined}
           />
+        ) : null}
+
+        {g.fase === "gravando" && g.segundoPlano === false ? (
+          <p className={styles.statusHint} role="note">
+            {AVISO_MANTENHA_APP_ABERTO}
+          </p>
+        ) : null}
+
+        {g.fase === "gravando" && g.ocupado ? (
+          <p className={styles.carregando} role="status">
+            <span className={styles.spinner} aria-hidden />
+            {TEXTO_ENCERRANDO_GRAVACAO}
+          </p>
         ) : null}
 
         {g.fase === "gravando" && g.sessaoRoleId ? painelVinculo(true) : null}
@@ -163,10 +212,69 @@ export const TelaGravarRole = () => {
             onTitulo={g.setTitulo}
             onPublica={g.setPublica}
             onSalvar={salvar}
-            onDescartar={() => {
-              fotos.limpar();
-              void g.descartar();
-            }}
+            onDescartar={() => setConfirmando("descartar")}
+          />
+        ) : null}
+
+        {explicandoSegundoPlano ? (
+          <ModalConfirmar
+            titulo={MODAL_SEGUNDO_PLANO.titulo}
+            corpo={`${MODAL_SEGUNDO_PLANO.corpo} ${MODAL_SEGUNDO_PLANO.passos}`}
+            onFechar={() => setExplicandoSegundoPlano(false)}
+            acoes={[
+              {
+                rotulo: MODAL_SEGUNDO_PLANO.abrirAjustes,
+                principal: true,
+                onClick: () => void permitirSegundoPlano(),
+              },
+              {
+                rotulo: MODAL_SEGUNDO_PLANO.soAppAberto,
+                onClick: () => void soComAppAberto(),
+              },
+              {
+                rotulo: MODAL_SEGUNDO_PLANO.cancelar,
+                onClick: () => setExplicandoSegundoPlano(false),
+              },
+            ]}
+          />
+        ) : null}
+
+        {confirmando === "encerrar" ? (
+          <ModalConfirmar
+            titulo={CONFIRMAR_ENCERRAR.titulo}
+            corpo={CONFIRMAR_ENCERRAR.corpo}
+            onFechar={() => setConfirmando(null)}
+            acoes={[
+              {
+                rotulo: CONFIRMAR_ENCERRAR.confirmar,
+                principal: true,
+                onClick: () => {
+                  setConfirmando(null);
+                  void finalizar();
+                },
+              },
+              { rotulo: CONFIRMAR_ENCERRAR.voltar, onClick: () => setConfirmando(null) },
+            ]}
+          />
+        ) : null}
+
+        {confirmando === "descartar" ? (
+          <ModalConfirmar
+            titulo={CONFIRMAR_DESCARTAR.titulo}
+            corpo={CONFIRMAR_DESCARTAR.corpo}
+            onFechar={() => setConfirmando(null)}
+            acoes={[
+              {
+                rotulo: CONFIRMAR_DESCARTAR.confirmar,
+                perigo: true,
+                onClick: () => {
+                  setConfirmando(null);
+                  fotos.limpar();
+                  void g.descartar();
+                },
+              },
+              { rotulo: CONFIRMAR_DESCARTAR.voltar, onClick: () => setConfirmando(null) },
+            ]}
           />
         ) : null}
 

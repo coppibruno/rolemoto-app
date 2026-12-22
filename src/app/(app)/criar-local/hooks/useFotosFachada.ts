@@ -6,12 +6,15 @@ import { uploadFotoFachadaLocal } from "@/lib/storage";
 
 export type FotoPendente = {
   id: string;
-  arquivo: File;
+  /** `null` = foto que já estava salva (edição, SPEC 091 AP7): reaproveita a URL. */
+  arquivo: File | null;
   previewUrl: string;
 };
 
-export const useFotosFachada = () => {
-  const [fotos, setFotos] = useState<FotoPendente[]>([]);
+export const useFotosFachada = (urlsIniciais: readonly string[] = []) => {
+  const [fotos, setFotos] = useState<FotoPendente[]>(() =>
+    urlsIniciais.map((url) => ({ id: crypto.randomUUID(), arquivo: null, previewUrl: url })),
+  );
   const [erro, setErro] = useState<string | undefined>();
   const inputRef = useRef<HTMLInputElement>(null);
   const fotosRef = useRef(fotos);
@@ -20,7 +23,7 @@ export const useFotosFachada = () => {
   useEffect(() => {
     return () => {
       for (const foto of fotosRef.current) {
-        URL.revokeObjectURL(foto.previewUrl);
+        if (foto.arquivo) URL.revokeObjectURL(foto.previewUrl);
       }
     };
   }, []);
@@ -51,7 +54,7 @@ export const useFotosFachada = () => {
   const remover = (id: string) => {
     setFotos((atual) => {
       const alvo = atual.find((foto) => foto.id === id);
-      if (alvo) URL.revokeObjectURL(alvo.previewUrl);
+      if (alvo?.arquivo) URL.revokeObjectURL(alvo.previewUrl);
       return atual.filter((foto) => foto.id !== id);
     });
     setErro(undefined);
@@ -59,7 +62,9 @@ export const useFotosFachada = () => {
 
   const enviar = async (uid: string) =>
     Promise.all(
-      fotosRef.current.map((foto) => uploadFotoFachadaLocal(uid, foto.arquivo)),
+      fotosRef.current.map((foto) =>
+        foto.arquivo ? uploadFotoFachadaLocal(uid, foto.arquivo) : foto.previewUrl,
+      ),
     );
 
   return {

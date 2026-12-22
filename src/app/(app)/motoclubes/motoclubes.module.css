@@ -142,7 +142,7 @@
   padding: 2px 10px;
   border-radius: 9999px;
   background: var(--primary-container);
-  color: #fff;
+  color: var(--on-primary-container);
   font-family: "Barlow Condensed", sans-serif;
   font-size: 15px;
   font-weight: 700;
@@ -214,7 +214,7 @@
 
 .botaoPrimario {
   background: var(--primary-container);
-  color: #fff;
+  color: var(--on-primary-container);
 }
 
 .botaoSecundario {
@@ -274,6 +274,10 @@
 }
 
 .linkSecao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
   border: none;
   background: none;
   padding: 0;
@@ -409,7 +413,7 @@
   padding: 1px 8px;
   border-radius: 9999px;
   background: var(--primary-container);
-  color: #fff;
+  color: var(--on-primary-container);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -779,6 +783,8 @@
 }
 
 .cardEntrada {
+  border: none;
+  text-align: left;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -801,7 +807,7 @@
   justify-content: center;
   border-radius: 12px;
   background: var(--primary-container);
-  color: #fff;
+  color: var(--on-primary-container);
 }
 
 .cardConvite {

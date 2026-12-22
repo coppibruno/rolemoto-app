@@ -6,11 +6,16 @@ import { CabecalhoFeed } from "@/app/(app)/feed/components/CabecalhoFeed";
 import { FormularioPerfil } from "./FormularioPerfil";
 import { ToastSucesso } from "./ToastSucesso";
 import { VisaoPerfil } from "./VisaoPerfil";
+import { painelRolagem } from "@/lib/retorno-tela";
 import styles from "../perfil.module.css";
 
 export const TelaPerfil = () => {
   const { usuario, recarregarPerfil } = useAuth();
   const [editando, setEditando] = useState(false);
+  // Perfil e edição são a mesma rota: sem isto a edição abria rolada no meio do formulário.
+  useEffect(() => {
+    painelRolagem()?.scrollTo({ top: 0 });
+  }, [editando]);
   const [salvo, setSalvo] = useState(false);
 
   useEffect(() => {

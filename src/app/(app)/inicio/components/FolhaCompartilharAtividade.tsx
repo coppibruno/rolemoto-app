@@ -10,6 +10,8 @@ import { PlayerStories } from "@/app/(app)/components/PlayerStories";
 import { postsService } from "@/app/(app)/perfil/services/posts.service";
 import { useCamadaCheia } from "@/app/(app)/stories/camada-cheia";
 import { storiesService } from "@/app/(app)/stories/services/stories.service";
+import { FolhaCompartilhar, OpcaoFolha } from "@/components/compartilhar/FolhaCompartilhar";
+import type { ControleCompartilhar } from "@/components/compartilhar/useCompartilhar";
 import { conteudoDoItem, podeIrParaStory } from "../compartilhar-story";
 import styles from "../inicio.module.css";
 
@@ -18,10 +20,8 @@ type Props = {
   tokenUid: string | undefined;
   /** Imagem do carrossel na tela (só foto). */
   indiceFoto: number;
-  podeCopiar: boolean;
-  onCopiar: () => void;
-  onAviso: (mensagem: string) => void;
-  onFechar: () => void;
+  /** A folha única (SPEC 094 CP1): Enviar, Copiar link e Imagem para story. */
+  controle: ControleCompartilhar;
 };
 
 type TipoCard = "role" | "evento" | "telemetria";
@@ -36,31 +36,28 @@ const jaNoStory = (item: ItemAtividade, stories: StoryPublica[]): StoryPublica |
   );
 };
 
-export const FolhaCompartilharAtividade = ({
-  item,
-  tokenUid,
-  indiceFoto,
-  podeCopiar,
-  onCopiar,
-  onAviso,
-  onFechar,
-}: Props) => {
-  useCamadaCheia(true);
-  const [montado, setMontado] = useState(false);
+/**
+ * SPEC 081 + SPEC 094 CP6: a folha do feed é a `FolhaCompartilhar`, com a ação extra
+ * "Compartilhar no meu story" (o story do próprio app) e a prévia dele.
+ */
+export const FolhaCompartilharAtividade = ({ item, tokenUid, indiceFoto, controle }: Props) => {
   const [previa, setPrevia] = useState(false);
   const [publicando, setPublicando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [existente, setExistente] = useState<StoryPublica | null>(null);
   const [verStory, setVerStory] = useState(false);
+  const [montado, setMontado] = useState(false);
   const permitido = podeIrParaStory(item);
   const conteudo = useMemo(() => conteudoDoItem(item), [item]);
+  const { aberta, fechar, abrir, avisar } = controle;
+  useCamadaCheia(previa);
 
   useEffect(() => {
     setMontado(true);
   }, []);
 
   useEffect(() => {
-    if (!permitido || !tokenUid) return;
+    if (!aberta || !permitido || !tokenUid) return;
     let cancelado = false;
     storiesService
       .listar({ tipo: "usuario", id: tokenUid })
@@ -71,20 +68,7 @@ export const FolhaCompartilharAtividade = ({
     return () => {
       cancelado = true;
     };
-  }, [item, permitido, tokenUid]);
-
-  useEffect(() => {
-    const onEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !verStory) onFechar();
-    };
-    document.addEventListener("keydown", onEsc);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onEsc);
-      document.body.style.overflow = prev;
-    };
-  }, [onFechar, verStory]);
+  }, [aberta, item, permitido, tokenUid]);
 
   const publicar = async () => {
     if (publicando) return;
@@ -96,128 +80,110 @@ export const FolhaCompartilharAtividade = ({
       } else if (item.alvo.tipo === "role" || item.alvo.tipo === "evento" || item.alvo.tipo === "telemetria") {
         await storiesService.compartilhar(item.alvo.tipo as TipoCard, item.alvo.id);
       }
-      onAviso("Adicionado ao seu story");
-      onFechar();
+      avisar("Adicionado ao seu story");
+      setPrevia(false);
     } catch (e) {
       setErro(e instanceof ApiError ? e.message : "Não foi possível adicionar ao story");
+    } finally {
       setPublicando(false);
     }
   };
-
-  if (!montado) return null;
 
   const fotoUrl =
     item.alvo.tipo === "post"
       ? (item.alvo.fotosUrls?.[indiceFoto] ?? item.alvo.fotoUrl)
       : null;
 
-  return createPortal(
-    <>
-      <button
-        type="button"
-        className={styles.folhaFundo}
-        aria-label="Fechar"
-        onClick={onFechar}
+  const extras = permitido ? (
+    existente ? (
+      <OpcaoFolha
+        icone="check_circle"
+        rotulo="Já está no seu story"
+        sub="Ver story"
+        onClick={() => {
+          fechar();
+          setVerStory(true);
+        }}
       />
-      <div className={styles.folha} role="dialog" aria-modal="true" aria-label="Compartilhar">
-        <button type="button" className={styles.alca} aria-label="Fechar" onClick={onFechar} />
-        {previa ? (
-          <>
-            <h2 className={styles.folhaTitulo}>Prévia do story</h2>
-            <div className={styles.previaStory} data-testid="previa-story">
-              {conteudo ? (
-                <CardConteudoStory conteudo={conteudo} />
-              ) : fotoUrl ? (
-                <img src={fotoUrl} alt="" className={styles.previaFoto} />
-              ) : null}
-            </div>
-            {erro ? (
-              <p className={styles.folhaErro} role="alert">
-                {erro}
-              </p>
-            ) : null}
-            <div className={styles.folhaAcoes}>
+    ) : (
+      <OpcaoFolha
+        icone="add_circle"
+        rotulo="Enviar no meu story"
+        onClick={() => {
+          fechar();
+          setPrevia(true);
+        }}
+      />
+    )
+  ) : null;
+
+  return (
+    <>
+      <FolhaCompartilhar controle={controle} acoesExtras={extras} />
+      {montado && previa
+        ? createPortal(
+            <div onClick={(e) => e.stopPropagation()}>
               <button
                 type="button"
-                className={styles.opcaoSecundaria}
+                className={styles.folhaFundo}
+                aria-label="Fechar"
                 onClick={() => setPrevia(false)}
-                disabled={publicando}
-              >
-                Voltar
-              </button>
-              <button
-                type="button"
-                className={styles.opcaoPrimaria}
-                onClick={() => void publicar()}
-                disabled={publicando}
-              >
-                {publicando ? "Publicando…" : "Publicar"}
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <h2 className={styles.folhaTitulo}>Compartilhar</h2>
-            <ul className={styles.folhaOpcoes}>
-              {permitido ? (
-                <li>
-                  {existente ? (
-                    <button
-                      type="button"
-                      className={styles.opcao}
-                      onClick={() => setVerStory(true)}
-                    >
-                      <span className="material-symbols-outlined" aria-hidden>
-                        check_circle
-                      </span>
-                      <span className={styles.opcaoTexto}>
-                        Já está no seu story
-                        <small>Ver story</small>
-                      </span>
-                    </button>
-                  ) : (
-                    <button type="button" className={styles.opcao} onClick={() => setPrevia(true)}>
-                      <span className="material-symbols-outlined" aria-hidden>
-                        add_circle
-                      </span>
-                      <span className={styles.opcaoTexto}>Compartilhar no meu story</span>
-                    </button>
-                  )}
-                </li>
-              ) : null}
-              {podeCopiar ? (
-                <li>
+              />
+              <div className={styles.folha} role="dialog" aria-modal="true" aria-label="Prévia do story">
+                <button
+                  type="button"
+                  className={styles.alca}
+                  aria-label="Fechar"
+                  onClick={() => setPrevia(false)}
+                />
+                <h2 className={styles.folhaTitulo}>Prévia do story</h2>
+                <div className={styles.previaStory} data-testid="previa-story">
+                  {conteudo ? (
+                    <CardConteudoStory conteudo={conteudo} />
+                  ) : fotoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={fotoUrl} alt="" className={styles.previaFoto} />
+                  ) : null}
+                </div>
+                {erro ? (
+                  <p className={styles.folhaErro} role="alert">
+                    {erro}
+                  </p>
+                ) : null}
+                <div className={styles.folhaAcoes}>
                   <button
                     type="button"
-                    className={styles.opcao}
+                    className={styles.opcaoSecundaria}
                     onClick={() => {
-                      onCopiar();
-                      onFechar();
+                      setPrevia(false);
+                      abrir();
                     }}
+                    disabled={publicando}
                   >
-                    <span className="material-symbols-outlined" aria-hidden>
-                      link
-                    </span>
-                    <span className={styles.opcaoTexto}>Copiar link</span>
+                    Voltar
                   </button>
-                </li>
-              ) : null}
-            </ul>
-          </>
-        )}
-      </div>
+                  <button
+                    type="button"
+                    className={styles.opcaoPrimaria}
+                    onClick={() => void publicar()}
+                    disabled={publicando}
+                  >
+                    {publicando ? "Publicando…" : "Publicar"}
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
       {existente && tokenUid ? (
         <PlayerStories
           aberto={verStory}
           alvo={{ tipo: "usuario", id: tokenUid }}
           destaqueId={existente.id}
-          onFechar={() => {
-            setVerStory(false);
-            onFechar();
-          }}
+          onFechar={() => setVerStory(false)}
         />
       ) : null}
-    </>,
-    document.body,
+    </>
   );
 };

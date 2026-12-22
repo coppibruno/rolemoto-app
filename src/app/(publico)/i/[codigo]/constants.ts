@@ -1,6 +1,7 @@
 export { URL_APP_STORE, URL_PLAY_STORE } from "@/lib/versao-app/versao-app";
 
-export const COPY_LINK_INEXISTENTE = "Este link não existe.";
+export const COPY_LINK_INEXISTENTE = "Este convite não existe, mas você pode entrar mesmo assim.";
+export const COPY_CONVITE_INEXISTENTE_TEXTO = "Crie sua conta ou entre para curtir o Rolê Moto.";
 
 export const COPY_CODIGO_HINT =
   "No cadastro, cole este código em “Código de indicação”. Sem ele a indicação não conta.";

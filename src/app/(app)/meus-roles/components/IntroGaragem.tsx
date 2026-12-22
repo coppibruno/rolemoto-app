@@ -11,7 +11,7 @@ export const IntroGaragem = ({ mostrarTune, tuneAtivo, sheetAberto, onTune }: Pr
   return (
     <section className={styles.intro}>
       <div className={styles.introTopo}>
-        <h1 className={styles.titulo}>Meus rolês</h1>
+        <h1 className={styles.titulo}>Agenda</h1>
         {mostrarTune ? (
           <button
             type="button"

@@ -15,6 +15,7 @@ export const HORA_ABERTURA_PADRAO = "08:00";
 export const HORA_FECHAMENTO_PADRAO = "18:00";
 
 export const PLACEHOLDER_NOME = "Ex: Posto Shell Rodoanel Sul - Km 42";
+export const PLACEHOLDER_NOME_SERVICO = "Ex: Oficina do Zé";
 export const PLACEHOLDER_ENDERECO = "Ex: Rod. Mário Covas, Km 42 - Pista Externa";
 export const HINT_MAPA_VAZIO =
   "Toque num local do mapa, busque o endereço ou use o GPS";

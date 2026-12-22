@@ -1,3 +1,7 @@
+"use client";
+
+import { useAuth } from "@/hooks/useAuth";
+import { registrarMetricaEvento } from "@/lib/metrica-evento";
 import type { EventoDetalhe } from "@/types/evento";
 import { CTA_INGRESSO, LABELS_ENTRADA } from "../constants";
 import { bilheteEvento, formatarHoraEvento } from "../formatar-data-evento";
@@ -16,6 +20,7 @@ const TEXTO_QUEM_PARTICIPA: Record<string, (sigla: string) => string> = {
 
 /** Bilhete do evento: o dia em destaque, o horário e como se entra. */
 export const BlocoDataEvento = ({ evento }: Props) => {
+  const { firebaseUser } = useAuth();
   const dia = bilheteEvento(evento.dataHoraAbertura);
   const abertura = formatarHoraEvento(evento.dataHoraAbertura);
   const fimIso = evento.dataHoraEncerramento;
@@ -68,7 +73,12 @@ export const BlocoDataEvento = ({ evento }: Props) => {
         ) : null}
         {ingresso ? (
           <div className={styles.fatoLink}>
-            <a href={evento.linkIngresso ?? "#"} target="_blank" rel="noopener noreferrer">
+            <a
+              href={evento.linkIngresso ?? "#"}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => registrarMetricaEvento(evento.id, "ingresso", Boolean(firebaseUser))}
+            >
               {CTA_INGRESSO}
               <span className="material-symbols-outlined" aria-hidden>
                 arrow_outward

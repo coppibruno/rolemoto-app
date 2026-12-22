@@ -130,6 +130,108 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* O navegador usa Arial e centraliza o texto em botão/campo; aqui herdam a fonte do app. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/*
+ * CAMPOS NATIVOS — padrão único do app. Não redefina tamanho/cor de checkbox nas telas.
+ * `type="checkbox"` = marcar opção; com `role="switch"` = liga/desliga que salva na hora.
+ */
+input {
+  accent-color: var(--primary-container);
+}
+
+input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--outline);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+input[type="checkbox"]::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: var(--on-primary-container);
+  clip-path: polygon(14% 47%, 4% 58%, 38% 90%, 97% 22%, 86% 12%, 37% 68%);
+  transform: scale(0);
+  transition: transform 0.12s ease;
+}
+
+input[type="checkbox"]:checked {
+  border-color: var(--primary-container);
+  background: var(--primary-container);
+}
+
+input[type="checkbox"]:checked::before {
+  transform: scale(1);
+}
+
+input[type="checkbox"][role="switch"] {
+  display: inline-block;
+  position: relative;
+  width: 48px;
+  height: 28px;
+  border-radius: 9999px;
+}
+
+input[type="checkbox"][role="switch"]::before {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--outline);
+  clip-path: none;
+  transform: none;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+input[type="checkbox"][role="switch"]:checked::before {
+  background: var(--on-primary-container);
+  transform: translateX(20px);
+}
+
+input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--primary-container);
+  outline-offset: 2px;
+}
+
+input[type="checkbox"]:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Data, hora e lista sem classe própria: mesma cara dos outros campos. `:where` deixa a classe da tela vencer. */
+:where(input[type="date"], input[type="time"], input[type="datetime-local"], select) {
+  min-height: var(--touch-min);
+  padding: 8px 12px;
+  border: 1px solid var(--borda-neutra);
+  border-radius: 0.75rem;
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+  font-size: 16px;
+}
+
+:where(input[type="date"], input[type="time"], input[type="datetime-local"], select):focus-visible {
+  outline: 2px solid var(--primary-container);
+  outline-offset: 1px;
+}
+
 a {
   color: inherit;
   text-decoration: none;

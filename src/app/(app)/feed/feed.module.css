@@ -424,8 +424,8 @@
 }
 
 .abaContadorAtivo {
-  background: color-mix(in srgb, var(--surface) 20%, transparent);
-  color: inherit;
+  background: rgba(255, 255, 255, 0.4);
+  color: var(--on-primary-container);
 }
 
 .filtrosAncora {
@@ -1116,6 +1116,18 @@
   z-index: 1;
 }
 
+/* SPEC 094 CP4 — serviço: abrir no mapa + compartilhar na mesma linha. */
+.linhaAcoesServico {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.linhaAcoesServico > :last-child {
+  flex: 1;
+  min-width: 0;
+}
+
 .cardEventoTopo,
 .cardLocalTopo {
   display: flex;
@@ -1221,6 +1233,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.cardEventoEndereco > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .cardEventoEndereco .material-symbols-outlined {
@@ -1796,10 +1814,6 @@
 }
 
 /* SPEC 071 — selo AO VIVO na capa e tom neutro do encerrado */
-.seloCapa {
-  margin-bottom: 6px;
-}
-
 /* SPEC 076 — 4 abas em 375 px: sem ícone no rótulo para caber "Serviços". */
 @media (max-width: 430px) {
   .abaLabel .material-symbols-outlined {
@@ -1977,4 +1991,25 @@
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+/* SPEC 093 AB9 — "Limpar" dentro do chip de data ativa. */
+.chipLimpar {
+  margin-left: 4px;
+  text-decoration: underline;
+}
+
+/* SPEC 093 AB9 — card de rolê mais baixo: cabem 2 ou 3 por tela. */
+.cardRole .cardCorpo {
+  gap: 10px;
+  padding: 12px 14px;
+}
+
+.cardRole .descricao {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+.cardRole .rota {
+  padding: 8px 12px;
 }

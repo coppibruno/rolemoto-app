@@ -223,6 +223,10 @@ vi.mock("../repositories", () => {
       },
     },
     telemetriaSessaoRepository: {},
+    bloqueioRepository: {
+      setDoPar: async () => new Set<string>(),
+      existe: async () => false,
+    },
     usuarioRepository: {
       buscarPorId: async (uid: string) =>
         banco.usuarios.has(uid) ? usuario(uid) : null,

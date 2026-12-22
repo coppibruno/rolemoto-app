@@ -107,7 +107,7 @@
 .intro {
   display: flex;
   flex-direction: column;
-  padding: 12px var(--gutter-md) 16px;
+  padding: 16px var(--gutter-md);
 }
 
 .introTitulo {
@@ -308,7 +308,7 @@
 
 .labelOpcional {
   font-weight: 500;
-  color: color-mix(in srgb, var(--on-surface-variant) 70%, transparent);
+  color: var(--on-surface-variant);
 }
 
 .hintOpcional,
@@ -317,15 +317,14 @@
   font-size: 12px;
   font-weight: 400;
   line-height: 16px;
-  color: color-mix(in srgb, var(--on-surface-variant) 70%, transparent);
-  text-align: right;
+  color: var(--on-surface-variant);
 }
 
 .hintOpcional {
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: lowercase;
-  color: color-mix(in srgb, var(--on-surface-variant) 60%, transparent);
+  color: var(--on-surface-variant);
 }
 
 .input {
@@ -686,7 +685,6 @@
   font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 10px;
   line-height: 12px;
-  opacity: 0.8;
   text-align: center;
 }
 
@@ -745,7 +743,7 @@
   font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 12px;
   line-height: 16px;
-  color: color-mix(in srgb, var(--on-surface-variant) 70%, transparent);
+  color: var(--on-surface-variant);
 }
 
 .previewCapa {
@@ -1075,4 +1073,14 @@
 
 .chaveLocalizacaoAtiva .chaveLocalizacaoBolinha {
   transform: translateX(20px);
+}
+
+/* SPEC 092 AM13 — a área de anexar ganhou botões (Câmera e Galeria): cresce e deixa de ser um botão só. */
+.dropzoneEscolha {
+  height: auto;
+  min-height: 128px;
+  gap: 8px;
+  padding: 16px 12px;
+  cursor: default;
+  overflow: visible;
 }

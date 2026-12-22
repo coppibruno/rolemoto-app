@@ -12,11 +12,23 @@ import type {
 } from "../../types/local";
 import {categoriaDoDocumento, tipoDoDocumento} from "../../lib/tipo-local";
 import {DIAS_SEMANA} from "../../types/local";
+import type {Liberacao} from "../../types/liberacao";
 import type {LocalRepository} from "../interfaces/local.repository";
 import {toIso} from "./mapper";
 import {reservarYmd} from "./reservar-ymd";
 
 const COLECAO = "locais";
+
+const lerPlano = (valor: unknown): Liberacao | null => {
+  if (!valor || typeof valor !== "object") return null;
+  const bruto = valor as Record<string, unknown>;
+  return {
+    ativo: bruto.ativo === true,
+    liberadoPor: typeof bruto.liberadoPor === "string" ? bruto.liberadoPor : "",
+    liberadoEm: typeof bruto.liberadoEm === "string" ? bruto.liberadoEm : "",
+    ...(typeof bruto.ate === "string" && bruto.ate ? {ate: bruto.ate} : {}),
+  };
+};
 const CHUNK = 100;
 const LIMITE_FOTOS_LOCAL = 5;
 
@@ -163,6 +175,13 @@ export const toLocal = (snap: DocumentSnapshot): Local => {
           null,
       } :
       {}),
+    ...(typeof data.nomeAlteradoEm !== "undefined" && data.nomeAlteradoEm ?
+      {
+        nomeAlteradoEm: toIso(data.nomeAlteradoEm),
+        nomeAlteradoPor:
+          typeof data.nomeAlteradoPor === "string" ? data.nomeAlteradoPor : null,
+      } :
+      {}),
     createdAt: toIso(data.createdAt),
     updatedAt: toIso(data.updatedAt),
   };
@@ -232,6 +251,48 @@ export class FirestoreLocalRepository implements LocalRepository {
     await firestore.collection(COLECAO).doc(id).update({donoId});
   }
 
+  async buscarPlano(id: string): Promise<Liberacao | null> {
+    const snap = await firestore.collection(COLECAO).doc(id).get();
+    return snap.exists ? lerPlano(snap.get("plano")) : null;
+  }
+
+  async definirPlano(id: string, plano: Liberacao | null): Promise<void> {
+    await firestore.collection(COLECAO).doc(id).update({
+      plano: plano ?? FieldValue.delete(),
+    });
+  }
+
+  async listarComPlano(): Promise<
+    {id: string; nome: string; tipo: TipoLocal; plano: Liberacao}[]
+    > {
+    const snap = await firestore
+      .collection(COLECAO)
+      .where("plano.ativo", "==", true)
+      .limit(500)
+      .get();
+    const itens: {id: string; nome: string; tipo: TipoLocal; plano: Liberacao}[] = [];
+    for (const doc of snap.docs) {
+      const plano = lerPlano(doc.get("plano"));
+      if (!plano) continue;
+      itens.push({
+        id: doc.id,
+        nome: String(doc.get("nome") ?? ""),
+        tipo: tipoDoDocumento(doc.data()),
+        plano,
+      });
+    }
+    return itens.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  }
+
+  async listarComDono(): Promise<{id: string; donoId: string; plano: Liberacao | null}[]> {
+    const snap = await firestore.collection(COLECAO).where("donoId", ">", "").get();
+    return snap.docs.map((doc) => ({
+      id: doc.id,
+      donoId: String(doc.get("donoId")),
+      plano: lerPlano(doc.get("plano")),
+    }));
+  }
+
   async listarPorDono(
     donoId: string,
   ): Promise<{id: string; nome: string; tipo: TipoLocal}[]> {
@@ -248,6 +309,7 @@ export class FirestoreLocalRepository implements LocalRepository {
   async atualizar(
     id: string,
     dados: LocalPublicacao & {tipo: TipoLocal},
+    opcoes?: {nomeAlteradoPor?: string},
   ): Promise<Local | null> {
     const ref = firestore.collection(COLECAO).doc(id);
     const snap = await ref.get();
@@ -267,9 +329,27 @@ export class FirestoreLocalRepository implements LocalRepository {
       linkMaps: dados.linkMaps,
       fotoFachadaUrl: dados.fotoFachadaUrl,
       fotosUrls: dados.fotosUrls,
+      ...(opcoes?.nomeAlteradoPor ?
+        {
+          nomeAlteradoEm: FieldValue.serverTimestamp(),
+          nomeAlteradoPor: opcoes.nomeAlteradoPor,
+        } :
+        {}),
       updatedAt: FieldValue.serverTimestamp(),
     });
     return this.buscarPorId(id);
+  }
+
+  async atualizarEndereco(
+    id: string,
+    dados: {endereco: string; lat: number; lng: number},
+  ): Promise<void> {
+    await firestore.collection(COLECAO).doc(id).update({
+      endereco: dados.endereco,
+      lat: dados.lat,
+      lng: dados.lng,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
   }
 
   async remover(id: string): Promise<void> {

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { AbasConteudoPerfil } from "../../components/AbasConteudoPerfil";
 import { GradeFotos } from "../../components/GradeFotos";
+import { ListaAlbunsAutor } from "../../components/ListaAlbunsAutor";
 import { useHistoricoPublico } from "../hooks/useHistoricoPublico";
 import { usePerfilPublico } from "../hooks/usePerfilPublico";
 import { CabecalhoVisaoComunitaria } from "./CabecalhoVisaoComunitaria";
@@ -53,10 +54,15 @@ export const TelaPerfilPublico = ({ uid }: Props) => {
 
   return (
     <div className={styles.tela}>
-      <CabecalhoVisaoComunitaria uid={perfil.uid} apelido={perfil.apelido} />
+      <CabecalhoVisaoComunitaria
+        uid={perfil.uid}
+        apelido={perfil.apelido}
+        titulo={perfil.organizador?.soFotografo ? "Perfil" : undefined}
+      />
       <CartaoPiloto perfil={perfil} />
       <AbasConteudoPerfil
         fotos={<GradeFotos uid={perfil.uid} propria={false} />}
+        albuns={perfil.organizador?.fotografo ? <ListaAlbunsAutor uid={perfil.uid} /> : undefined}
         historico={
           <HistoricoPublicoSecao
             historico={historico.historico}

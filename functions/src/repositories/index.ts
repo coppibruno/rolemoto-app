@@ -77,6 +77,18 @@ import type {SugestaoEventoRepository} from "./interfaces/sugestao-evento.reposi
 import {
   FirestoreSugestaoEventoRepository,
 } from "./firestore/firestore-sugestao-evento.repository";
+import type {LeituraFlyerRepository} from "./interfaces/leitura-flyer.repository";
+import {
+  FirestoreLeituraFlyerRepository,
+} from "./firestore/firestore-leitura-flyer.repository";
+import type {ContadorDiarioRepository} from "./interfaces/contador-diario.repository";
+import {
+  FirestoreContadorDiarioRepository,
+} from "./firestore/firestore-contador-diario.repository";
+import type {AlbumIndiceRepository} from "./interfaces/album-indice.repository";
+import {
+  FirestoreAlbumIndiceRepository,
+} from "./firestore/firestore-album-indice.repository";
 import type {SerieEventoRepository} from "./interfaces/serie-evento.repository";
 import {
   FirestoreSerieEventoRepository,
@@ -136,6 +148,8 @@ import {
 import type {MotoclubeRepository} from "./interfaces/motoclube.repository";
 import {FirestoreMotoclubeRepository} from "./firestore/firestore-motoclube.repository";
 import {FirestorePedidoEventoRepository} from "./firestore/firestore-pedido-evento.repository";
+import {FirestorePedidoDonoRepository} from "./firestore/firestore-pedido-dono.repository";
+import type {PedidoDonoRepository} from "./interfaces/pedido-dono.repository";
 import type {PresencaComboioRepository} from "./interfaces/presenca-comboio.repository";
 import {
   FirestorePresencaComboioRepository,
@@ -205,6 +219,15 @@ export const sugestaoEventoRepository: SugestaoEventoRepository =
 export const mapasGoogleRepository: MapasGoogleRepository =
   new FirestoreMapasGoogleRepository();
 
+export const leituraFlyerRepository: LeituraFlyerRepository =
+  new FirestoreLeituraFlyerRepository();
+
+export const contadorDiarioRepository: ContadorDiarioRepository =
+  new FirestoreContadorDiarioRepository();
+
+export const albumIndiceRepository: AlbumIndiceRepository =
+  new FirestoreAlbumIndiceRepository();
+
 export const serieEventoRepository: SerieEventoRepository =
   new FirestoreSerieEventoRepository();
 
@@ -271,6 +294,7 @@ export const motoclubeRepository: MotoclubeRepository =
 
 /** Pedidos para entrar em evento fechado / "membros + pedidos". */
 export const pedidoEventoRepository = new FirestorePedidoEventoRepository();
+export const pedidoDonoRepository: PedidoDonoRepository = new FirestorePedidoDonoRepository();
 
 export const presencaComboioRepository: PresencaComboioRepository =
   new FirestorePresencaComboioRepository();

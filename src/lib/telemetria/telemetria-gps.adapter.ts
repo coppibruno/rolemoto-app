@@ -54,6 +54,10 @@ export type TelemetriaGpsAdapter = {
   pedirPermissoes?: () => Promise<boolean>;
   /** Como `pedirPermissoes`, mas lança `TelemetriaGpsErro` dizendo qual falta. */
   exigirPermissoes?: () => Promise<void>;
+  /** SPEC 091 AP1: a localização "o tempo todo" (tela apagada) já está liberada? */
+  segundoPlanoLiberado?: () => Promise<boolean>;
+  /** SPEC 091 AP1: pede o "o tempo todo" (abre os ajustes do Android). */
+  pedirSegundoPlano?: () => Promise<boolean>;
   abrirAjustesEconomia: () => Promise<void>;
   /** Android: a economia de bateria está ligada e corta o GPS com a tela apagada. */
   economiaAfetaGps?: () => Promise<boolean>;

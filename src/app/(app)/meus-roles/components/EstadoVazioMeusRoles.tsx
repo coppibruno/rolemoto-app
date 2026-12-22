@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { AbaMeusRoles } from "@/types/meus-roles";
 import { VAZIOS } from "../constants";
 import styles from "../meus-roles.module.css";
@@ -17,6 +18,11 @@ export const EstadoVazioMeusRoles = ({ aba, tuneAtivo }: Props) => {
       </span>
       <h2 className={styles.vazioTitulo}>{copy.titulo}</h2>
       <p className={styles.vazioTexto}>{copy.corpo}</p>
+      {aba === "proximos" && !tuneAtivo ? (
+        <Link href="/explorar" className={styles.botaoVazio}>
+          Ver rolês
+        </Link>
+      ) : null}
     </div>
   );
 };

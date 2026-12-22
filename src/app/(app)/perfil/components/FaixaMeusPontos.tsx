@@ -7,12 +7,13 @@ type Props = {
 };
 
 export const FaixaMeusPontos = ({ locais }: Props) => {
-  if (locais.length === 0) return null;
+  // Com um negócio só, o atalho do Perfil já leva ao balcão (SPEC 092 AM11).
+  if (locais.length < 2) return null;
 
   return (
-    <section className={styles.meusPontos} aria-labelledby="titulo-meus-pontos">
+    <section id="meu-negocio" className={styles.meusPontos} aria-labelledby="titulo-meus-pontos">
       <h2 id="titulo-meus-pontos" className={styles.meusPontosTitulo}>
-        Meus pontos
+        Meu negócio
       </h2>
       <ul className={styles.meusPontosLista}>
         {locais.map((local) => (

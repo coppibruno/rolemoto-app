@@ -1,9 +1,6 @@
-import { TelaConversasMarketplace } from "../components/TelaConversasMarketplace";
+import { redirect } from "next/navigation";
 
-const MensagensMarketplacePage = () => (
-  <main>
-    <TelaConversasMarketplace />
-  </main>
-);
+/** SPEC 092 AM12 — a caixa do Marketplace virou a seção "Anúncios" de `/mensagens`. */
+const MensagensMarketplacePage = () => redirect("/mensagens?secao=anuncios");
 
 export default MensagensMarketplacePage;

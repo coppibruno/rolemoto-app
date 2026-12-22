@@ -18,12 +18,20 @@ const ehOuComeca = (pathname: string, prefixo: string): boolean =>
 const ehConversaAberta = (pathname: string): boolean =>
   /^\/(marketplace\/)?mensagens\/[^/]+/.test(pathname);
 
+/** Formulário de oferta (`/locais/[id]/ofertas/nova` e `/ofertas/[ofertaId]`): o botão cobriria "Publicar". */
+const ehFormularioOferta = (pathname: string): boolean => /\/ofertas\/[^/]+$/.test(pathname);
+
 const ehEdicao = (pathname: string): boolean => /\/editar(\/|$)/.test(pathname);
+
+/** Central do rolê e comboio: já têm mapa próprio e o botão cobria "Finalizar rolê". */
+const ehRoleAoVivo = (pathname: string): boolean => /^\/roles\/[^/]+\/ao-vivo(\/|$)/.test(pathname);
 
 export const mostrarBotaoMapa = (pathname: string | null, stories: boolean): boolean => {
   if (!pathname || stories) return false;
   if (PREFIXOS_SEM_BOTAO.some((p) => ehOuComeca(pathname, p))) return false;
-  if (ehConversaAberta(pathname) || ehEdicao(pathname)) return false;
+  if (ehConversaAberta(pathname) || ehEdicao(pathname) || ehFormularioOferta(pathname)) return false;
+  // Convidar: a barra fixa "Convidar" ocupa o mesmo canto.
+  if (ehRoleAoVivo(pathname) || pathname.endsWith("/convidar")) return false;
   return true;
 };
 
@@ -34,9 +42,9 @@ export const destinoBotaoMapa = (
   contexto: ContextoExplorar | null,
 ): string => {
   if (pathname !== "/explorar" || !contexto) return "/mapa";
-  const params = new URLSearchParams({ tipos: contexto.aba });
-  if (contexto.raioKm) params.set("raio", String(contexto.raioKm));
-  return `/mapa?${params.toString()}`;
+  // O Mapa sempre abre com todos os tipos (SPEC 092 AM8) e ignora `tipos`: só o raio vai.
+  if (!contexto.raioKm) return "/mapa";
+  return `/mapa?${new URLSearchParams({ raio: String(contexto.raioKm) }).toString()}`;
 };
 
 const CHAVE_FECHADO = "rolemoto:botaoMapaFechado";

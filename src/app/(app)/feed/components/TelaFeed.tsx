@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import { publicarContextoExplorar } from "@/lib/botao-mapa/botao-mapa";
 import type { CategoriaServico } from "@/types/local";
 import { useAuth } from "@/hooks/useAuth";
-import { ehFotografo } from "@/lib/organizador";
+import { ehFotografo, temPermissao } from "@/lib/organizador";
 import { useEstadoRetorno } from "@/hooks/useEstadoRetorno";
-import { useAbaFeed } from "../hooks/useAbaFeed";
+import { QUANDO_PADRAO } from "../constants";
+import { abaDoLink, useAbaFeed } from "../hooks/useAbaFeed";
 import { useContagensFeed } from "../hooks/useContagensFeed";
 import { lerEstadoFeed, useFiltrosFeed } from "../hooks/useFiltrosFeed";
 import { useListaEventos } from "../hooks/useListaEventos";
@@ -21,6 +22,7 @@ import { AbasFeed } from "./AbasFeed";
 import { LinksAdminEventos } from "./LinksAdminEventos";
 import { BarraBuscaRaio } from "./BarraBuscaRaio";
 import { CabecalhoFeed } from "./CabecalhoFeed";
+import { ChipDataAtiva } from "./ChipDataAtiva";
 import { FiltrosData } from "./FiltrosData";
 import { FiltrosRitmo } from "./FiltrosRitmo";
 import { ListaEventos } from "./ListaEventos";
@@ -52,7 +54,8 @@ export const TelaFeed = () => {
     (salvo) => {
       const valido = lerEstadoFeed(salvo);
       if (!valido) return;
-      setAba(valido.aba);
+      // O link manda (`/explorar?aba=locais`); o estado salvo só vale sem ele.
+      if (!abaDoLink()) setAba(valido.aba);
       filtros.restaurar(valido);
       setCategoriaServico(valido.categoriaServico ?? null);
     },
@@ -160,6 +163,10 @@ export const TelaFeed = () => {
           <div id="filtros-feed" className={styles.filtrosAncora} />
         )}
 
+        {!mostrarQuando && filtros.quando !== QUANDO_PADRAO ? (
+          <ChipDataAtiva quando={filtros.quando} onLimpar={filtros.limparQuando} />
+        ) : null}
+
         {aba === "roles" ? <AvisoRolesParticipando total={rolesParticipando} /> : null}
 
         {aba === "roles" ? (
@@ -210,6 +217,7 @@ export const TelaFeed = () => {
             semPonto={semPonto}
             ponto={localizacao.ponto}
             raioKm={filtros.raioKm}
+            podeCriar={temPermissao(usuario, "criarLocal")}
             onTentarDeNovo={listaLocais.recarregar}
           />
         ) : null}
@@ -222,7 +230,7 @@ export const TelaFeed = () => {
             semPonto={semPonto}
             ponto={localizacao.ponto}
             raioKm={filtros.raioKm}
-            admin={usuario?.admin === true}
+            podeCriar={temPermissao(usuario, "criarServico")}
             onTentarDeNovo={listaServicos.recarregar}
           />
         ) : null}

@@ -97,6 +97,17 @@ export const PainelVinculoRole = ({
         <Link href={comboioHref} className={`${styles.ctaSecundario} ${styles.ctaNeutro}`}>
           {COPY_VINCULO_ROLE.verComboio}
         </Link>
+      ) : gravando ? (
+        // Comboio desligado: sem isto o cartão ficava só com o título.
+        <>
+          <p className={local.dica}>{COPY_VINCULO_ROLE.gravandoNeste}</p>
+          <Link
+            href={`/roles/${encodeURIComponent(vinculo.roleId)}/ao-vivo`}
+            className={`${styles.ctaSecundario} ${styles.ctaNeutro}`}
+          >
+            {COPY_VINCULO_ROLE.verRole}
+          </Link>
+        </>
       ) : null}
     </section>
   );

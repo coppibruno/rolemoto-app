@@ -1,20 +1,33 @@
 import {Router, Request, Response} from "express";
 import {
+  autorFicouSemAlbum,
+  deveNotificarAlbum,
   foraDaJanela,
+  fraseAlbum,
   podePublicarAlbum,
   podeRemoverAlbum,
   roleAceitaAlbum,
   validarUrlAlbum,
 } from "../lib/album-evento";
+import {gravarIndiceAlbum, removerIndiceAlbum} from "../lib/album-indice";
+import {apelidoExibicao} from "../lib/apelido";
+import {registrarAtividade, removerAtividade} from "../lib/atividade-gancho";
+import {erroDe, log} from "../lib/log";
+import {notificarAlbumEvento} from "../lib/notificacoes";
 import {ehFotografo} from "../lib/organizador";
 import {param} from "../lib/params";
 import {responderErro} from "../middleware/errors";
-import {roleRepository, usuarioRepository} from "../repositories";
+import {
+  roleRepository,
+  usuarioRepository,
+  usuarioRoleRepository,
+} from "../repositories";
 
 /**
  * POST   /roles/:id/albuns
  * DELETE /roles/:id/albuns/:albumId
- * Álbum externo no rolê (SPEC 087 estendida). Sem push nem card no Início.
+ * Álbum externo no rolê (SPEC 087 estendida). SPEC 092 AM16: card no Início e aviso
+ * aos confirmados a cada novo autor, como no evento.
  */
 export const albumRoleRouter = Router();
 
@@ -45,9 +58,9 @@ albumRoleRouter.post("/:id/albuns", async (req: Request, res: Response) => {
     const admin = perfil?.admin === true;
     const fotografo = ehFotografo(perfil);
     if (!podePublicarAlbum({
-      uid, fotografoId: null, admin, fotografo, dataEvento: role.dataHoraSaida, agora: new Date(),
+      uid, admin, fotografo, dataEvento: role.dataHoraSaida, agora: new Date(),
     })) {
-      const janela = foraDaJanela({uid, fotografoId: null, admin, fotografo});
+      const janela = foraDaJanela({admin, fotografo});
       res.status(403).json({
         erro: janela ? "evento fora da janela de publicação" : "sem permissão para o álbum",
       });
@@ -67,7 +80,39 @@ albumRoleRouter.post("/:id/albuns", async (req: Request, res: Response) => {
       return;
     }
     const {id, url, createdAt} = resultado.album;
-    res.status(201).json({album: {id, url, createdAt}, notificou: false});
+    await gravarIndiceAlbum({
+      id,
+      autorId: uid,
+      tipo: "role",
+      alvoId: role.id,
+      url,
+      createdAt,
+    });
+    const antes = (resultado.role.albuns ?? []).filter((a) => a.id !== id);
+    const novoAutor = deveNotificarAlbum(antes, uid);
+    if (novoAutor) {
+      await registrarAtividade({
+        tipo: "album_role",
+        autorId: uid,
+        alvoTipo: "role",
+        alvoId: role.id,
+        refId: role.id,
+        createdAt,
+        partes: [role.id, uid],
+      });
+      try {
+        const vinculos = await usuarioRoleRepository.listarConfirmadosDoRole(role.id, 500);
+        const destinatarios = vinculos.map((v) => v.usuarioId).filter((u) => u && u !== uid);
+        await notificarAlbumEvento(
+          destinatarios,
+          {tipo: "role", id: role.id},
+          fraseAlbum(apelidoExibicao(perfil), role.titulo),
+        );
+      } catch (error) {
+        log.warn("Role", "Falha ao notificar álbum", {roleId: role.id, ...erroDe(error)});
+      }
+    }
+    res.status(201).json({album: {id, url, createdAt}, notificou: novoAutor});
   } catch (error) {
     responderErro(res, error);
   }
@@ -95,8 +140,6 @@ albumRoleRouter.delete("/:id/albuns/:albumId", async (req: Request, res: Respons
       uid,
       album: alvo,
       admin: perfil?.admin === true,
-      fotografoAtivo: ehFotografo(perfil),
-      fotografoId: null,
     })) {
       res.status(403).json({erro: "sem permissão para o álbum"});
       return;
@@ -105,6 +148,10 @@ albumRoleRouter.delete("/:id/albuns/:albumId", async (req: Request, res: Respons
     if (!resultado || resultado.tipo === "ausente") {
       res.status(404).json({erro: "álbum não encontrado"});
       return;
+    }
+    await removerIndiceAlbum(alvo.id);
+    if (autorFicouSemAlbum(resultado.role.albuns ?? [], resultado.album.criadoPor)) {
+      await removerAtividade("album_role", [role.id, resultado.album.criadoPor]);
     }
     res.status(204).send();
   } catch (error) {

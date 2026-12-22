@@ -79,6 +79,22 @@
   text-align: center;
 }
 
+.grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tituloGrupo {
+  margin: 0;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--on-surface);
+}
+
 .lista {
   display: flex;
   flex-direction: column;
@@ -224,12 +240,6 @@
   min-height: 40px;
   font-size: 15px;
   color: var(--on-surface);
-}
-
-.permissao input {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--primary-container);
 }
 
 .acoes {

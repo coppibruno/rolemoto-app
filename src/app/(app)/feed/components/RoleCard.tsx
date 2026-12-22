@@ -20,7 +20,7 @@ export const RoleCard = ({ role }: Props) => {
 
   return (
     <article
-      className={`${styles.card} ${role.status === "encerrado" ? styles.cardEncerrado : ""}`}
+      className={`${styles.card} ${styles.cardRole} ${role.status === "encerrado" ? styles.cardEncerrado : ""}`}
     >
       <Link
         href={href}

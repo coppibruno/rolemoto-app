@@ -33,7 +33,7 @@ export const TOAST_SUBTITULO = "Destino fixo no radar dos pilotos.";
 export const CTA_PUBLICAR = "Publicar Evento";
 export const CTA_PUBLICANDO = "Publicando...";
 export const BANNER_RAIO =
-  "Todos os pilotos em um raio de 40 km receberão notificação deste evento no feed comunitário.";
+  "Na véspera, os pilotos do app recebem um aviso deste evento.";
 export const HINT_MAPA_VAZIO =
   "Toque num local do mapa, busque o endereço ou use o GPS";
 export const HINT_MAPA_AJUSTE = "Arraste o alfinete para ajustar o ponto";
@@ -58,6 +58,9 @@ export const OPCOES_TIPO: OpcaoTipoEvento[] = [
     label: "Exposição & Custom",
     icone: "two_wheeler",
   },
+  { valor: "festival", label: "Festival / Moto fest", icone: "festival" },
+  { valor: "beneficente", label: "Beneficente", icone: "volunteer_activism" },
+  { valor: "festa_clube", label: "Festa de clube", icone: "celebration" },
 ];
 
 export type OpcaoAcesso = {

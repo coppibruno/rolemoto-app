@@ -15,6 +15,7 @@ import {
   montarDetalheCatalogo,
 } from "../lib/catalogo-local";
 import {ehServico} from "../lib/tipo-local";
+import {editarNegocio} from "./editar-negocio";
 import {
   filtrarServicos,
   lerQueryServicos,
@@ -32,8 +33,8 @@ import {
  *
  * GET    /servicos?categoria=&q=&lat=&lng=
  * GET    /servicos/:id
- * POST   /servicos        (admin)
- * PUT    /servicos/:id    (admin)
+ * POST   /servicos        (admin ou organizador com `criarServico`; quem cria vira dono)
+ * PUT    /servicos/:id    (dono ou admin; SPEC 091 AP7)
  * DELETE /servicos/:id    (admin)
  */
 export const servicosRouter = Router();
@@ -119,27 +120,7 @@ servicosRouter.post("/", exigirPermissao("criarServico"), async (req: Request, r
 
 servicosRouter.put("/:id", async (req: Request, res: Response) => {
   try {
-    const id = param(req, "id");
-    const atual = await localRepository.buscarPorId(id);
-    if (!atual || !ehServico(atual)) {
-      res.status(404).json({erro: NAO_ENCONTRADO});
-      return;
-    }
-    if (!(await podeGerenciarProprio(req.usuario?.uid ?? "", atual.criadorId, "criarServico"))) {
-      res.status(403).json({erro: ERRO_SEM_PERMISSAO});
-      return;
-    }
-    const validado = validarPublicacaoLocal(req.body, "servico");
-    if (!validado.ok) {
-      res.status(400).json({erro: validado.erro});
-      return;
-    }
-    const salvo = await localRepository.atualizar(id, {...validado.dados, tipo: "servico"});
-    if (!salvo) {
-      res.status(404).json({erro: NAO_ENCONTRADO});
-      return;
-    }
-    res.json(salvo);
+    await editarNegocio(req, res, "servico", NAO_ENCONTRADO);
   } catch (error) {
     responderErro(res, error);
   }

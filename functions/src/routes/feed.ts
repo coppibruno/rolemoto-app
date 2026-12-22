@@ -12,12 +12,12 @@ import {escolherUmaPorSerie} from "../lib/serie-evento";
 import {albunsVisiveis} from "./fotos";
 import { validarQueryRoles } from "../lib/roles-query";
 import { resolverIntervaloQuando } from "../lib/quando";
+import { listarRolesDoFeed } from "../lib/roles-feed";
 import {
   atividadeRepository,
   bloqueioRepository,
   eventoRepository,
   localRepository,
-  roleRepository,
   seguirRepository,
   usuarioRoleRepository,
 } from "../repositories";
@@ -70,11 +70,7 @@ feedRouter.get("/contagens", async (req: Request, res: Response) => {
     };
 
     const [roles, eventos, locais, pedidosUsuario, albuns] = await Promise.all([
-      roleRepository.listar({
-        dataInicioIso: intervalo.dataInicioIso,
-        dataFimIso: intervalo.dataFimIso,
-        ritmo: query.ritmo,
-      }),
+      listarRolesDoFeed(intervalo, query.ritmo),
       eventoRepository.listarFuturos({
         dataInicioIso: intervalo.dataInicioIso,
         dataFimIso: intervalo.dataFimIso,

@@ -29,11 +29,29 @@ export const validarUrlAlbum = (bruto: unknown): ResultadoUrlAlbum => {
   return {ok: true, url: parsed.href};
 };
 
-/** Push só na 1ª publicação (zero álbuns e ainda não notificado). */
+/**
+ * SPEC 092 AM16 (Q9): notifica a cada **novo autor** de álbum no evento ou rolê,
+ * não só no primeiro álbum. Mais um álbum do mesmo fotógrafo não avisa de novo.
+ */
 export const deveNotificarAlbum = (
-  albunsAntes: number,
-  albumNotificado: boolean,
-): boolean => albunsAntes === 0 && albumNotificado === false;
+  albunsAntes: {criadoPor: string}[],
+  autorUid: string,
+): boolean => !albunsAntes.some((a) => a.criadoPor === autorUid);
+
+export type EntregaAlbum = "push" | "inbox";
+
+/**
+ * SPEC 092 AM16 (Q18): no máximo 1 push de álbum por evento, por pessoa, por dia.
+ * Os demais avisos do dia entram só na caixa de notificações. Quem desligou
+ * "Fotos dos meus eventos" também recebe só na caixa.
+ */
+export const entregaDoAlbum = (p: {
+  preferenciaLigada: boolean;
+  primeiroPushDoDia: boolean;
+}): EntregaAlbum => (p.preferenciaLigada && p.primeiroPushDoDia ? "push" : "inbox");
+
+/** Chave de controle do limite diário (`metricasControle`). */
+export const chaveAvisoAlbum = (uid: string, ymd: string): string => `albumpush_${uid}_${ymd}`;
 
 export const fraseAlbum = (apelido: string, titulo: string): string => {
   const nome = apelido.trim() || "Alguém";
@@ -43,17 +61,15 @@ export const fraseAlbum = (apelido: string, titulo: string): string => {
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 
-/** Admin e fotógrafo do evento sem janela; quem tem a permissão, só nos últimos 60 dias. */
+/** Admin sem janela; quem tem a permissão `fotografo`, só nos últimos 60 dias (SPEC 091 Q4/Q29). */
 export const podePublicarAlbum = (p: {
   uid: string;
-  fotografoId: string | null;
   admin: boolean;
   fotografo: boolean;
   dataEvento: string;
   agora: Date;
 }): boolean => {
   if (p.admin) return true;
-  if (p.fotografoId && p.fotografoId === p.uid) return true;
   if (!p.fotografo) return false;
   const limite = p.agora.getTime() - JANELA_PUBLICACAO_DIAS * DIA_MS;
   return new Date(p.dataEvento).getTime() >= limite;
@@ -61,23 +77,16 @@ export const podePublicarAlbum = (p: {
 
 /** A permissão vale p/ publicar; fora da janela é erro próprio (403 com outro texto). */
 export const foraDaJanela = (p: {
-  uid: string;
-  fotografoId: string | null;
   admin: boolean;
   fotografo: boolean;
-}): boolean => !p.admin && p.fotografoId !== p.uid && p.fotografo;
+}): boolean => !p.admin && p.fotografo;
 
+/** SPEC 091 AP4: só o autor do registro (tenha o papel ou não) e o admin removem. */
 export const podeRemoverAlbum = (p: {
   uid: string;
   album: {criadoPor: string};
   admin: boolean;
-  fotografoAtivo: boolean;
-  fotografoId: string | null;
-}): boolean => {
-  if (p.admin) return true;
-  if (p.album.criadoPor !== p.uid) return false;
-  return p.fotografoAtivo || p.fotografoId === p.uid;
-};
+}): boolean => p.admin || p.album.criadoPor === p.uid;
 
 export const primeiroDoAutor = (albuns: {criadoPor: string}[], uid: string): boolean =>
   !albuns.some((a) => a.criadoPor === uid);

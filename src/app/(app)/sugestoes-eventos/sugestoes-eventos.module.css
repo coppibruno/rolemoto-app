@@ -286,12 +286,6 @@
   color: var(--on-surface);
 }
 
-.marcarFim input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--primary-container);
-}
-
 .motivos {
   display: flex;
   flex-direction: column;

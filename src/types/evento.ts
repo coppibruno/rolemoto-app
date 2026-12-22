@@ -6,7 +6,10 @@ export type TipoEvento =
   | "moto_point"
   | "track_day"
   | "cafe_pilotos"
-  | "exposicao_custom";
+  | "exposicao_custom"
+  | "festival"
+  | "beneficente"
+  | "festa_clube";
 
 export type AcessoEvento = "gratis" | "ingresso";
 
@@ -37,13 +40,6 @@ export type AlbumEventoPublico = {
   possoRemover?: boolean;
 };
 
-export type FotografoEventoPublico = {
-  uid: string;
-  nome: string;
-  apelido: string;
-  fotoUrl: string;
-};
-
 export interface Evento {
   id: string;
   titulo: string;
@@ -70,7 +66,6 @@ export interface Evento {
   ocorrenciaYmd: string | null;
   ocorrenciaAjustada: boolean;
   cancelada: boolean;
-  fotografoId?: string | null;
   albumNotificado?: boolean;
   notaMedia: number;
   totalAvaliacoes: number;
@@ -152,13 +147,18 @@ export type EventoDetalhe = Evento & {
   storiesAtivas: number;
   podePostarStory: boolean;
   recorrencia: RecorrenciaEvento | null;
-  fotografo: FotografoEventoPublico | null;
   albuns: AlbumEventoPublico[];
   possoPublicarAlbum: boolean;
-  possoGerenciarFotografo: boolean;
   /** Admin, ou o líder atual do clube do evento: apagar, ajustar a data, encontro semanal. */
   possoGerenciar?: boolean;
+  /** Organiza de verdade (não só admin): vê "Você organiza" e não se inscreve. */
+  souOrganizador?: boolean;
   motoclube?: MotoclubeOrganizador | null;
+  /** SPEC 091 AP6: dono do evento vindo das sugestões. Separado de `criadorId`. */
+  organizadorId?: string | null;
+  /** Evento da fila de sugestões ainda sem dono: "Este evento é seu?" pode aparecer. */
+  semDono?: boolean;
+  pedidoDonoPendente?: boolean;
   /** Criador do fechado / líder atual em "membros + pedidos". */
   possoAprovar?: boolean;
   pedidosPendentes?: number;

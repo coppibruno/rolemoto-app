@@ -52,4 +52,6 @@ export type AprovarSugestaoEvento = {
   fotoCapaUrl: string;
   local: Localizacao;
   criadorId: string;
+  /** Prova do cartaz, para o "Este evento é seu?" (SPEC 091 AP6). */
+  origemSugestao?: {fonte: FonteSugestaoEvento; urlOrigem: string};
 };

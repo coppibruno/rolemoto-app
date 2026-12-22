@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import type { PainelEvento } from "@/types/painel-evento";
 import type { AlbumEventoPublico, EventoDetalhe, ImpulsionamentoEvento } from "@/types/evento";
 
 export type PedidoEventoItem = {
@@ -33,6 +34,12 @@ export const eventoDetalheService = {
   encerrarDestaque: (id: string) =>
     api<void>(`/eventos/${encodeURIComponent(id)}/impulsionamento`, { method: "DELETE" }),
 
+  painel: (id: string) =>
+    api<PainelEvento>(`/eventos/${encodeURIComponent(id)}/painel`),
+
+  cancelar: (id: string) =>
+    api<unknown>(`/eventos/${encodeURIComponent(id)}/cancelar`, { method: "POST" }),
+
   excluir: (id: string) =>
     api<void>(`/eventos/${encodeURIComponent(id)}`, { method: "DELETE" }),
 
@@ -49,15 +56,6 @@ export const eventoDetalheService = {
       method: "PATCH",
       body: JSON.stringify(dados),
     }),
-
-  definirFotografo: (id: string, usuarioId: string) =>
-    api<{ fotografoId: string }>(`/eventos/${encodeURIComponent(id)}/fotografo`, {
-      method: "POST",
-      body: JSON.stringify({ usuarioId }),
-    }),
-
-  removerFotografo: (id: string) =>
-    api<void>(`/eventos/${encodeURIComponent(id)}/fotografo`, { method: "DELETE" }),
 
   adicionarAlbum: (id: string, url: string) =>
     api<{ album: AlbumEventoPublico; notificou: boolean }>(

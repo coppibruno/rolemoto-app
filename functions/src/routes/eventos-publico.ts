@@ -2,8 +2,11 @@ import {Router, Request, Response} from "express";
 import {responderErro} from "../middleware/errors";
 import {rateLimit} from "../middleware/rate-limit";
 import {apelidoExibicao} from "../lib/apelido";
+import {chaveControleMetrica, ehTipoMetricaEvento} from "../lib/metricas-evento";
 import {param} from "../lib/params";
+import {ymdSaoPaulo} from "../lib/quando";
 import {
+  contadorDiarioRepository,
   eventoRepository,
   motoclubeRepository,
   usuarioEventoRepository,
@@ -21,6 +24,7 @@ import type {Usuario} from "../types/usuario";
  * Leitura pública do convite de evento — sem Bearer, sem lat/lng, sem inscrição.
  *
  * GET /publico/eventos/:id
+ * POST /publico/eventos/:id/metrica   {tipo} (contagem aproximada, SPEC 091 AP13 Q26)
  */
 export const eventosPublicoRouter = Router();
 
@@ -124,3 +128,40 @@ eventosPublicoRouter.get("/:id", async (req: Request, res: Response) => {
     responderErro(res, error);
   }
 });
+
+/**
+ * Contagem de quem não está logado: o navegador manda no máximo 1 por tipo e dia
+ * (identificador no `localStorage`). Aproximada, por isso o painel avisa.
+ */
+eventosPublicoRouter.post(
+  "/:id/metrica",
+  rateLimit({nome: "publico-eventos-metrica", max: 20}),
+  async (req: Request, res: Response) => {
+    try {
+      const tipo = (req.body as {tipo?: unknown} | undefined)?.tipo;
+      if (!ehTipoMetricaEvento(tipo)) {
+        res.status(400).json({erro: "tipo inválido"});
+        return;
+      }
+      const id = param(req, "id");
+      const evento = await eventoRepository.buscarPorId(id);
+      if (!evento) {
+        res.status(404).json({erro: "Evento não encontrado"});
+        return;
+      }
+      const ymd = ymdSaoPaulo(new Date());
+      const anonimo = typeof (req.body as {anonimo?: unknown}).anonimo === "string" ?
+        String((req.body as {anonimo: string}).anonimo).slice(0, 40).replace(/[^\w-]/g, "") :
+        "";
+      await contadorDiarioRepository.registrar(
+        {colecao: "eventos", id},
+        tipo,
+        ymd,
+        anonimo ? chaveControleMetrica(`anon-${anonimo}`, tipo, id, ymd) : null,
+      );
+      res.status(204).send();
+    } catch (error) {
+      responderErro(res, error);
+    }
+  },
+);

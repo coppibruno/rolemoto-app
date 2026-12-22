@@ -88,7 +88,7 @@ export const TelaChatMarketplace = ({ conversaId }: Props) => {
     if (!window.confirm("Apagar esta conversa só para você? Ela volta se chegar mensagem nova.")) return;
     try {
       await marketplaceService.apagarConversa(conversaId);
-      router.replace("/marketplace/mensagens");
+      router.replace("/mensagens?secao=anuncios");
     } catch (e) {
       setAviso(e instanceof ApiError ? e.message : "Não foi possível apagar.");
     }
@@ -102,7 +102,7 @@ export const TelaChatMarketplace = ({ conversaId }: Props) => {
       <div style={{ padding: "0 var(--gutter-md)" }}>
         <CabecalhoMarketplace
           titulo={conversa?.outro.nome ?? "Conversa"}
-          hrefVoltar="/marketplace/mensagens"
+          hrefVoltar="/mensagens?secao=anuncios"
           acoes={
             <button
               type="button"

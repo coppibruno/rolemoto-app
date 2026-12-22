@@ -3,6 +3,8 @@ import {
   hidratarAvaliacaoLocal,
   validarBodyAvaliacao,
 } from "../lib/avaliacao-experiencia";
+import {erroDe, log} from "../lib/log";
+import {notificarOrganizador} from "../lib/notificacoes";
 import {param} from "../lib/params";
 import {registrarAtividade} from "../lib/atividade-gancho";
 import {responderErro} from "../middleware/errors";
@@ -21,6 +23,8 @@ import {
  * PATCH /locais/:id/avaliacao
  */
 export const avaliacaoLocalRouter = Router();
+
+export const ERRO_DONO_AVALIA = "O dono não avalia o próprio negócio";
 
 const uidAutenticado = (req: Request, res: Response): string | null => {
   const uid = req.usuario?.uid;
@@ -108,9 +112,14 @@ avaliacaoLocalRouter.post(
       }
 
       const localId = param(req, "id");
-      const local = await localRepository.buscarPorId(localId);
-      if (!local) {
+      const achado = await localRepository.buscarComDono(localId);
+      if (!achado) {
         res.status(404).json({erro: "Local não encontrado"});
+        return;
+      }
+      // SPEC 092 AM6 — o dono (e quem cadastrou) não avalia o próprio negócio.
+      if (uid === achado.donoId || uid === achado.local.criadorId) {
+        res.status(403).json({erro: ERRO_DONO_AVALIA});
         return;
       }
 
@@ -136,6 +145,19 @@ avaliacaoLocalRouter.post(
         refId: criado.id,
         createdAt: criado.createdAt,
       });
+      // SPEC 092 AM15: o dono precisa saber que há avaliação nova (aviso livre).
+      if (achado.donoId) {
+        try {
+          await notificarOrganizador([achado.donoId], {
+            title: "Nova avaliação",
+            body: `Nova avaliação no ${achado.local.nome}: ${validado.dados.nota} de 5.`,
+            url: `/locais/${localId}/balcao`,
+            atorUid: uid,
+          });
+        } catch (error) {
+          log.warn("Local", "Aviso de avaliação ao dono falhou", {localId, ...erroDe(error)});
+        }
+      }
       const usuario = await usuarioRepository.buscarPorId(uid);
       res.status(201).json(hidratarAvaliacaoLocal(criado, usuario ?? undefined));
     } catch (error) {

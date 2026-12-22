@@ -80,7 +80,15 @@ export const useConfirmacaoParticipacao = (roleId: string) => {
         try {
           const pedido = await participacaoService.solicitar(roleId);
           if (cancelado) return;
-          setDetalhe({ ...obtido, minhaParticipacao: pedido });
+          // Entrou direto (rolê aberto): a contagem já inclui a própria pessoa.
+          const entrouDireto = pedido.aceito && !pedido.recusadoEm;
+          setDetalhe({
+            ...obtido,
+            minhaParticipacao: pedido,
+            participantes: entrouDireto
+              ? { ...obtido.participantes, confirmados: obtido.participantes.confirmados + 1 }
+              : obtido.participantes,
+          });
           setEstado(derivarEstado(pedido));
         } catch (falha) {
           if (cancelado) return;

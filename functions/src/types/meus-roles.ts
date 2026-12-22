@@ -102,6 +102,8 @@ export type MeuEventoGaragemItem = {
   totalAvaliacoes: number;
   /** SPEC 065 — há link de álbum publicado. */
   temAlbum: boolean;
+  /** SPEC 091 AP9 — `ingresso` vira linha própria na Agenda. */
+  acesso?: "gratis" | "ingresso";
 };
 
 export type MeusEventosGaragemPayload = {

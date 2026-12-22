@@ -7,19 +7,20 @@ import { fotosDoPost } from "@/types/post-foto";
 import { CarrosselFotos } from "@/app/(app)/components/CarrosselFotos";
 import { ChipMarcaPost } from "@/app/(app)/perfil/[uid]/fotos/[postId]/components/ChipMarcaPost";
 import { DURACAO_CORACAO_MS } from "../constants";
+import { acaoDoToqueFoto, JANELA_TOQUE_FOTO_MS } from "../toque-foto";
 import styles from "../inicio.module.css";
-
-const JANELA_MS = 300;
 
 type Props = {
   alvo: AlvoPost;
   hrefPost: string;
   onCurtirDuplo: () => void;
+  /** `false` (foto de clube para quem é de fora): o toque duplo não curte. */
+  podeCurtir?: boolean;
   /** SPEC 081 — imagem do carrossel na tela (vai para o story). */
   onIndice?: (indice: number) => void;
 };
 
-export const CorpoFoto = ({ alvo, hrefPost, onCurtirDuplo, onIndice }: Props) => {
+export const CorpoFoto = ({ alvo, hrefPost, onCurtirDuplo, podeCurtir = true, onIndice }: Props) => {
   const router = useRouter();
   const [flash, setFlash] = useState(false);
   const [legendaAberta, setLegendaAberta] = useState(false);
@@ -41,7 +42,9 @@ export const CorpoFoto = ({ alvo, hrefPost, onCurtirDuplo, onIndice }: Props) =>
 
   const aoToque = () => {
     const agora = Date.now();
-    if (agora - ultimoRef.current < JANELA_MS) {
+    const acao = acaoDoToqueFoto({ agora, ultimo: ultimoRef.current, podeCurtir });
+    if (acao === "manter") return;
+    if (acao === "curtir") {
       ultimoRef.current = 0;
       if (timerRef.current != null) {
         window.clearTimeout(timerRef.current);
@@ -56,7 +59,7 @@ export const CorpoFoto = ({ alvo, hrefPost, onCurtirDuplo, onIndice }: Props) =>
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null;
       router.push(hrefPost);
-    }, JANELA_MS);
+    }, JANELA_TOQUE_FOTO_MS);
   };
 
   return (

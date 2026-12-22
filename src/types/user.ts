@@ -4,7 +4,7 @@ import type { BandeirasPerfil } from "./bandeira";
 import type { RoleFixadoResumo } from "./role";
 import type { SeloPublico } from "./selo";
 import type { TipoConta, VinculoPublico } from "./vinculo-mochilinha";
-import type { Organizador } from "./organizador";
+import type { Organizador, PermissaoOrganizador } from "./organizador";
 
 export type { TipoConta } from "./vinculo-mochilinha";
 
@@ -38,6 +38,8 @@ export interface Usuario {
   marketplaceLiberado?: boolean;
   /** SPEC 084 — push de mensagens do marketplace. Ausente = ligado. */
   marketplaceMensagens?: boolean;
+  /** SPEC 092 AM16 — push de álbum de fotos dos meus eventos. Ausente = ligado. */
+  fotosEventos?: boolean;
   aparecerNosRankings?: boolean;
   /** SPEC 079 (sirene) — ausente = true. */
   sosSirene?: boolean;
@@ -101,6 +103,10 @@ export type UsuarioPrimeiroAcesso = {
   /** SPEC 080 — só para `tipoConta = organizador`. */
   empresa?: string;
   instagram?: string;
+  /** SPEC 091 AP5 — o que a pessoa quer publicar (ex.: `["fotografo"]`). */
+  permissoes?: PermissaoOrganizador[];
+  /** Caixa "Mostrar no meu perfil" (ligada por padrão). */
+  instagramPublico?: boolean;
 };
 
 /** Payload de edição de perfil. */

@@ -8,7 +8,8 @@ import { useTemStories } from "./useTemStories";
 import { useCapturaFoto } from "./useCapturaFoto";
 import type { StoryPublica } from "@/types/story-local";
 
-export const useAnelStories = (uid: string, nome: string) => {
+/** `aoVerFoto` (SPEC 092 AM13): no cartão do perfil, tocar na bolinha amplia a foto. */
+export const useAnelStories = (uid: string, nome: string, aoVerFoto?: () => void) => {
   const router = useRouter();
   const { usuario } = useAuth();
   const proprio = usuario?.uid === uid;
@@ -27,15 +28,17 @@ export const useAnelStories = (uid: string, nome: string) => {
   }, [menu]);
 
   const abrir = () => {
-    if (proprio && !tem) {
-      router.push(href);
-      return;
-    }
-    if (!proprio && !tem) {
-      router.push(href);
+    if (!tem) {
+      if (aoVerFoto) aoVerFoto();
+      else router.push(href);
       return;
     }
     setMenu((atual) => !atual);
+  };
+
+  const verFoto = () => {
+    setMenu(false);
+    aoVerFoto?.();
   };
 
   const verFotos = () => {
@@ -58,7 +61,7 @@ export const useAnelStories = (uid: string, nome: string) => {
     captura.abrir();
   };
 
-  const opcoes = proprio
+  const opcoesBase = proprio
     ? [
       { rotulo: "Ver stories", aoClicar: verFotos },
       { rotulo: "Adicionar story", aoClicar: adicionar },
@@ -67,12 +70,15 @@ export const useAnelStories = (uid: string, nome: string) => {
       { rotulo: "Visualizar perfil", aoClicar: verPerfil },
       { rotulo: "Visualizar Stories", aoClicar: verFotos },
     ];
+  const opcoes = aoVerFoto ? [{ rotulo: "Ver foto", aoClicar: verFoto }, ...opcoesBase] : opcoesBase;
 
   const rotulo = tem
     ? `Stories de ${nome}`
-    : proprio
-      ? "Seu perfil"
-      : `Perfil de ${nome}`;
+    : aoVerFoto
+      ? `Ver foto de ${nome}`
+      : proprio
+        ? "Seu perfil"
+        : `Perfil de ${nome}`;
 
   return {
     tem,

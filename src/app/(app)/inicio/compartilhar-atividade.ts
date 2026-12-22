@@ -1,6 +1,10 @@
-import { textoConvite, urlConvite, type DadosConvite } from "@/lib/convite";
-import { textoConviteEvento, urlConviteEvento } from "@/lib/convite-evento";
+import { urlConvite } from "@/lib/convite";
+import { urlConviteEvento } from "@/lib/convite-evento";
+import { textoCompartilhar } from "@/lib/texto-compartilhar";
 import { urlConviteLocal } from "@/lib/convite-local";
+import { arteDeRole, arteSimples, temCapa } from "@/lib/compartilhar/arte-story";
+import type { ParamsCompartilhar } from "@/lib/compartilhar/tipos";
+import { formatarPeriodoEvento } from "@/app/(app)/feed/formatar-horario";
 import { origemConvite } from "@/lib/origem-convite";
 import type { ItemAtividade } from "@/types/atividade";
 
@@ -26,6 +30,7 @@ export const urlDiretaAtividade = (item: ItemAtividade): string | null => {
     return `${origem}/telemetria/${encodeURIComponent(alvo.id)}`;
   }
   if (alvo.tipo === "role") {
+    if (item.tipo === "album_role" && alvo.albumUrl?.trim()) return alvo.albumUrl.trim();
     return urlConvite(alvo.id);
   }
   if (alvo.tipo === "evento") {
@@ -54,17 +59,22 @@ export const payloadCompartilharAtividade = (
   const alvo = item.alvo;
 
   if (alvo.tipo === "role") {
-    const dados: DadosConvite = {
-      id: alvo.id,
-      titulo: alvo.titulo,
-      dataHoraSaida: alvo.dataHoraSaida,
-      localSaidaEndereco: alvo.saidaNome,
-      localSaidaNome: alvo.saidaNome,
-      saidaOculta: alvo.saidaOculta,
-    };
+    if (item.tipo === "album_role") {
+      return { title: alvo.titulo, text: `🏍️ ${alvo.titulo}\n\nAbre o álbum:\n${url}`, url };
+    }
     return {
-      title: dados.titulo,
-      text: textoConvite(dados),
+      title: alvo.titulo,
+      text: textoCompartilhar(
+        "role",
+        {
+          titulo: alvo.titulo,
+          dataHoraSaida: alvo.dataHoraSaida,
+          localSaidaEndereco: alvo.saidaNome,
+          localSaidaNome: alvo.saidaNome,
+          saidaOculta: alvo.saidaOculta,
+        },
+        url,
+      ),
       url,
     };
   }
@@ -87,19 +97,23 @@ export const payloadCompartilharAtividade = (
   }
 
   if (alvo.tipo === "evento") {
-    const textoBase = textoConviteEvento({
-      id: alvo.id,
-      titulo: alvo.titulo,
-      dataHoraAbertura: alvo.dataHoraAbertura,
-      dataHoraEncerramento: null,
-      localNome: alvo.localNome,
-      localEndereco: alvo.localNome,
-    });
+    const textoBase = textoCompartilhar(
+      "evento",
+      {
+        titulo: alvo.titulo,
+        dataHoraAbertura: alvo.dataHoraAbertura,
+        dataHoraEncerramento: null,
+        localNome: alvo.localNome,
+        localEndereco: alvo.localNome,
+        oculto: alvo.horarioOculto,
+      },
+      urlConviteEvento(alvo.id),
+    );
     // Álbum externo: o texto do convite aponta /e/, mas o share deve levar a URL do álbum.
     const text =
       url === urlConviteEvento(alvo.id)
         ? textoBase
-        : `🏍️ ${alvo.titulo}\n\nAbre o álbum:\n${url}`;
+        : `🎪 ${alvo.titulo}\n\nAbre o álbum:\n${url}`;
     return { title: alvo.titulo, text, url };
   }
 
@@ -121,4 +135,84 @@ export const payloadCompartilharAtividade = (
   }
 
   return null;
+};
+
+/**
+ * SPEC 094 CP6 — o item do Início passa a usar a folha única. A imagem para story existe
+ * quando o item tem capa: a foto do post, a capa do rolê ou a capa do evento.
+ */
+export const paramsCompartilharAtividade = (
+  item: ItemAtividade,
+  indiceFoto = 0,
+): ParamsCompartilhar | null => {
+  const payload = payloadCompartilharAtividade(item);
+  if (!payload) return null;
+  const alvo = item.alvo;
+  const base: ParamsCompartilhar = {
+    tipo: "atividade",
+    id: item.id,
+    titulo: payload.title,
+    texto: payload.text,
+    url: payload.url,
+    arte: null,
+  };
+
+  if (alvo.tipo === "post") {
+    const foto = alvo.fotosUrls?.[indiceFoto] ?? alvo.fotoUrl;
+    return {
+      ...base,
+      chaveImagem: foto,
+      arte: temCapa(foto)
+        ? arteSimples({
+            capaUrl: foto,
+            titulo: alvo.legenda?.trim() || `Foto de ${item.autor.apelido}`,
+            chip: "Foto",
+            linkCaminho: `perfil/${item.autor.uid}/fotos/${alvo.id}`,
+            nomeArquivo: `foto-${item.autor.apelido}`,
+          })
+        : null,
+    };
+  }
+  if (alvo.tipo === "role" && item.tipo !== "album_role") {
+    return {
+      ...base,
+      arte: temCapa(alvo.fotoCapaUrl)
+        ? arteDeRole({
+            id: alvo.id,
+            titulo: alvo.titulo,
+            fotoCapaUrl: alvo.fotoCapaUrl,
+            dataHoraSaida: alvo.dataHoraSaida,
+            localSaidaNome: alvo.saidaNome,
+            localSaidaEndereco: alvo.saidaNome,
+            saidaOculta: alvo.saidaOculta,
+          })
+        : null,
+    };
+  }
+  if (alvo.tipo === "evento" && item.tipo !== "album_evento") {
+    return {
+      ...base,
+      eventoId: alvo.id,
+      arte: temCapa(alvo.fotoCapaUrl)
+        ? arteSimples({
+            capaUrl: alvo.fotoCapaUrl,
+            titulo: alvo.titulo,
+            chip: "Evento",
+            linkCaminho: `e/${alvo.id}`,
+            nomeArquivo: alvo.titulo,
+            blocos: alvo.horarioOculto
+              ? []
+              : [
+                  {
+                    rotulo: "QUANDO",
+                    valor: formatarPeriodoEvento(alvo.dataHoraAbertura, null),
+                    sub: null,
+                  },
+                  ...(alvo.localNome ? [{ rotulo: "ONDE", valor: alvo.localNome, sub: null }] : []),
+                ],
+          })
+        : null,
+    };
+  }
+  return base;
 };

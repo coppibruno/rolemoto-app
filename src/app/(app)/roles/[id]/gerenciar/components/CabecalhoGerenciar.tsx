@@ -1,14 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { BotaoCompartilharRole } from "@/app/(app)/feed/components/BotaoCompartilharRole";
-import type { DadosConvite } from "@/lib/convite";
+import { BotaoCompartilhar } from "@/components/compartilhar/BotaoCompartilhar";
+import { paramsRole, type DadosCompartilharRole } from "@/lib/compartilhar/params";
 import { BADGE_LIDER, TITULO_TELA } from "../constants";
 import styles from "../gerenciar-role.module.css";
 
 type Props = {
   tituloRole: string;
-  convite: DadosConvite;
+  convite: DadosCompartilharRole;
 };
 
 export const CabecalhoGerenciar = ({ tituloRole, convite }: Props) => {
@@ -30,7 +30,7 @@ export const CabecalhoGerenciar = ({ tituloRole, convite }: Props) => {
           <span className={styles.badge}>{BADGE_LIDER}</span>
         </div>
         <div className={styles.cabecalhoAcoes}>
-          <BotaoCompartilharRole dados={convite} />
+          <BotaoCompartilhar params={paramsRole(convite)} />
         </div>
       </div>
     </header>

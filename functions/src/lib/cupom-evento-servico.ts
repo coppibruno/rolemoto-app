@@ -10,11 +10,12 @@ import {ofertasVigentesPorLocal} from "./dono-local";
 /** Tira dos itens os campos que o cliente comum nunca vê. */
 export const semCamposInternos = <T extends object>(
   item: T,
-): Omit<T, "impulsionamento" | "cupomEvento"> => {
+): Omit<T, "impulsionamento" | "cupomEvento" | "origemSugestao"> => {
   const resto = {...item} as Record<string, unknown>;
   delete resto.impulsionamento;
   delete resto.cupomEvento;
-  return resto as Omit<T, "impulsionamento" | "cupomEvento">;
+  delete resto.origemSugestao;
+  return resto as Omit<T, "impulsionamento" | "cupomEvento" | "origemSugestao">;
 };
 
 /**
@@ -24,7 +25,7 @@ export const semCamposInternos = <T extends object>(
 export const anexarCuponsFeed = async <T extends Evento>(
   itens: T[],
   agora: Date,
-): Promise<Array<Omit<T, "impulsionamento" | "cupomEvento"> & {
+): Promise<Array<Omit<T, "impulsionamento" | "cupomEvento" | "origemSugestao"> & {
   cupom: CupomEventoResumo | null;
   ofertaLocal: OfertaVigenteResumo | null;
 }>> => {

@@ -10,7 +10,7 @@ type Props = {
 };
 
 /**
- * Botão flutuante da central: liga ou desliga a localização do rolê sem passar
+ * Botão principal da central (no corpo da tela: flutuando, cobria "Finalizar rolê"): liga ou desliga a localização do rolê sem passar
  * pela tela de telemetria. Espelha o estado do banner global (`compartilhando`).
  */
 export const BotaoLocalizacao = ({ dados }: Props) => {

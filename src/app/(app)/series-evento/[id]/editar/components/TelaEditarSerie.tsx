@@ -29,7 +29,7 @@ export const TelaEditarSerie = ({ id }: { id: string }) => {
           <Link href={`/series-evento/${id}`} className={styles.voltar} aria-label="Voltar">
             <span className="material-symbols-outlined">arrow_back</span>
           </Link>
-          <h1 className={styles.titulo}>Editar o rito</h1>
+          <h1 className={styles.titulo}>Editar encontro</h1>
         </header>
         {erro ? (
           <p className={styles.erro} role="alert">

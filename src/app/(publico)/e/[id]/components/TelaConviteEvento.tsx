@@ -1,6 +1,12 @@
 import type { EventoPublico } from "@/types/evento-publico";
 import { BannerAbrirAppIos } from "@/components/nativo/BannerAbrirAppIos";
 import { BannerInstalarApp } from "@/components/pwa/BannerInstalarApp";
+import { eventoEncerrado } from "@/lib/evento-encerrado";
+import {
+  classeFundoCapa,
+  classeImagemInteira,
+  estiloFundoCapa,
+} from "@/components/capa/capa-inteira";
 import { BotaoFotoAmpliavel } from "@/components/fotos/BotaoFotoAmpliavel";
 import { BotaoAbrirMaps } from "@/components/maps/BotaoAbrirMaps";
 import { FaixaDataCancelada } from "@/components/evento/FaixaDataCancelada";
@@ -20,6 +26,7 @@ import {
   duracaoEvento,
 } from "../constants";
 import { CabecalhoConviteEvento } from "./CabecalhoConviteEvento";
+import { ContadorLinkEvento } from "./ContadorLinkEvento";
 import { RodapeConversaoEvento } from "./RodapeConversaoEvento";
 import styles from "../../../r/[id]/convite-rota.module.css";
 
@@ -27,10 +34,7 @@ type Props = {
   evento: EventoPublico;
 };
 
-const eventoEncerrou = (evento: EventoPublico): boolean => {
-  const limite = evento.dataHoraEncerramento ?? evento.dataHoraAbertura;
-  return Date.parse(limite) <= Date.now();
-};
+const eventoEncerrou = (evento: EventoPublico): boolean => eventoEncerrado(evento);
 
 const recorte = (texto: string): string =>
   texto.length <= COPY_INFORMACOES_MAX
@@ -52,16 +56,20 @@ export const TelaConviteEvento = ({ evento }: Props) => {
 
   return (
     <div className={styles.tela}>
+      <ContadorLinkEvento eventoId={evento.id} />
       <CabecalhoConviteEvento evento={evento} />
       <BannerInstalarApp variante="fluxo" />
       <BannerAbrirAppIos />
       {evento.fotoCapaUrl ? (
-        <section className={`${styles.capa} ${encerrado ? styles.capaEncerrada : ""}`}>
+        <section
+          className={`${styles.capa} ${encerrado ? styles.capaEncerrada : ""} ${classeFundoCapa}`}
+          style={estiloFundoCapa(evento.fotoCapaUrl)}
+        >
           <BotaoFotoAmpliavel
             src={evento.fotoCapaUrl}
             rotulo={evento.titulo}
             className={styles.capaBotao}
-            imgClassName={styles.capaFoto}
+            imgClassName={`${styles.capaFoto} ${classeImagemInteira}`}
           />
         </section>
       ) : null}

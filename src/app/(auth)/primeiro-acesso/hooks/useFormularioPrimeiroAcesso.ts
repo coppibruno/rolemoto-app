@@ -11,7 +11,8 @@ import { ApiError } from "@/lib/api";
 import { destinoSeguro, urlLoginComNext } from "@/lib/destino-pos-auth";
 import { ERRO_FOTO_ILEGIVEL } from "@/lib/preparar-foto-perfil";
 import { useAuth } from "@/hooks/useAuth";
-import type { ErrosPrimeiroAcesso, Pilotagem, TipoConta } from "@/types/user";
+import type { ErrosPrimeiroAcesso, Pilotagem } from "@/types/user";
+import type { EscolhaPapel } from "../components/EscolhaTipoConta";
 import { COPY } from "../constants";
 import { perfilPrimeiroAcessoService } from "../services/perfil.service";
 import { useFotoPrimeiroAcesso } from "./useFotoPrimeiroAcesso";
@@ -31,7 +32,7 @@ const validar = (campos: {
   moto: string;
   pilotagem: Pilotagem | null;
   codigoAfiliado: string;
-  tipoConta: TipoConta;
+  tipoConta: EscolhaPapel;
   empresa: string;
   instagram: string;
 }): ErrosPrimeiroAcesso => {
@@ -52,10 +53,15 @@ const validar = (campos: {
     erros.pilotagem = "Selecione o ritmo de pilotagem";
   }
 
-  // SPEC 080 — organizador informa a empresa; Instagram é opcional.
-  if (campos.tipoConta === "organizador") {
+  // SPEC 080/091 — organizador e fotógrafo informam o nome; Instagram é opcional.
+  if (campos.tipoConta === "organizador" || campos.tipoConta === "fotografo") {
     const empresa = campos.empresa.trim();
-    if (empresa.length < 2) erros.empresa = "Informe o nome da empresa ou marca";
+    if (empresa.length < 2) {
+      erros.empresa =
+        campos.tipoConta === "fotografo"
+          ? "Informe o nome artístico"
+          : "Informe o nome da empresa ou marca";
+    }
     else if (empresa.length > 60) erros.empresa = "Máximo 60 caracteres";
     const ig = limparInstagram(campos.instagram);
     if (ig && !INSTAGRAM_VALIDO.test(ig)) erros.instagram = "Instagram inválido";
@@ -78,13 +84,15 @@ export const useFormularioPrimeiroAcesso = (next: string | null) => {
   const [codigoAfiliado, setCodigoAfiliado] = useState("");
   const [codigoVeioDoLink, setCodigoVeioDoLink] = useState(false);
   const [pilotagem, setPilotagem] = useState<Pilotagem | null>(null);
-  /** SPEC 070 — `null` até escolher "Tenho moto" ou "Sou mochilinha". */
-  const [tipoConta, setTipoConta] = useState<TipoConta | null>(null);
+  /** SPEC 070/091 — `null` até escolher. `fotografo` grava `organizador` com a permissão `fotografo`. */
+  const [tipoConta, setTipoConta] = useState<EscolhaPapel | null>(null);
   /** Mochilinha criada: passo "Escolher piloto agora" ou "Depois". */
   const [escolhendoPiloto, setEscolhendoPiloto] = useState(false);
   /** SPEC 080 — organizador. */
   const [empresa, setEmpresa] = useState("");
   const [instagram, setInstagram] = useState("");
+  /** SPEC 091 Q25 — "Mostrar no meu perfil", ligada por padrão. */
+  const [instagramPublico, setInstagramPublico] = useState(true);
   /** Organizador criado: passo "mandar Direct" antes de entrar. */
   const [avisandoOrganizador, setAvisandoOrganizador] = useState(false);
   const [erros, setErros] = useState<ErrosPrimeiroAcesso>({});
@@ -116,7 +124,8 @@ export const useFormularioPrimeiroAcesso = (next: string | null) => {
   const codigoInvalido = Boolean(codigoTrim && !normalizarCodigoAfiliado(codigoTrim));
 
   const mochilinha = tipoConta === "mochilinha";
-  const organizador = tipoConta === "organizador";
+  const fotografo = tipoConta === "fotografo";
+  const organizador = tipoConta === "organizador" || fotografo;
   const semMoto = mochilinha || organizador;
   const igLimpo = limparInstagram(instagram);
   const valido =
@@ -179,8 +188,15 @@ export const useFormularioPrimeiroAcesso = (next: string | null) => {
         moto: semMoto ? "" : moto.trim(),
         pilotagem: ritmo,
         fotoUrl,
-        tipoConta,
-        ...(organizador ? { empresa: empresa.trim(), instagram: igLimpo } : {}),
+        tipoConta: organizador ? "organizador" : tipoConta,
+        ...(organizador
+          ? {
+              empresa: empresa.trim(),
+              instagram: igLimpo,
+              instagramPublico,
+              ...(fotografo ? { permissoes: ["fotografo" as const] } : {}),
+            }
+          : {}),
         ...(digitado ? { codigoAfiliado: digitado } : {}),
       });
       limparCodigoAfiliado();
@@ -232,6 +248,9 @@ export const useFormularioPrimeiroAcesso = (next: string | null) => {
     setEmpresa,
     instagram,
     setInstagram,
+    instagramPublico,
+    setInstagramPublico,
+    fotografo,
     avisandoOrganizador,
     concluir,
     foto,

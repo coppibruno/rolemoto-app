@@ -2,7 +2,7 @@ import {beforeEach, describe, expect, it, vi} from "vitest";
 
 const usuarios = new Map<string, {admin?: boolean; organizador?: unknown}>();
 const membros = new Map<string, {motoclubeId: string; papel: "lider" | "membro"}>();
-const clubes = new Map<string, {id: string; status: string; liderId: string | null}>();
+const clubes = new Map<string, {id: string; status: string; liderId: string | null; tipo?: string}>();
 
 vi.mock("../repositories", () => ({
   usuarioRepository: {buscarPorId: vi.fn(async (uid: string) => usuarios.get(uid) ?? null)},
@@ -37,6 +37,27 @@ beforeEach(() => {
   clubes.set("velho", {id: "velho", status: "arquivado", liderId: "y"});
   membros.set("lider", {motoclubeId: "rrc", papel: "lider"});
   membros.set("membro", {motoclubeId: "rrc", papel: "membro"});
+});
+
+describe("líder de Grupo", () => {
+  beforeEach(() => {
+    clubes.set("grp", {id: "grp", status: "ativo", liderId: "gl", tipo: "grupo"});
+    usuarios.set("gl", {});
+    usuarios.set("glOrg", {organizador: {status: "aprovado", permissoes: ["criarEvento"]}});
+    clubes.set("grp2", {id: "grp2", status: "ativo", liderId: "glOrg", tipo: "grupo"});
+    membros.set("gl", {motoclubeId: "grp", papel: "lider"});
+    membros.set("glOrg", {motoclubeId: "grp2", papel: "lider"});
+  });
+
+  it("sem criarEvento não cria evento (criar rolê é livre)", async () => {
+    expect(await resolverClubeDoEvento("gl", null)).toMatchObject({ok: false, status: 403});
+    expect(await resolverClubeDoEvento("gl", "grp")).toMatchObject({ok: false, status: 403});
+  });
+
+  it("com criarEvento cria, do grupo ou aberto", async () => {
+    expect(await resolverClubeDoEvento("glOrg", "grp2")).toEqual({ok: true, motoclubeId: "grp2"});
+    expect(await resolverClubeDoEvento("glOrg", null)).toEqual({ok: true, motoclubeId: null});
+  });
 });
 
 describe("resolverClubeDoEvento", () => {
@@ -103,10 +124,12 @@ describe("organizador (SPEC 080)", () => {
     expect(await resolverClubeDoEvento("orgPendente", null)).toMatchObject({ok: false, status: 403});
   });
 
-  it("gerencia só o evento sem clube que criou", async () => {
+  it("gerencia o evento sem clube que criou", async () => {
     expect(await podeGerenciarEvento("org", null, "org")).toBe(true);
     expect(await podeGerenciarEvento("org", null, "outro")).toBe(false);
     expect(await podeGerenciarEvento("org", "rrc", "org")).toBe(false);
-    expect(await podeGerenciarEvento("piloto", null, "piloto")).toBe(false);
+    // SPEC 093 AB4: o criador mantém o controle mesmo sem a permissão hoje.
+    expect(await podeGerenciarEvento("piloto", null, "piloto")).toBe(true);
+    expect(await podeGerenciarEvento("piloto", null, "outro")).toBe(false);
   });
 });

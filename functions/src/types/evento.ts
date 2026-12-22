@@ -6,7 +6,10 @@ export type TipoEvento =
   | "moto_point_semanal"
   | "track_day"
   | "cafe_pilotos"
-  | "exposicao_custom";
+  | "exposicao_custom"
+  | "festival"
+  | "beneficente"
+  | "festa_clube";
 
 export type AcessoEvento = "gratis" | "ingresso";
 
@@ -56,11 +59,10 @@ export type AlbumEventoPublico = {
   possoRemover: boolean;
 };
 
-export type FotografoEventoPublico = {
-  uid: string;
-  nome: string;
-  apelido: string;
-  fotoUrl: string;
+export type OrigemSugestaoEvento = {
+  fonte: "motoclub" | "instagram";
+  /** Link do post do Instagram (ou site) que anunciou o evento. */
+  urlOrigem: string;
 };
 
 /** Destaque manual do admin (SPEC 089). Datas em ISO. */
@@ -106,8 +108,13 @@ export interface Evento {
   ocorrenciaAjustada: boolean;
   /** Data pulada com inscrição ou avaliação. Docs antigos são `false`. */
   cancelada: boolean;
-  /** Fotógrafo autorizado (SPEC 065). Docs antigos = `null`. */
-  fotografoId: string | null;
+  /**
+   * Dono do evento vindo da fila de sugestões (SPEC 091 AP6, Q19). Separado de
+   * `criadorId` (o admin que homologou). Docs antigos = `null`.
+   */
+  organizadorId: string | null;
+  /** Evento nascido da fila de sugestões: guarda a prova do cartaz. Docs antigos = `null`. */
+  origemSugestao: OrigemSugestaoEvento | null;
   /** Links de álbum externo. Docs antigos = `[]`. */
   albuns: AlbumEvento[];
   /** Já disparou o push da 1ª publicação. Docs antigos = `false`. */
@@ -140,7 +147,8 @@ export type EventoPublicacao = Omit<
   | "notaMedia"
   | "totalAvaliacoes"
   | "recomendacoesComboio"
-  | "fotografoId"
+  | "organizadorId"
+  | "origemSugestao"
   | "albuns"
   | "albumNotificado"
   | "ultimoAlbumEm"
@@ -171,11 +179,9 @@ export type EventoDetalhe = Omit<Evento, "albuns"> & {
   storiesAtivas: number;
   podePostarStory: boolean;
   recorrencia: RecorrenciaEvento | null;
-  fotografo: FotografoEventoPublico | null;
   /** Sem `criadoPor`. */
   albuns: AlbumEventoPublico[];
   possoPublicarAlbum: boolean;
-  possoGerenciarFotografo: boolean;
 };
 
 export const TIPOS_EVENTO: TipoEvento[] = [
@@ -184,6 +190,9 @@ export const TIPOS_EVENTO: TipoEvento[] = [
   "track_day",
   "cafe_pilotos",
   "exposicao_custom",
+  "festival",
+  "beneficente",
+  "festa_clube",
 ];
 
 export const ACESSOS_EVENTO: AcessoEvento[] = ["gratis", "ingresso"];
