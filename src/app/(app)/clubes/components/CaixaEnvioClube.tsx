@@ -95,10 +95,10 @@ export const CaixaEnvioClube = ({ clubeId, estado, enviando, erro, onEnviar }: P
             type="button"
             role="tab"
             aria-selected={aviso}
-            className={`${styles.seletorOpcao} ${aviso ? styles.seletorAviso : ""}`}
+            className={`${styles.seletorOpcao} ${aviso ? styles.seletorAtivo : ""}`}
             onClick={() => setModoAviso(true)}
           >
-            ⚠️ AVISO
+            Aviso
           </button>
         </div>
       ) : null}
@@ -134,7 +134,7 @@ export const CaixaEnvioClube = ({ clubeId, estado, enviando, erro, onEnviar }: P
         />
         <button
           type="submit"
-          className={`${mensagens.botaoEnviar} ${aviso ? styles.botaoEnviarAviso : ""}`}
+          className={mensagens.botaoEnviar}
           aria-label={aviso ? "Enviar aviso" : "Enviar"}
           disabled={vazio || enviando}
         >

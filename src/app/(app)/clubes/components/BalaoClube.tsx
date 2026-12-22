@@ -86,6 +86,17 @@ export const BalaoClube = ({
           : ""
       }`
     : "";
+  // O toque longo no nome não abre "Apagar": ali o toque é do link.
+  const autor =
+    m.autor && rotuloAutor ? (
+      <Link
+        href={`/perfil/${m.autor.uid}`}
+        className={styles.autor}
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        {rotuloAutor}
+      </Link>
+    ) : null;
 
   if (m.tipo === "aviso") {
     const href = hrefAnexo(m);
@@ -98,11 +109,14 @@ export const BalaoClube = ({
       >
         <header className={styles.avisoTopo}>
           <span className={styles.avisoEtiqueta}>
-            <span aria-hidden>⚠️</span> AVISO
+            <span className={`material-symbols-outlined ${styles.iconeAviso}`} aria-hidden>
+              campaign
+            </span>
+            Aviso
           </span>
           <span className={styles.hora}>{hora}</span>
         </header>
-        {rotuloAutor ? <p className={styles.autor}>{rotuloAutor}</p> : null}
+        {autor}
         <p className={styles.texto}>{m.texto}</p>
         {m.anexo && href ? (
           <Link href={href} className={styles.anexo}>
@@ -143,7 +157,7 @@ export const BalaoClube = ({
         className={`${mensagemBalao(minha)}`}
         {...longo}
       >
-        {!minha && rotuloAutor ? <span className={styles.autor}>{rotuloAutor}</span> : null}
+        {!minha ? autor : null}
         <p className={styles.texto}>{m.texto}</p>
         <span className={styles.hora}>{hora}</span>
       </div>

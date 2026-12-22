@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type UIEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type UIEvent } from "react";
 import { useCamadaCheia } from "@/app/(app)/stories/camada-cheia";
 import { CabecalhoMensagens } from "@/app/(app)/mensagens/components/CabecalhoMensagens";
 import { Avatar, FolhaConfirmar, MenuPontos, useToast } from "@/app/(app)/motoclubes/components/Comuns";
@@ -11,6 +11,7 @@ import { ApiError } from "@/lib/api";
 import { urlClube } from "@/lib/motoclube";
 import type { MensagemClube } from "@/types/motoclube";
 import { useChatClube } from "../hooks/useChatClube";
+import { guardarPosicaoChat, lerPosicaoChat } from "../posicao-chat";
 import { BalaoClube } from "./BalaoClube";
 import { CaixaEnvioClube } from "./CaixaEnvioClube";
 import { clubeChatService } from "../services/clube-chat.service";
@@ -18,13 +19,15 @@ import mensagens from "@/app/(app)/mensagens/mensagens.module.css";
 import styles from "../chat-clube.module.css";
 
 const FOLGA_TOPO_PX = 120;
+const MAX_PAGINAS_RETORNO = 20;
 
 /** SPEC 086 §7.6 — chat fixo do clube (Motoclube ou Grupo), com AVISO. */
 export const TelaChatClube = ({ clubeId }: { clubeId: string }) => {
   const { firebaseUser } = useAuth();
   const chat = useChatClube(clubeId);
   const params = useSearchParams();
-  const alvo = params.get("mensagem");
+  const [retorno] = useState(() => lerPosicaoChat(clubeId));
+  const alvo = retorno?.mensagemId ?? params.get("mensagem");
   const toast = useToast();
   useCamadaCheia(true);
   const rolagemRef = useRef<HTMLDivElement>(null);
@@ -68,10 +71,47 @@ export const TelaChatClube = ({ clubeId }: { clubeId: string }) => {
     return true;
   }, []);
 
-  // `?mensagem=`: se ainda não carregou, busca páginas antigas até achar (no máximo 5).
   const tentativas = useRef(0);
+
+  // Voltou do perfil (ou de outro link do chat): reabre no mesmo ponto da conversa.
+  useLayoutEffect(() => {
+    const rolagem = rolagemRef.current;
+    if (!retorno || !rolagem || jaRolouParaAlvo.current) return;
+    if (chat.carregando || chat.carregandoAntigas || chat.erro) return;
+    const el = document.getElementById(`msg-${retorno.mensagemId}`);
+    if (!el && chat.temAntigas && tentativas.current < MAX_PAGINAS_RETORNO) {
+      tentativas.current += 1;
+      void chat.carregarAntigas();
+      return;
+    }
+    rolagem.scrollTop = el
+      ? rolagem.scrollTop +
+        el.getBoundingClientRect().top -
+        rolagem.getBoundingClientRect().top -
+        retorno.offset
+      : rolagem.scrollHeight;
+    jaRolouParaAlvo.current = true;
+    guardarPosicaoChat(null);
+  }, [retorno, chat, total]);
+
+  const aoClicar = (evento: MouseEvent<HTMLDivElement>) => {
+    const rolagem = rolagemRef.current;
+    if (!rolagem || !(evento.target as Element).closest("a[href]")) return;
+    const topo = rolagem.getBoundingClientRect().top;
+    const visivel = [...rolagem.querySelectorAll('[id^="msg-"]')].find(
+      (el) => el.getBoundingClientRect().bottom > topo,
+    );
+    if (!visivel) return;
+    guardarPosicaoChat({
+      clubeId,
+      mensagemId: visivel.id.slice("msg-".length),
+      offset: visivel.getBoundingClientRect().top - topo,
+    });
+  };
+
+  // `?mensagem=`: se ainda não carregou, busca páginas antigas até achar (no máximo 5).
   useEffect(() => {
-    if (!alvo || jaRolouParaAlvo.current || chat.carregando) return;
+    if (retorno || !alvo || jaRolouParaAlvo.current || chat.carregando) return;
     if (irPara(alvo)) {
       jaRolouParaAlvo.current = true;
       return;
@@ -80,7 +120,7 @@ export const TelaChatClube = ({ clubeId }: { clubeId: string }) => {
       tentativas.current += 1;
       void chat.carregarAntigas();
     }
-  }, [alvo, chat, irPara, total]);
+  }, [retorno, alvo, chat, irPara, total]);
 
   const carregarAntigas = () => {
     if (!chat.temAntigas || chat.carregandoAntigas) return;
@@ -141,7 +181,7 @@ export const TelaChatClube = ({ clubeId }: { clubeId: string }) => {
   const faixa = chat.estado?.ultimoAviso ?? null;
 
   return (
-    <div className={mensagens.telaConversa}>
+    <div className={mensagens.telaConversa} onClickCapture={aoClicar}>
       <div className={mensagens.colunaConversa}>
         <div className={styles.topo}>
           <CabecalhoMensagens titulo={titulo} hrefVoltar="/mensagens" />
@@ -198,9 +238,14 @@ export const TelaChatClube = ({ clubeId }: { clubeId: string }) => {
             onClick={() => irPara(faixa.id)}
             aria-label="Ir para o último aviso"
           >
-            <span aria-hidden>⚠️</span>
+            <span className={`material-symbols-outlined ${styles.iconeAviso}`} aria-hidden>
+              campaign
+            </span>
             <span className={styles.faixaTexto}>
-              <strong>AVISO</strong> {faixa.texto}
+              <strong>Aviso</strong> {faixa.texto}
+            </span>
+            <span className={`material-symbols-outlined ${styles.faixaSeta}`} aria-hidden>
+              chevron_right
             </span>
           </button>
         ) : null}
@@ -304,8 +349,10 @@ export const TelaChatClube = ({ clubeId }: { clubeId: string }) => {
                   <ul>
                     {grupo.itens.map((p) => (
                       <li key={p.uid}>
-                        <Avatar fotoUrl={p.fotoUrl} />
-                        <span>{p.nome || p.apelido}</span>
+                        <Link href={`/perfil/${p.uid}`} className={styles.pessoaCiente}>
+                          <Avatar fotoUrl={p.fotoUrl} />
+                          <span>{p.nome || p.apelido}</span>
+                        </Link>
                       </li>
                     ))}
                   </ul>
