@@ -35,6 +35,7 @@ export const TEXTO_INTERESSE_PADRAO = "Olá, ainda está disponível?";
 
 export const CONFIG_PADRAO: ConfigMarketplace = {
   ativo: false,
+  moderacaoIa: false,
   modeloIa: "gpt-6-luna",
   limiteDiario: 5,
   limiteAtivos: 30,
@@ -54,6 +55,7 @@ export const lerConfigMarketplace = (dados: unknown): ConfigMarketplace => {
     typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.floor(v) : padrao;
   return {
     ativo: bruto.ativo === true,
+    moderacaoIa: bruto.moderacaoIa === true,
     modeloIa: typeof bruto.modeloIa === "string" && bruto.modeloIa.trim() ?
       bruto.modeloIa.trim() :
       CONFIG_PADRAO.modeloIa,

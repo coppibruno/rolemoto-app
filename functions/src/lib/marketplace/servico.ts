@@ -30,6 +30,8 @@ import type {
 import type {Usuario} from "../../types/usuario";
 
 const ROTULO_FILA: Record<MotivoFila, string> = {
+  novo: "anúncio novo",
+  editado: "anúncio editado",
   ia_recusou: "IA recusou",
   ia_falhou: "IA falhou",
   denuncia: "denúncia",
@@ -151,6 +153,20 @@ export const processarModeracao = async (
       return;
     }
     const config = await carregarConfigMarketplace();
+    if (!config.moderacaoIa) {
+      const motivoFila: MotivoFila = anuncio.moderacao.contexto === "edicao" ? "editado" : "novo";
+      await marketplaceRepository.atualizarAnuncio(anuncioId, {
+        "moderacao.pendenteIa": false,
+        "moderacao.veredito": "pendente",
+        "moderacao.motivo": undefined,
+        "moderacao.pendenteAdmin": true,
+        "moderacao.motivoFila": anuncio.moderacao.motivoFila === "denuncia" ?
+          "denuncia" :
+          motivoFila,
+      });
+      await avisarAdmins(anuncio.titulo, motivoFila);
+      return;
+    }
     const resultado = await moderarComIa(anuncio, anuncio.fotos.map((f) => f.url), config.modeloIa);
 
     // O anúncio pode ter mudado durante a chamada.

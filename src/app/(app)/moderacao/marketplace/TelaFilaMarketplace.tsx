@@ -116,7 +116,7 @@ export const TelaFilaMarketplace = () => {
               Vendedor:{" "}
               <Link href={`/perfil/${vendedor.uid}`} style={{ color: "var(--primary)" }}>{vendedor.nome}</Link>
             </span>
-            {m ? (
+            {m && m.veredito !== "pendente" ? (
               <div className={styles.avisoCaixa}>
                 <span className="material-symbols-outlined" aria-hidden>smart_toy</span>
                 <span>

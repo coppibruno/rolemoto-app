@@ -14,7 +14,7 @@ export type EstadoAnuncio =
 
 export type Condicao = "novo" | "usado_otimo" | "usado_bom" | "com_defeito";
 export type Documentacao = "em_dia" | "com_debitos" | "sem_documento";
-export type MotivoFila = "ia_recusou" | "ia_falhou" | "denuncia" | "edicao_recusada";
+export type MotivoFila = "novo" | "editado" | "ia_recusou" | "ia_falhou" | "denuncia" | "edicao_recusada";
 
 export type FotoAnuncio = { url: string; path: string; largura: number; altura: number };
 
@@ -219,6 +219,8 @@ export const ROTULO_DOCUMENTACAO: Record<Documentacao, string> = {
 export const ROTULO_MOTIVO_FILA: Record<MotivoFila, string> = {
   ia_recusou: "IA recusou",
   ia_falhou: "IA falhou",
+  novo: "Anúncio novo",
+  editado: "Anúncio editado",
   denuncia: "Denúncia",
   edicao_recusada: "Edição recusada",
 };

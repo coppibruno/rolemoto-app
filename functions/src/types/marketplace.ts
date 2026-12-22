@@ -20,7 +20,8 @@ export type Condicao = (typeof CONDICOES)[number];
 export const DOCUMENTACOES = ["em_dia", "com_debitos", "sem_documento"] as const;
 export type Documentacao = (typeof DOCUMENTACOES)[number];
 
-export type MotivoFila = "ia_recusou" | "ia_falhou" | "denuncia" | "edicao_recusada";
+export type MotivoFila =
+  "novo" | "editado" | "ia_recusou" | "ia_falhou" | "denuncia" | "edicao_recusada";
 
 export type FotoAnuncio = {url: string; path: string; largura: number; altura: number};
 
@@ -169,6 +170,8 @@ export type ModeloMoto = {
 
 export type ConfigMarketplace = {
   ativo: boolean;
+  /** `false` (padrão): sem IA, todo anúncio espera o admin aprovar. */
+  moderacaoIa: boolean;
   modeloIa: string;
   limiteDiario: number;
   limiteAtivos: number;

@@ -419,7 +419,7 @@ export const api = onRequest({
  * SPEC 084 §4 — moderação por IA. Roda a cada pedido novo de análise
  * (`moderacao.pendenteIa` com `solicitacaoId` diferente do anterior).
  * A chave vem de `OPENAI_API_KEY` em `functions/.env` (como as outras chaves do projeto).
- * Sem ela, todo anúncio vai para a fila do admin com `ia_falhou`.
+ * Só chama a IA com `config/marketplace.moderacaoIa = true`; sem isso, tudo vai ao admin.
  */
 export const marketplaceModerar = onDocumentWritten({
   document: "marketplaceanuncios/{id}",
