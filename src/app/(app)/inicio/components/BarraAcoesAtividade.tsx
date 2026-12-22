@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IconeBalao } from "@/components/icones/IconeBalao";
 import { ehHrefExterno, type CtaAtividade } from "../atividade-texto";
 import styles from "../inicio.module.css";
 
@@ -30,90 +31,92 @@ export const BarraAcoesAtividade = ({
   onVerCurtidas,
   onComentar,
   onCompartilhar,
-}: Props) => (
-  <>
-    <div className={styles.barraAcoes}>
-      {podeCurtir ? (
-        <button
-          type="button"
-          className={`${styles.acao} ${styles.acaoCurtida} ${curtido ? styles.acaoCurtidaAtiva : ""}`}
-          aria-label={curtido ? "Descurtir" : "Curtir"}
-          aria-pressed={curtido}
-          onClick={onCurtir}
-        >
-          <span className="material-symbols-outlined" aria-hidden>
-            favorite
-          </span>
-          {totalCurtidas > 0 && !onVerCurtidas ? totalCurtidas : null}
-        </button>
-      ) : (
-        <span className={styles.acao} aria-label={`${totalCurtidas} curtidas · só membros do clube`}>
-          <span className="material-symbols-outlined" aria-hidden>
-            favorite
-          </span>
-          {totalCurtidas > 0 ? totalCurtidas : null}
-        </span>
-      )}
-      {podeCurtir && onVerCurtidas && totalCurtidas > 0 ? (
-        <button
-          type="button"
-          className={styles.acao}
-          aria-label={`Ver quem curtiu (${totalCurtidas})`}
-          onClick={onVerCurtidas}
-        >
-          {totalCurtidas}
-        </button>
-      ) : null}
-      {podeComentar ? (
-        <button
-          type="button"
-          className={styles.acao}
-          aria-label="Comentar"
-          onClick={onComentar}
-        >
-          <span className="material-symbols-outlined" aria-hidden>
-            chat_bubble
-          </span>
-          {totalComentarios && totalComentarios > 0 ? totalComentarios : null}
-        </button>
-      ) : null}
-      {podeCompartilhar ? (
-        <button
-          type="button"
-          className={styles.acao}
-          aria-label="Compartilhar"
-          onClick={(e) => {
-            e.stopPropagation();
-            onCompartilhar();
-          }}
-        >
-          <span className="material-symbols-outlined" aria-hidden>
-            send
-          </span>
-        </button>
-      ) : null}
-      {cta ? (
-        ehHrefExterno(cta.href) ? (
-          <a
-            href={cta.href}
-            className={styles.ctaChip}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
+}: Props) => {
+  const contagemSeparada = podeCurtir && Boolean(onVerCurtidas) && totalCurtidas > 0;
+
+  return (
+    <>
+      <div className={styles.barraAcoes}>
+        {podeCurtir ? (
+          <button
+            type="button"
+            className={`${styles.acao} ${styles.acaoCurtida} ${contagemSeparada ? styles.acaoComContagem : ""} ${curtido ? styles.acaoCurtidaAtiva : ""}`}
+            aria-label={curtido ? "Descurtir" : "Curtir"}
+            aria-pressed={curtido}
+            onClick={onCurtir}
           >
-            {cta.rotulo}
-          </a>
+            <span className="material-symbols-outlined" aria-hidden>
+              favorite
+            </span>
+            {totalCurtidas > 0 && !onVerCurtidas ? totalCurtidas : null}
+          </button>
         ) : (
-          <Link href={cta.href} className={styles.ctaChip} onClick={(e) => e.stopPropagation()}>
-            {cta.rotulo}
-          </Link>
-        )
+          <span className={styles.acao} aria-label={`${totalCurtidas} curtidas · só membros do clube`}>
+            <span className="material-symbols-outlined" aria-hidden>
+              favorite
+            </span>
+            {totalCurtidas > 0 ? totalCurtidas : null}
+          </span>
+        )}
+        {contagemSeparada ? (
+          <button
+            type="button"
+            className={`${styles.acao} ${styles.contagemCurtidas}`}
+            aria-label={`Ver quem curtiu (${totalCurtidas})`}
+            onClick={onVerCurtidas}
+          >
+            {totalCurtidas}
+          </button>
+        ) : null}
+        {podeComentar ? (
+          <button
+            type="button"
+            className={styles.acao}
+            aria-label="Comentar"
+            onClick={onComentar}
+          >
+            <IconeBalao />
+            {totalComentarios && totalComentarios > 0 ? totalComentarios : null}
+          </button>
+        ) : null}
+        {podeCompartilhar ? (
+          <button
+            type="button"
+            className={styles.acao}
+            aria-label="Compartilhar"
+            onClick={(e) => {
+              e.stopPropagation();
+              onCompartilhar();
+            }}
+          >
+            <span className="material-symbols-outlined" aria-hidden>
+              send
+            </span>
+          </button>
+        ) : null}
+        {cta ? (
+          ehHrefExterno(cta.href) ? (
+            <a
+              href={cta.href}
+              className={styles.ctaChip}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {cta.rotulo}
+            </a>
+          ) : (
+            <Link href={cta.href} className={styles.ctaChip} onClick={(e) => e.stopPropagation()}>
+              {cta.rotulo}
+            </Link>
+          )
+        ) : null}
+      </div>
+      {podeComentar && totalComentarios != null && totalComentarios > 0 ? (
+        <button type="button" className={styles.verComentarios} onClick={onComentar}>
+          {totalComentarios === 1 ? "Ver 1 comentário" : `Ver os ${totalComentarios} comentários`}
+        </button>
       ) : null}
-    </div>
-    {podeComentar && totalComentarios != null && totalComentarios > 0 ? (
-      <button type="button" className={styles.verComentarios} onClick={onComentar}>
-        Ver os {totalComentarios} comentários
-      </button>
-    ) : null}
-  </>
-);
+    </>
+  );
+};

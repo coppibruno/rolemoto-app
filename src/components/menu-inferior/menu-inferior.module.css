@@ -9,6 +9,15 @@
   right: 0;
   z-index: 50;
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* O desfoque fica fora do .nav: backdrop-filter prende os filhos `fixed`, e o fundo
+   que fecha o menu ao tocar fora cobria só a barra em vez da tela inteira. */
+.nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background: color-mix(in srgb, var(--surface-container-lowest) 90%, transparent);
   backdrop-filter: blur(40px);
   -webkit-backdrop-filter: blur(40px);

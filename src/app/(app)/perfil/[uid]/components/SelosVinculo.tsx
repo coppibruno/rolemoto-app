@@ -7,7 +7,7 @@ type Props = {
   vinculos: VinculoPublico[];
 };
 
-/** SPEC 070 — "Esposa de @fulano · mochilinha" / "Piloto de @fulana". Só vínculo aceito. */
+/** SPEC 070 — "Mochilinha de @fulano" / "Piloto de @fulana". Só vínculo aceito. */
 export const SelosVinculo = ({ vinculos }: Props) => (
   <ul className={styles.selosVinculo} aria-label="Vínculo de mochilinha">
     {vinculos.map((vinculo) => (

@@ -1,3 +1,4 @@
+import { IconeBalao } from "@/components/icones/IconeBalao";
 import styles from "../post-foto.module.css";
 
 type Props = {
@@ -53,9 +54,7 @@ export const AcoesPost = ({
             onClick={onComentar}
             aria-label="Comentar"
           >
-            <span className="material-symbols-outlined" aria-hidden>
-              chat_bubble
-            </span>
+            <IconeBalao />
           </button>
           <button
             type="button"

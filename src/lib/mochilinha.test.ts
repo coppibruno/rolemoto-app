@@ -5,13 +5,13 @@ import { tipoContaDe, textoSeloCurto, textoSeloVinculo } from "./mochilinha";
 const parceiro = (apelido: string) => ({ uid: apelido, nome: apelido, apelido, fotoUrl: "" });
 
 describe("selo do vínculo", () => {
-  it("mochilinha mostra a relação; outra mostra só mochilinha", () => {
+  it("mochilinha mostra 'Mochilinha de', qualquer que seja a relação", () => {
     const esposa: VinculoPublico = {
       papel: "mochilinha",
       relacao: "esposa_companheira",
       parceiro: parceiro("beto"),
     };
-    expect(textoSeloVinculo(esposa)).toBe("Esposa de @beto · mochilinha");
+    expect(textoSeloVinculo(esposa)).toBe("Mochilinha de @beto");
     expect(textoSeloVinculo({ ...esposa, relacao: "outra" })).toBe("Mochilinha de @beto");
   });
 

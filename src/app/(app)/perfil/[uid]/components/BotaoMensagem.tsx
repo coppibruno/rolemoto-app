@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { hrefConversa } from "@/app/(app)/mensagens/conversa";
+import { IconeBalao } from "@/components/icones/IconeBalao";
 import { useAuth } from "@/hooks/useAuth";
 import styles from "../perfil-publico.module.css";
 
@@ -15,9 +16,7 @@ export const BotaoMensagem = ({ uid }: Props) => {
 
   return (
     <Link href={hrefConversa(firebaseUser.uid, uid)} className={styles.botaoMensagem}>
-      <span className="material-symbols-outlined" aria-hidden>
-        chat_bubble
-      </span>
+      <IconeBalao />
       Mensagem
     </Link>
   );

@@ -18,7 +18,7 @@ export const OPCOES_RELACAO: { valor: RelacaoMochilinha; label: string }[] = [
   { valor: "namorada", label: "Namorada" },
   { valor: "amiga", label: "Amiga" },
   { valor: "familiar", label: "Familiar" },
-  { valor: "outra", label: "Outra (mostra só “mochilinha”)" },
+  { valor: "outra", label: "Outra" },
 ];
 
 export const ROTULO_RELACAO: Record<RelacaoMochilinha, string> = {
@@ -32,18 +32,12 @@ export const ROTULO_RELACAO: Record<RelacaoMochilinha, string> = {
 const arroba = (apelido: string): string => (apelido ? `@${apelido}` : "piloto");
 
 /**
- * Selo do perfil: "Esposa de @fulano · mochilinha" para ela,
- * "Piloto de @fulana" para ele. `outra` mostra só "mochilinha".
+ * Selo do perfil: "Mochilinha de @fulano" para ela (qualquer que seja a relação),
+ * "Piloto de @fulana" para ele.
  */
 export const textoSeloVinculo = (vinculo: VinculoPublico): string => {
   const quem = arroba(vinculo.parceiro.apelido);
-  if (vinculo.papel === "piloto") {
-    return `Piloto de ${quem}`;
-  }
-  if (vinculo.relacao === "outra") {
-    return `Mochilinha de ${quem}`;
-  }
-  return `${ROTULO_RELACAO[vinculo.relacao]} de ${quem} · mochilinha`;
+  return vinculo.papel === "piloto" ? `Piloto de ${quem}` : `Mochilinha de ${quem}`;
 };
 
 /** Selo curto da lista do líder: "Mochilinha de @x" / "Leva @y". */

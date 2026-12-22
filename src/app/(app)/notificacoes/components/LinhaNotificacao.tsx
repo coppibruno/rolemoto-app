@@ -1,6 +1,7 @@
 "use client";
 
 import { tempoRelativo } from "@/app/(app)/inicio/atividade-texto";
+import { IconeBalao } from "@/components/icones/IconeBalao";
 import type { NotificacaoInboxItem } from "@/types/notificacao";
 import { iconeDoTipo } from "../constants";
 import styles from "../notificacoes.module.css";
@@ -12,6 +13,7 @@ type Props = {
 
 export const LinhaNotificacao = ({ item, onAbrir }: Props) => {
   const naoLida = !item.lida;
+  const icone = iconeDoTipo(item.tipo);
 
   return (
     <li>
@@ -33,7 +35,11 @@ export const LinhaNotificacao = ({ item, onAbrir }: Props) => {
           />
         ) : (
           <span className={styles.iconeTipo} aria-hidden>
-            <span className="material-symbols-outlined">{iconeDoTipo(item.tipo)}</span>
+            {icone === "chat_bubble" ? (
+              <IconeBalao />
+            ) : (
+              <span className="material-symbols-outlined">{icone}</span>
+            )}
           </span>
         )}
         <div className={styles.corpo}>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { IconeBalao } from "@/components/icones/IconeBalao";
 import { useMensagensNaoLidas } from "@/hooks/useMensagensNaoLidas";
 import styles from "../feed.module.css";
 
@@ -15,9 +16,7 @@ export const BotaoMensagens = ({ habilitado }: { habilitado: boolean }) => {
 
   return (
     <Link href="/mensagens" className={styles.encontrarPilotos} aria-label={rotulo}>
-      <span className="material-symbols-outlined" aria-hidden>
-        chat_bubble
-      </span>
+      <IconeBalao />
       {total > 0 ? (
         <span className={styles.contadorMensagens} aria-hidden>
           {rotuloContador(total)}
