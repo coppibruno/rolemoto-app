@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { AlvoEvento } from "@/types/atividade";
 import { dataHoraCurta, ehHrefExterno } from "../atividade-texto";
+import { CapaAtividade } from "./CapaAtividade";
 import styles from "../inicio.module.css";
 
 type Props = {
@@ -13,9 +14,7 @@ type Props = {
 export const CorpoEvento = ({ alvo, href }: Props) => {
   const corpo = (
     <>
-      <div className={styles.capaRole}>
-        {alvo.fotoCapaUrl ? <img src={alvo.fotoCapaUrl} alt="" /> : null}
-      </div>
+      <CapaAtividade fotoUrl={alvo.fotoCapaUrl} />
       <div className={styles.blocoConteudo}>
         <h3 className={styles.tituloRole}>{alvo.titulo}</h3>
         <p className={styles.metaRole}>

@@ -266,18 +266,33 @@
   font-size: 16px;
 }
 
+/* A altura segue a foto: de 16:9 (deitada) até 4:5 (em pé), sem cortar. */
 .capaRole {
+  container-type: inline-size;
   position: relative;
+  display: grid;
+  align-items: start;
   width: 100%;
-  aspect-ratio: 16 / 9;
   overflow: hidden;
   background: var(--surface-container-high);
 }
 
-.capaRole img {
+.capaRole::after {
+  /* Reserva a altura mínima enquanto a foto carrega ou quando não há foto. */
+  content: "";
+  display: block;
+  grid-area: 1 / 1;
+  aspect-ratio: 16 / 9;
+}
+
+.capaRole > img {
+  display: block;
+  grid-area: 1 / 1;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
+  min-height: 56.25cqw;
+  max-height: 125cqw;
+  object-fit: contain;
 }
 
 .seloRitmo,

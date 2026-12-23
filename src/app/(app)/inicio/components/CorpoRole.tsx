@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { AlvoRole } from "@/types/atividade";
 import { BrasaoMotoclube } from "@/components/motoclube/BrasaoMotoclube";
 import { dataHoraCurta } from "../atividade-texto";
+import { CapaAtividade } from "./CapaAtividade";
 import styles from "../inicio.module.css";
 
 type Props = {
@@ -21,14 +22,13 @@ const classeBolinha = (ritmo: AlvoRole["ritmo"]) => {
 export const CorpoRole = ({ alvo, href, realizado = false }: Props) => (
   <>
     <Link href={href} className={styles.linkCorpo} aria-label={`Ver detalhes de ${alvo.titulo}`}>
-      <div className={styles.capaRole}>
-        {alvo.fotoCapaUrl ? <img src={alvo.fotoCapaUrl} alt="" /> : null}
+      <CapaAtividade fotoUrl={alvo.fotoCapaUrl}>
         <span className={styles.seloRitmo}>
           <span className={`${styles.bolinha} ${classeBolinha(alvo.ritmo)}`} aria-hidden />
           {alvo.ritmo}
         </span>
         {realizado ? <span className={styles.seloRealizado}>Realizado</span> : null}
-      </div>
+      </CapaAtividade>
       <div className={styles.blocoConteudo}>
         <h3 className={styles.tituloRole}>
           {alvo.motoclube ? (
