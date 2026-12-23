@@ -19,9 +19,27 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         window = UIWindow(windowScene: windowScene)
         window?.rootViewController = RolemotoBridgeViewController()
-        window?.makeKeyAndVisible()
 
+        // Antes de mostrar a janela: o proxy só entrega o link no próximo
+        // viewDidAppear. Registrado depois, ele pode perder esse aviso e o link
+        // tocado com o app fechado cai na tela inicial.
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
+
+        window?.makeKeyAndVisible()
+        guardarLinkDeAbertura(connectionOptions)
+    }
+
+    /// Garante o link de abertura no `getLaunchUrl` do JS mesmo se o evento se perder.
+    /// Link repetido não atrapalha: o JS ignora a navegação para a rota em que já está.
+    private func guardarLinkDeAbertura(_ options: UIScene.ConnectionOptions) {
+        for contexto in options.urlContexts {
+            _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: contexto.url)
+        }
+        for atividade in options.userActivities {
+            _ = ApplicationDelegateProxy.shared.application(UIApplication.shared,
+                                                            continue: atividade,
+                                                            restorationHandler: { _ in })
+        }
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
