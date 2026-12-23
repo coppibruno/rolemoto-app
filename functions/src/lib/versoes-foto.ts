@@ -6,6 +6,7 @@
  * URL e o acesso é o mesmo da foto original. A original nunca é alterada.
  * O app repete `LARGURAS` e `PASTAS` em `src/lib/versao-foto.ts`.
  */
+import decodificarHeic from "heic-decode";
 import sharp from "sharp";
 import {adminStorage} from "./firebase-admin";
 import {erroDe, log} from "./log";
@@ -16,17 +17,32 @@ import {
   type LarguraVersao,
 } from "./versoes-foto-caminhos";
 
-const TIPOS = /^image\/(jpeg|png|webp)$/;
+const TIPOS = /^image\/(jpeg|png|webp|heic|heif)$/;
 /** Nome que nunca se repete: 1 ano. `private` evita cópia em cache compartilhado após excluir. */
 export const CACHE_UM_ANO = "private, max-age=31536000, immutable";
 const QUALIDADE: Record<LarguraVersao, number> = {320: 72, 960: 76};
 /** Acima disso a imagem é recusada (memória); o app segue com a original. */
 const LIMITE_PIXELS = 60_000_000;
 
+const MARCAS_HEIC = /^(heic|heix|hevc|hevx|mif1|msf1)$/;
+
+/** Foto de iPhone: olha o conteúdo, porque ela chega com nome e tipo de JPEG. */
+export const ehHeic = (bytes: Buffer): boolean =>
+  bytes.toString("latin1", 4, 8) === "ftyp" && MARCAS_HEIC.test(bytes.toString("latin1", 8, 12));
+
+/** O sharp não abre HEIC. A imagem já sai girada do jeito certo. */
+const abrir = async (bytes: Buffer): Promise<sharp.Sharp> => {
+  if (!ehHeic(bytes)) return sharp(bytes, {limitInputPixels: LIMITE_PIXELS}).rotate();
+  const {width, height, data} = await decodificarHeic({buffer: bytes});
+  return sharp(Buffer.from(data.buffer, data.byteOffset, data.byteLength), {
+    raw: {width, height, channels: 4},
+    limitInputPixels: LIMITE_PIXELS,
+  }).removeAlpha();
+};
+
 /** Largura máxima, sem ampliar, com a orientação da câmera aplicada e sem EXIF (nem GPS). */
-export const reduzir = (bytes: Buffer, largura: LarguraVersao): Promise<Buffer> =>
-  sharp(bytes, {limitInputPixels: LIMITE_PIXELS})
-    .rotate()
+export const reduzir = async (bytes: Buffer, largura: LarguraVersao): Promise<Buffer> =>
+  (await abrir(bytes))
     .resize({width: largura, height: largura * 2, fit: "inside", withoutEnlargement: true})
     .webp({quality: QUALIDADE[largura]})
     .toBuffer();

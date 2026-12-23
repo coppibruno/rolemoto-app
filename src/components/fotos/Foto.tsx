@@ -8,7 +8,7 @@ import {
   type RefObject,
   type SyntheticEvent,
 } from "react";
-import { enderecoFoto, marcarSemVersao, type TamanhoFoto } from "@/lib/versao-foto";
+import { enderecoFoto, marcarSemVersao, versaoFoto, type TamanhoFoto } from "@/lib/versao-foto";
 import styles from "./foto.module.css";
 
 type Props = Omit<ComponentPropsWithoutRef<"img">, "src" | "fetchPriority"> & {
@@ -39,8 +39,16 @@ const FotoUnica = ({
   const refInterna = useRef<HTMLImageElement>(null);
   const ref = imgRef ?? refInterna;
 
-  /** `true` se ainda resta a original para tentar. */
-  const cairParaOriginal = (): boolean => {
+  /**
+   * `true` se ainda resta um endereço para tentar: a original ou, no zoom, a versão
+   * de 960 px (foto de iPhone em HEIC só abre na versão, que é WebP).
+   */
+  const tentarOutro = (): boolean => {
+    if (tamanho === "original") {
+      const versao = endereco === src ? versaoFoto(src, "media") : null;
+      if (versao) setEndereco(versao);
+      return versao !== null;
+    }
     if (endereco === src) return false;
     marcarSemVersao(endereco);
     setEndereco(src);
@@ -52,7 +60,7 @@ const FotoUnica = ({
     const img = ref.current;
     if (!img?.complete) return;
     if (img.naturalWidth > 0) setFase("pronta");
-    else if (!cairParaOriginal()) setFase("pronta");
+    else if (!tentarOutro()) setFase("pronta");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -62,7 +70,7 @@ const FotoUnica = ({
   };
 
   const aoFalhar = (evento: SyntheticEvent<HTMLImageElement>) => {
-    if (cairParaOriginal()) return;
+    if (tentarOutro()) return;
     setFase("pronta");
     onError?.(evento);
   };
