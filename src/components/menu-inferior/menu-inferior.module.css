@@ -99,6 +99,20 @@
   transition: transform 0.15s ease;
 }
 
+.fotoPerfil {
+  width: 26px;
+  height: 26px;
+  margin: -1px 0;
+  border-radius: 9999px;
+  object-fit: cover;
+  background: var(--surface-container-high);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--on-surface) 30%, transparent);
+}
+
+.itemAtivo .fotoPerfil {
+  box-shadow: 0 0 0 2px var(--primary-container);
+}
+
 .label {
   font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 12px;

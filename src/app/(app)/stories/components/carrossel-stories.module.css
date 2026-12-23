@@ -72,13 +72,13 @@
 
 .adicionar {
   position: absolute;
-  top: 36px;
-  right: 4px;
+  top: 32px;
+  right: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: none;
   border-radius: 999px;
@@ -90,8 +90,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 999px;
   border: 2px solid var(--surface);
   background: var(--primary-container);

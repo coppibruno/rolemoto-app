@@ -1,8 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/hooks/useAuth";
-import { AvatarStories } from "@/app/(app)/components/AvatarStories";
 import styles from "./cabecalho-detalhe.module.css";
 
 type Props = {
@@ -17,9 +15,6 @@ export const CabecalhoDetalhe = ({
   feedback,
 }: Props) => {
   const router = useRouter();
-  const { usuario } = useAuth();
-  const nome = usuario?.nome ?? "Perfil";
-  const fotoUrl = usuario?.fotoUrl ?? "";
 
   return (
     <>
@@ -43,14 +38,6 @@ export const CabecalhoDetalhe = ({
             >
               <span className="material-symbols-outlined">share</span>
             </button>
-            {usuario ? (
-              <AvatarStories
-                uid={usuario.uid}
-                fotoUrl={fotoUrl}
-                nome={nome}
-                tamanho="header"
-              />
-            ) : null}
           </div>
         </div>
       </header>

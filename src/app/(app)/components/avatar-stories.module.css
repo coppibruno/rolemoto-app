@@ -27,11 +27,6 @@
   outline-offset: 2px;
 }
 
-.header {
-  width: 32px;
-  height: 32px;
-}
-
 .cartao {
   width: 72px;
   height: 72px;
@@ -87,9 +82,4 @@
   color: var(--error);
   font-size: 13px;
   line-height: 18px;
-}
-
-.ancoraDireita {
-  right: 0;
-  left: auto;
 }

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useAuth } from "@/hooks/useAuth";
-import { AvatarStories } from "@/app/(app)/components/AvatarStories";
 import { LogoRolemoto } from "@/components/marca/LogoRolemoto";
 import { BotaoMensagens } from "./BotaoMensagens";
 import { BotaoNotificacoes } from "./BotaoNotificacoes";
@@ -10,8 +9,6 @@ import styles from "../feed.module.css";
 
 export const CabecalhoFeed = () => {
   const { usuario } = useAuth();
-  const nome = usuario?.nome ?? "Perfil";
-  const fotoUrl = usuario?.fotoUrl ?? "";
 
   return (
     <header className={styles.cabecalho}>
@@ -32,14 +29,6 @@ export const CabecalhoFeed = () => {
           </Link>
           <BotaoNotificacoes habilitado={Boolean(usuario)} />
           <BotaoMensagens habilitado={Boolean(usuario)} />
-          {usuario ? (
-            <AvatarStories
-              uid={usuario.uid}
-              fotoUrl={fotoUrl}
-              nome={nome}
-              tamanho="header"
-            />
-          ) : null}
         </div>
       </div>
     </header>

@@ -11,8 +11,6 @@ import type { ModoCriarRole } from "../types";
 import styles from "../criar-role.module.css";
 
 type Props = {
-  fotoUrl: string;
-  nome: string;
   modo: ModoCriarRole;
 };
 
@@ -34,7 +32,7 @@ const ariaVoltarDe = (modo: ModoCriarRole): string => {
   return "Voltar para os rolês";
 };
 
-export const CabecalhoCriarRole = ({ fotoUrl, nome, modo }: Props) => {
+export const CabecalhoCriarRole = ({ modo }: Props) => {
   const hrefVoltar = hrefVoltarDe(modo);
   const titulo = TITULOS[modo];
   const destaque = modo !== "criar";
@@ -59,21 +57,6 @@ export const CabecalhoCriarRole = ({ fotoUrl, nome, modo }: Props) => {
             {titulo}
           </h1>
         </div>
-
-        <Link href="/perfil" className={styles.avatarHeader} aria-label="Perfil">
-          {fotoUrl ? (
-            <img
-              src={fotoUrl}
-              alt={nome ? `Foto de ${nome}` : "Foto de perfil"}
-              className={styles.avatarImg}
-              referrerPolicy="no-referrer"
-            />
-          ) : (
-            <span className={styles.avatarPlaceholder} aria-hidden>
-              <span className="material-symbols-outlined">account_circle</span>
-            </span>
-          )}
-        </Link>
       </div>
     </header>
   );

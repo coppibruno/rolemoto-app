@@ -43,7 +43,7 @@ export const MenuInferior = () => {
         <BotaoIncluir item={atalhos} destacado={estaAtivo(atalhos.href)} contexto={contexto} />
         <div className={styles.grupo}>
           <ItemMenu item={agenda} ativo={estaAtivo(agenda.href)} />
-          <ItemMenu item={perfil} ativo={estaAtivo(perfil.href)} />
+          <ItemMenu item={perfil} ativo={estaAtivo(perfil.href)} fotoUrl={usuario?.fotoUrl} />
         </div>
       </div>
     </nav>

@@ -25,8 +25,12 @@ export const nomeBolhaStory = (pessoa: Pick<PessoaStory, "propria" | "apelido">)
   pessoa.propria ? "Seu story" : pessoa.apelido;
 
 export const rotuloBolhaStory = (
-  pessoa: Pick<PessoaStory, "propria" | "apelido" | "naoVisto">,
+  pessoa: Pick<PessoaStory, "propria" | "apelido" | "naoVisto" | "contagem">,
 ): string => {
-  if (pessoa.propria) return "Seu story";
+  if (pessoa.propria) return pessoa.contagem > 0 ? "Ver seu story" : "Seu story";
   return pessoa.naoVisto ? `Stories de ${pessoa.apelido}` : `Rever stories de ${pessoa.apelido}`;
 };
+
+/** Anel laranja: story novo de alguém ou, na própria bolha, story no ar. */
+export const temAnelAceso = (pessoa: Pick<PessoaStory, "propria" | "naoVisto" | "contagem">): boolean =>
+  pessoa.propria ? pessoa.contagem > 0 : pessoa.naoVisto;

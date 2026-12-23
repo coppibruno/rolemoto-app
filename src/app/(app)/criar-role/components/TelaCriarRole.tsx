@@ -35,11 +35,7 @@ export const TelaCriarRole = ({ origemId, editarId, destinoInicial }: Props) => 
 
   return (
     <div className={styles.tela}>
-      <CabecalhoCriarRole
-        fotoUrl={usuario.fotoUrl}
-        nome={usuario.nome}
-        modo={modo}
-      />
+      <CabecalhoCriarRole modo={modo} />
       <IntroBriefing modo={modo} />
       <FormularioCriarRole
         key={chaveFormulario(origemId, editarId, destinoInicial)}

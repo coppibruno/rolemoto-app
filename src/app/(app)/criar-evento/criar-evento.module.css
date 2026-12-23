@@ -97,35 +97,6 @@
   white-space: nowrap;
 }
 
-.avatarHeader {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--touch-min);
-  height: var(--touch-min);
-  border-radius: 9999px;
-  flex-shrink: 0;
-}
-
-.avatarImg {
-  width: 32px;
-  height: 32px;
-  border-radius: 9999px;
-  object-fit: cover;
-  outline: 1px solid color-mix(in srgb, var(--primary-container) 40%, transparent);
-}
-
-.avatarPlaceholder {
-  width: 32px;
-  height: 32px;
-  border-radius: 9999px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--surface-container-high);
-  color: var(--on-surface-variant);
-}
-
 .intro {
   position: relative;
   overflow: hidden;

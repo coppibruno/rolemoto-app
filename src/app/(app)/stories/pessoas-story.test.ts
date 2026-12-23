@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PessoaStory } from "@/types/story-local";
-import { filaPessoasStory, nomeBolhaStory, pessoaVizinha, rotuloBolhaStory } from "./pessoas-story";
+import { filaPessoasStory, nomeBolhaStory, pessoaVizinha, rotuloBolhaStory, temAnelAceso } from "./pessoas-story";
 
 const pessoa = (uid: string, contagem: number, propria = false): PessoaStory => ({
   uid,
@@ -13,14 +13,22 @@ const pessoa = (uid: string, contagem: number, propria = false): PessoaStory => 
 
 describe("bolha de story", () => {
   it("chama a própria de Seu story", () => {
-    const pessoa = { propria: true, apelido: "Nega", naoVisto: false };
-    expect(nomeBolhaStory(pessoa)).toBe("Seu story");
-    expect(rotuloBolhaStory(pessoa)).toBe("Seu story");
+    const semStory = { propria: true, apelido: "Nega", naoVisto: false, contagem: 0 };
+    expect(nomeBolhaStory(semStory)).toBe("Seu story");
+    expect(rotuloBolhaStory(semStory)).toBe("Seu story");
+    expect(rotuloBolhaStory({ ...semStory, contagem: 2 })).toBe("Ver seu story");
+  });
+
+  it("acende o anel próprio só com story no ar e o dos outros só com story novo", () => {
+    expect(temAnelAceso({ propria: true, naoVisto: false, contagem: 0 })).toBe(false);
+    expect(temAnelAceso({ propria: true, naoVisto: false, contagem: 1 })).toBe(true);
+    expect(temAnelAceso({ propria: false, naoVisto: true, contagem: 1 })).toBe(true);
+    expect(temAnelAceso({ propria: false, naoVisto: false, contagem: 1 })).toBe(false);
   });
 
   it("diferencia ver e rever pelo anel", () => {
-    const nova = { propria: false, apelido: "Boca", naoVisto: true };
-    const vista = { propria: false, apelido: "Boca", naoVisto: false };
+    const nova = { propria: false, apelido: "Boca", naoVisto: true, contagem: 1 };
+    const vista = { propria: false, apelido: "Boca", naoVisto: false, contagem: 1 };
     expect(nomeBolhaStory(nova)).toBe("Boca");
     expect(rotuloBolhaStory(nova)).toBe("Stories de Boca");
     expect(rotuloBolhaStory(vista)).toBe("Rever stories de Boca");

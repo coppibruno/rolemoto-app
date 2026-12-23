@@ -27,7 +27,7 @@ export const TelaCriarEvento = () => {
 
   return (
     <div className={styles.tela}>
-      <CabecalhoCriarEvento fotoUrl={usuario.fotoUrl} nome={usuario.nome} />
+      <CabecalhoCriarEvento />
       <IntroPainelAdmin
         clube={
           usuario.admin === true ? null : (clubeLideradoDe(usuario)?.sigla ?? null)

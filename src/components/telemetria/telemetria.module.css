@@ -97,28 +97,6 @@
   cursor: default;
 }
 
-.avatarHeader {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 9999px;
-  overflow: hidden;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--outline) 30%, transparent);
-}
-
-.avatarImg {
-  width: 32px;
-  height: 32px;
-  object-fit: cover;
-  border-radius: 9999px;
-}
-
-.avatarPlaceholder {
-  color: var(--on-surface-variant);
-}
-
 .conteudo {
   display: flex;
   flex-direction: column;

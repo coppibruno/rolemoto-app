@@ -5,12 +5,7 @@ import { LogoRolemoto } from "@/components/marca/LogoRolemoto";
 import { TITULO_PAGINA } from "../constants";
 import styles from "../criar-evento.module.css";
 
-type Props = {
-  fotoUrl: string;
-  nome: string;
-};
-
-export const CabecalhoCriarEvento = ({ fotoUrl, nome }: Props) => {
+export const CabecalhoCriarEvento = () => {
   return (
     <header className={styles.cabecalho}>
       <div className={styles.cabecalhoInner}>
@@ -25,21 +20,6 @@ export const CabecalhoCriarEvento = ({ fotoUrl, nome }: Props) => {
           <LogoRolemoto width={84} height={28} className={styles.logo} priority />
           <h1 className={styles.tituloPagina}>{TITULO_PAGINA}</h1>
         </div>
-
-        <Link href="/perfil" className={styles.avatarHeader} aria-label="Perfil">
-          {fotoUrl ? (
-            <img
-              src={fotoUrl}
-              alt={nome ? `Foto de ${nome}` : "Foto de perfil"}
-              className={styles.avatarImg}
-              referrerPolicy="no-referrer"
-            />
-          ) : (
-            <span className={styles.avatarPlaceholder} aria-hidden>
-              <span className="material-symbols-outlined">account_circle</span>
-            </span>
-          )}
-        </Link>
       </div>
     </header>
   );

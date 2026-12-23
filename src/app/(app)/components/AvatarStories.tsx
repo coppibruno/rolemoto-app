@@ -15,37 +15,36 @@ type Props = {
   uid: string;
   fotoUrl: string;
   nome: string;
-  tamanho: "header" | "cartao";
 };
 
-const AvatarFoto = ({ fotoUrl, tamanho }: Pick<Props, "fotoUrl" | "tamanho">) => (
+const AvatarFoto = ({ fotoUrl }: Pick<Props, "fotoUrl">) => (
   <span className={styles.wrap}>
     {fotoUrl ? (
       <img
         src={fotoUrl}
         alt=""
-        className={`${styles.foto} ${styles[tamanho]}`}
+        className={`${styles.foto} ${styles.cartao}`}
         referrerPolicy="no-referrer"
       />
     ) : (
-      <span className={`${styles.vazio} ${styles[tamanho]}`} aria-hidden>
+      <span className={`${styles.vazio} ${styles.cartao}`} aria-hidden>
         <span className="material-symbols-outlined">person</span>
       </span>
     )}
   </span>
 );
 
-/** Só no cartão do perfil e só com foto: a inicial não é clicável (SPEC 092 AM13). */
-const podeAmpliar = ({ fotoUrl, tamanho }: Pick<Props, "fotoUrl" | "tamanho">) =>
-  tamanho === "cartao" && fotoUrl.trim() !== "";
+/** Só com foto: a inicial não é clicável (SPEC 092 AM13). */
+const podeAmpliar = ({ fotoUrl }: Pick<Props, "fotoUrl">) =>
+  fotoUrl.trim() !== "";
 
 const FotoAmpliada = ({ fotoUrl, nome, onFechar }: { fotoUrl: string; nome: string; onFechar: () => void }) => (
   <VisualizadorFotos fotos={[fotoUrl]} indiceInicial={0} rotulo={`Foto de ${nome}`} onFechar={onFechar} />
 );
 
-const AvatarProprio = ({ uid, fotoUrl, nome, tamanho }: Props) => {
+const AvatarProprio = ({ uid, fotoUrl, nome }: Props) => {
   const [ampliada, setAmpliada] = useState(false);
-  const anel = useAnelStories(uid, nome, podeAmpliar({ fotoUrl, tamanho }) ? () => setAmpliada(true) : undefined);
+  const anel = useAnelStories(uid, nome, podeAmpliar({ fotoUrl }) ? () => setAmpliada(true) : undefined);
 
   return (
     <span className={styles.wrap}>
@@ -62,23 +61,23 @@ const AvatarProprio = ({ uid, fotoUrl, nome, tamanho }: Props) => {
           <img
             src={fotoUrl}
             alt=""
-            className={`${styles.foto} ${styles[tamanho]} ${anel.tem ? styles.verde : ""}`}
+            className={`${styles.foto} ${styles.cartao} ${anel.tem ? styles.verde : ""}`}
             referrerPolicy="no-referrer"
           />
         ) : (
-          <span className={`${styles.vazio} ${styles[tamanho]} ${anel.tem ? styles.verde : ""}`} aria-hidden>
+          <span className={`${styles.vazio} ${styles.cartao} ${anel.tem ? styles.verde : ""}`} aria-hidden>
             <span className="material-symbols-outlined">person</span>
           </span>
         )}
       </button>
       {anel.erro ? (
-        <span className={`${styles.erro} ${tamanho === "header" ? styles.ancoraDireita : ""}`} role="alert">
+        <span className={styles.erro} role="alert">
           {anel.erro}
         </span>
       ) : null}
       {anel.menu ? (
         <span
-          className={`${styles.menu} ${tamanho === "header" ? styles.ancoraDireita : ""}`}
+          className={styles.menu}
           onPointerDown={(evento) => evento.stopPropagation()}
         >
           {anel.opcoes.map((opcao) => (
@@ -104,23 +103,23 @@ const AvatarProprio = ({ uid, fotoUrl, nome, tamanho }: Props) => {
 };
 
 /** SPEC 081 — foto simples, mas `?stories=1` (aviso "compartilhou no story") abre o player. */
-const AvatarOutro = ({ uid, fotoUrl, nome, tamanho }: Props) => {
+const AvatarOutro = ({ uid, fotoUrl, nome }: Props) => {
   const tem = useTemStories(uid);
   const player = usePlayerDetalhe(tem);
   const [ampliada, setAmpliada] = useState(false);
   return (
     <>
-      {podeAmpliar({ fotoUrl, tamanho }) ? (
+      {podeAmpliar({ fotoUrl }) ? (
         <button
           type="button"
           className={styles.botao}
           aria-label={`Ver foto de ${nome}`}
           onClick={() => setAmpliada(true)}
         >
-          <AvatarFoto fotoUrl={fotoUrl} tamanho={tamanho} />
+          <AvatarFoto fotoUrl={fotoUrl} />
         </button>
       ) : (
-        <AvatarFoto fotoUrl={fotoUrl} tamanho={tamanho} />
+        <AvatarFoto fotoUrl={fotoUrl} />
       )}
       {ampliada ? <FotoAmpliada fotoUrl={fotoUrl} nome={nome} onFechar={() => setAmpliada(false)} /> : null}
       <PlayerStories

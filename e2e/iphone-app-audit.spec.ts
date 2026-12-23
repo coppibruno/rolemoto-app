@@ -112,7 +112,6 @@ test("bateria iPhone — auditoria do app autenticado", async ({ page, browserNa
       page.getByRole("link", { name: /Encontrar pilotos/i }).first(),
       page.getByRole("link", { name: /Notificações/i }),
       page.getByRole("link", { name: /Mensagens/i }),
-      page.getByRole("button", { name: /Seu perfil/i }),
     ];
 
     let okTema = false;

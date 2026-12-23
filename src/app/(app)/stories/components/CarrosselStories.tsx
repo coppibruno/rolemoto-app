@@ -4,7 +4,7 @@ import { ComposerStory } from "@/app/(app)/stories/components/ComposerStory";
 import { EntradaFotoStory } from "@/app/(app)/stories/components/EntradaFotoStory";
 import { PlayerStories } from "@/app/(app)/components/PlayerStories";
 import { useCarrosselStories } from "@/app/(app)/stories/hooks/useCarrosselStories";
-import { nomeBolhaStory, rotuloBolhaStory } from "@/app/(app)/stories/pessoas-story";
+import { nomeBolhaStory, rotuloBolhaStory, temAnelAceso } from "@/app/(app)/stories/pessoas-story";
 import type { PessoaStory } from "@/types/story-local";
 import styles from "./carrossel-stories.module.css";
 
@@ -21,7 +21,7 @@ const Bolha = ({
     aria-label={rotuloBolhaStory(pessoa)}
     onClick={() => onAbrir(pessoa)}
   >
-    <span className={`${styles.moldura} ${pessoa.naoVisto ? styles.nova : ""}`}>
+    <span className={`${styles.moldura} ${temAnelAceso(pessoa) ? styles.nova : ""}`}>
       {pessoa.fotoUrl ? (
         <img src={pessoa.fotoUrl} alt="" className={styles.foto} referrerPolicy="no-referrer" />
       ) : (
@@ -49,15 +49,19 @@ export const CarrosselStories = ({ geracao = 0 }: Props) => {
         {carrossel.eu ? (
           <li className={styles.item}>
             <Bolha pessoa={carrossel.eu} onAbrir={carrossel.abrir} />
-            {carrossel.eu.contagem === 0 ? (
-              <button type="button" className={styles.adicionar} aria-label="Seu story" onClick={carrossel.novaFoto}>
-                <span className={styles.adicionarIcone}>
-                  <span className="material-symbols-outlined" aria-hidden>
-                    add
-                  </span>
+            {/* Como no Instagram: o "+" sempre cria; a foto abre os stories já postados. */}
+            <button
+              type="button"
+              className={styles.adicionar}
+              aria-label="Adicionar story"
+              onClick={carrossel.novaFoto}
+            >
+              <span className={styles.adicionarIcone}>
+                <span className="material-symbols-outlined" aria-hidden>
+                  add
                 </span>
-              </button>
-            ) : null}
+              </span>
+            </button>
           </li>
         ) : null}
         {carrossel.outras.map((pessoa) => (

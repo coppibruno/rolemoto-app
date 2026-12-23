@@ -46,7 +46,6 @@ export const CartaoPiloto = ({ perfil, proprio = false }: Props) => {
           uid={perfil.uid}
           fotoUrl={perfil.fotoUrl}
           nome={perfil.nome}
-          tamanho="cartao"
         />
         <div className={styles.identidadeTextos}>
           <span className={styles.nome}>{perfil.nome}</span>

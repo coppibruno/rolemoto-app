@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogoRolemoto } from "@/components/marca/LogoRolemoto";
-import { useAuth } from "@/hooks/useAuth";
 import styles from "./telemetria.module.css";
 
 type Props = {
@@ -23,10 +22,6 @@ export const CabecalhoTelemetria = ({
   compartilhando = false,
 }: Props) => {
   const router = useRouter();
-  const { usuario } = useAuth();
-  const fotoUrl = usuario?.fotoUrl ?? "";
-  const nome = usuario?.nome || usuario?.apelido || "";
-
   const voltar = () => {
     if (voltarNoHistorico && window.history.length > 1) {
       router.back();
@@ -72,20 +67,6 @@ export const CabecalhoTelemetria = ({
               <span className="material-symbols-outlined">share</span>
             </button>
           ) : null}
-          <Link href="/perfil" className={styles.avatarHeader} aria-label="Perfil">
-            {fotoUrl ? (
-              <img
-                src={fotoUrl}
-                alt={nome ? `Foto de ${nome}` : "Foto de perfil"}
-                className={styles.avatarImg}
-                referrerPolicy="no-referrer"
-              />
-            ) : (
-              <span className={styles.avatarPlaceholder} aria-hidden>
-                <span className="material-symbols-outlined">account_circle</span>
-              </span>
-            )}
-          </Link>
         </div>
       </div>
     </header>
