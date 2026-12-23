@@ -209,6 +209,8 @@ O push "O rolê começou" vai para os aceitos. O texto muda conforme o consentim
 - **Com consentimento:** "Toque para começar a compartilhar sua localização".
 - **Sem consentimento:** "Acompanhe pelo app".
 
+**Quem confirmou e não apareceu:** 1 min depois do início, o servidor avisa quem confirmou, não silenciou o rolê e ainda não está no mapa: "Você ainda não está no mapa". O push silencioso que liga o GPS com a tela apagada não é garantido no iPhone (pode atrasar, e não chega com o app encerrado à mão).
+
 **Web/PWA:** não há segundo plano. Liga sozinho do mesmo jeito, mas só envia enquanto a página está aberta. O banner avisa "Mantenha o app aberto ou instale o app para compartilhar com a tela apagada".
 
 **Parar:**

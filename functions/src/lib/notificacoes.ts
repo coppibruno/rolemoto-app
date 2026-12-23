@@ -584,6 +584,23 @@ export const notificarRoleAoVivo = async (
   });
 };
 
+/** SPEC 076 CR7 — confirmou o compartilhamento, mas não entrou no mapa. */
+export const notificarLocalizacaoPendente = async (
+  usuarioId: string,
+  roleId: string,
+  titulo: string,
+): Promise<ResultadoPush> => {
+  return enviar(usuarioId, {
+    tipo: "role_ao_vivo",
+    title: "Você ainda não está no mapa",
+    body: `Abra o app para o grupo ver você no rolê ${titulo}`,
+    url: `/roles/${roleId}/ao-vivo`,
+    roleId,
+    localId: "",
+    eventoId: "",
+  });
+};
+
 /** Mesmo valor lido no app (`src/lib/fcm-nativo.ts`). */
 export const TIPO_SINAL_LOCALIZACAO = "role_ao_vivo_localizacao";
 

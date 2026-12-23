@@ -1,3 +1,4 @@
+import {agendarCobrancaLocalizacao} from "./cobranca-localizacao";
 import {carregarConfigRoleAoVivo} from "./config-role-ao-vivo";
 import {aoEncerrarRole} from "./encerrar-role";
 import {erroDe, log} from "./log";
@@ -54,6 +55,10 @@ export const dispararInicioRoleAoVivo = async (
         });
       }
     }));
+  }
+  // O push silencioso pode não acordar o app (iPhone): confere em 1 min.
+  if (destinos.some((d) => d.consentiu && d.uid !== role.criadorId)) {
+    await agendarCobrancaLocalizacao(role.id);
   }
   return destinos.length;
 };

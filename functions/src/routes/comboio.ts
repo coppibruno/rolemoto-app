@@ -4,6 +4,7 @@ import {autenticarCloudTasks} from "../middleware/cloud-tasks-oidc";
 import {responderErro} from "../middleware/errors";
 import {rateLimitAutenticado} from "../middleware/rate-limit";
 import {parsePosicaoComboio} from "../lib/comboio";
+import {cobrarLocalizacaoPendente} from "../lib/cobranca-localizacao";
 import {agendarLimpezaComboio} from "../lib/comboio-limpeza";
 import {
   apagarPresencasDoRole,
@@ -200,6 +201,23 @@ comboioRouter.get(
       res.json(await montarComboio(role, uid, config));
     } catch (error) {
       responderErro(res, error);
+    }
+  },
+);
+
+/** SPEC 076 CR7 — 1 min após o início. Após auth, sempre 2xx. */
+comboioInternoRouter.post(
+  "/:id/cobrar-localizacao",
+  autenticarCloudTasks,
+  async (req: Request, res: Response) => {
+    const roleId = param(req, "id");
+    try {
+      const resultado = await cobrarLocalizacaoPendente(roleId, (req.body ?? {}).instante);
+      log.info("Comboio", "Cobrança de localização concluída", {roleId, ...resultado});
+      res.status(200).json(resultado);
+    } catch (error) {
+      log.error("Comboio", "Erro na cobrança de localização", {roleId, ...erroDe(error)});
+      res.status(200).json({erro: "falha na cobrança, task consumida"});
     }
   },
 );
