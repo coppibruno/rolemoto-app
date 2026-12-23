@@ -9,9 +9,14 @@ type Entrada = {
 
 const memoria = new Map<string, Entrada>();
 
-export const chaveCacheSugestao = (lat: number | null, lng: number | null): string => {
-  if (lat === null || lng === null) return "sem";
-  return `${lat.toFixed(3)},${lng.toFixed(3)}`;
+/** A conta entra na chave: ao trocar de login, a lista da conta anterior não pode aparecer. */
+export const chaveCacheSugestao = (
+  conta: string,
+  lat: number | null,
+  lng: number | null,
+): string => {
+  if (lat === null || lng === null) return `${conta}|sem`;
+  return `${conta}|${lat.toFixed(3)},${lng.toFixed(3)}`;
 };
 
 export const lerCacheSugestao = (chave: string, agora = Date.now()): LinhaSugestao[] | null => {

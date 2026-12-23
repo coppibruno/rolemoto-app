@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
 import { seguirService } from "@/app/(app)/seguir/services/seguir.service";
 import type { LinhaSugestao } from "@/types/seguir";
 import {
@@ -14,6 +15,8 @@ import type { PontoSugestao } from "./usePontoSugestao";
 export type FaseSugestao = "carregando" | "ok" | "vazio" | "erro";
 
 export const useSugestoesPilotos = (ponto: PontoSugestao | null, pronto: boolean) => {
+  const { firebaseUser } = useAuth();
+  const conta = firebaseUser?.uid ?? "";
   const [itens, setItens] = useState<LinhaSugestao[]>([]);
   const [fase, setFase] = useState<FaseSugestao>("carregando");
   const [toast, setToast] = useState<string | null>(null);
@@ -22,20 +25,20 @@ export const useSugestoesPilotos = (ponto: PontoSugestao | null, pronto: boolean
   itensRef.current = itens;
   const lat = ponto?.lat ?? null;
   const lng = ponto?.lng ?? null;
-  const chaveRef = useRef("sem");
-  chaveRef.current = chaveCacheSugestao(lat, lng);
+  const chaveRef = useRef("");
+  chaveRef.current = chaveCacheSugestao(conta, lat, lng);
 
   const carregar = useCallback(async () => {
-    if (!pronto) return;
-    const chave = chaveCacheSugestao(lat, lng);
+    if (!pronto || !conta) return;
+    const id = pedido.current + 1;
+    pedido.current = id;
+    const chave = chaveCacheSugestao(conta, lat, lng);
     const emCache = lerCacheSugestao(chave);
     if (emCache) {
       setItens(emCache);
       setFase(emCache.length === 0 ? "vazio" : "ok");
       return;
     }
-    const id = pedido.current + 1;
-    pedido.current = id;
     setFase("carregando");
     try {
       const resposta = await seguirService.sugestoes(
@@ -51,7 +54,7 @@ export const useSugestoesPilotos = (ponto: PontoSugestao | null, pronto: boolean
       setItens([]);
       setFase("erro");
     }
-  }, [lat, lng, pronto]);
+  }, [conta, lat, lng, pronto]);
 
   useEffect(() => {
     void carregar();
