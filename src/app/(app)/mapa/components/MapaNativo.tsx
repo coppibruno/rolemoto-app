@@ -3,6 +3,7 @@
 import { createElement, useEffect, useRef, useState } from "react";
 import type { GoogleMap } from "@capacitor/google-maps";
 import { ESTILO_MAPA_ESCURO } from "@/lib/google-maps";
+import { manterGestoNoHtml } from "@/lib/mapa/gesto-html";
 import { chaveMapaNativo } from "@/lib/mapa/plataforma";
 import {
   COR_TIPO,
@@ -109,6 +110,9 @@ export const MapaNativo = (props: PropsMapaTela) => {
       });
     };
   }, []);
+
+  // Arrasto que começa nos filtros/cards e passa por cima do mapa não pode trocar de dono no meio.
+  useEffect(() => (elRef.current ? manterGestoNoHtml(elRef.current) : undefined), []);
 
   // Voltar do segundo plano/tela apagada reencaixa o mapa: não é gesto do usuário.
   useEffect(() => {
