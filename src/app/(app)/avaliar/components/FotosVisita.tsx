@@ -1,5 +1,6 @@
 "use client";
 
+import { Foto } from "@/components/fotos/Foto";
 import { EscolhaCameraGaleria } from "@/components/fotos/EscolhaCameraGaleria";
 import type { FotoPendente } from "../hooks/useFotosVisita";
 import {
@@ -47,7 +48,7 @@ export const FotosVisita = ({
       <div className={styles.gridFotos}>
         {urlsRemotas.map((url, indice) => (
           <div key={url} className={styles.slotFoto}>
-            <img src={url} alt="" className={styles.slotFotoImg} />
+            <Foto src={url} tamanho="media" alt="" className={styles.slotFotoImg} />
             {onRemoverRemota ? (
               <button
                 type="button"

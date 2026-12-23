@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import { MenuModeracao } from "@/app/(app)/moderacao/components/MenuModeracao";
 import { useAuth } from "@/hooks/useAuth";
 import type { ComentarioPost } from "@/types/post-foto";
@@ -45,8 +46,9 @@ export const ItemComentario = ({
         aria-label={comentario.autor.apelido}
       >
         {comentario.autor.fotoUrl ? (
-          <img
+          <Foto
             src={comentario.autor.fotoUrl}
+            tamanho="mini"
             alt=""
             className={`${styles.avatarPequeno} ${aninhado ? styles.avatarMini : ""}`}
             referrerPolicy="no-referrer"

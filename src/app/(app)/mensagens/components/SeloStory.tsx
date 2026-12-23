@@ -1,3 +1,4 @@
+import { Foto } from "@/components/fotos/Foto";
 import type { StoryDaMensagem } from "@/types/conversa";
 import { COPY_SELO_STORY, COPY_SELO_STORY_EXPIRADA } from "../constants";
 import styles from "../mensagens.module.css";
@@ -10,7 +11,7 @@ export const SeloStory = ({ story }: Props) => {
   if (story.ativa && story.fotoUrl) {
     return (
       <span className={styles.seloStory}>
-        <img src={story.fotoUrl} alt="" className={styles.seloStoryFoto} />
+        <Foto src={story.fotoUrl} tamanho="mini" alt="" className={styles.seloStoryFoto} />
         {COPY_SELO_STORY}
       </span>
     );

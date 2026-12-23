@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { motoclubeService } from "@/app/(app)/motoclubes/services/motoclube.service";
 import type { MotoclubeUsuario } from "@/types/motoclube";
 import styles from "../criar-evento.module.css";
@@ -74,7 +75,7 @@ export const CampoMotoclubeEvento = ({
         <span className={styles.label}>Motoclube organizador</span>
         <div className={styles.clubeTravado}>
           {clubeDoLider.brasaoUrl ? (
-            <img src={clubeDoLider.brasaoUrl} alt="" className={styles.clubeBrasao} />
+            <Foto src={clubeDoLider.brasaoUrl} tamanho="mini" alt="" className={styles.clubeBrasao} />
           ) : null}
           <span>
             <strong>{clubeDoLider.nome}</strong>

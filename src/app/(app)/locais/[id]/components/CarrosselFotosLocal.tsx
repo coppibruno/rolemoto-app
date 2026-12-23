@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type MouseEvent } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { VisualizadorFotos } from "@/components/fotos/VisualizadorFotos";
 import { useCarrosselFotos } from "../hooks/useCarrosselFotos";
 import styles from "../local-detalhe.module.css";
@@ -62,8 +63,10 @@ export const CarrosselFotosLocal = ({ fotos, nome, elevarBolinhas }: Props) => {
               }}
               onClick={(evento) => abrirSeToque(evento, i)}
             >
-              <img
+              <Foto
                 src={url}
+                tamanho="media"
+                prioridade={i === 0}
                 alt=""
                 className={styles.heroCapaImg}
                 draggable={false}

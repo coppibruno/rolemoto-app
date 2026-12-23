@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import { Foto } from "@/components/fotos/Foto";
 import { ApiError } from "@/lib/api";
 import type { ItemAtividade } from "@/types/atividade";
 import type { StoryPublica } from "@/types/story-local";
@@ -141,8 +142,7 @@ export const FolhaCompartilharAtividade = ({ item, tokenUid, indiceFoto, control
                   {conteudo ? (
                     <CardConteudoStory conteudo={conteudo} />
                   ) : fotoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={fotoUrl} alt="" className={styles.previaFoto} />
+                    <Foto src={fotoUrl} tamanho="media" alt="" className={styles.previaFoto} />
                   ) : null}
                 </div>
                 {erro ? (

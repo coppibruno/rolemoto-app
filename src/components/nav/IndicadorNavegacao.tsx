@@ -1,8 +1,9 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useParams, usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { cliqueNavegaParaOutraTela } from "@/lib/navegacao/clique-navegacao";
+import { medir, telaSemIds } from "@/lib/medir";
 import styles from "./indicador-navegacao.module.css";
 
 /** Depois disso o toque ganha o aviso de conexão lenta. */
@@ -22,8 +23,19 @@ export const IndicadorNavegacao = () => {
   const pathname = usePathname();
   const [estado, setEstado] = useState<Estado>("parado");
 
+  const params = useParams();
+  const paramsRef = useRef(params);
+  paramsRef.current = params;
+  /** PF10: instante do toque no link, até a tela nova aparecer. */
+  const tocouEm = useRef<number | null>(null);
+
   useEffect(() => {
     setEstado("parado");
+    const inicio = tocouEm.current;
+    tocouEm.current = null;
+    if (inicio !== null) {
+      medir("troca_tela", performance.now() - inicio, telaSemIds(pathname, paramsRef.current));
+    }
   }, [pathname]);
 
   useEffect(() => {
@@ -48,9 +60,13 @@ export const IndicadorNavegacao = () => {
         setEstado("offline");
         return;
       }
+      tocouEm.current = performance.now();
       setEstado("navegando");
     };
-    const aoVoltar = () => setEstado("parado");
+    const aoVoltar = () => {
+      tocouEm.current = null;
+      setEstado("parado");
+    };
     document.addEventListener("click", aoClicar, true);
     window.addEventListener("popstate", aoVoltar);
     return () => {

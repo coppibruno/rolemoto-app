@@ -15,6 +15,10 @@ export class TelemetriaBufferWeb
   garantir = async (): Promise<void> => undefined;
   parar = async (): Promise<void> => undefined;
   listar = async (): Promise<{ pontos: PontoGps[] }> => ({ pontos: [] });
+  listarParte = async (): Promise<{ pontos: PontoGps[]; temMais: boolean }> => ({
+    pontos: [],
+    temMais: false,
+  });
   limpar = async (): Promise<void> => undefined;
   statusEnergia = async (): Promise<{
     economiaAtiva: boolean;

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import { CapaCard, BadgeKmCapa } from "@/components/card/CapaCard";
 import { formatarPeriodoEvento } from "../formatar-horario";
 import type { ItemFoto } from "../services/fotos.service";
@@ -47,8 +48,7 @@ export const AlbumCard = ({ item }: { item: ItemFoto }) => {
           {fotografo ? (
             <Link href={`/perfil/${fotografo.uid}`} className={styles.albumFotografo}>
               {fotografo.fotoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={fotografo.fotoUrl} alt="" className={styles.albumAvatar} />
+                <Foto src={fotografo.fotoUrl} tamanho="mini" alt="" className={styles.albumAvatar} />
               ) : (
                 <span className={styles.albumAvatar} aria-hidden />
               )}

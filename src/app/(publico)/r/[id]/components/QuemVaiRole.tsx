@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { ModalParticipantes } from "@/components/participantes/ModalParticipantes";
 import { useAuth } from "@/hooks/useAuth";
 import type { TipoAlvoParticipantes } from "@/types/participante";
@@ -23,8 +24,9 @@ type Props = {
 
 const Avatar = ({ fotoUrl, iniciais, grande }: { fotoUrl: string; iniciais: string; grande?: boolean }) =>
   fotoUrl ? (
-    <img
+    <Foto
       src={fotoUrl}
+      tamanho="mini"
       alt=""
       className={grande ? styles.avatarGrande : styles.avatar}
       referrerPolicy="no-referrer"

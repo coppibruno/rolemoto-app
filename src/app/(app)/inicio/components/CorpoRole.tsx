@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import type { AlvoRole } from "@/types/atividade";
 import { BrasaoMotoclube } from "@/components/motoclube/BrasaoMotoclube";
 import { dataHoraCurta } from "../atividade-texto";
@@ -51,9 +52,10 @@ export const CorpoRole = ({ alvo, href, realizado = false }: Props) => (
         <div className={styles.pilhaAvatares} aria-hidden>
           {alvo.participantes.slice(0, 5).map((p) =>
             p.fotoUrl ? (
-              <img
+              <Foto
                 key={p.uid}
                 src={p.fotoUrl}
+                tamanho="mini"
                 alt=""
                 className={styles.avatar32}
                 referrerPolicy="no-referrer"

@@ -1,3 +1,4 @@
+import { Foto } from "@/components/fotos/Foto";
 import styles from "../mensagens.module.css";
 
 type Props = {
@@ -14,5 +15,5 @@ export const FotoPessoa = ({ fotoUrl, pequena }: Props) => {
       </span>
     );
   }
-  return <img src={fotoUrl} alt="" className={classe} referrerPolicy="no-referrer" />;
+  return <Foto src={fotoUrl} tamanho="mini" alt="" className={classe} referrerPolicy="no-referrer" />;
 };

@@ -1,3 +1,6 @@
+import { canvasParaBlob } from "@/lib/canvas-para-blob";
+import { versaoFoto } from "@/lib/versao-foto";
+
 /** Peças de desenho em canvas para as imagens de compartilhar (story 1080×1920). */
 
 export const fonte = (peso: number, tamanho: number, familia: "barlow" | "jakarta") => {
@@ -86,9 +89,22 @@ export const carregarLogo = (): Promise<HTMLCanvasElement | null> =>
 const TIMEOUT_IMAGEM_MS = 8000;
 
 /**
+ * SPEC 095 PF8: usa a cópia do celular quando ela serve. A resposta guardada pela tag
+ * <img> pode ter vindo sem cabeçalho CORS; aí o fetch falha na hora e baixamos de novo.
+ */
+const baixarEmCors = async (url: string, signal: AbortSignal): Promise<Response> => {
+  try {
+    return await fetch(url, { mode: "cors", signal });
+  } catch (erro) {
+    if (signal.aborted) throw erro;
+    return fetch(url, { mode: "cors", cache: "reload", signal });
+  }
+};
+
+/**
  * Baixa uma imagem de outra origem sem "sujar" o canvas: fetch em CORS e desenho a partir
- * do blob (mesma origem). Sem cache para não reaproveitar a resposta da tag <img>, que veio
- * sem cabeçalho CORS. Falhou ou demorou → null (a arte segue sem a foto).
+ * do blob (mesma origem). Tenta a versão média e cai para a original.
+ * Falhou ou demorou → null (a arte segue sem a foto).
  */
 export const carregarImagemRemota = async (
   url: string,
@@ -97,11 +113,9 @@ export const carregarImagemRemota = async (
   const controle = new AbortController();
   const timer = window.setTimeout(() => controle.abort(), TIMEOUT_IMAGEM_MS);
   try {
-    const resposta = await fetch(url, {
-      mode: "cors",
-      cache: "no-store",
-      signal: controle.signal,
-    });
+    const media = versaoFoto(url, "media");
+    let resposta = media ? await baixarEmCors(media, controle.signal).catch(() => null) : null;
+    if (!resposta?.ok) resposta = await baixarEmCors(url, controle.signal);
     if (!resposta.ok) return null;
     const blob = await resposta.blob();
     const objeto = URL.createObjectURL(blob);
@@ -140,9 +154,7 @@ export const desenharCobrindo = (
 };
 
 export const canvasParaPng = async (canvas: HTMLCanvasElement): Promise<Blob> => {
-  const blob = await new Promise<Blob | null>((resolve) => {
-    canvas.toBlob((resultado) => resolve(resultado), "image/png");
-  });
+  const blob = await canvasParaBlob(canvas, "image/png");
   if (!blob) throw new Error("Não foi possível gerar a imagem");
   return blob;
 };

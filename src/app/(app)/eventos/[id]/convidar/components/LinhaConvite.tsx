@@ -1,5 +1,6 @@
 "use client";
 
+import { Foto } from "@/components/fotos/Foto";
 import type { LinhaPiloto } from "@/types/seguir";
 import styles from "../convidar.module.css";
 
@@ -36,7 +37,7 @@ export const LinhaConvite = ({ pessoa, estado, onAlternar }: Props) => {
       }}
     >
       {pessoa.fotoUrl ? (
-        <img src={pessoa.fotoUrl} alt="" className={styles.foto} referrerPolicy="no-referrer" />
+        <Foto src={pessoa.fotoUrl} tamanho="mini" alt="" className={styles.foto} referrerPolicy="no-referrer" />
       ) : (
         <span className={styles.fotoVazia} aria-hidden>
           <span className="material-symbols-outlined">person</span>

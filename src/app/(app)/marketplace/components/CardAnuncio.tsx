@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import { formatarDistancia, formatarPreco } from "@/lib/marketplace/formato";
 import type { Anuncio } from "@/types/marketplace";
 import { TarjaEstado } from "./TarjaEstado";
@@ -13,8 +14,7 @@ export const CardAnuncio = ({ anuncio }: { anuncio: Anuncio }) => {
     <Link href={`/marketplace/${anuncio.id}`} className={styles.card}>
       <div className={styles.capa}>
         {anuncio.fotos[0] ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={anuncio.fotos[0].url} alt="" loading="lazy" />
+          <Foto src={anuncio.fotos[0].url} tamanho="media" alt="" loading="lazy" />
         ) : null}
         <TarjaEstado estado={anuncio.estado} />
       </div>

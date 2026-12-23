@@ -84,8 +84,8 @@ export const TelaGravarRole = () => {
   };
 
   const finalizar = async () => {
-    await v.aoEncerrar();
-    await g.finalizar();
+    // A tela já mostra "Encerrando" enquanto avisa o comboio.
+    await g.finalizar(v.aoEncerrar);
   };
 
   const painelVinculo = (gravando: boolean) =>

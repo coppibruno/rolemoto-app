@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { Foto } from "@/components/fotos/Foto";
 import { ApiError } from "@/lib/api";
 import { distanciaKm, type Coord, type RelampagoMapa } from "@/lib/mapa/tipos";
 import { relampagoService } from "@/lib/mapa/relampago.service";
@@ -85,8 +86,7 @@ export const CardRelampago = ({ relampago: r, origem, onFechar, onMudou }: Props
       </span>
       <h2 className={styles.cardTitulo}>{r.frase || `${r.criador.nome} está aqui`}</h2>
       {r.fotoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img className={styles.cardFoto} src={r.fotoUrl} alt="Foto do rolê relâmpago" />
+        <Foto className={styles.cardFoto} src={r.fotoUrl} tamanho="media" alt="Foto do rolê relâmpago" />
       ) : null}
       {r.descricao ? <p className={styles.desc}>{r.descricao}</p> : null}
       <p className={styles.meta}>
@@ -107,8 +107,7 @@ export const CardRelampago = ({ relampago: r, origem, onFechar, onMudou }: Props
         <div className={styles.pessoas}>
           {pessoas.map((p) => (
             <span key={`${p.uid}-${p.tipo}`} className={styles.pessoa}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className={styles.avatar} src={p.fotoUrl || "/icons/icon-192.png"} alt="" />
+              <Foto className={styles.avatar} src={p.fotoUrl || "/icons/icon-192.png"} tamanho="mini" alt="" />
               {p.nome} · {p.tipo === "cheguei" ? "chegou" : "indo"}
             </span>
           ))}

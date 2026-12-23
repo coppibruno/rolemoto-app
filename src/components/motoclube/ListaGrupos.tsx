@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import type { MotoclubeUsuario } from "@/types/motoclube";
 import { urlClube } from "@/lib/motoclube";
 import styles from "./motoclube.module.css";
@@ -14,7 +15,7 @@ export const ListaGrupos = ({ grupos }: { grupos: MotoclubeUsuario[] }) => {
           <li key={g.id}>
             <Link href={urlClube(g.slug)} className={styles.grupoItem}>
               {g.brasaoUrl ? (
-                <img src={g.brasaoUrl} alt="" className={styles.grupoBrasao} referrerPolicy="no-referrer" />
+                <Foto src={g.brasaoUrl} tamanho="mini" alt="" className={styles.grupoBrasao} referrerPolicy="no-referrer" />
               ) : (
                 <span className="material-symbols-outlined" aria-hidden>
                   groups

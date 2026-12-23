@@ -4,7 +4,7 @@ import {
   getDownloadURL,
 } from "firebase/storage";
 import { storage } from "./firebase";
-import { prepararFotoPerfil } from "./preparar-foto-perfil";
+import { prepararFotoEnvio, prepararFotoPerfil } from "./preparar-foto-perfil";
 
 export {
   ERRO_FOTO_GRANDE,
@@ -13,99 +13,70 @@ export {
   TIPOS_FOTO_ACEITOS,
 } from "./foto-limites";
 
-export const uploadFotoPerfil = async (
-  uid: string,
-  file: File
-): Promise<string> => {
-  const storageRef = ref(storage, `avatars/${uid}.jpg`);
-  const jpeg = await prepararFotoPerfil(file);
-  await uploadBytes(storageRef, jpeg, { contentType: "image/jpeg" });
+/**
+ * SPEC 095 PF4: nome que nunca se repete, então o celular guarda por 1 ano.
+ * `private`: nenhum cache compartilhado segura a foto depois de excluída.
+ */
+export const CACHE_FOTO = "private, max-age=31536000, immutable";
+
+const novoArquivo = () => `${crypto.randomUUID()}.jpg`;
+
+const subir = async (caminho: string, arquivo: File, tipoReserva = "image/jpeg"): Promise<string> => {
+  const storageRef = ref(storage, caminho);
+  await uploadBytes(storageRef, arquivo, {
+    contentType: arquivo.type || tipoReserva,
+    cacheControl: CACHE_FOTO,
+  });
   return getDownloadURL(storageRef);
 };
 
-export const uploadFotoCapaRole = async (
-  uid: string,
-  file: File
-): Promise<string> => {
-  const id = crypto.randomUUID();
-  const storageRef = ref(storage, `roles/capas/${uid}/${id}.jpg`);
-  await uploadBytes(storageRef, file);
-  return getDownloadURL(storageRef);
-};
+/** Reduz para no máximo 1.600 px e envia. */
+const reduzirESubir = async (caminho: string, file: File, tipo?: string): Promise<string> =>
+  subir(caminho, await prepararFotoEnvio(file), tipo);
 
-export const uploadFotoFachadaLocal = async (
-  uid: string,
-  file: File
-): Promise<string> => {
-  const id = crypto.randomUUID();
-  const storageRef = ref(storage, `locais/fachadas/${uid}/${id}.jpg`);
-  await uploadBytes(storageRef, file);
-  return getDownloadURL(storageRef);
-};
+export const uploadFotoPerfil = async (uid: string, file: File): Promise<string> =>
+  subir(`avatars/${uid}/${novoArquivo()}`, await prepararFotoPerfil(file));
 
-export const uploadFotoCapaEvento = async (
-  uid: string,
-  file: File
-): Promise<string> => {
-  const id = crypto.randomUUID();
-  const storageRef = ref(storage, `eventos/capas/${uid}/${id}.jpg`);
-  await uploadBytes(storageRef, file);
-  return getDownloadURL(storageRef);
-};
+export const uploadFotoCapaRole = (uid: string, file: File): Promise<string> =>
+  reduzirESubir(`roles/capas/${uid}/${novoArquivo()}`, file);
 
-export const uploadFotoAvaliacao = async (
+export const uploadFotoFachadaLocal = (uid: string, file: File): Promise<string> =>
+  reduzirESubir(`locais/fachadas/${uid}/${novoArquivo()}`, file);
+
+export const uploadFotoCapaEvento = (uid: string, file: File): Promise<string> =>
+  reduzirESubir(`eventos/capas/${uid}/${novoArquivo()}`, file);
+
+export const uploadFotoAvaliacao = (
   uid: string,
   alvoTipo: "local" | "evento",
   alvoId: string,
   file: File,
-  contentType = file.type || "image/jpeg",
-): Promise<string> => {
-  const id = crypto.randomUUID();
-  const storageRef = ref(
-    storage,
-    `avaliacoes/${alvoTipo}/${alvoId}/${uid}/${id}.jpg`,
-  );
-  await uploadBytes(storageRef, file, { contentType });
-  return getDownloadURL(storageRef);
-};
+  contentType?: string,
+): Promise<string> =>
+  reduzirESubir(`avaliacoes/${alvoTipo}/${alvoId}/${uid}/${novoArquivo()}`, file, contentType);
 
-export const uploadFotoTelemetria = async (
+export const uploadFotoTelemetria = (
   uid: string,
   file: File,
-  contentType = file.type || "image/jpeg",
-): Promise<string> => {
-  const id = crypto.randomUUID();
-  const storageRef = ref(storage, `telemetria/${uid}/${id}.jpg`);
-  await uploadBytes(storageRef, file, { contentType });
-  return getDownloadURL(storageRef);
-};
+  contentType?: string,
+): Promise<string> => reduzirESubir(`telemetria/${uid}/${novoArquivo()}`, file, contentType);
 
-export const uploadFotoPost = async (uid: string, file: File): Promise<string> => {
-  const id = crypto.randomUUID();
-  const storageRef = ref(storage, `posts/${uid}/${id}.jpg`);
-  await uploadBytes(storageRef, file, { contentType: file.type || "image/jpeg" });
-  return getDownloadURL(storageRef);
-};
+export const uploadFotoPost = (uid: string, file: File): Promise<string> =>
+  reduzirESubir(`posts/${uid}/${novoArquivo()}`, file);
 
-export const uploadFotoStory = async (
+export const uploadFotoStory = (
   album: "local" | "evento" | "perfil",
   alvoId: string,
   uid: string,
   file: File,
 ): Promise<string> => {
-  const id = crypto.randomUUID();
-  const pasta = album === "local" ? "stories/locais" : album === "evento" ? "stories/eventos" : "stories/perfil";
-  const caminho = album === "perfil" ? `${pasta}/${uid}/${id}.jpg` : `${pasta}/${alvoId}/${uid}/${id}.jpg`;
-  const storageRef = ref(storage, caminho);
-  await uploadBytes(storageRef, file);
-  return getDownloadURL(storageRef);
+  const caminho =
+    album === "perfil"
+      ? `stories/perfil/${uid}`
+      : `stories/${album === "local" ? "locais" : "eventos"}/${alvoId}/${uid}`;
+  return reduzirESubir(`${caminho}/${novoArquivo()}`, file);
 };
 
 /** SPEC 078 — brasão e capa do motoclube (redimensionados como o avatar). */
-export const uploadImagemMotoclube = async (uid: string, file: File): Promise<string> => {
-  const id = crypto.randomUUID();
-  const storageRef = ref(storage, `motoclubes/${uid}/${id}.jpg`);
-  const jpeg = await prepararFotoPerfil(file);
-  await uploadBytes(storageRef, jpeg, { contentType: "image/jpeg" });
-  return getDownloadURL(storageRef);
-};
+export const uploadImagemMotoclube = async (uid: string, file: File): Promise<string> =>
+  subir(`motoclubes/${uid}/${novoArquivo()}`, await prepararFotoPerfil(file));

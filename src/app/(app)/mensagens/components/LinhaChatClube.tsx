@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import type { ChatClubeResumo } from "@/types/motoclube";
 import { quandoMensagem } from "../conversa";
 import styles from "../mensagens.module.css";
@@ -14,7 +15,7 @@ export const LinhaChatClube = ({ clube }: { clube: ChatClubeResumo }) => {
       }`}
     >
       {clube.brasaoUrl ? (
-        <img src={clube.brasaoUrl} alt="" className={styles.foto} referrerPolicy="no-referrer" />
+        <Foto src={clube.brasaoUrl} tamanho="mini" alt="" className={styles.foto} referrerPolicy="no-referrer" />
       ) : (
         <span className={`${styles.foto} ${styles.fotoVazia}`} aria-hidden>
           <span className="material-symbols-outlined">groups</span>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import type { ItemHistoricoEvento, ItemHistoricoRole } from "@/types/historico-pistas";
 import type { ItemHistoricoTelemetria } from "@/types/role-telemetria";
 import { ThumbMapaArquivo } from "@/components/maps/ThumbMapaArquivo";
@@ -41,7 +42,7 @@ export const CardHistoricoPublicoRole = ({ item }: PropsRole) => {
         <div className={styles.cardHistoricoArquivo}>
           <span className={styles.cardHistoricoThumb}>
             {foto ? (
-              <img src={foto} alt="" />
+              <Foto src={foto} tamanho="media" alt="" />
             ) : (
               <span className="material-symbols-outlined" aria-hidden>
                 two_wheeler

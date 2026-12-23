@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { incorporarBuffer, mesclarComRemoto } from "./aplicar-buffer";
-import { estadoCalculoInicial, type PontoGps } from "./calcular-metricas";
+import { estadoCalculoInicial, processarPontos, type PontoGps } from "./calcular-metricas";
 
 const t0 = Date.parse("2026-09-28T12:00:00.000Z");
 
@@ -76,5 +76,33 @@ describe("mesclarComRemoto", () => {
     expect(mesclado.velocidadeMaxKmh).toBe(30);
     expect(mesclado.somaVelocidadesKmh).toBe(100);
     expect(mesclado.quantidadeVelocidades).toBe(4);
+  });
+});
+
+describe("SPEC 095 PF3 — envio a cada 12 s, arquivo a cada 2 s", () => {
+  /** Serra: curvas e velocidade variando, um ponto a cada 2 s. */
+  const serra: PontoGps[] = [];
+  let lat = -26.9;
+  let lng = -49.0;
+  for (let i = 0; i < 1800; i += 1) {
+    const kmh = 70 + 35 * Math.sin(i / 25);
+    const passoKm = (kmh / 3600) * 2;
+    const rumo = Math.sin(i / 9) * 1.4;
+    lat += (passoKm / 111.2) * Math.cos(rumo);
+    lng += ((passoKm / 111.2) * Math.sin(rumo)) / Math.cos((lat * Math.PI) / 180);
+    serra.push(ponto({ t: t0 + i * 2000, lat, lng, speed: kmh / 3.6 }));
+  }
+  const fechar = (intervaloEnvio: number) => {
+    const enviados = serra.filter((_, i) => i % (intervaloEnvio / 2) === 0);
+    const local = incorporarBuffer(processarPontos(enviados), serra);
+    return mesclarComRemoto(local, processarPontos(enviados));
+  };
+
+  it("distância, máxima e tempo não mudam com 6x menos envios", () => {
+    const antes = fechar(2);
+    const depois = fechar(12);
+    expect(Math.abs(depois.distanciaKm - antes.distanciaKm) / antes.distanciaKm).toBeLessThan(0.01);
+    expect(depois.velocidadeMaxKmh).toBeCloseTo(antes.velocidadeMaxKmh, 1);
+    expect(depois.tempoMovimentoSegundos).toBe(antes.tempoMovimentoSegundos);
   });
 });

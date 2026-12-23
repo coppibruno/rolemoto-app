@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import type { ItemMenuConfig } from "./itens-menu";
 import styles from "./menu-inferior.module.css";
 
@@ -14,7 +15,7 @@ type Props = {
 
 export const ItemMenu = ({ item, ativo, fotoUrl }: Props) => {
   const [fotoComErro, setFotoComErro] = useState<string | null>(null);
-  const mostrarFoto = Boolean(fotoUrl) && fotoComErro !== fotoUrl;
+  const foto = fotoUrl && fotoComErro !== fotoUrl ? fotoUrl : null;
 
   return (
     <Link
@@ -23,13 +24,15 @@ export const ItemMenu = ({ item, ativo, fotoUrl }: Props) => {
       aria-label={item.ariaLabel}
       aria-current={ativo ? "page" : undefined}
     >
-      {mostrarFoto ? (
-        <img
-          src={fotoUrl}
+      {foto ? (
+        <Foto
+          src={foto}
+          tamanho="mini"
           alt=""
           className={styles.fotoPerfil}
+          loading="eager"
           referrerPolicy="no-referrer"
-          onError={() => setFotoComErro(fotoUrl ?? null)}
+          onError={() => setFotoComErro(foto)}
         />
       ) : (
         <span className={`material-symbols-outlined ${styles.icone}`}>

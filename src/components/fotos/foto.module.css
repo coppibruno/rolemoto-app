@@ -1,0 +1,24 @@
+/*
+ * SPEC 095 PF5: enquanto a foto baixa, o desenho dela fica fora da caixa. O
+ * espaço continua reservado e só aparece o fundo neutro, nunca meia foto.
+ */
+.carregando {
+  object-position: -9999px 0 !important;
+  background-color: rgba(128, 128, 128, 0.16);
+}
+
+.surgir {
+  animation: surgir 180ms ease-out;
+}
+
+@keyframes surgir {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surgir {
+    animation: none;
+  }
+}

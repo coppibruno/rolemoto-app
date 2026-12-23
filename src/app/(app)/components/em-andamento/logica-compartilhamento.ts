@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { LIMITE_AVISO_COMBOIO_MS, comLimite } from "@/lib/com-limite";
 import { comboioService } from "@/lib/comboio/comboio.service";
 import { roleAoVivoService } from "@/lib/role-ao-vivo/role-ao-vivo.service";
 import { obterAdapterGps, TelemetriaGpsErro } from "@/lib/telemetria/telemetria-gps.adapter";
@@ -43,20 +44,17 @@ export type ErroLocalizacao = { codigo: string | null; mensagem: string; dica?: 
 const LIMITE_INICIO_MS = 25_000;
 export const MENSAGEM_FALHA_INICIO = "Não foi possível iniciar a localização. Tente de novo.";
 
-const comLimite = <T,>(promessa: Promise<T>, ms: number): Promise<T> =>
-  new Promise((resolve, reject) => {
-    const id = window.setTimeout(() => reject(new Error("timeout")), ms);
-    promessa.then(
-      (valor) => {
-        window.clearTimeout(id);
-        resolve(valor);
-      },
-      (erro) => {
-        window.clearTimeout(id);
-        reject(erro);
-      },
-    );
-  });
+/**
+ * Sai do mapa do comboio e retira o consentimento (piloto). Os dois avisos vão
+ * juntos e com limite: sem resposta, a gravação fecha do mesmo jeito.
+ */
+const sairDoComboio = async (roleId: string, souLider: boolean): Promise<void> => {
+  const avisos: Promise<unknown>[] = [comboioService.compartilhar(roleId, false)];
+  if (!souLider) avisos.push(roleAoVivoService.consentirLocalizacao(roleId, false));
+  await Promise.all(
+    avisos.map((aviso) => comLimite(aviso, LIMITE_AVISO_COMBOIO_MS).catch(() => undefined)),
+  );
+};
 
 /** Onde o início parou: vai no aviso de erro para o diagnóstico (ex.: "inicio-gravacao-tempo"). */
 type Progresso = { etapa: string };
@@ -283,10 +281,7 @@ export const useLogicaCompartilhamento = () => {
     setParando(true);
     gravarFlag(chaveParou(role.id), true);
     try {
-      await comboioService.compartilhar(role.id, false).catch(() => undefined);
-      if (!role.souLider) {
-        await roleAoVivoService.consentirLocalizacao(role.id, false).catch(() => undefined);
-      }
+      await sairDoComboio(role.id, role.souLider);
       const adapter = await obterAdapterGps();
       if (adapter.isNative()) {
         const sessao = await adapter.getSession();
@@ -317,10 +312,7 @@ export const useLogicaCompartilhamento = () => {
     gravarFlag(chaveFinalizou(id), true);
     setFinalizadoId(id);
     try {
-      await comboioService.compartilhar(id, false).catch(() => undefined);
-      if (!role.souLider) {
-        await roleAoVivoService.consentirLocalizacao(id, false).catch(() => undefined);
-      }
+      await sairDoComboio(id, role.souLider);
       const adapter = await obterAdapterGps();
       if (adapter.isNative()) {
         const resultado = await finalizarGravacaoDoRole(adapter, id, "finalizou");

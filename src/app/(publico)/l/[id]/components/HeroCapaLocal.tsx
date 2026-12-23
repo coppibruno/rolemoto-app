@@ -1,3 +1,4 @@
+import { Foto } from "@/components/fotos/Foto";
 import {
   ICONES_CATEGORIA_LOCAL,
   LABELS_CATEGORIA_LOCAL,
@@ -25,8 +26,10 @@ export const HeroCapaLocal = ({ local }: Props) => {
   return (
     <section className={styles.hero}>
       {local.fotoFachadaUrl ? (
-        <img
+        <Foto
           src={local.fotoFachadaUrl}
+          tamanho="media"
+          prioridade
           alt={`Fachada de ${local.nome}`}
           className={styles.heroImg}
         />

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Foto } from "@/components/fotos/Foto";
 import { useAuth } from "@/hooks/useAuth";
 import { ehFotografo } from "@/lib/organizador";
 import { formatarPeriodoEvento } from "@/app/(app)/feed/formatar-horario";
@@ -102,8 +103,7 @@ export const TelaPublicarAlbum = () => {
                 }}
               >
                 {item.capaUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={item.capaUrl} alt="" className={styles.capa} />
+                  <Foto src={item.capaUrl} tamanho="media" alt="" className={styles.capa} />
                 ) : (
                   <span className={styles.capaVazia} aria-hidden>
                     <span className="material-symbols-outlined">local_activity</span>

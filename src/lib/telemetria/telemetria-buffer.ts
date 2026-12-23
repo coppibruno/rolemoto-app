@@ -32,6 +32,8 @@ export type TelemetriaBufferPlugin = {
   garantir: () => Promise<void>;
   parar: () => Promise<void>;
   listar: () => Promise<{ pontos: PontoGps[] }>;
+  /** SPEC 095 PF1: até 2.000 pontos por chamada. App antigo não tem. */
+  listarParte: (opcoes: { parte: number }) => Promise<{ pontos: PontoGps[]; temMais: boolean }>;
   limpar: () => Promise<void>;
   statusEnergia: () => Promise<{ economiaAtiva: boolean; afetaGps: boolean }>;
   abrirAjustesEconomia: () => Promise<void>;
@@ -68,12 +70,43 @@ const silenciar = async (acao: () => Promise<void>): Promise<void> => {
   }
 };
 
+const converter = (pontos: PontoGps[]): PontoGps[] =>
+  pontos.map((ponto) => ({
+    lat: Number(ponto.lat),
+    lng: Number(ponto.lng),
+    t: Number(ponto.t),
+    speed: ponto.speed == null ? null : Number(ponto.speed),
+    accuracy: ponto.accuracy == null ? null : Number(ponto.accuracy),
+    provider: ponto.provider == null ? null : String(ponto.provider),
+  }));
+
+/** Partes já encerradas: não mudam mais, então cada uma atravessa a ponte uma vez só. */
+let partesProntas: PontoGps[][] = [];
+
+const listarEmPartes = async (): Promise<PontoGps[]> => {
+  const prontas = partesProntas;
+  for (let i = prontas.length; ; i++) {
+    const { pontos, temMais } = await plugin.listarParte({ parte: i });
+    // Parte encerrada nunca é vazia: se veio, a leitura falhou no celular.
+    if (!Array.isArray(pontos) || (temMais && pontos.length === 0)) throw new Error("parte ilegível");
+    const parte = converter(pontos);
+    if (!temMais) return [...prontas.slice(0, i), parte].flat();
+    // Pelo índice: duas leituras ao mesmo tempo não repetem a parte.
+    prontas[i] = parte;
+  }
+};
+
 export const telemetriaBuffer = {
-  iniciar: (iniciadoEmMs?: number) =>
-    silenciar(() => plugin.iniciar({ iniciadoEmMs })),
+  iniciar: (iniciadoEmMs?: number) => {
+    partesProntas = [];
+    return silenciar(() => plugin.iniciar({ iniciadoEmMs }));
+  },
   garantir: () => silenciar(() => plugin.garantir()),
   parar: () => silenciar(() => plugin.parar()),
-  limpar: () => silenciar(() => plugin.limpar()),
+  limpar: () => {
+    partesProntas = [];
+    return silenciar(() => plugin.limpar());
+  },
   abrirAjustesEconomia: () => silenciar(() => plugin.abrirAjustesEconomia()),
   encerrarNotificacao: () => silenciar(() => plugin.encerrarNotificacao()),
   definirContextoGravacao: (contexto: ContextoGravacao) =>
@@ -188,16 +221,13 @@ export const telemetriaBuffer = {
   },
   listar: async (): Promise<PontoGps[]> => {
     try {
+      return await listarEmPartes();
+    } catch {
+      /* app antigo (sem partes) ou uma parte falhou: pede tudo de uma vez */
+    }
+    try {
       const { pontos } = await plugin.listar();
-      if (!Array.isArray(pontos)) return [];
-      return pontos.map((ponto) => ({
-        lat: Number(ponto.lat),
-        lng: Number(ponto.lng),
-        t: Number(ponto.t),
-        speed: ponto.speed == null ? null : Number(ponto.speed),
-        accuracy: ponto.accuracy == null ? null : Number(ponto.accuracy),
-        provider: ponto.provider == null ? null : String(ponto.provider),
-      }));
+      return Array.isArray(pontos) ? converter(pontos) : [];
     } catch {
       return [];
     }

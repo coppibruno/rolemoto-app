@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import { ApiError } from "@/lib/api";
 import { PERMISSOES_ORGANIZADOR, ROTULO_PERMISSAO } from "@/lib/organizador";
 import type {
@@ -78,7 +79,7 @@ export const CardOrganizadorAdmin = ({ item, onSalvo }: Props) => {
     <article className={styles.card}>
       <div className={styles.pessoa}>
         {item.fotoUrl ? (
-          <img src={item.fotoUrl} alt="" className={styles.avatar} />
+          <Foto src={item.fotoUrl} tamanho="mini" alt="" className={styles.avatar} />
         ) : (
           <span className={styles.avatarVazio} aria-hidden>
             <span className="material-symbols-outlined">person</span>

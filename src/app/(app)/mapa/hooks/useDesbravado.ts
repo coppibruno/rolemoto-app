@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Coord } from "@/lib/mapa/tipos";
 import { contornosDosMunicipios, type DadosDesbravado, type Malha } from "@/lib/desbravado/desbravado";
 import { carregarDesbravado, carregarMalha } from "@/lib/desbravado/dados";
+import { medindo } from "@/lib/medir";
 import type { CamadaDesbravado } from "../tipos-mapa";
 
 /** Carrega a camada pessoal quando "Onde já rodei" liga. Só o próprio usuário recebe dados. */
@@ -19,7 +20,10 @@ export const useDesbravado = (ativo: boolean) => {
     let vivo = true;
     setCarregando(true);
     setErro(false);
-    Promise.all([carregarDesbravado(), carregarMalha()])
+    Promise.all([
+      medindo("onde_ja_rodei", "trajetos", carregarDesbravado()),
+      medindo("onde_ja_rodei", "mapa", carregarMalha()),
+    ])
       .then(([d, m]) => {
         if (!vivo) return;
         setDados(d);

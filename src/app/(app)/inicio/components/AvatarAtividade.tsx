@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import styles from "../inicio.module.css";
 
 type Props = {
@@ -14,7 +15,7 @@ export const AvatarAtividade = ({ apelido, fotoUrl, href, tamanho = 40 }: Props)
   return (
     <Link href={href} aria-label={apelido} onClick={(e) => e.stopPropagation()}>
       {fotoUrl ? (
-        <img src={fotoUrl} alt="" className={classe} referrerPolicy="no-referrer" />
+        <Foto src={fotoUrl} tamanho="mini" alt="" className={classe} referrerPolicy="no-referrer" />
       ) : (
         <span className={classe} aria-hidden>
           <span className="material-symbols-outlined">person</span>

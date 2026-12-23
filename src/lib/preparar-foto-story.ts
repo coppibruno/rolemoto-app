@@ -1,3 +1,5 @@
+import { canvasParaBlob } from "@/lib/canvas-para-blob";
+
 const LADO_MAX = 1280;
 const QUALIDADE = 0.84;
 
@@ -23,12 +25,10 @@ const quadro = (
   return canvas;
 };
 
-const paraArquivo = (canvas: HTMLCanvasElement): Promise<File | null> =>
-  new Promise((resolve) => {
-    canvas.toBlob((blob) => {
-      resolve(blob ? new File([blob], `story-${Date.now()}.jpg`, { type: "image/jpeg" }) : null);
-    }, "image/jpeg", QUALIDADE);
-  });
+const paraArquivo = async (canvas: HTMLCanvasElement): Promise<File | null> => {
+  const blob = await canvasParaBlob(canvas, "image/jpeg", QUALIDADE);
+  return blob ? new File([blob], `story-${Date.now()}.jpg`, { type: "image/jpeg" }) : null;
+};
 
 /** Reduz a foto e aplica a orientação da câmera, para o story abrir rápido. */
 export const prepararFotoStory = async (arquivo: File): Promise<File> => {

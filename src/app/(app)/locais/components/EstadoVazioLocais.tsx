@@ -16,7 +16,11 @@ export const EstadoVazioLocais = ({ admin }: Props) => {
         <Link href="/criar-local" className={styles.ctaVazio}>
           Cadastrar o primeiro local
         </Link>
-      ) : null}
+      ) : (
+        <Link href="/explorar" className={styles.ctaVazio}>
+          Ver rolês
+        </Link>
+      )}
     </div>
   );
 };

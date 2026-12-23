@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Foto } from "@/components/fotos/Foto";
 import styles from "../motoclubes.module.css";
 
 /** Cabeçalho com voltar. `fallback` quando não há histórico. */
@@ -52,8 +53,9 @@ export const Avatar = ({
   const classe = tamanho === 56 ? styles.avatar56 : styles.avatar44;
   if (fotoUrl) {
     return (
-      <img
+      <Foto
         src={fotoUrl}
+        tamanho="mini"
         alt=""
         className={classe}
         referrerPolicy="no-referrer"

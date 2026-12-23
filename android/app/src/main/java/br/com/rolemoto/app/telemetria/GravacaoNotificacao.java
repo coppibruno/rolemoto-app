@@ -95,7 +95,7 @@ final class GravacaoNotificacao {
     private static boolean confirmando;
     private static long ultimoTextoMs;
     private static int tentativasServico;
-    private static long offsetBuffer;
+    private static long cursorBuffer;
     private static double distanciaM;
     private static double ultLat = Double.NaN;
     private static double ultLng = Double.NaN;
@@ -741,7 +741,7 @@ final class GravacaoNotificacao {
     // ---------------------------------------------------------------- distância
 
     private static void zerarDistancia() {
-        offsetBuffer = 0;
+        cursorBuffer = 0;
         distanciaM = 0;
         ultLat = Double.NaN;
         ultLng = Double.NaN;
@@ -779,13 +779,13 @@ final class GravacaoNotificacao {
 
     private static void atualizarDistancia(Context app) {
         carregarPausas(app);
-        long novo = TelemetriaBufferStore.lerDesde(app, offsetBuffer, GravacaoNotificacao::aplicarPonto);
+        long novo = TelemetriaBufferStore.lerDesde(app, cursorBuffer, GravacaoNotificacao::aplicarPonto);
         if (novo < 0) {
-            // Arquivo encolheu (compactação ou limpeza): recalcula do zero.
+            // Gravação limpa: recalcula do zero.
             zerarDistancia();
             novo = TelemetriaBufferStore.lerDesde(app, 0, GravacaoNotificacao::aplicarPonto);
         }
-        offsetBuffer = Math.max(0, novo);
+        cursorBuffer = Math.max(0, novo);
     }
 
     private static void aplicarPonto(JSONObject ponto) {

@@ -30,6 +30,7 @@ export const CapaRota = ({ titulo, fotoCapaUrl, pontos, comSaida, encerrado }: P
           rotulo={titulo}
           className={styles.capaBotao}
           imgClassName={styles.capaFoto}
+          prioridade
         />
       </section>
     );

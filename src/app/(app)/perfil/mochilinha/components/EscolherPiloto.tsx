@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import type { LinhaPiloto } from "@/types/seguir";
 import type { RelacaoMochilinha } from "@/types/vinculo-mochilinha";
 import { COPY_MOCHILINHA } from "../constants";
@@ -67,8 +68,9 @@ export const EscolherPiloto = ({ onEnviar, ocupado }: Props) => {
                   disabled={ocupado}
                 >
                   {pessoa.fotoUrl ? (
-                    <img
+                    <Foto
                       src={pessoa.fotoUrl}
+                      tamanho="mini"
                       alt=""
                       className={styles.avatar}
                       referrerPolicy="no-referrer"

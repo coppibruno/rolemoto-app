@@ -4,16 +4,10 @@ import android.content.Context;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
-import android.os.Looper;
+import android.os.HandlerThread;
 import androidx.annotation.NonNull;
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.RandomAccessFile;
-import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -24,14 +18,16 @@ import org.json.JSONObject;
  */
 final class TelemetriaBufferStore {
 
-    static final String ARQUIVO = "rolemoto-telemetria-buffer.jsonl";
-    private static final int MAX_PONTOS = 15_000;
+    private static final String BASE_ARQUIVO = "rolemoto-telemetria-buffer";
     private static final long INTERVALO_MS = 2000L;
     private static final float FILTRO_M = 5f;
 
     private static LocationManager manager;
     private static Context appContext;
     private static boolean ouvindo;
+    private static PontosEmPartes pontos;
+    /** SPEC 095 PF1: os pontos chegam e são gravados aqui, fora da linha da tela e em ordem. */
+    private static HandlerThread linhaGravacao;
 
     private static final LocationListener listener = new LocationListener() {
         @Override
@@ -59,13 +55,17 @@ final class TelemetriaBufferStore {
         if (manager == null) {
             return;
         }
+        if (linhaGravacao == null) {
+            linhaGravacao = new HandlerThread("rolemoto-telemetria-buffer");
+            linhaGravacao.start();
+        }
         try {
             manager.requestLocationUpdates(
                 LocationManager.GPS_PROVIDER,
                 INTERVALO_MS,
                 FILTRO_M,
                 listener,
-                Looper.getMainLooper()
+                linhaGravacao.getLooper()
             );
             if (manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
                 manager.requestLocationUpdates(
@@ -73,7 +73,7 @@ final class TelemetriaBufferStore {
                     INTERVALO_MS,
                     FILTRO_M,
                     listener,
-                    Looper.getMainLooper()
+                    linhaGravacao.getLooper()
                 );
             }
             ouvindo = true;
@@ -93,7 +93,7 @@ final class TelemetriaBufferStore {
         ouvindo = false;
     }
 
-    static synchronized void append(Context context, Location location) {
+    private static void append(Context context, Location location) {
         JSONObject obj = new JSONObject();
         try {
             obj.put("lat", location.getLatitude());
@@ -113,41 +113,26 @@ final class TelemetriaBufferStore {
         } catch (JSONException ignore) {
             return;
         }
-        File arquivo = arquivo(context);
-        try (FileOutputStream fos = new FileOutputStream(arquivo, true)) {
-            fos.write((obj.toString() + "\n").getBytes(StandardCharsets.UTF_8));
+        try {
+            pontos(context).acrescentar(obj.toString());
         } catch (IOException ignore) {
             /* disco cheio / permissão — o JS ainda agrega com a tela ligada */
         }
-        compactarSeNecessario(context);
     }
 
-    static synchronized JSONArray listar(Context context) {
-        JSONArray pontos = new JSONArray();
-        File arquivo = arquivo(context);
-        if (!arquivo.exists()) {
-            return pontos;
+    /** Uma parte da gravação (até 2.000 pontos). {@code indice} conta a partir de 0. */
+    static JSONArray listarParte(Context context, int indice) {
+        JSONArray lidos = new JSONArray();
+        PontosEmPartes arquivos = pontos(context);
+        List<Integer> partes = arquivos.partes();
+        if (indice >= 0 && indice < partes.size()) {
+            arquivos.lerParte(partes.get(indice), (linha) -> acrescentarJson(lidos, linha));
         }
-        try (
-            BufferedReader reader = new BufferedReader(
-                new InputStreamReader(new FileInputStream(arquivo), StandardCharsets.UTF_8)
-            )
-        ) {
-            String linha;
-            while ((linha = reader.readLine()) != null) {
-                if (linha.trim().isEmpty()) {
-                    continue;
-                }
-                try {
-                    pontos.put(new JSONObject(linha));
-                } catch (JSONException ignore) {
-                    /* linha corrompida */
-                }
-            }
-        } catch (IOException ignore) {
-            return pontos;
-        }
-        return pontos;
+        return lidos;
+    }
+
+    static int totalPartes(Context context) {
+        return pontos(context).partes().size();
     }
 
     interface ConsumidorPonto {
@@ -155,83 +140,35 @@ final class TelemetriaBufferStore {
     }
 
     /**
-     * Lê as linhas completas a partir de {@code offset} (bytes). Devolve o novo
-     * offset, ou -1 se o arquivo ficou menor que o offset (compactado ou limpo).
+     * Lê os pontos gravados depois de {@code cursor} (0 = do início). Devolve o novo
+     * cursor, ou -1 se a gravação foi limpa.
      */
-    static synchronized long lerDesde(Context context, long offset, ConsumidorPonto consumidor) {
-        File arquivo = arquivo(context);
-        if (!arquivo.exists()) {
-            return offset == 0 ? 0 : -1;
-        }
-        long tamanho = arquivo.length();
-        if (tamanho < offset) {
-            return -1;
-        }
-        if (tamanho == offset) {
-            return offset;
-        }
-        byte[] novos;
-        try (RandomAccessFile raf = new RandomAccessFile(arquivo, "r")) {
-            raf.seek(offset);
-            novos = new byte[(int) Math.min(Integer.MAX_VALUE, tamanho - offset)];
-            raf.readFully(novos);
-        } catch (IOException e) {
-            return offset;
-        }
-        int ultimaQuebra = -1;
-        for (int i = novos.length - 1; i >= 0; i--) {
-            if (novos[i] == '\n') {
-                ultimaQuebra = i;
-                break;
-            }
-        }
-        if (ultimaQuebra < 0) {
-            return offset;
-        }
-        String bloco = new String(novos, 0, ultimaQuebra, StandardCharsets.UTF_8);
-        for (String linha : bloco.split("\n")) {
-            if (linha.trim().isEmpty()) {
-                continue;
-            }
+    static long lerDesde(Context context, long cursor, ConsumidorPonto consumidor) {
+        return pontos(context).lerDesde(cursor, (linha) -> {
             try {
                 consumidor.aceitar(new JSONObject(linha));
             } catch (JSONException ignore) {
                 /* linha corrompida */
             }
-        }
-        return offset + ultimaQuebra + 1;
+        });
     }
 
-    static synchronized void limpar(Context context) {
-        File arquivo = arquivo(context);
-        if (arquivo.exists()) {
-            //noinspection ResultOfMethodCallIgnored
-            arquivo.delete();
+    static void limpar(Context context) {
+        pontos(context).limpar();
+    }
+
+    private static void acrescentarJson(JSONArray destino, String linha) {
+        try {
+            destino.put(new JSONObject(linha));
+        } catch (JSONException ignore) {
+            /* linha corrompida */
         }
     }
 
-    private static File arquivo(Context context) {
-        return new File(context.getApplicationContext().getFilesDir(), ARQUIVO);
-    }
-
-    private static void compactarSeNecessario(Context context) {
-        File arquivo = arquivo(context);
-        if (!arquivo.exists() || arquivo.length() < 1_500_000L) {
-            return;
+    private static synchronized PontosEmPartes pontos(Context context) {
+        if (pontos == null) {
+            pontos = new PontosEmPartes(context.getApplicationContext().getFilesDir(), BASE_ARQUIVO);
         }
-        JSONArray todos = listar(context);
-        if (todos.length() <= MAX_PONTOS) {
-            return;
-        }
-        int inicio = todos.length() - MAX_PONTOS;
-        StringBuilder builder = new StringBuilder();
-        for (int i = inicio; i < todos.length(); i++) {
-            builder.append(todos.optJSONObject(i)).append('\n');
-        }
-        try (FileOutputStream fos = new FileOutputStream(arquivo, false)) {
-            fos.write(builder.toString().getBytes(StandardCharsets.UTF_8));
-        } catch (IOException ignore) {
-            /* mantém o arquivo original */
-        }
+        return pontos;
     }
 }

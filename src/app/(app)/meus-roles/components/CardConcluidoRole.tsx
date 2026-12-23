@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import type { MeuRoleItem } from "@/types/meus-roles";
 import { BotaoCompartilhar } from "@/components/compartilhar/BotaoCompartilhar";
 import { paramsRole } from "@/lib/compartilhar/params";
@@ -50,7 +51,7 @@ export const CardConcluidoRole = ({ item, ocupadoRemover, onRemover }: Props) =>
           aria-label={`Abrir ${item.titulo}`}
         >
           {item.fotoCapaUrl ? (
-            <img src={item.fotoCapaUrl} alt="" />
+            <Foto src={item.fotoCapaUrl} tamanho="media" alt="" />
           ) : (
             <span className="material-symbols-outlined" aria-hidden>
               two_wheeler

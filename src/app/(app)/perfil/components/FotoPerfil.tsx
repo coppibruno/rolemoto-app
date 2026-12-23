@@ -1,5 +1,6 @@
 "use client";
 
+import { Foto } from "@/components/fotos/Foto";
 import { EscolhaCameraGaleria } from "@/components/fotos/EscolhaCameraGaleria";
 import styles from "../perfil.module.css";
 
@@ -16,8 +17,9 @@ export const FotoPerfil = ({ previewUrl, nome, erro, desabilitado, onSelecionar 
   <div className={styles.fotoBloco}>
     <div className={styles.avatarAnel}>
       {previewUrl ? (
-        <img
+        <Foto
           src={previewUrl}
+          tamanho="media"
           alt={nome ? `Foto de ${nome}` : "Foto de perfil"}
           className={styles.avatarImagem}
           referrerPolicy="no-referrer"

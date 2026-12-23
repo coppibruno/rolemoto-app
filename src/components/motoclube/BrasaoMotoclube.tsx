@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import type { BrasaoMotoclube as Brasao } from "@/types/motoclube";
 import { urlClube } from "@/lib/motoclube";
 import styles from "./motoclube.module.css";
@@ -17,8 +18,9 @@ type Props = {
 export const BrasaoMotoclube = ({ motoclube, link = false, tamanho = "p" }: Props) => {
   if (!motoclube?.brasaoUrl) return null;
   const img = (
-    <img
+    <Foto
       src={motoclube.brasaoUrl}
+      tamanho="mini"
       alt={motoclube.sigla}
       title={motoclube.sigla}
       className={`${styles.brasao} ${styles[`brasao_${tamanho}`]}`}

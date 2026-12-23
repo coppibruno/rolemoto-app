@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Foto } from "@/components/fotos/Foto";
 import { useAuth } from "@/hooks/useAuth";
 import { formatarDistancia, urlClube } from "@/lib/motoclube";
 import { usePontoSugestao } from "@/app/(app)/pilotos/hooks/usePontoSugestao";
@@ -16,7 +17,7 @@ export const CardClube = ({ clube }: { clube: MotoclubeCard }) => {
   return (
     <Link href={urlClube(clube.slug)} className={styles.cardClube}>
       {clube.brasaoUrl ? (
-        <img src={clube.brasaoUrl} alt="" className={styles.brasaoCard} />
+        <Foto src={clube.brasaoUrl} tamanho="mini" alt="" className={styles.brasaoCard} />
       ) : (
         <span className={styles.brasaoCard} aria-hidden style={{ display: "grid", placeItems: "center" }}>
           <span className="material-symbols-outlined">groups</span>
@@ -105,7 +106,7 @@ export const TelaMotoclubes = () => {
           {grupos.map((g) => (
             <Link key={g.id} href={urlClube(g.slug)} className={styles.cardEntrada}>
               {g.brasaoUrl ? (
-                <img src={g.brasaoUrl} alt="" className={styles.brasaoCard} style={{ width: 44, height: 44 }} />
+                <Foto src={g.brasaoUrl} tamanho="mini" alt="" className={styles.brasaoCard} style={{ width: 44, height: 44 }} />
               ) : (
                 <span className="material-symbols-outlined" aria-hidden>
                   groups
@@ -135,7 +136,7 @@ export const TelaMotoclubes = () => {
         </>
       ) : usuario?.motoclube ? (
         <Link href={urlClube(usuario.motoclube.slug)} className={styles.cardEntrada}>
-          <img src={usuario.motoclube.brasaoUrl} alt="" className={styles.brasaoCard} style={{ width: 44, height: 44 }} />
+          <Foto src={usuario.motoclube.brasaoUrl} tamanho="mini" alt="" className={styles.brasaoCard} style={{ width: 44, height: 44 }} />
           <span className={styles.pessoaTextos}>
             <span className={styles.pessoaMeta}>Seu clube</span>
             <span className={styles.pessoaNome}>{usuario.motoclube.nome}</span>

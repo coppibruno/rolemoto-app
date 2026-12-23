@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { VisualizadorFotos } from "./VisualizadorFotos";
 
 type Props = {
@@ -8,9 +9,11 @@ type Props = {
   rotulo: string;
   className: string;
   imgClassName: string;
+  /** Capa do topo da tela. */
+  prioridade?: boolean;
 };
 
-export const BotaoFotoAmpliavel = ({ src, rotulo, className, imgClassName }: Props) => {
+export const BotaoFotoAmpliavel = ({ src, rotulo, className, imgClassName, prioridade }: Props) => {
   const [aberta, setAberta] = useState(false);
 
   return (
@@ -21,7 +24,7 @@ export const BotaoFotoAmpliavel = ({ src, rotulo, className, imgClassName }: Pro
         aria-label={`Ver foto de ${rotulo} inteira`}
         onClick={() => setAberta(true)}
       >
-        <img src={src} alt="" className={imgClassName} />
+        <Foto src={src} tamanho="media" prioridade={prioridade} alt="" className={imgClassName} />
       </button>
       {aberta ? (
         <VisualizadorFotos

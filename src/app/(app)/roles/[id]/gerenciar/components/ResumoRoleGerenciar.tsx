@@ -41,6 +41,7 @@ export const ResumoRoleGerenciar = ({
             rotulo={detalhe.titulo}
             className={styles.botaoCapa}
             imgClassName={styles.capaImg}
+            prioridade
           />
         ) : (
           <div className={styles.capaPlaceholder} aria-hidden>

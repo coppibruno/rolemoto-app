@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import styles from "./carrossel-fotos.module.css";
 
 type Props = {
@@ -13,6 +14,8 @@ type Props = {
   onIndice?: (indice: number) => void;
   /** false para prévias locais (blob): carrega todas de uma vez. */
   preguicoso?: boolean;
+  /** Topo da tela (anúncio, post aberto): a primeira foto baixa antes das outras. */
+  prioridade?: boolean;
   /** Sobreposições (coração do toque duplo etc.). */
   children?: ReactNode;
 };
@@ -25,6 +28,7 @@ export const CarrosselFotos = ({
   ajuste = "cover",
   onIndice,
   preguicoso = true,
+  prioridade = false,
   children,
 }: Props) => {
   const trilhoRef = useRef<HTMLDivElement>(null);
@@ -74,11 +78,13 @@ export const CarrosselFotos = ({
             aria-roledescription={total > 1 ? "slide" : undefined}
             aria-label={total > 1 ? `${i + 1} de ${total}` : undefined}
           >
-            <img
+            <Foto
               src={url}
+              tamanho="media"
               alt={total > 1 ? `${alt} (${i + 1} de ${total})` : alt}
               className={ajuste === "contain" ? styles.contain : styles.cover}
-              loading={i === 0 || !preguicoso ? "eager" : "lazy"}
+              prioridade={prioridade && i === 0}
+              loading={preguicoso ? undefined : "eager"}
               draggable={false}
             />
           </div>

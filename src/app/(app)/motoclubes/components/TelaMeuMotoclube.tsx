@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Foto } from "@/components/fotos/Foto";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
 import { urlClube } from "@/lib/motoclube";
@@ -115,7 +116,7 @@ export const TelaMeuMotoclube = () => {
             {convites.map((c) => (
               <li key={c.id} className={styles.cardConvite}>
                 <Link href={urlClube(c.motoclube.slug)} className={styles.cardLiderLink}>
-                  <img src={c.motoclube.brasaoUrl} alt="" className={styles.brasaoCard} />
+                  <Foto src={c.motoclube.brasaoUrl} tamanho="mini" alt="" className={styles.brasaoCard} />
                   <span className={styles.pessoaTextos}>
                     <span className={styles.clubeNome}>{c.motoclube.nome}</span>
                     <span className={styles.pessoaMeta}>

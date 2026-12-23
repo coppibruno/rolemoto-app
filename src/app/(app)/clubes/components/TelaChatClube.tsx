@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type UIEvent } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { useCamadaCheia } from "@/app/(app)/stories/camada-cheia";
 import { CabecalhoMensagens } from "@/app/(app)/mensagens/components/CabecalhoMensagens";
 import { Avatar, FolhaConfirmar, MenuPontos, useToast } from "@/app/(app)/motoclubes/components/Comuns";
@@ -161,7 +162,7 @@ export const TelaChatClube = ({ clubeId }: { clubeId: string }) => {
   const titulo = clube ? (
     <Link href={urlClube(clube.slug)} className={mensagens.tituloPessoa}>
       {clube.brasaoUrl ? (
-        <img src={clube.brasaoUrl} alt="" className={styles.brasaoTitulo} />
+        <Foto src={clube.brasaoUrl} tamanho="mini" alt="" className={styles.brasaoTitulo} />
       ) : (
         <span className="material-symbols-outlined" aria-hidden>
           groups

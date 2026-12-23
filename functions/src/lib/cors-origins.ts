@@ -1,3 +1,5 @@
+import cors from "cors";
+import type {RequestHandler} from "express";
 import {origemApp} from "./origem";
 
 const ORIGENS_FIXAS = [
@@ -27,3 +29,14 @@ export const corsOrigins = (): string[] => {
   }
   return [...set];
 };
+
+/** 2 h: o máximo que o Chrome (e o WebView do Android) aceita. */
+export const VALIDADE_CHECAGEM_S = 7200;
+
+/** Mesma regra de antes (só as origens da lista), com a checagem reaproveitada por 2 h. */
+export const corsDaApi = (): RequestHandler =>
+  cors({
+    // O emulador aceitava qualquer origem (portas 3002/3003, celular pelo IP): continua assim.
+    origin: process.env.FUNCTIONS_EMULATOR === "true" ? true : corsOrigins(),
+    maxAge: VALIDADE_CHECAGEM_S,
+  });

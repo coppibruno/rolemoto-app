@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import type { MeuRoleItem } from "@/types/meus-roles";
 import { BotaoCompartilhar } from "@/components/compartilhar/BotaoCompartilhar";
 import { paramsRole } from "@/lib/compartilhar/params";
@@ -30,8 +31,9 @@ export const CardDestaqueRole = ({
     <article className={styles.heroCard}>
       <Link href={destino} className={styles.heroCapa}>
         {item.fotoCapaUrl ? (
-          <img
+          <Foto
             src={item.fotoCapaUrl}
+            tamanho="media"
             alt={`Capa do rolê ${item.titulo}`}
             className={styles.heroImg}
           />
@@ -70,7 +72,7 @@ export const CardDestaqueRole = ({
         </div>
         <div className={styles.heroLider}>
           {item.criador.fotoUrl ? (
-            <img src={item.criador.fotoUrl} alt="" className={styles.liderFoto} />
+            <Foto src={item.criador.fotoUrl} tamanho="mini" alt="" className={styles.liderFoto} />
           ) : (
             <span className={styles.liderIniciais}>{item.criador.apelido.slice(0, 2)}</span>
           )}

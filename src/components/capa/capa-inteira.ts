@@ -1,3 +1,4 @@
+import { enderecoFoto } from "@/lib/versao-foto";
 import type { CSSProperties } from "react";
 import styles from "./capa-inteira.module.css";
 
@@ -7,4 +8,4 @@ export const classeImagemInteira = styles.inteira;
 
 /** Estilo do contêiner: o fundo desfocado é a própria imagem. */
 export const estiloFundoCapa = (url: string): CSSProperties =>
-  ({ "--capa-fundo": `url("${url.replace(/"/g, "%22")}")` }) as CSSProperties;
+  ({ "--capa-fundo": `url("${enderecoFoto(url, "media").replace(/"/g, "%22")}")` }) as CSSProperties;

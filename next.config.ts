@@ -30,6 +30,15 @@ const nextConfig: NextConfig = {
     "@capacitor-firebase/authentication",
     "@capgo/background-geolocation",
   ],
+  async headers() {
+    return [
+      {
+        // O nome do arquivo muda junto com o conteúdo (scripts/gerar-fontes.mjs).
+        source: "/fontes/:arquivo*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+    ];
+  },
   async rewrites() {
     const regras: Awaited<ReturnType<NonNullable<NextConfig["rewrites"]>>> = [
       {

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import { ApiError } from "@/lib/api";
 import { urlClube } from "@/lib/motoclube";
 import { GuardaAdmin } from "@/app/(app)/components/GuardaAdmin";
@@ -172,7 +173,7 @@ const Conteudo = () => {
         <ul className={styles.listaRoles}>
           {itens.map((c) => (
             <li key={c.id} className={styles.cardClube}>
-              <img src={c.brasaoUrl} alt="" className={styles.brasaoCard} />
+              <Foto src={c.brasaoUrl} tamanho="mini" alt="" className={styles.brasaoCard} />
               <span className={styles.pessoaTextos}>
                 <span className={styles.clubeNome}>{c.nome}</span>
                 <span className={styles.pessoaMeta}>

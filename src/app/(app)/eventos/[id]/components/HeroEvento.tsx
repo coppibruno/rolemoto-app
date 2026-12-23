@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import { urlClube } from "@/lib/motoclube";
 import { OPCOES_TIPO } from "@/app/(app)/criar-evento/constants";
 import { labelCountdownEvento } from "@/lib/countdown-evento";
@@ -61,8 +62,10 @@ export const HeroEvento = ({
               aria-label={`Ver foto de ${evento.titulo} inteira`}
               onClick={() => setFotoAberta(true)}
             >
-              <img
+              <Foto
                 src={evento.fotoCapaUrl}
+                tamanho="media"
+                prioridade
                 alt=""
                 className={`${styles.heroCapaImg} ${classeImagemInteira}`}
               />
@@ -92,7 +95,7 @@ export const HeroEvento = ({
         {evento.motoclube ? (
           <Link href={urlClube(evento.motoclube.slug)} className={styles.organizador}>
             {evento.motoclube.brasaoUrl ? (
-              <img src={evento.motoclube.brasaoUrl} alt="" width={24} height={24} />
+              <Foto src={evento.motoclube.brasaoUrl} tamanho="mini" alt="" width={24} height={24} />
             ) : null}
             Organizado por {evento.motoclube.nome}
           </Link>

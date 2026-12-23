@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import { useAuth } from "@/hooks/useAuth";
 import { api } from "@/lib/api";
 import { dataRole } from "@/lib/motoclube";
@@ -37,9 +38,9 @@ export const TelaRoleExclusivo = ({ resumo }: { resumo: RoleExclusivoPublico }) 
   return (
     <div className={styles.tela} style={{ paddingTop: 24 }}>
       <section className={styles.hero}>
-        <div className={styles.capa}>{resumo.fotoCapaUrl ? <img src={resumo.fotoCapaUrl} alt="" /> : null}</div>
+        <div className={styles.capa}>{resumo.fotoCapaUrl ? <Foto src={resumo.fotoCapaUrl} tamanho="media" alt="" /> : null}</div>
         <div className={styles.identidade}>
-          {clube.brasaoUrl ? <img src={clube.brasaoUrl} alt="" className={styles.brasaoGrande} /> : null}
+          {clube.brasaoUrl ? <Foto src={clube.brasaoUrl} tamanho="mini" alt="" className={styles.brasaoGrande} /> : null}
           <span className={styles.chipExclusivo} style={{ alignSelf: "center" }}>
             <span className="material-symbols-outlined" aria-hidden>
               lock

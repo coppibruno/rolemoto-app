@@ -1,5 +1,6 @@
 "use client";
 
+import { Foto } from "@/components/fotos/Foto";
 import type { SugestaoEvento } from "@/types/sugestao-evento";
 import { useCartaoSugestaoEvento } from "../hooks/useCartaoSugestaoEvento";
 import { CamposSugestaoEvento } from "./CamposSugestaoEvento";
@@ -25,8 +26,9 @@ export const CartaoSugestaoEvento = ({ sugestao, onDecidida }: Props) => {
     <article className={styles.cartao}>
       {sugestao.fotoCapaUrl ? (
         <div className={styles.fachada}>
-          <img
+          <Foto
             src={sugestao.fotoCapaUrl}
+            tamanho="media"
             alt={`Capa de ${sugestao.titulo}`}
             className={styles.fachadaImg}
           />

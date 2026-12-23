@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { linkAfiliado } from "@/lib/afiliado";
 import type { Afiliado, AfiliadoConta } from "@/types/afiliado";
 import { afiliadosService } from "../services/afiliados.service";
@@ -115,7 +116,7 @@ export const ItemAfiliado = ({ afiliado }: Props) => {
                 <li key={conta.uid}>
                   <Link href={`/perfil/${conta.uid}`} className={styles.conta}>
                     {conta.fotoUrl ? (
-                      <img src={conta.fotoUrl} alt="" loading="lazy" decoding="async" />
+                      <Foto src={conta.fotoUrl} tamanho="mini" alt="" loading="lazy" decoding="async" />
                     ) : (
                       <span className={styles.contaSemFoto} aria-hidden>
                         <span className="material-symbols-outlined">person</span>

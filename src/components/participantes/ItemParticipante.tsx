@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import type { ParticipanteResumo } from "@/types/participante";
 import { BrasaoMotoclube } from "@/components/motoclube/BrasaoMotoclube";
 import styles from "./participantes.module.css";
@@ -20,8 +21,9 @@ export const ItemParticipante = ({ participante, onNavegar }: Props) => {
       onClick={onNavegar}
     >
       {participante.fotoUrl ? (
-        <img
+        <Foto
           src={participante.fotoUrl}
+          tamanho="mini"
           alt=""
           className={styles.itemFoto}
           referrerPolicy="no-referrer"

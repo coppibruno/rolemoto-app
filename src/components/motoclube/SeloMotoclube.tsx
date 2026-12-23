@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import type { MotoclubeUsuario } from "@/types/motoclube";
 import { rotuloPapel, urlClube } from "@/lib/motoclube";
 import styles from "./motoclube.module.css";
@@ -11,7 +12,7 @@ type Props = {
 export const SeloMotoclube = ({ motoclube }: Props) => (
   <Link href={urlClube(motoclube.slug)} className={styles.selo} aria-label={`Membro do ${motoclube.nome}`}>
     {motoclube.brasaoUrl ? (
-      <img src={motoclube.brasaoUrl} alt="" className={styles.seloBrasao} referrerPolicy="no-referrer" />
+      <Foto src={motoclube.brasaoUrl} tamanho="mini" alt="" className={styles.seloBrasao} referrerPolicy="no-referrer" />
     ) : (
       <span className={`material-symbols-outlined ${styles.seloBrasaoVazio}`} aria-hidden>
         shield

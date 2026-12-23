@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { ApiError } from "@/lib/api";
 import { eventoDetalheService, type PedidoEventoItem } from "../services/evento-detalhe.service";
 import styles from "../evento-detalhe.module.css";
@@ -61,7 +62,7 @@ export const BlocoPedidosEvento = ({ eventoId, onMudou }: Props) => {
         {(itens ?? []).map((p) => (
           <li key={p.uid} className={styles.pedido}>
             {p.fotoUrl ? (
-              <img src={p.fotoUrl} alt="" className={styles.pedidoFoto} />
+              <Foto src={p.fotoUrl} tamanho="mini" alt="" className={styles.pedidoFoto} />
             ) : (
               <span className={`material-symbols-outlined ${styles.pedidoFoto}`} aria-hidden>
                 person

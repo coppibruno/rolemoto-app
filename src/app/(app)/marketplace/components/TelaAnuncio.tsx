@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { SheetDenuncia } from "@/app/(app)/moderacao/components/SheetDenuncia";
 import { CarrosselFotos } from "@/app/(app)/components/CarrosselFotos";
 import { ApiError } from "@/lib/api";
@@ -207,6 +208,7 @@ export const TelaAnuncio = ({ anuncioId }: Props) => {
         alt={anuncio.titulo}
         ajuste="contain"
         className={styles.fotoAnuncio}
+        prioridade
       />
 
       <div className={styles.selos}>
@@ -347,8 +349,7 @@ export const TelaAnuncio = ({ anuncioId }: Props) => {
 
       {vendedor ? (
         <Link href={`/perfil/${vendedor.uid}`} className={styles.vendedor}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={vendedor.fotoUrl || "/icons/icon-192.png"} alt="" className={styles.avatar} />
+          <Foto src={vendedor.fotoUrl || "/icons/icon-192.png"} tamanho="mini" alt="" className={styles.avatar} />
           <span className={styles.vendedorInfo}>
             <span className={styles.vendedorNome}>{vendedor.apelido || vendedor.nome}</span>
             <span className={styles.meta}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Foto } from "@/components/fotos/Foto";
 import { CreditoFoto } from "@/components/CreditoFoto";
 import { formatarHorarioLocal } from "@/lib/horario-local";
 import type { SugestaoLocal } from "@/types/sugestao-local";
@@ -32,8 +33,9 @@ export const CartaoSugestaoLocal = ({ sugestao, onDecidida }: Props) => {
     <article className={styles.cartao}>
       {sugestao.fotoFachadaUrl ? (
         <div className={styles.fachada}>
-          <img
+          <Foto
             src={sugestao.fotoFachadaUrl}
+            tamanho="media"
             alt={`Fachada de ${estado.nome}`}
             className={styles.fachadaImg}
           />

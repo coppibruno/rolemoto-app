@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import { BotaoSeguir } from "@/app/(app)/seguir/components/BotaoSeguir";
 import { usePontoSugestao } from "@/app/(app)/pilotos/hooks/usePontoSugestao";
 import { useSugestoesPilotos } from "@/app/(app)/pilotos/hooks/useSugestoesPilotos";
@@ -47,7 +48,7 @@ export const FaixaConhecer = () => {
           <li key={pessoa.uid} className={styles.card}>
             <Link href={`/perfil/${pessoa.uid}`} className={styles.pessoa}>
               {pessoa.fotoUrl ? (
-                <img src={pessoa.fotoUrl} alt="" className={styles.foto} referrerPolicy="no-referrer" />
+                <Foto src={pessoa.fotoUrl} tamanho="mini" alt="" className={styles.foto} referrerPolicy="no-referrer" />
               ) : (
                 <span className={styles.fotoVazia} aria-hidden>
                   <span className="material-symbols-outlined">person</span>

@@ -179,13 +179,15 @@ export const gerarImagemShareEvento = (dados: DadosImagemEvento): Promise<Blob> 
 /**
  * Arte 1080×1920 de story para qualquer conteúdo com capa (SPEC 094 CP5):
  * capa inteira sobre o fundo desfocado, selos, título, blocos e o link no rodapé.
+ * `aoFaltarCapa`: a arte saiu sem a foto porque ela não baixou a tempo.
  */
-export const gerarImagemStory = async (arte: ArteStory): Promise<Blob> => {
+export const gerarImagemStory = async (arte: ArteStory, aoFaltarCapa?: () => void): Promise<Blob> => {
   const [, logo, capa] = await Promise.all([
     prepararFontes(),
     carregarLogo(),
     carregarImagemRemota(arte.capaUrl),
   ]);
+  if (!capa && arte.capaUrl.trim()) aoFaltarCapa?.();
   const textos = arte;
 
   const canvas = document.createElement("canvas");

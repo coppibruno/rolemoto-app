@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Foto } from "@/components/fotos/Foto";
 import { useAuth } from "@/hooks/useAuth";
 import { useFocoModal } from "@/hooks/useFocoModal";
 import { capturarFotoStory, cameraStoryDisponivel, foiCancelamentoCaptura } from "@/lib/capturar-foto-story";
@@ -158,8 +159,7 @@ export const SheetCriarRelampago = ({ onFechar, onCriado }: Props) => {
                     aria-pressed={marcado}
                     onClick={() => c.alternarMarcado(a.uid)}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img className={styles.avatar} src={a.fotoUrl || "/icons/icon-192.png"} alt="" />
+                    <Foto className={styles.avatar} src={a.fotoUrl || "/icons/icon-192.png"} tamanho="mini" alt="" />
                     <span style={{ flex: 1 }}>{a.apelido || a.nome}</span>
                     {marcado ? <span className="material-symbols-outlined" aria-hidden>check_circle</span> : null}
                   </button>

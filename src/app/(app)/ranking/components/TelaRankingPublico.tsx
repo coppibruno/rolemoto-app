@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import { FolhaBandeiras } from "@/components/bandeiras/FolhaBandeiras";
 import { BandeirasToque } from "@/components/bandeiras/BandeirasToque";
 import { medalhasDoRanking, type Medalha } from "@/lib/ranking-publico";
@@ -95,7 +96,7 @@ const Linha = ({
         <span className={styles.posicao}>{item.posicao}</span>
       )}
       {item.fotoUrl ? (
-        <img src={item.fotoUrl} alt="" className={styles.foto} referrerPolicy="no-referrer" />
+        <Foto src={item.fotoUrl} tamanho="mini" alt="" className={styles.foto} referrerPolicy="no-referrer" />
       ) : (
         <span className={styles.fotoVazia} aria-hidden>
           <span className="material-symbols-outlined">person</span>

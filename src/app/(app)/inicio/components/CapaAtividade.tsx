@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { classeFundoCapa, estiloFundoCapa } from "@/components/capa/capa-inteira";
 import styles from "../inicio.module.css";
 
@@ -14,7 +15,7 @@ export const CapaAtividade = ({ fotoUrl, children }: Props) => (
     className={`${styles.capaRole} ${fotoUrl ? classeFundoCapa : ""}`}
     style={fotoUrl ? estiloFundoCapa(fotoUrl) : undefined}
   >
-    {fotoUrl ? <img src={fotoUrl} alt="" /> : null}
+    {fotoUrl ? <Foto src={fotoUrl} tamanho="media" alt="" /> : null}
     {children}
   </div>
 );

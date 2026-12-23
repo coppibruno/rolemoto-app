@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import type { LinhaPiloto as Linha } from "@/types/seguir";
 import { BotaoSeguir } from "./BotaoSeguir";
 import { BrasaoMotoclube } from "@/components/motoclube/BrasaoMotoclube";
@@ -28,8 +29,9 @@ export const LinhaPiloto = ({ pessoa, motivo, onAgoraNao, onSeguiu }: Props) => 
     <article className={styles.linha}>
       <Link href={`/perfil/${pessoa.uid}`} className={styles.linhaAlvo}>
         {pessoa.fotoUrl ? (
-          <img
+          <Foto
             src={pessoa.fotoUrl}
+            tamanho="mini"
             alt=""
             className={styles.foto}
             referrerPolicy="no-referrer"

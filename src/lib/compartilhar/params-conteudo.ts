@@ -1,3 +1,4 @@
+import { medindo } from "@/lib/medir";
 import { linkAfiliado } from "@/lib/afiliado";
 import type { DadosDesbravado, Malha } from "@/lib/desbravado/desbravado";
 import {
@@ -60,7 +61,12 @@ export const paramsDesbravado = (dados: DadosDesbravado, malha: Malha): ParamsCo
     texto: textoDesbravado(resumoDesbravado(dados), url),
     modoImagem: "conteudo",
     chaveImagem: resumoDesbravado(dados),
-    gerarImagem: () => gerarImagemShareDesbravado({ dados, malha, link: linkConviteImpresso() }),
+    gerarImagem: () =>
+      medindo(
+        "onde_ja_rodei",
+        "desenho",
+        gerarImagemShareDesbravado({ dados, malha, link: linkConviteImpresso() }),
+      ),
     nomeArquivo: nomeArquivoShareDesbravado(),
   };
 };

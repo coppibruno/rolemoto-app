@@ -1,5 +1,6 @@
 "use client";
 
+import { Foto } from "@/components/fotos/Foto";
 import { SeloCarrossel } from "@/app/(app)/components/SeloCarrossel";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -205,7 +206,7 @@ export const TelaClube = ({ slug }: Props) => {
   return (
     <div className={styles.tela}>
       <section className={styles.hero}>
-        <div className={styles.capa}>{pagina.capaUrl ? <img src={pagina.capaUrl} alt="" /> : null}</div>
+        <div className={styles.capa}>{pagina.capaUrl ? <Foto src={pagina.capaUrl} tamanho="media" prioridade alt="" /> : null}</div>
         <Cabecalho
           fallback="/motoclubes"
           sobreCapa
@@ -213,7 +214,7 @@ export const TelaClube = ({ slug }: Props) => {
         />
         <div className={styles.identidade}>
           {pagina.brasaoUrl ? (
-            <img src={pagina.brasaoUrl} alt={`Brasão do ${pagina.sigla}`} className={styles.brasaoGrande} />
+            <Foto src={pagina.brasaoUrl} tamanho="mini" alt={`Brasão do ${pagina.sigla}`} className={styles.brasaoGrande} />
           ) : null}
           <h1 className={styles.nomeClube}>
             {pagina.nome}
@@ -461,7 +462,7 @@ export const TelaClube = ({ slug }: Props) => {
             {fotos.map((f) => (
               <li key={f.id}>
                 <Link href={`/perfil/${f.autorUid}/fotos/${f.id}`} aria-label="Ver foto">
-                  <img src={f.fotoUrl} alt="" loading="lazy" />
+                  <Foto src={f.fotoUrl} tamanho="media" alt="" loading="lazy" />
                   <SeloCarrossel total={f.totalFotos} />
                 </Link>
               </li>

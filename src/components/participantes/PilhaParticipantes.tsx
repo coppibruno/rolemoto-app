@@ -1,5 +1,6 @@
 "use client";
 
+import { Foto } from "@/components/fotos/Foto";
 import type {
   ParticipanteResumo,
   TipoAlvoParticipantes,
@@ -38,9 +39,10 @@ export const PilhaParticipantes = ({
       <span className={styles.avatares} aria-hidden>
         {destaques.map((d) =>
           d.fotoUrl ? (
-            <img
+            <Foto
               key={d.uid}
               src={d.fotoUrl}
+              tamanho="mini"
               alt=""
               className={styles.avatar}
               referrerPolicy="no-referrer"

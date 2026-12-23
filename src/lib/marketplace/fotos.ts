@@ -1,6 +1,8 @@
 /** SPEC 084 Q13 — fotos do anúncio e do chat: comprimidas no aparelho (~1600 px) e enviadas ao Storage. */
+import { canvasParaBlob } from "@/lib/canvas-para-blob";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { storage } from "@/lib/firebase";
+import { CACHE_FOTO } from "@/lib/storage";
 import type { FotoAnuncio } from "@/types/marketplace";
 
 const LADO_MAX = 1600;
@@ -38,9 +40,7 @@ export const comprimirFoto = async (arquivo: Blob): Promise<FotoComprimida> => {
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, largura, altura);
     ctx.drawImage(bitmap, 0, 0, largura, altura);
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", QUALIDADE),
-    );
+    const blob = await canvasParaBlob(canvas, "image/jpeg", QUALIDADE);
     if (!blob) throw new Error(ERRO_FOTO_ILEGIVEL);
     return { blob, largura, altura, previa: URL.createObjectURL(blob) };
   } finally {
@@ -50,7 +50,7 @@ export const comprimirFoto = async (arquivo: Blob): Promise<FotoComprimida> => {
 
 const subir = async (caminho: string, blob: Blob): Promise<string> => {
   const storageRef = ref(storage, caminho);
-  await uploadBytes(storageRef, blob, { contentType: "image/jpeg" });
+  await uploadBytes(storageRef, blob, { contentType: "image/jpeg", cacheControl: CACHE_FOTO });
   return getDownloadURL(storageRef);
 };
 

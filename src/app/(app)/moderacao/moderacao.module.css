@@ -19,7 +19,7 @@
 }
 
 .botaoOverflowEscuro {
-  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  background: transparent;
   color: #fff;
 }
 

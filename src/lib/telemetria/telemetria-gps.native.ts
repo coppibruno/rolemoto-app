@@ -6,6 +6,7 @@ import type {
   SessaoTelemetriaLocal,
 } from "@/types/role-telemetria";
 import { auth, functionsApiUrl } from "@/lib/firebase";
+import { comLimite } from "@/lib/com-limite";
 import { tituloPadraoTelemetria } from "./formatar-telemetria";
 import {
   aplicarPonto,
@@ -144,21 +145,6 @@ const backgroundOk = (valor: string | undefined): boolean =>
 const novoSessaoId = (): string =>
   globalThis.crypto?.randomUUID?.() ??
   `local-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-
-const comTimeout = <T>(promessa: Promise<T>, ms: number): Promise<T> =>
-  new Promise((resolve, reject) => {
-    const id = setTimeout(() => reject(new Error("timeout")), ms);
-    promessa.then(
-      (valor) => {
-        clearTimeout(id);
-        resolve(valor);
-      },
-      (erro) => {
-        clearTimeout(id);
-        reject(erro);
-      },
-    );
-  });
 
 const paraSessao = (s: SessaoPersistida): SessaoTelemetriaLocal => ({
   sessaoId: s.sessaoId,
@@ -398,13 +384,22 @@ const abrirSessaoRemota = async (
   roleId: string | null,
 ): Promise<SessaoRemota | null> => {
   try {
-    return await comTimeout(abrirSessaoRemotaInterno(roleId), TIMEOUT_SESSAO_MS);
+    return await comLimite(abrirSessaoRemotaInterno(roleId), TIMEOUT_SESSAO_MS);
   } catch {
     return null;
   }
 };
 
-const buscarAgregadosRemotos = async (
+/**
+ * SPEC 095 PF2: o token também sai pela rede quando vence, então o limite vale
+ * para a consulta inteira. Sem resposta, o passeio fecha com os dados do celular.
+ */
+const buscarAgregadosRemotos = (
+  remota: SessaoRemota,
+): Promise<AgregadosRemotos | null> =>
+  comLimite(buscarAgregadosRemotosInterno(remota), TIMEOUT_SESSAO_MS).catch(() => null);
+
+const buscarAgregadosRemotosInterno = async (
   remota: SessaoRemota,
 ): Promise<AgregadosRemotos | null> => {
   const tokenAuth = await auth.currentUser?.getIdToken();
@@ -434,9 +429,9 @@ const buscarAgregadosRemotos = async (
 };
 
 const encerrarSessaoRemota = async (remota: SessaoRemota): Promise<void> => {
-  const tokenAuth = await auth.currentUser?.getIdToken();
-  if (!tokenAuth) return;
   try {
+    const tokenAuth = await auth.currentUser?.getIdToken();
+    if (!tokenAuth) return;
     await fetch(`${functionsApiUrl}/telemetria/sessao/${remota.id}`, {
       method: "DELETE",
       headers: { Authorization: `Bearer ${tokenAuth}` },
@@ -446,7 +441,21 @@ const encerrarSessaoRemota = async (remota: SessaoRemota): Promise<void> => {
   }
 };
 
+/** SPEC 095 Q6: um envio a cada 12 s, no ritmo do comboio, poupa bateria. */
+const INTERVALO_ENVIO_MS = 12_000;
+/** Só o Capgo grava: aqui o intervalo é também o ritmo dos pontos do trajeto. */
+const INTERVALO_SEM_BUFFER_MS = 2_000;
+
+/**
+ * No Android o mesmo valor dita o leitor de GPS do Capgo. Com o arquivo nativo
+ * (um ponto a cada 2 s) a distância e a máxima não dependem dele; app antigo,
+ * sem esse arquivo confiável, continua em 2 s.
+ */
+const intervaloEnvioMs = async (): Promise<number> =>
+  (await telemetriaBuffer.suportaPausa()) ? INTERVALO_ENVIO_MS : INTERVALO_SEM_BUFFER_MS;
+
 const anexarCallback = async (remota?: SessaoRemota | null) => {
+  const minIntervalMs = await intervaloEnvioMs();
   await BackgroundGeolocation.start(
     {
       // Android: o nativo troca esta notificação pela da SPEC 074 (texto vivo + Parar).
@@ -457,7 +466,7 @@ const anexarCallback = async (remota?: SessaoRemota | null) => {
       // Com sessão remota (comboio) o piloto parado também precisa dar sinal:
       // sem filtro de distância o SO continua entregando pontos.
       distanceFilter: remota ? 0 : 5,
-      minIntervalMs: 2000,
+      minIntervalMs,
       networkFallback: true,
       ...(remota
         ? {
@@ -493,7 +502,7 @@ const MSG_NOTIFICACAO =
 type StatusPermissoes = Awaited<ReturnType<typeof BackgroundGeolocation.checkPermissions>>;
 
 const lerPermissoes = (): Promise<StatusPermissoes | null> =>
-  comTimeout(BackgroundGeolocation.checkPermissions(), 5_000).catch(() => null);
+  comLimite(BackgroundGeolocation.checkPermissions(), 5_000).catch(() => null);
 
 const localizacaoOk = (s: StatusPermissoes | null) => s?.location === "granted";
 const backgroundOkStatus = (s: StatusPermissoes | null) => backgroundOk(s?.backgroundLocation);
@@ -511,7 +520,7 @@ const pedirPermissao = async (
   ok: (s: StatusPermissoes | null) => boolean,
 ): Promise<boolean> => {
   try {
-    const r = await comTimeout(
+    const r = await comLimite(
       BackgroundGeolocation.requestPermissions({ permissions: [permissao] }),
       TIMEOUT_PERMISSAO_MS,
     );
@@ -567,11 +576,14 @@ type AmostrasDoPasseio = Pick<RoleTelemetriaCreate, "amostras" | "amostrasTrecho
  * Sem cache ou com erro, o passeio salva sem amostras: não há segunda chance.
  * Por isso, se o catálogo ainda não foi renovado nesta gravação, tenta uma
  * última vez antes de montar (o fim do passeio costuma ter sinal melhor).
+ * Uma vez por encerramento: com pausas, `amostrasDoBuffer` roda por segmento.
  */
+const garantirCatalogoNoFim = async (): Promise<void> => {
+  if (catalogoRenovadoNaSessao) return;
+  await comLimite(renovarCatalogo(), TIMEOUT_CATALOGO_STOP_MS).catch(() => false);
+};
+
 const amostrasDoBuffer = async (pontos: PontoGps[]): Promise<AmostrasDoPasseio> => {
-  if (!catalogoRenovadoNaSessao) {
-    await comTimeout(renovarCatalogo(), TIMEOUT_CATALOGO_STOP_MS).catch(() => false);
-  }
   let catalogo: Awaited<ReturnType<typeof lerCacheConquistas>> = [];
   try {
     catalogo = await lerCacheConquistas();
@@ -726,16 +738,15 @@ const encerrarSessao = async (
   const pontosBuffer = juntarComCallback(await telemetriaBuffer.listar());
   const comBuffer = await incorporarBufferNaSessao(sessao, pontosBuffer);
 
-  const remoto = somarAgregados(
-    comBuffer.agregadosAnteriores,
-    comBuffer.remota != null
-      ? await buscarAgregadosRemotos(comBuffer.remota)
-      : null,
-  );
+  // PF2: as duas esperas de rede correm juntas (no máximo 5 s no total).
+  const [agregados] = await Promise.all([
+    comBuffer.remota != null ? buscarAgregadosRemotos(comBuffer.remota) : null,
+    garantirCatalogoNoFim(),
+  ]);
+  const remoto = somarAgregados(comBuffer.agregadosAnteriores, agregados);
 
-  if (comBuffer.remota) {
-    await encerrarSessaoRemota(comBuffer.remota);
-  }
+  // Limpeza no servidor: o resumo não espera por ela.
+  if (comBuffer.remota) void encerrarSessaoRemota(comBuffer.remota);
 
   const estadoRemoto: EstadoCalculo | null = remoto
     ? {
@@ -810,7 +821,7 @@ const avisarComboioPausa = async (roleId: string | null | undefined, pausado: bo
   try {
     const tokenAuth = await auth.currentUser?.getIdToken();
     if (!tokenAuth) return;
-    await comTimeout(
+    await comLimite(
       fetch(`${functionsApiUrl}/roles/${encodeURIComponent(roleId)}/comboio/pausa`, {
         method: "POST",
         headers: {
@@ -842,7 +853,7 @@ const aplicarPausa = async (
       agregadosAnteriores,
       await buscarAgregadosRemotos(comBuffer.remota),
     );
-    await encerrarSessaoRemota(comBuffer.remota);
+    void encerrarSessaoRemota(comBuffer.remota);
   }
   const ultimoPonto = pontos.length > 0 ? pontos[pontos.length - 1] : null;
   const pausada = pausarEstado(

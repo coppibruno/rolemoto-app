@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Foto } from "./Foto";
 import styles from "./visualizador-fotos.module.css";
 
 const ZOOM_MAX = 5;
@@ -170,9 +171,11 @@ export const FotoComZoom = ({ src, alt, ativo, onZoomChange }: Props) => {
       onPointerUp={aoSoltar}
       onPointerCancel={aoSoltar}
     >
-      <img
-        ref={imgRef}
+      <Foto
+        imgRef={imgRef}
         src={src}
+        tamanho="original"
+        prioridade={ativo}
         alt={alt}
         className={styles.foto}
         draggable={false}

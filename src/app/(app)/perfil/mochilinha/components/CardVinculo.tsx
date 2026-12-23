@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { ROTULO_RELACAO } from "@/lib/mochilinha";
 import type {
   RelacaoMochilinha,
@@ -53,8 +54,9 @@ export const CardVinculo = ({
     <li className={styles.card}>
       <Link href={`/perfil/${item.parceiro.uid}`} className={styles.pessoa}>
         {item.parceiro.fotoUrl ? (
-          <img
+          <Foto
             src={item.parceiro.fotoUrl}
+            tamanho="mini"
             alt=""
             className={styles.avatar}
             referrerPolicy="no-referrer"

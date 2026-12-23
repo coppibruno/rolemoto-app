@@ -1,3 +1,4 @@
+import { canvasParaBlob } from "@/lib/canvas-para-blob";
 import {
   formatarConclusaoTelemetria,
   formatarDistancia,
@@ -449,9 +450,7 @@ export const gerarImagemShareTelemetria = async (
   ctx.fillStyle = "rgba(226, 191, 176, 0.7)";
   ctx.fillText("www.rolemoto.com.br", LARGURA / 2, y + mapaH + 76);
 
-  const blob = await new Promise<Blob | null>((resolve) => {
-    canvas.toBlob((resultado) => resolve(resultado), "image/png");
-  });
+  const blob = await canvasParaBlob(canvas, "image/png");
   if (!blob) throw new Error("Não foi possível gerar a imagem");
   return blob;
 };

@@ -214,20 +214,23 @@ export const registrarPosicao = async (
   const config = await carregarConfigComboio();
   if (!config.ativo) return "flag_desligada";
 
-  const role = await roleRepository.buscarPorId(roleId);
+  // SPEC 095 PF7: não dependem uma da outra; a ordem das checagens segue a mesma.
+  const [role, configRole, atual] = await Promise.all([
+    roleRepository.buscarPorId(roleId),
+    carregarConfigRoleAoVivo(),
+    presencaComboioRepository.buscar(roleId, uid),
+  ]);
   if (!role) return "nao_encontrado";
   if (!role.localizacaoAoVivo) return "flag_desligada";
   if (!(await ehParticipanteAceito(role, uid))) {
     await pararCompartilhamento(roleId, uid);
     return "nao_participante";
   }
-  const configRole = await carregarConfigRoleAoVivo();
   if (statusRole(role, agoraMs, configRole) !== "ao_vivo") {
     await pararCompartilhamento(roleId, uid);
     return "fora_do_ao_vivo";
   }
 
-  const atual = await presencaComboioRepository.buscar(roleId, uid);
   if (!atual) return "nao_compartilhando";
   const ultima = msDe(atual.atualizadoEm);
   if (ultima !== null && agoraMs - ultima < INTERVALO_MINIMO_POSICAO_MS) {
@@ -273,30 +276,33 @@ export const montarComboio = async (
   };
   if (status !== "ao_vivo") return base;
 
-  const presencas = await presencaComboioRepository.listarPorRole(role.id);
+  const [presencas, bloqueados] = await Promise.all([
+    presencaComboioRepository.listarPorRole(role.id),
+    bloqueioRepository.setDoPar(uid),
+  ]);
   const compartilhando = presencas.some((p) => p.usuarioId === uid);
   base.eu.compartilhando = compartilhando;
   if (!compartilhando && !souLider) return base;
 
-  const bloqueados = await bloqueioRepository.setDoPar(uid);
   const pontos = presencas
     .map(pontoDe)
     .filter((p): p is PontoComboio => p !== null && !bloqueados.has(p.uid));
   const porUid = new Map(presencas.map((p) => [p.usuarioId, p]));
-  const fundidos = fundirPares(pontos, await paresAtivos(pontos.map((p) => p.uid)));
-  const distancias = souLider ?
-    distanciasVizinhoMaisProximo(fundidos, agoraMs, config) :
-    new Map<string, number | null>();
-
   // Sem a 1ª posição não vai ao mapa, mas o grupo já vê que a pessoa entrou.
   const semPosicao = presencas
     .filter((p) =>
       pontoDe(p) === null && p.usuarioId !== uid && !bloqueados.has(p.usuarioId))
     .map((p) => p.usuarioId);
   const uids = [...new Set([...pontos.map((p) => p.uid), ...semPosicao])];
-  const usuarios = new Map(
-    (await usuarioRepository.buscarPorIds(uids)).map((u) => [u.uid, u]),
-  );
+  const [pares, pessoas] = await Promise.all([
+    paresAtivos(pontos.map((p) => p.uid)),
+    usuarioRepository.buscarPorIds(uids),
+  ]);
+  const usuarios = new Map(pessoas.map((u) => [u.uid, u]));
+  const fundidos = fundirPares(pontos, pares);
+  const distancias = souLider ?
+    distanciasVizinhoMaisProximo(fundidos, agoraMs, config) :
+    new Map<string, number | null>();
 
   base.itens = fundidos.map((ponto) => {
     const presenca = porUid.get(ponto.uid);

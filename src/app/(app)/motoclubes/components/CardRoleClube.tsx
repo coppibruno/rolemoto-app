@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import { dataRole } from "@/lib/motoclube";
 import type { RoleMotoclubeResumo } from "@/types/motoclube";
 import styles from "../motoclubes.module.css";
@@ -6,7 +7,7 @@ import styles from "../motoclubes.module.css";
 export const CardRoleClube = ({ role, sigla }: { role: RoleMotoclubeResumo; sigla: string }) => (
   <Link href={`/r/${role.id}`} className={styles.cardRole}>
     {role.fotoCapaUrl ? (
-      <img src={role.fotoCapaUrl} alt="" className={styles.capaRole} />
+      <Foto src={role.fotoCapaUrl} tamanho="media" alt="" className={styles.capaRole} />
     ) : (
       <span className={`${styles.capaRole} ${styles.avatarVazio}`} aria-hidden>
         <span className="material-symbols-outlined">two_wheeler</span>

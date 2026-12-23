@@ -1,5 +1,6 @@
 "use client";
 
+import { Foto } from "@/components/fotos/Foto";
 import { EscolhaCameraGaleria } from "@/components/fotos/EscolhaCameraGaleria";
 import { BADGE_CAPA, BADGE_CAPA_ORIGINAL } from "../constants";
 import styles from "../criar-role.module.css";
@@ -37,8 +38,9 @@ export const FotoCapa = ({
 
       {previewUrl ? (
         <div className={styles.previewCapa}>
-          <img
+          <Foto
             src={previewUrl}
+            tamanho="media"
             alt="Foto de capa do rolê"
             className={styles.previewImg}
           />

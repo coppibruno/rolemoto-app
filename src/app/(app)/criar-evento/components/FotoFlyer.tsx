@@ -1,6 +1,7 @@
 "use client";
 
 import type { ChangeEvent, RefObject } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import {
   classeFundoCapa,
   classeImagemInteira,
@@ -52,8 +53,9 @@ export const FotoFlyer = ({
       >
         {previewUrl ? (
           <>
-            <img
+            <Foto
               src={previewUrl}
+              tamanho="media"
               alt="Prévia do flyer do evento"
               className={`${styles.previewImg} ${classeImagemInteira}`}
             />

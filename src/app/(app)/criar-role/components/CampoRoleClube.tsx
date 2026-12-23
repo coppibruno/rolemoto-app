@@ -1,5 +1,6 @@
 "use client";
 
+import { Foto } from "@/components/fotos/Foto";
 import styles from "../criar-role.module.css";
 
 type Props = {
@@ -50,7 +51,7 @@ export const CampoRoleClube = ({
     <div className={styles.labelLinha}>
       <span className={styles.label} id="role-clube-label">
         {brasaoUrl ? (
-          <img src={brasaoUrl} alt="" width={22} height={22} style={{ borderRadius: 5 }} />
+          <Foto src={brasaoUrl} tamanho="mini" alt="" width={22} height={22} style={{ borderRadius: 5 }} />
         ) : (
           <span className="material-symbols-outlined" aria-hidden>
             shield

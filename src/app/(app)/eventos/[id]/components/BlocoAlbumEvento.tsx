@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import { ModalConfirmar } from "@/components/confirmar/ModalConfirmar";
 import { useAuth } from "@/hooks/useAuth";
 import { ehFotografo } from "@/lib/organizador";
@@ -103,8 +104,7 @@ export const BlocoAlbumEvento = ({ evento, destacar, onMudou }: Props) => {
               {album.autor ? (
                 <Link href={`/perfil/${album.autor.uid}`} className={styles.autorAlbum}>
                   {album.autor.fotoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={album.autor.fotoUrl} alt="" className={styles.autorAlbumFoto} />
+                    <Foto src={album.autor.fotoUrl} tamanho="mini" alt="" className={styles.autorAlbumFoto} />
                   ) : null}
                   {album.autor.apelido}
                 </Link>

@@ -444,7 +444,7 @@ a.selosRotulo {
   text-decoration: none;
 }
 
-.botaoRanking .material-symbols-outlined {
+.botaoRanking :global(.material-symbols-outlined) {
   font-size: 18px;
 }
 
@@ -1102,4 +1102,19 @@ a.selosRotulo {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   text-decoration: none;
+}
+
+/* 360 px: "Conquistas", "Ver conquistas" e "Ranking" na mesma linha. */
+@media (max-width: 400px) {
+  .topoConquistas,
+  .botoesConquistas {
+    flex-wrap: nowrap;
+    gap: 0;
+  }
+
+  .botaoRanking {
+    padding: 0 0 0 8px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
 }

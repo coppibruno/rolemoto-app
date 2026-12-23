@@ -1,4 +1,5 @@
 import type { TelemetriaGpsAdapter } from "@/lib/telemetria/telemetria-gps.adapter";
+import { medir } from "@/lib/medir";
 import { geocodePontosTelemetria } from "@/app/(app)/telemetria/services/geocode-telemetria.service";
 import { tentarSyncResumoPendente } from "@/app/(app)/gravar-role/services/sync-resumo-pendente";
 
@@ -27,6 +28,7 @@ export const finalizarGravacaoDoRole = async (
   const sessao = await adapter.getSession();
   if (!sessao || sessao.roleId !== roleId) return null;
 
+  const inicio = performance.now();
   const resultado = await adapter.stop();
   let dados = { ...resultado.dados, publica: false };
   try {
@@ -36,6 +38,7 @@ export const finalizarGravacaoDoRole = async (
     /* segue sem endereço */
   }
   await adapter.salvarResumoPendente({ dados });
+  medir("finalizar_passeio", performance.now() - inicio, "role");
 
   const base = {
     roleId,

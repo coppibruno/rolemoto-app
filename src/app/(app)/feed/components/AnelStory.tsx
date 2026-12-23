@@ -1,5 +1,6 @@
 "use client";
 
+import { Foto } from "@/components/fotos/Foto";
 import styles from "./faixa-stories.module.css";
 
 type Props = {
@@ -19,7 +20,7 @@ export const AnelStory = ({ nome, fotoUrl, contagem, naoVisto, onAbrir }: Props)
   >
     <span className={`${styles.anelMoldura} ${naoVisto ? styles.anelNovo : ""}`}>
       {fotoUrl ? (
-        <img src={fotoUrl} alt="" className={styles.anelFoto} />
+        <Foto src={fotoUrl} tamanho="mini" alt="" className={styles.anelFoto} />
       ) : (
         <span className={styles.anelVazio} />
       )}

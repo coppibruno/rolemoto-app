@@ -1,11 +1,25 @@
 "use client";
 
+import { useEffect } from "react";
+import { medir } from "@/lib/medir";
 import { useRegistroFcm } from "../hooks/useRegistroFcm";
 import { useProtecaoRotaApp } from "../hooks/useProtecaoRotaApp";
 import styles from "../app.module.css";
 
 const RegistroFcm = () => {
   useRegistroFcm();
+  return null;
+};
+
+let aberturaMedida = false;
+
+/** PF10: da abertura do app até a primeira tela liberada, uma vez por carga da página. */
+const MedirAbertura = () => {
+  useEffect(() => {
+    if (aberturaMedida) return;
+    aberturaMedida = true;
+    medir("abertura", performance.now());
+  }, []);
   return null;
 };
 
@@ -23,6 +37,7 @@ export const GuardaApp = ({ children }: { children: React.ReactNode }) => {
   return (
     <>
       <RegistroFcm />
+      <MedirAbertura />
       {children}
     </>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { Foto } from "@/components/fotos/Foto";
 import type { RoleDetalhe } from "@/types/role";
 import { tituloLocal } from "@/lib/localizacao";
 import styles from "../feedback-role.module.css";
@@ -16,8 +17,9 @@ export const CardResumoRole = ({ detalhe }: Props) => {
     <article className={styles.cardResumo}>
       <div className={styles.thumb}>
         {detalhe.fotoCapaUrl ? (
-          <img
+          <Foto
             src={detalhe.fotoCapaUrl}
+            tamanho="mini"
             alt=""
             className={styles.thumbImg}
           />

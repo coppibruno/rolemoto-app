@@ -1,5 +1,6 @@
 "use client";
 
+import { Foto } from "@/components/fotos/Foto";
 import { tempoRelativo } from "@/app/(app)/inicio/atividade-texto";
 import { IconeBalao } from "@/components/icones/IconeBalao";
 import type { NotificacaoInboxItem } from "@/types/notificacao";
@@ -25,10 +26,10 @@ export const LinhaNotificacao = ({ item, onAbrir }: Props) => {
         onClick={() => onAbrir(item)}
       >
         {item.ator?.fotoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Foto
             className={styles.avatar}
             src={item.ator.fotoUrl}
+            tamanho="mini"
             alt=""
             width={44}
             height={44}

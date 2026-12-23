@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { useFocoModal } from "@/hooks/useFocoModal";
 import type { PessoaMarketplace } from "@/types/marketplace";
 import styles from "../marketplace.module.css";
@@ -42,8 +43,7 @@ export const FolhaVendido = ({ interessados, onFechar, onConfirmar }: Props) => 
                 aria-pressed={escolhido === p.uid}
                 onClick={() => setEscolhido(escolhido === p.uid ? null : p.uid)}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.fotoUrl || "/icons/icon-192.png"} alt="" className={`${styles.avatar} ${styles.avatarPequeno}`} />
+                <Foto src={p.fotoUrl || "/icons/icon-192.png"} tamanho="mini" alt="" className={`${styles.avatar} ${styles.avatarPequeno}`} />
                 {p.nome}
               </button>
             ))}

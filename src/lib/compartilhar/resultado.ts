@@ -9,6 +9,7 @@ export const AVISO = {
   salvoComLink: "Imagem salva e link copiado",
   desatualizado: "Atualize o app na loja para compartilhar",
   erro: "Não foi possível compartilhar",
+  erroImagem: "Não foi possível preparar a imagem",
 } as const;
 
 export const mensagemDoResultado = (

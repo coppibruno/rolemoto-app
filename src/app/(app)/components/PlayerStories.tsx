@@ -2,6 +2,7 @@
 
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import { Foto } from "@/components/fotos/Foto";
 import { hrefPost } from "@/types/post-foto";
 import type { DirecaoPessoaStory } from "@/app/(app)/stories/pessoas-story";
 import type { AlvoPlayer, MencaoStory, StoryPublica } from "@/types/story-local";
@@ -135,7 +136,7 @@ export const PlayerStories = ({
                 }}
               >
                 {story.autor.fotoUrl ? (
-                  <img src={story.autor.fotoUrl} alt="" className={styles.avatar} />
+                  <Foto src={story.autor.fotoUrl} tamanho="mini" alt="" className={styles.avatar} />
                 ) : (
                   <span className={styles.avatar} />
                 )}

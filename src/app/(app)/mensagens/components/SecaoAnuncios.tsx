@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import { formatarPreco, quandoCurto } from "@/lib/marketplace/formato";
 import type { ConversaMarketplace } from "@/types/marketplace";
 import styles from "../mensagens.module.css";
@@ -34,8 +35,7 @@ export const SecaoAnuncios = ({ conversas, erro, onTentar }: Props) => {
               href={`/marketplace/mensagens/${encodeURIComponent(c.id)}`}
               className={`${styles.linhaConversa} ${c.naoLida ? styles.linhaNaoLida : ""}`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={c.anuncio.capaUrl || "/icons/icon-192.png"} alt="" className={styles.foto} />
+              <Foto src={c.anuncio.capaUrl || "/icons/icon-192.png"} tamanho="mini" alt="" className={styles.foto} />
               <span className={styles.textos}>
                 <span className={styles.nome}>
                   {c.outro.nome} · {c.anuncio.titulo}

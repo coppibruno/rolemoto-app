@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import type { RoleFixadoResumo } from "@/types/role";
 import { FichaRota } from "./FichaRota";
 import styles from "./faixa-rotas.module.css";
@@ -26,7 +27,7 @@ export const FaixaRotas = ({ rotas, proprio = false }: Props) => {
             <li key={rota.id}>
               <button type="button" className={styles.cartao} onClick={() => setAberta(rota.id)}>
                 {rota.fotoCapaUrl ? (
-                  <img src={rota.fotoCapaUrl} alt="" className={styles.capa} />
+                  <Foto src={rota.fotoCapaUrl} tamanho="media" alt="" className={styles.capa} />
                 ) : (
                   <span className={`${styles.capa} ${styles.capaVazia}`} aria-hidden>
                     <span className="material-symbols-outlined">route</span>

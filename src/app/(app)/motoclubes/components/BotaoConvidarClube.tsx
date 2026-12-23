@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
 import { motoclubeService } from "../services/motoclube.service";
@@ -38,7 +39,7 @@ export const BotaoConvidarClube = ({ uid, temClube }: { uid: string; temClube: b
         onClick={() => void convidar()}
       >
         {clube.brasaoUrl ? (
-          <img src={clube.brasaoUrl} alt="" width={20} height={20} style={{ borderRadius: 4 }} />
+          <Foto src={clube.brasaoUrl} tamanho="mini" alt="" width={20} height={20} style={{ borderRadius: 4 }} />
         ) : null}
         {estado === "enviado" ? "Convite enviado" : `Convidar para o ${clube.sigla}`}
       </button>

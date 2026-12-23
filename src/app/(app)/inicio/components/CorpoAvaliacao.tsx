@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import { VisualizadorFotos } from "@/components/fotos/VisualizadorFotos";
 import type { AlvoAvaliacao } from "@/types/atividade";
 import styles from "../inicio.module.css";
@@ -41,7 +42,7 @@ export const CorpoAvaliacao = ({ alvo }: Props) => {
                 setAberta(true);
               }}
             >
-              <img src={url} alt="" />
+              <Foto src={url} tamanho="media" alt="" />
             </button>
           ))}
         </div>

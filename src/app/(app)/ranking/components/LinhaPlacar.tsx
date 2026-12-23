@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import {
   formatarMediaTrecho,
   formatarTempoTrecho,
@@ -22,7 +23,7 @@ export const LinhaPlacar = ({ item, trecho = false }: Props) => {
     >
       {semPassagem ? null : <span className={styles.posicao}>{item.posicao}</span>}
       {item.fotoUrl ? (
-        <img src={item.fotoUrl} alt="" className={styles.foto} referrerPolicy="no-referrer" />
+        <Foto src={item.fotoUrl} tamanho="mini" alt="" className={styles.foto} referrerPolicy="no-referrer" />
       ) : (
         <span className={styles.fotoVazia} aria-hidden>
           <span className="material-symbols-outlined">person</span>

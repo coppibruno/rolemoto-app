@@ -70,6 +70,7 @@ export const TelaConviteEvento = ({ evento }: Props) => {
             rotulo={evento.titulo}
             className={styles.capaBotao}
             imgClassName={`${styles.capaFoto} ${classeImagemInteira}`}
+            prioridade
           />
         </section>
       ) : null}

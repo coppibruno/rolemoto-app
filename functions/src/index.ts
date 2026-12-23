@@ -184,7 +184,7 @@ import {meuMotoclubeRouter, motoclubesRouter} from "./routes/motoclubes";
 import {adminMotoclubesRouter} from "./routes/admin-motoclubes";
 import {clubeChatRouter} from "./routes/clube-chat";
 import {sosRolesRouter, sosRouter} from "./routes/sos";
-import {corsOrigins} from "./lib/cors-origins";
+import {corsDaApi} from "./lib/cors-origins";
 import {
   adminMarketplaceRouter,
   marketplaceInternoRouter,
@@ -192,6 +192,8 @@ import {
   marketplaceRouter,
 } from "./routes/marketplace";
 import {onDocumentWritten} from "firebase-functions/firestore";
+import {onObjectDeleted, onObjectFinalized} from "firebase-functions/v2/storage";
+import {aoApagarFoto, criarVersoes} from "./lib/versoes-foto";
 import {processarModeracao} from "./lib/marketplace/servico";
 import {
   relampagoFotoRouter,
@@ -202,6 +204,8 @@ import {
 setGlobalOptions({maxInstances: 10});
 
 const app = express();
+// SPEC 095 PF7: antes de tudo, para a checagem do navegador nem passar pelas rotas.
+app.use(corsDaApi());
 // SPEC 083: a foto do relâmpago é binária; precisa vir antes do parser JSON global.
 app.use("/relampagos/:id/foto", relampagoFotoRouter);
 app.use(express.json());
@@ -407,7 +411,8 @@ app.use("/publico/marketplace", marketplacePublicoRouter);
 app.use("/interno/marketplace", marketplaceInternoRouter);
 
 export const api = onRequest({
-  cors: corsOrigins(),
+  // O CORS é do Express (`corsDaApi`): o do Firebase não deixa definir a validade da checagem.
+  cors: false,
   timeoutSeconds: 300,
   // 256 MiB estourava na busca de sugestões de eventos (imagens do Instagram).
   memory: "512MiB",
@@ -434,4 +439,20 @@ export const marketplaceModerar = onDocumentWritten({
   if (!pedido?.pendenteIa || !pedido.solicitacaoId) return;
   if (antes?.moderacao?.solicitacaoId === pedido.solicitacaoId) return;
   await processarModeracao(evento.params.id, pedido.solicitacaoId);
+});
+
+/** O gatilho tem de ficar na região do bucket das fotos (a API segue em us-central1). */
+const REGIAO_FOTOS = "us-east1";
+
+/** SPEC 095 PF4 — toda foto nova ganha as versões de 320 e 960 px. */
+export const criarVersoesFoto = onObjectFinalized(
+  {region: REGIAO_FOTOS, memory: "1GiB", timeoutSeconds: 120, concurrency: 1},
+  async (evento) => {
+    await criarVersoes(evento.data.bucket, evento.data.name);
+  },
+);
+
+/** Foto apagada (por qualquer caminho: post, story, anúncio, conta) leva as versões junto. */
+export const apagarVersoesFoto = onObjectDeleted({region: REGIAO_FOTOS}, async (evento) => {
+  await aoApagarFoto(evento.data.bucket, evento.data.name);
 });

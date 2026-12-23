@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { LIMITE_AVISO_COMBOIO_MS, comLimite } from "@/lib/com-limite";
 import { ApiError } from "@/lib/api";
 import { comboioService } from "@/lib/comboio/comboio.service";
 import { aoVivoService } from "../../roles/[id]/ao-vivo/services/ao-vivo.service";
@@ -131,7 +132,7 @@ export const useVinculoRole = (
   const aoEncerrar = useCallback(async () => {
     if (!vinculo || !compartilhar) return;
     try {
-      await comboioService.compartilhar(vinculo.roleId, false);
+      await comLimite(comboioService.compartilhar(vinculo.roleId, false), LIMITE_AVISO_COMBOIO_MS);
     } catch {
       /* a presença vira "sem sinal" e some no fim do rolê */
     }

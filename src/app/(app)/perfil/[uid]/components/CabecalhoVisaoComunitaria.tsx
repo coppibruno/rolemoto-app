@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Foto } from "@/components/fotos/Foto";
 import { MenuModeracao } from "@/app/(app)/moderacao/components/MenuModeracao";
 import { useAuth } from "@/hooks/useAuth";
 import { useCompartilharPerfil } from "../hooks/useCompartilharPerfil";
@@ -65,8 +66,9 @@ export const CabecalhoVisaoComunitaria = ({ uid, apelido, titulo = "Perfil do pi
             aria-label="Ir para meu perfil"
           >
             {usuario?.fotoUrl ? (
-              <img
+              <Foto
                 src={usuario.fotoUrl}
+                tamanho="mini"
                 alt=""
                 className={styles.avatarVisitante}
                 referrerPolicy="no-referrer"

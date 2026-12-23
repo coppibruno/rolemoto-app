@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { rotuloData, type ItemPerto } from "@/app/(app)/inicio/perto-de-voce";
 import styles from "./card-evento-destaque.module.css";
 
@@ -31,7 +32,7 @@ export const CardEventoDestaque = ({ item }: Props) => {
             two_wheeler
           </span>
         ) : (
-          <img src={item.fotoUrl} alt="" className={styles.foto} onError={() => setSemFoto(true)} />
+          <Foto src={item.fotoUrl} tamanho="media" alt="" className={styles.foto} onError={() => setSemFoto(true)} />
         )}
         <span className={styles.selo}>Destaque</span>
       </span>

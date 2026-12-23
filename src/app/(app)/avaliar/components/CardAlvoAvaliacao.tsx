@@ -1,5 +1,6 @@
 "use client";
 
+import { Foto } from "@/components/fotos/Foto";
 import type { AlvoAvaliacao } from "../hooks/useAvaliarExperiencia";
 import {
   BADGE_OFICIAL,
@@ -20,8 +21,9 @@ export const CardAlvoAvaliacao = ({ alvo }: Props) => {
         <div className={styles.cardAlvoInner}>
           <div className={styles.thumb}>
             {dados.fotoFachadaUrl ? (
-              <img
+              <Foto
                 src={dados.fotoFachadaUrl}
+                tamanho="mini"
                 alt=""
                 className={styles.thumbImg}
               />
@@ -57,7 +59,7 @@ export const CardAlvoAvaliacao = ({ alvo }: Props) => {
       <div className={styles.cardAlvoInner}>
         <div className={styles.thumb}>
           {dados.fotoCapaUrl ? (
-            <img src={dados.fotoCapaUrl} alt="" className={styles.thumbImg} />
+            <Foto src={dados.fotoCapaUrl} tamanho="mini" alt="" className={styles.thumbImg} />
           ) : null}
         </div>
         <div className={styles.alvoMeta}>

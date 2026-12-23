@@ -1,5 +1,6 @@
 "use client";
 
+import { Foto } from "@/components/fotos/Foto";
 import type { UsuarioRoleFeedback } from "@/types/usuario-role-feedback";
 import { LABEL_TAG, SELO_SEU_RELATO } from "../constants";
 import styles from "../feedback-role.module.css";
@@ -20,8 +21,9 @@ export const CardRelato = ({ relato, eMeu }: Props) => {
     <article className={styles.cardRelato}>
       <div className={styles.cardRelatoTopo}>
         {foto ? (
-          <img
+          <Foto
             src={foto}
+            tamanho="mini"
             alt={`Foto de ${nome}`}
             className={styles.avatarRelato}
             referrerPolicy="no-referrer"

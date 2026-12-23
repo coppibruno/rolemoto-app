@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type UIEvent } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { VisualizadorFotos } from "@/components/fotos/VisualizadorFotos";
 import styles from "./faixa-fotos-telemetria.module.css";
 
@@ -23,7 +24,7 @@ export const FaixaFotosTelemetria = ({ fotosUrls }: Props) => {
           aria-label="Ver foto do passeio inteira"
           onClick={() => setAberta(0)}
         >
-          <img src={fotosUrls[0]} alt="Foto do passeio" className={styles.foto} />
+          <Foto src={fotosUrls[0]} tamanho="media" alt="Foto do passeio" className={styles.foto} />
         </button>
         {aberta != null ? (
           <VisualizadorFotos
@@ -60,11 +61,11 @@ export const FaixaFotosTelemetria = ({ fotosUrls }: Props) => {
             aria-label={`Abrir foto ${indice + 1} de ${fotosUrls.length}`}
             onClick={() => setAberta(indice)}
           >
-            <img
+            <Foto
               src={url}
+              tamanho="media"
               alt={`Foto ${indice + 1} de ${fotosUrls.length}`}
               className={styles.foto}
-              loading={indice === 0 ? "eager" : "lazy"}
             />
           </button>
         ))}

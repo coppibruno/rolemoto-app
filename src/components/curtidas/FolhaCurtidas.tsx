@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Foto } from "@/components/fotos/Foto";
 import { useCamadaCheia } from "@/app/(app)/stories/camada-cheia";
 import type { PessoaCurtiu } from "@/types/atividade";
 import { curtidasService } from "./curtidas.service";
@@ -94,8 +95,9 @@ export const FolhaCurtidas = ({ atividadeId, onFechar }: Props) => {
                 onClick={onFechar}
               >
                 {pessoa.fotoUrl ? (
-                  <img
+                  <Foto
                     src={pessoa.fotoUrl}
+                    tamanho="mini"
                     alt=""
                     className={styles.foto}
                     referrerPolicy="no-referrer"

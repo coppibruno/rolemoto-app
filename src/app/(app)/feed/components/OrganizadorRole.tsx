@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import { BotaoSeguir } from "@/app/(app)/seguir/components/BotaoSeguir";
 import { useAuth } from "@/hooks/useAuth";
 import type { RoleCriadorResumo } from "@/types/role";
@@ -19,8 +20,9 @@ export const OrganizadorRole = ({ criador }: Props) => {
     <div className={styles.organizadorLinha}>
       <Link href={`/perfil/${criador.uid}`} className={styles.organizador}>
         {criador.fotoUrl ? (
-          <img
+          <Foto
             src={criador.fotoUrl}
+            tamanho="mini"
             alt=""
             className={styles.organizadorFoto}
             referrerPolicy="no-referrer"

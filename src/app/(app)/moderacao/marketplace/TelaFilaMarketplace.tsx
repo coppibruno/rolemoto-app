@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { CabecalhoMarketplace } from "@/app/(app)/marketplace/components/CabecalhoMarketplace";
 import { nomeCategoria, useCategorias } from "@/app/(app)/marketplace/hooks/useCategorias";
 import { marketplaceService } from "@/app/(app)/marketplace/services/marketplace.service";
@@ -92,8 +93,7 @@ export const TelaFilaMarketplace = () => {
             </div>
             <div className={styles.fotosFila}>
               {anuncio.fotos.map((f) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <a key={f.path} href={f.url} target="_blank" rel="noreferrer"><img src={f.url} alt="" /></a>
+                <a key={f.path} href={f.url} target="_blank" rel="noreferrer"><Foto src={f.url} tamanho="media" alt="" /></a>
               ))}
             </div>
             <Link href={`/marketplace/${anuncio.id}`} className={styles.linhaTitulo} style={{ color: "inherit" }}>

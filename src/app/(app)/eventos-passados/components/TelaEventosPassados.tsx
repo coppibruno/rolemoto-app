@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import { GuardaAdmin } from "@/app/(app)/components/GuardaAdmin";
 import { formatarPeriodoEvento } from "@/app/(app)/feed/formatar-horario";
 import { useEventosPassados } from "../hooks/useEventosPassados";
@@ -55,8 +56,7 @@ export const TelaEventosPassados = () => {
                     className={styles.cartao}
                   >
                     {item.fotoCapaUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={item.fotoCapaUrl} alt="" className={styles.capa} />
+                      <Foto src={item.fotoCapaUrl} tamanho="media" alt="" className={styles.capa} />
                     ) : (
                       <span className={styles.capaVazia} aria-hidden>
                         <span className="material-symbols-outlined">local_activity</span>

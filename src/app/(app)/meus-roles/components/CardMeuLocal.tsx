@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import type { MeuLocalGaragemItem } from "@/types/meus-roles";
 import { LABELS_CATEGORIA_LOCAL } from "@/app/(app)/feed/constants";
 import { BlocoCtaAvaliar } from "./BlocoCtaAvaliar";
@@ -24,7 +25,7 @@ export const CardMeuLocal = ({ item }: Props) => {
           aria-label={`Ver ${item.nome}`}
         >
           {item.fotoFachadaUrl ? (
-            <img src={item.fotoFachadaUrl} alt="" />
+            <Foto src={item.fotoFachadaUrl} tamanho="media" alt="" />
           ) : (
             <span className="material-symbols-outlined" aria-hidden>
               local_gas_station

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { BotaoFotoAmpliavel } from "@/components/fotos/BotaoFotoAmpliavel";
 import { SheetDenuncia } from "@/app/(app)/moderacao/components/SheetDenuncia";
 import { useCamadaCheia } from "@/app/(app)/stories/camada-cheia";
@@ -119,8 +120,7 @@ export const TelaChatMarketplace = ({ conversaId }: Props) => {
 
       {conversa ? (
         <Link href={`/marketplace/${conversa.anuncioId}`} className={styles.cartaoAnuncioChat}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={conversa.anuncio.capaUrl || "/icons/icon-192.png"} alt="" className={`${styles.miniatura} ${styles.miniaturaPequena}`} />
+          <Foto src={conversa.anuncio.capaUrl || "/icons/icon-192.png"} tamanho="mini" alt="" className={`${styles.miniatura} ${styles.miniaturaPequena}`} />
           <span className={styles.linhaInfo}>
             <span className={styles.linhaTitulo}>{conversa.anuncio.titulo}</span>
             <span className={styles.meta}>

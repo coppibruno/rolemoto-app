@@ -1,5 +1,6 @@
 "use client";
 
+import { Foto } from "@/components/fotos/Foto";
 import { EscolhaCameraGaleria } from "@/components/fotos/EscolhaCameraGaleria";
 import { COPY } from "../constants";
 import styles from "../primeiro-acesso.module.css";
@@ -24,8 +25,9 @@ export const BlocoFotoPerfil = ({
     <section className={styles.fotoBloco}>
       <span className={styles.avatar} aria-hidden={previewUrl ? undefined : true}>
         {previewUrl ? (
-          <img
+          <Foto
             src={previewUrl}
+            tamanho="media"
             alt={nome ? `Foto de ${nome}` : "Foto de perfil"}
             className={styles.avatarImg}
             referrerPolicy="no-referrer"

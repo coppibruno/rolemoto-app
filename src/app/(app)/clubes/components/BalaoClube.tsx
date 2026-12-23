@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, type PointerEvent } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { quandoMensagem } from "@/app/(app)/mensagens/conversa";
 import { rotuloPapel } from "@/lib/motoclube";
 import type { MensagemClube } from "@/types/motoclube";
@@ -120,7 +121,7 @@ export const BalaoClube = ({
         <p className={styles.texto}>{m.texto}</p>
         {m.anexo && href ? (
           <Link href={href} className={styles.anexo}>
-            {m.anexo.capaUrl ? <img src={m.anexo.capaUrl} alt="" /> : null}
+            {m.anexo.capaUrl ? <Foto src={m.anexo.capaUrl} tamanho="media" alt="" /> : null}
             <span className={styles.anexoTextos}>
               <span className={styles.anexoTipo}>{m.anexo.tipo === "role" ? "Rolê" : "Evento"}</span>
               <span className={styles.anexoTitulo}>{m.anexo.titulo}</span>

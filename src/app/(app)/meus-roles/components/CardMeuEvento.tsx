@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import type { MeuEventoGaragemItem } from "@/types/meus-roles";
 import { BlocoCtaAvaliar } from "./BlocoCtaAvaliar";
 import { BlocoPreviewAvaliacao } from "./BlocoPreviewAvaliacao";
@@ -45,7 +46,7 @@ export const CardMeuEvento = ({ item, ocupadoRemover, onRemover }: Props) => {
     <article className={styles.cardGaragem}>
       <div className={styles.cardEventoCapa}>
         {item.fotoCapaUrl ? (
-          <img src={item.fotoCapaUrl} alt="" className={styles.cardEventoImg} />
+          <Foto src={item.fotoCapaUrl} tamanho="media" alt="" className={styles.cardEventoImg} />
         ) : (
           <div className={styles.cardEventoPlaceholder} aria-hidden>
             <span className="material-symbols-outlined">local_activity</span>

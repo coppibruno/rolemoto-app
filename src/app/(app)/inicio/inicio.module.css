@@ -497,7 +497,9 @@
 }
 
 .contagemCurtidas {
-  min-width: 0;
+  /* Largura para o dedo; o número continua colado no coração. */
+  min-width: 40px;
+  justify-content: flex-start;
   padding: 0 12px 0 4px;
   margin-left: -4px;
 }

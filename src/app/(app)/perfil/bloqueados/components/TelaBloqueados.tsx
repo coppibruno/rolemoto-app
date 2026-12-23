@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Foto } from "@/components/fotos/Foto";
 import { ApiError } from "@/lib/api";
 import type { LinhaBloqueio } from "@/types/moderacao";
 import { moderacaoService } from "@/app/(app)/moderacao/services/moderacao.service";
@@ -76,8 +77,9 @@ export const TelaBloqueados = () => {
         {itens.map((item) => (
           <li key={item.uid} className={styles.linha}>
             {item.fotoUrl ? (
-              <img
+              <Foto
                 src={item.fotoUrl}
+                tamanho="mini"
                 alt=""
                 className={styles.avatar}
                 referrerPolicy="no-referrer"

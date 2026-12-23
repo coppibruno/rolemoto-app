@@ -221,10 +221,35 @@ public class TelemetriaBufferPlugin extends Plugin {
         public void reject(String msg, String code, Exception ex, JSObject data) {}
     }
 
+    /** Tudo de uma vez. O app usa {@link #listarParte}; fica para o site em cache antigo. */
     @PluginMethod
     public void listar(PluginCall call) {
-        JSONArray bruto = TelemetriaBufferStore.listar(getContext());
         JSArray pontos = new JSArray();
+        int partes = TelemetriaBufferStore.totalPartes(getContext());
+        for (int i = 0; i < partes; i++) {
+            converter(TelemetriaBufferStore.listarParte(getContext(), i), pontos);
+        }
+        JSObject ret = new JSObject();
+        ret.put("pontos", pontos);
+        call.resolve(ret);
+    }
+
+    /** SPEC 095 PF1: até 2.000 pontos por chamada, para não travar a tela ao finalizar. */
+    @PluginMethod
+    public void listarParte(PluginCall call) {
+        Integer parte = call.getInt("parte", 0);
+        int indice = parte == null ? 0 : parte;
+        // Antes de ler: só parte já encerrada (que não recebe mais pontos) responde "temMais".
+        boolean temMais = indice + 1 < TelemetriaBufferStore.totalPartes(getContext());
+        JSArray pontos = new JSArray();
+        converter(TelemetriaBufferStore.listarParte(getContext(), indice), pontos);
+        JSObject ret = new JSObject();
+        ret.put("pontos", pontos);
+        ret.put("temMais", temMais);
+        call.resolve(ret);
+    }
+
+    private static void converter(JSONArray bruto, JSArray pontos) {
         for (int i = 0; i < bruto.length(); i++) {
             JSONObject item = bruto.optJSONObject(i);
             if (item == null) {
@@ -245,9 +270,6 @@ public class TelemetriaBufferPlugin extends Plugin {
             }
             pontos.put(ponto);
         }
-        JSObject ret = new JSObject();
-        ret.put("pontos", pontos);
-        call.resolve(ret);
     }
 
     @PluginMethod

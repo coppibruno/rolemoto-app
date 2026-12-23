@@ -1,5 +1,6 @@
 "use client";
 
+import { Foto } from "@/components/fotos/Foto";
 import type { RoleDetalhe, RitmoRole } from "@/types/role";
 import { formatarHorarioSaida } from "@/app/(app)/feed/formatar-horario";
 import { LABELS_RITMO_FUNDO } from "../constants";
@@ -22,7 +23,7 @@ export const FundoDetalheRole = ({ detalhe }: Props) => {
     <div className={styles.fundo} aria-hidden="true">
       <div className={styles.capa}>
         {detalhe.fotoCapaUrl ? (
-          <img src={detalhe.fotoCapaUrl} alt="" className={styles.capaImg} />
+          <Foto src={detalhe.fotoCapaUrl} tamanho="media" prioridade alt="" className={styles.capaImg} />
         ) : (
           <div className={styles.capaPlaceholder} aria-hidden>
             <span className="material-symbols-outlined">two_wheeler</span>

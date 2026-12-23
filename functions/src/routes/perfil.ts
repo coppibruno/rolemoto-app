@@ -14,6 +14,7 @@ import {bandeirasPublicas} from "../lib/desbravado-servico";
 import {soltarLocaisDoUsuario} from "../lib/dono-local";
 import {apagarPostsDoUsuario} from "../lib/post-foto-publico";
 import {apagarStoriesDoUsuario} from "../lib/story-local";
+import {apagarAvataresDoUsuario, apagarAvatarTrocado} from "../lib/versoes-foto";
 import {rolesFixadosDe} from "../lib/roles-fixados";
 import {codigoAfiliado} from "../lib/afiliado";
 import {ERRO_JA_ORGANIZADOR, validarPedidoOrganizador} from "../lib/organizador";
@@ -86,23 +87,44 @@ const totalFotosDe = async (uid: string): Promise<number> => {
   }
 };
 
-const paraPerfilCliente = async (usuario: Usuario): Promise<PerfilCliente> => ({
-  ...usuario,
-  selos: await hidratarSelosSeVazio(usuario.uid, usuario.selos),
-  conquistas: await semFalhar("Perfil", usuario.uid, () =>
-    conquistasDoPerfil(usuario.uid),
-  ),
-  bandeiras: await bandeirasPublicas(usuario.uid),
-  locaisComoDono: await locaisComoDono(usuario.uid),
-  rolesFixados: await rolesFixadosDe(usuario.uid),
-  totalFotos: await totalFotosDe(usuario.uid),
-  tipoConta: tipoContaDe(usuario.tipoConta),
-  vinculos: (await vinculosPublicosDe([usuario.uid])).get(usuario.uid) ?? [],
-  motoclube: usuario.motoclube ?? null,
-  grupos: usuario.grupos ?? [],
-  mapaLiberado: true,
-  marketplaceLiberado: marketplaceLiberadoPara(usuario, await carregarConfigMarketplace()),
-});
+/** SPEC 095 PF7: nenhuma consulta depende da outra, então vão todas ao mesmo tempo. */
+const paraPerfilCliente = async (usuario: Usuario): Promise<PerfilCliente> => {
+  const {uid} = usuario;
+  const [
+    selos,
+    conquistas,
+    bandeiras,
+    locais,
+    rolesFixados,
+    totalFotos,
+    vinculos,
+    configMarketplace,
+  ] = await Promise.all([
+    hidratarSelosSeVazio(uid, usuario.selos),
+    semFalhar("Perfil", uid, () => conquistasDoPerfil(uid)),
+    bandeirasPublicas(uid),
+    locaisComoDono(uid),
+    rolesFixadosDe(uid),
+    totalFotosDe(uid),
+    vinculosPublicosDe([uid]),
+    carregarConfigMarketplace(),
+  ]);
+  return {
+    ...usuario,
+    selos,
+    conquistas,
+    bandeiras,
+    locaisComoDono: locais,
+    rolesFixados,
+    totalFotos,
+    tipoConta: tipoContaDe(usuario.tipoConta),
+    vinculos: vinculos.get(uid) ?? [],
+    motoclube: usuario.motoclube ?? null,
+    grupos: usuario.grupos ?? [],
+    mapaLiberado: true,
+    marketplaceLiberado: marketplaceLiberadoPara(usuario, configMarketplace),
+  };
+};
 
 /** Código desconhecido ou falha aqui não impedem o perfil. */
 const vincularAfiliado = async (uid: string, bruto: unknown): Promise<void> => {
@@ -470,8 +492,11 @@ perfilRouter.get("/", async (req: Request, res: Response) => {
       res.status(404).json({erro: "Perfil não encontrado"});
       return;
     }
-    await sincronizarCamposBusca(perfil);
-    res.json(await paraPerfilCliente(perfil));
+    const [cliente] = await Promise.all([
+      paraPerfilCliente(perfil),
+      sincronizarCamposBusca(perfil),
+    ]);
+    res.json(cliente);
   } catch (error) {
     responderErro(res, error);
   }
@@ -617,6 +642,8 @@ perfilRouter.put("/", async (req: Request, res: Response) => {
       return;
     }
 
+    await apagarAvatarTrocado(uid, atual.fotoUrl, atualizado.fotoUrl);
+
     // SPEC 070 §2.3: trocar de tipo encerra os vínculos do papel antigo.
     const papelEncerrado = papelEncerradoNaTroca(
       tipoAtual,
@@ -734,6 +761,12 @@ perfilRouter.delete("/", async (req: Request, res: Response) => {
       await apagarPostsDoUsuario(uid);
     } catch (error) {
       log.warn("Perfil", "Falha ao remover fotos do perfil", {uid, ...erroDe(error)});
+    }
+
+    try {
+      await apagarAvataresDoUsuario(uid);
+    } catch (error) {
+      log.warn("Perfil", "Falha ao remover fotos de perfil", {uid, ...erroDe(error)});
     }
 
     try {

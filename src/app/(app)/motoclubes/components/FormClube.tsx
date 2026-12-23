@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { useAuth } from "@/hooks/useAuth";
 import { api, ApiError } from "@/lib/api";
 import { geocodeService } from "@/lib/geocode";
@@ -83,7 +84,7 @@ const CampoImagem = ({
       <span className={styles.rotulo}>{rotulo}</span>
       <div className={styles.uploadImagem} style={tipo === "capa" ? { flexDirection: "column", alignItems: "stretch" } : undefined}>
         {valor ? (
-          <img src={valor} alt="" className={tipo === "brasao" ? styles.previaBrasao : styles.previaCapa} />
+          <Foto src={valor} tamanho="media" alt="" className={tipo === "brasao" ? styles.previaBrasao : styles.previaCapa} />
         ) : (
           <span className={tipo === "brasao" ? styles.previaBrasao : styles.previaCapa} aria-hidden>
             <span className="material-symbols-outlined">{tipo === "brasao" ? "shield" : "image"}</span>

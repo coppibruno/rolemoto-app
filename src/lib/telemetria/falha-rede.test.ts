@@ -20,6 +20,11 @@ describe("isFalhaDeRede", () => {
     expect(isFalhaDeRede(new TypeError("Failed to fetch"))).toBe(true);
   });
 
+  it("503 vale como sem internet; outros 5xx não", () => {
+    expect(isFalhaDeRede(new ApiError(503, "indisponível"))).toBe(true);
+    expect(isFalhaDeRede(new ApiError(500, "erro"))).toBe(false);
+  });
+
   it("não trata 4xx como rede", () => {
     expect(isFalhaDeRede(new ApiError(400, "título inválido"))).toBe(false);
   });

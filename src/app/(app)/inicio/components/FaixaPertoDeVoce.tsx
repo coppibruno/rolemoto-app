@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { CardEventoDestaque } from "@/components/eventos/CardEventoDestaque";
 import { usePertoDeVoce } from "../hooks/usePertoDeVoce";
 import { DIAS_PERTO, RAIO_PERTO_KM, rotuloData, type ItemPerto } from "../perto-de-voce";
@@ -25,8 +26,9 @@ const CardEvento = ({ item, agora }: { item: ItemPerto; agora: Date }) => {
               two_wheeler
             </span>
           ) : (
-            <img
+            <Foto
               src={item.fotoUrl}
+              tamanho="media"
               alt=""
               className={styles.foto}
               loading="lazy"

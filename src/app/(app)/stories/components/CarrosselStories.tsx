@@ -1,5 +1,6 @@
 "use client";
 
+import { Foto } from "@/components/fotos/Foto";
 import { ComposerStory } from "@/app/(app)/stories/components/ComposerStory";
 import { EntradaFotoStory } from "@/app/(app)/stories/components/EntradaFotoStory";
 import { PlayerStories } from "@/app/(app)/components/PlayerStories";
@@ -23,7 +24,7 @@ const Bolha = ({
   >
     <span className={`${styles.moldura} ${temAnelAceso(pessoa) ? styles.nova : ""}`}>
       {pessoa.fotoUrl ? (
-        <img src={pessoa.fotoUrl} alt="" className={styles.foto} referrerPolicy="no-referrer" />
+        <Foto src={pessoa.fotoUrl} tamanho="mini" alt="" className={styles.foto} referrerPolicy="no-referrer" />
       ) : (
         <span className={styles.vazio} aria-hidden>
           <span className="material-symbols-outlined">person</span>

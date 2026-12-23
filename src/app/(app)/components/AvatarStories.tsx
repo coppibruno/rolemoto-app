@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { useAuth } from "@/hooks/useAuth";
 import { VisualizadorFotos } from "@/components/fotos/VisualizadorFotos";
 import { ComposerStory } from "@/app/(app)/stories/components/ComposerStory";
@@ -20,8 +21,9 @@ type Props = {
 const AvatarFoto = ({ fotoUrl }: Pick<Props, "fotoUrl">) => (
   <span className={styles.wrap}>
     {fotoUrl ? (
-      <img
+      <Foto
         src={fotoUrl}
+        tamanho="mini"
         alt=""
         className={`${styles.foto} ${styles.cartao}`}
         referrerPolicy="no-referrer"
@@ -58,8 +60,9 @@ const AvatarProprio = ({ uid, fotoUrl, nome }: Props) => {
         onClick={anel.abrir}
       >
         {fotoUrl ? (
-          <img
+          <Foto
             src={fotoUrl}
+            tamanho="mini"
             alt=""
             className={`${styles.foto} ${styles.cartao} ${anel.tem ? styles.verde : ""}`}
             referrerPolicy="no-referrer"

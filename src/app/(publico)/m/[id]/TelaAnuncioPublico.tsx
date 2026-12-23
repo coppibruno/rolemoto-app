@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Foto } from "@/components/fotos/Foto";
 import { CarrosselFotos } from "@/app/(app)/components/CarrosselFotos";
 import styles from "@/app/(app)/marketplace/marketplace.module.css";
 import { useAuth } from "@/hooks/useAuth";
@@ -47,6 +48,7 @@ export const TelaAnuncioPublico = ({ id, dados }: Props) => {
         alt={anuncio.titulo}
         ajuste="contain"
         className={styles.fotoAnuncio}
+        prioridade
       />
       <div className={styles.selos}>
         {anuncio.estado !== "ativo" ? (
@@ -68,8 +70,7 @@ export const TelaAnuncioPublico = ({ id, dados }: Props) => {
       {anuncio.descricao ? <p className={styles.descricao}>{anuncio.descricao}</p> : null}
 
       <div className={styles.vendedor}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={vendedor.fotoUrl || "/icons/icon-192.png"} alt="" className={styles.avatar} />
+        <Foto src={vendedor.fotoUrl || "/icons/icon-192.png"} tamanho="mini" alt="" className={styles.avatar} />
         <span className={styles.vendedorInfo}>
           <span className={styles.vendedorNome}>{vendedor.nome}</span>
           <span className={styles.meta}>Vendedor no Rolemoto</span>

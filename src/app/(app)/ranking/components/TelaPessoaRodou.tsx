@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import { BandeirasToque } from "@/components/bandeiras/BandeirasToque";
 import type { DestaqueRanking, PessoaDesbravada } from "@/types/ranking-publico";
 import { percentualEstado, ufsDoPlacar, type Malha } from "@/lib/desbravado/desbravado";
@@ -86,7 +87,7 @@ export const TelaPessoaRodou = ({ uid }: { uid: string }) => {
         <>
           <Link href={`/perfil/${encodeURIComponent(dados.pessoa.uid)}`} className={styles.linhaPlacar}>
             {dados.pessoa.fotoUrl ? (
-              <img src={dados.pessoa.fotoUrl} alt="" className={styles.foto} referrerPolicy="no-referrer" />
+              <Foto src={dados.pessoa.fotoUrl} tamanho="mini" alt="" className={styles.foto} referrerPolicy="no-referrer" />
             ) : (
               <span className={styles.fotoVazia} aria-hidden>
                 <span className="material-symbols-outlined">person</span>

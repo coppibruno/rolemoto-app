@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Foto } from "@/components/fotos/Foto";
 import { ehMochilinha, textoSeloCurto } from "@/lib/mochilinha";
 import type { UsuarioResumoSolicitacao } from "@/types/aprovacao";
 import { textoRolesRodados } from "../constants";
@@ -25,8 +26,9 @@ export const IdentidadePiloto = ({ usuario }: Props) => {
         aria-label={`Ver perfil de ${usuario.nome}`}
       >
         {usuario.fotoUrl ? (
-          <img
+          <Foto
             src={usuario.fotoUrl}
+            tamanho="mini"
             alt={`Foto de ${usuario.nome}`}
             className={styles.avatar}
             referrerPolicy="no-referrer"

@@ -4,7 +4,9 @@ import { IniciarDeepLinkNativo } from "@/components/nativo/IniciarDeepLinkNativo
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { TemaProvider } from "@/components/providers/TemaProvider";
 import { IniciarPushNativo } from "@/components/push/IniciarPushNativo";
+import { URL_FONTE_ICONES } from "@/lib/icones/fonte";
 import { scriptTema } from "@/lib/tema";
+import "./fontes.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -41,8 +43,7 @@ export default function RootLayout({
     <html lang="pt-BR" suppressHydrationWarning>
       <head>
         <link rel="manifest" href="/manifest.webmanifest" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="preload" href={URL_FONTE_ICONES} as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
       <body>
         <Script id="tema-inicial" strategy="beforeInteractive">

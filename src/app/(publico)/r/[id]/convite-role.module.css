@@ -224,7 +224,10 @@
   pointer-events: none;
 }
 
+/* Fundo preto nos dois temas: texto claro nos dois. */
 .badge {
+  --on-surface: #fff;
+  --error: #ffb4ab;
   font-family: "Barlow Condensed", sans-serif;
   font-size: 11px;
   font-weight: 800;

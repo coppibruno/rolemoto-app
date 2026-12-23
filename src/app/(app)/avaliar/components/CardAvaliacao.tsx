@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { VisualizadorFotos } from "@/components/fotos/VisualizadorFotos";
 import type { AvaliacaoExperiencia } from "@/types/avaliacao-experiencia";
 import { SELO_SEU_RELATO } from "../constants";
@@ -19,7 +20,7 @@ export const CardAvaliacao = ({ avaliacao, eMinha }: Props) => {
     <article className={styles.cardAvaliacao}>
       <div className={styles.cardAvaliacaoTopo}>
         {autor.fotoUrl ? (
-          <img src={autor.fotoUrl} alt="" className={styles.avatar} />
+          <Foto src={autor.fotoUrl} tamanho="mini" alt="" className={styles.avatar} />
         ) : (
           <span className={styles.avatarFallback} aria-hidden>
             <span className="material-symbols-outlined">person</span>
@@ -51,7 +52,7 @@ export const CardAvaliacao = ({ avaliacao, eMinha }: Props) => {
               aria-label={`Abrir foto ${indice + 1} de ${avaliacao.fotosUrls.length}`}
               onClick={() => setFotoAberta(indice)}
             >
-              <img src={url} alt="" />
+              <Foto src={url} tamanho="media" alt="" />
             </button>
           ))}
         </div>

@@ -21,6 +21,8 @@ type AcaoExtra = {
 type Props = {
   textos: TextosModalCompartilharImagem;
   previewUrl: string | null;
+  /** A imagem não ficou pronta: no lugar da prévia, a mensagem e o botão de tentar de novo. */
+  erro?: { mensagem: string; onTentar: () => void } | null;
   ocupado: boolean;
   onCompartilhar: () => void;
   onSalvar: () => void;
@@ -35,6 +37,7 @@ type Props = {
 export const ModalCompartilharImagem = ({
   textos,
   previewUrl,
+  erro,
   ocupado,
   onCompartilhar,
   onSalvar,
@@ -58,9 +61,16 @@ export const ModalCompartilharImagem = ({
         <h2 id="titulo-modal-compartilhar" className={styles.titulo}>
           {textos.titulo}
         </h2>
-        <div className={styles.preview} aria-busy={!previewUrl}>
+        <div className={styles.preview} aria-busy={!previewUrl && !erro}>
           {previewUrl ? (
             <img src={previewUrl} alt={textos.altPreview} className={styles.imagem} />
+          ) : erro ? (
+            <span className={styles.falha} role="alert">
+              {erro.mensagem}
+              <button type="button" className={styles.botaoContorno} onClick={erro.onTentar}>
+                Tentar de novo
+              </button>
+            </span>
           ) : (
             <span className={styles.preparando}>{textos.preparando}</span>
           )}

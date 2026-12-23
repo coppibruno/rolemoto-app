@@ -164,9 +164,8 @@ const PrivacidadePage = () => {
           </li>
           <li>
             <strong>Google Maps</strong> (mapas na criação e na visualização de
-            eventos, locais e telemetria), <strong>OpenStreetMap</strong> (busca de
-            endereço, imagem de compartilhamento da telemetria e mapa reserva) e{" "}
-            <strong>Google Fonts</strong> (fontes do app);
+            eventos, locais e telemetria) e <strong>OpenStreetMap</strong> (busca de
+            endereço, imagem de compartilhamento da telemetria e mapa reserva);
           </li>
           <li>Provedor de hospedagem do site e do app.</li>
         </ul>

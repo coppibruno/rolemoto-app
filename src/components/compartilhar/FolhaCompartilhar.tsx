@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ModalCompartilharImagem } from "@/components/compartilhar-imagem/ModalCompartilharImagem";
 import { useCamadaCheia } from "@/app/(app)/stories/camada-cheia";
+import { AVISO } from "@/lib/compartilhar/resultado";
 import { ROTULO_TIPO } from "@/lib/compartilhar/tipos";
 import type { ControleCompartilhar } from "./useCompartilhar";
 import styles from "./folha-compartilhar.module.css";
@@ -93,10 +94,14 @@ export const FolhaCompartilhar = ({ controle, acoesExtras }: Props) => {
             <button type="button" className={styles.alca} aria-label="Fechar" onClick={c.fechar} />
             <h2 className={styles.titulo}>Compartilhar</h2>
             {c.modoConteudo && c.haImagem ? (
-              <div className={styles.previa} aria-busy={!c.previewUrl}>
+              <div className={styles.previa} aria-busy={!c.previewUrl && !c.erroImagem}>
                 {c.previewUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={c.previewUrl} alt={TEXTOS_IMAGEM.altPreview} />
+                ) : c.erroImagem ? (
+                  <button type="button" className={styles.previaFalha} onClick={c.tentarImagem}>
+                    {AVISO.erroImagem}. <strong>Tentar de novo</strong>
+                  </button>
                 ) : (
                   <span className={styles.previaPreparando}>{TEXTOS_IMAGEM.preparando}</span>
                 )}
@@ -130,6 +135,7 @@ export const FolhaCompartilhar = ({ controle, acoesExtras }: Props) => {
         <ModalCompartilharImagem
           textos={TEXTOS_IMAGEM}
           previewUrl={c.previewUrl}
+          erro={c.erroImagem ? { mensagem: AVISO.erroImagem, onTentar: c.tentarImagem } : null}
           ocupado={c.ocupado}
           dica={DICA_LINK_STORY}
           onCompartilhar={() => void c.compartilharImagem()}

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api";
 import { fraseConquista } from "@/lib/conquistas";
 import type { BandeiraNova } from "@/types/bandeira";
+import { medir } from "@/lib/medir";
 import { isErroAuth, isFalhaDeRede } from "@/lib/telemetria/falha-rede";
 import {
   MENSAGEM_ENCERRADO_POR_LIMITE,
@@ -427,12 +428,14 @@ export const useGravarRole = () => {
     [adapter],
   );
 
-  const finalizar = useCallback(async () => {
+  const finalizar = useCallback(async (antes?: () => Promise<void>) => {
     if (!adapter) return;
     setErro(null);
     setErroCodigo(null);
     setOcupado(true);
     try {
+      await antes?.();
+      const inicio = performance.now();
       const resultado = await adapter.stop();
       const pontos = await geocodePontosTelemetria(
         resultado.dados.pontoInicio,
@@ -446,6 +449,7 @@ export const useGravarRole = () => {
       setPausadoEm(null);
       setTempoPausadoMs(0);
       setFase("resumo");
+      medir("finalizar_passeio", performance.now() - inicio, "avulso");
     } catch (e) {
       if (e instanceof TelemetriaGpsErro) {
         setErro(e.message);

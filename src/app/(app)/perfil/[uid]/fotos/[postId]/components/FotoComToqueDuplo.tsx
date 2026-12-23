@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { CarrosselFotos } from "@/app/(app)/components/CarrosselFotos";
 import { DURACAO_CORACAO_MS } from "@/app/(app)/inicio/constants";
 import { acaoDoToqueFoto } from "@/app/(app)/inicio/toque-foto";
@@ -48,7 +49,7 @@ export const FotoComToqueDuplo = ({ fotos, legenda, onCurtirDuplo, podeCurtir = 
   if (fotos.length <= 1) {
     return (
       <button type="button" className={styles.fotoBotao} aria-label="Foto" onClick={aoToque}>
-        <img src={fotos[0]} alt={legenda || "Foto"} className={styles.foto} />
+        <Foto src={fotos[0]} tamanho="media" prioridade alt={legenda || "Foto"} className={styles.foto} />
         {coracao}
       </button>
     );
@@ -62,6 +63,7 @@ export const FotoComToqueDuplo = ({ fotos, legenda, onCurtirDuplo, podeCurtir = 
         alt={legenda || "Foto"}
         ajuste="contain"
         className={styles.carrossel}
+        prioridade
         onIndice={onIndice}
       >
         {coracao}

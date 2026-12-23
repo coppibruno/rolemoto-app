@@ -1,5 +1,6 @@
 "use client";
 
+import { Foto } from "@/components/fotos/Foto";
 import { MapaEstatico } from "@/components/maps/MapaEstatico";
 import styles from "./thumb-mapa-arquivo.module.css";
 
@@ -39,7 +40,7 @@ export const ThumbMapaArquivo = ({
   if (foto) {
     return (
       <span className={classes}>
-        <img src={foto} alt="" />
+        <Foto src={foto} tamanho="mini" alt="" />
       </span>
     );
   }

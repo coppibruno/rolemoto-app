@@ -658,11 +658,12 @@
 
 .grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
 .metrica {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -716,6 +717,29 @@
   background: var(--surface-container-high);
   color: var(--primary);
   flex-shrink: 0;
+}
+
+/* Tela estreita: o ícone vai para o canto e o número usa a largura toda do cartão. */
+@media (max-width: 430px) {
+  .metrica {
+    align-items: flex-start;
+  }
+
+  .metricaIcone {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    height: 28px;
+  }
+
+  .metricaIcone :global(.material-symbols-outlined) {
+    font-size: 18px;
+  }
+
+  .metricaValor {
+    margin-top: 10px;
+  }
 }
 
 .acoes {
@@ -818,16 +842,29 @@
   transform: translateX(-50%);
 }
 
+/* Fixa acima do menu inferior, como as outras faixas (em-andamento.module.css). */
 .banner {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 0 var(--gutter-md) 8px;
-  padding: 10px 14px;
-  border-radius: 0.5rem;
+  margin: 0 var(--gutter-md);
+  padding: 2px 14px;
+  border-radius: 0.75rem;
   background: var(--surface-container-high);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
   border: 1px solid color-mix(in srgb, var(--primary-container) 35%, transparent);
+}
+
+/* Com outra faixa embaixo (rolê ao vivo, instalar), sobe para não cobrir. */
+.banner:has(~ [data-banner-inferior]),
+:global(body:has([data-banner-pwa])) .banner {
+  bottom: calc(168px + env(safe-area-inset-bottom, 0px));
 }
 
 .bannerTexto {
@@ -837,6 +874,10 @@
 }
 
 .bannerLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  padding: 0 4px;
   color: var(--primary-container);
   font-weight: 700;
   font-size: 12px;

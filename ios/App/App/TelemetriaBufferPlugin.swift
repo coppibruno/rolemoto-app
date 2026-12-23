@@ -2,8 +2,8 @@ import Capacitor
 import CoreLocation
 import Foundation
 
-private let nomeArquivo = "rolemoto-telemetria-buffer.jsonl"
-private let maxPontos = 15_000
+private let baseArquivo = "rolemoto-telemetria-buffer"
+private let pontosPorParte = 2_000
 
 final class TelemetriaBufferStore: NSObject, CLLocationManagerDelegate {
     static let shared = TelemetriaBufferStore()
@@ -12,6 +12,11 @@ final class TelemetriaBufferStore: NSObject, CLLocationManagerDelegate {
     private var manager: CLLocationManager?
     private let fila = DispatchQueue(label: "br.com.rolemoto.telemetria-buffer")
     private var gravando = false
+
+    /// SPEC 095 PF1 — só tocados dentro de `fila`. Parte 0 é o arquivo único das versões
+    /// antigas (só leitura); pontos novos vão da parte 1 em diante. 0 = ainda não olhou o disco.
+    private var parteAtual = 0
+    private var pontosNaParte = 0
 
     func iniciarNovaSessao() {
         limpar()
@@ -77,12 +82,25 @@ final class TelemetriaBufferStore: NSObject, CLLocationManagerDelegate {
     }
 
     func listar() -> [[String: Any]] {
-        fila.sync { lerPontos() }
+        fila.sync { partes().flatMap { lerParte($0) } }
+    }
+
+    /// Até 2.000 pontos. `temMais` só vem em parte encerrada, que não recebe mais pontos.
+    func listarParte(_ indice: Int) -> (pontos: [[String: Any]], temMais: Bool) {
+        fila.sync {
+            let numeros = partes()
+            guard indice >= 0, indice < numeros.count else { return ([], false) }
+            return (lerParte(numeros[indice]), indice + 1 < numeros.count)
+        }
     }
 
     func limpar() {
         fila.sync {
-            try? FileManager.default.removeItem(at: urlArquivo())
+            for numero in partes() {
+                try? FileManager.default.removeItem(at: urlParte(numero))
+            }
+            parteAtual = 0
+            pontosNaParte = 0
         }
     }
 
@@ -97,66 +115,75 @@ final class TelemetriaBufferStore: NSObject, CLLocationManagerDelegate {
             obj["speed"] = location.speed
         }
         fila.async {
-            guard let data = try? JSONSerialization.data(withJSONObject: obj),
-                  var linha = String(data: data, encoding: .utf8) else {
-                return
-            }
-            linha.append("\n")
-            let url = self.urlArquivo()
+            guard var bytes = try? JSONSerialization.data(withJSONObject: obj) else { return }
+            bytes.append(0x0A)
+            self.gravar(bytes)
+        }
+    }
+
+    /// Acrescenta no fim da parte atual, sem reler o que já foi gravado.
+    private func gravar(_ bytes: Data) {
+        prepararEscrita()
+        if pontosNaParte >= pontosPorParte {
+            parteAtual += 1
+            pontosNaParte = 0
+        }
+        let url = urlParte(parteAtual)
+        do {
             if FileManager.default.fileExists(atPath: url.path) {
-                if let handle = try? FileHandle(forWritingTo: url) {
-                    defer { try? handle.close() }
-                    handle.seekToEndOfFile()
-                    if let bytes = linha.data(using: .utf8) {
-                        handle.write(bytes)
-                    }
-                }
+                let handle = try FileHandle(forWritingTo: url)
+                defer { try? handle.close() }
+                try handle.seekToEnd()
+                try handle.write(contentsOf: bytes)
             } else {
-                try? linha.data(using: .utf8)?.write(to: url)
+                try bytes.write(to: url)
             }
-            self.compactarSeNecessario()
+            pontosNaParte += 1
+        } catch {
+            // Disco cheio: o JS ainda agrega com a tela ligada.
         }
     }
 
-    private func lerPontos() -> [[String: Any]] {
-        guard let data = try? Data(contentsOf: urlArquivo()),
-              let texto = String(data: data, encoding: .utf8) else {
-            return []
-        }
-        var pontos: [[String: Any]] = []
-        for linha in texto.split(whereSeparator: \.isNewline) {
-            guard let linhaData = String(linha).data(using: .utf8),
-                  let obj = try? JSONSerialization.jsonObject(with: linhaData) as? [String: Any] else {
-                continue
-            }
-            pontos.append(obj)
-        }
-        return pontos
-    }
-
-    private func compactarSeNecessario() {
-        guard let attrs = try? FileManager.default.attributesOfItem(atPath: urlArquivo().path),
-              let tamanho = attrs[.size] as? NSNumber,
-              tamanho.intValue > 1_500_000 else {
+    /// Uma vez por processo: continua na última parte, que tem no máximo 2.000 linhas.
+    private func prepararEscrita() {
+        guard parteAtual == 0 else { return }
+        guard let ultima = partes().last, ultima > 0 else {
+            parteAtual = 1
+            pontosNaParte = 0
             return
         }
-        let pontos = lerPontos()
-        guard pontos.count > maxPontos else { return }
-        let fatia = pontos.suffix(maxPontos)
-        var texto = ""
-        for ponto in fatia {
-            if let data = try? JSONSerialization.data(withJSONObject: ponto),
-               let linha = String(data: data, encoding: .utf8) {
-                texto += linha + "\n"
-            }
-        }
-        try? texto.data(using: .utf8)?.write(to: urlArquivo())
+        let bytes = (try? Data(contentsOf: urlParte(ultima))) ?? Data()
+        // Processo morto no meio de uma linha: não emenda o ponto novo nela.
+        let cortada = !bytes.isEmpty && bytes.last != 0x0A
+        parteAtual = cortada ? ultima + 1 : ultima
+        pontosNaParte = cortada ? 0 : bytes.reduce(0) { $1 == 0x0A ? $0 + 1 : $0 }
     }
 
-    private func urlArquivo() -> URL {
-        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+    private func lerParte(_ numero: Int) -> [[String: Any]] {
+        guard let bytes = try? Data(contentsOf: urlParte(numero)) else { return [] }
+        return bytes.split(separator: 0x0A).compactMap { linha in
+            (try? JSONSerialization.jsonObject(with: Data(linha))) as? [String: Any]
+        }
+    }
+
+    /// Números das partes existentes, em ordem.
+    private func partes() -> [Int] {
+        let nomes = (try? FileManager.default.contentsOfDirectory(atPath: pasta().path)) ?? []
+        return nomes.compactMap { nome -> Int? in
+            if nome == "\(baseArquivo).jsonl" { return 0 }
+            guard nome.hasPrefix("\(baseArquivo)-"), nome.hasSuffix(".jsonl") else { return nil }
+            guard let numero = Int(nome.dropFirst(baseArquivo.count + 1).dropLast(6)), numero > 0 else { return nil }
+            return numero
+        }.sorted()
+    }
+
+    private func urlParte(_ numero: Int) -> URL {
+        pasta().appendingPathComponent(numero == 0 ? "\(baseArquivo).jsonl" : "\(baseArquivo)-\(numero).jsonl")
+    }
+
+    private func pasta() -> URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
-        return docs.appendingPathComponent(nomeArquivo)
     }
 }
 
@@ -169,6 +196,7 @@ public class TelemetriaBufferPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "garantir", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "parar", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "listar", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "listarParte", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "limpar", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pausar", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "retomar", returnType: CAPPluginReturnPromise),
@@ -222,6 +250,11 @@ public class TelemetriaBufferPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func listar(_ call: CAPPluginCall) {
         call.resolve(["pontos": TelemetriaBufferStore.shared.listar()])
+    }
+
+    @objc func listarParte(_ call: CAPPluginCall) {
+        let parte = TelemetriaBufferStore.shared.listarParte(call.getInt("parte") ?? 0)
+        call.resolve(["pontos": parte.pontos, "temMais": parte.temMais])
     }
 
     @objc func limpar(_ call: CAPPluginCall) {

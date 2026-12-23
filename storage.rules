@@ -17,6 +17,20 @@ service firebase.storage {
         && imagemValida();
     }
 
+    // SPEC 095 PF4 — nome novo a cada troca, para o cache de 1 ano nunca mostrar a foto velha.
+    match /avatars/{uid}/{arquivo} {
+      allow read: if autenticado();
+      allow create: if autenticado()
+        && request.auth.uid == uid
+        && imagemValida();
+    }
+
+    // SPEC 095 PF4 — versões menores: mesma leitura das originais; só o servidor grava.
+    match /versoes/{largura}/{caminho=**} {
+      allow read: if autenticado();
+      allow write: if false;
+    }
+
     match /roles/capas/{uid}/{arquivo} {
       allow read: if autenticado();
       allow write: if autenticado()

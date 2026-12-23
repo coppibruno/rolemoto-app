@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { classeFundoCapa, classeImagemInteira, estiloFundoCapa } from "@/components/capa/capa-inteira";
 import styles from "./capa-card.module.css";
 
@@ -42,8 +43,9 @@ export const CapaCard = ({
     style={inteira && fotoUrl ? estiloFundoCapa(fotoUrl) : undefined}
   >
     {fotoUrl ? (
-      <img
+      <Foto
         src={fotoUrl}
+        tamanho="media"
         alt=""
         loading="lazy"
         className={`${styles.capaImg} ${inteira ? classeImagemInteira : ""}`}

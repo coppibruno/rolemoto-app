@@ -11,6 +11,7 @@ import {
 import type { CorSelo, MencaoStory, StoryPublica } from "@/types/story-local";
 import { urlAbrirMaps } from "@/lib/maps";
 import { registrarFotoStory } from "@/app/(app)/stories/cache-foto-story";
+import { enderecoFoto, marcarSemVersao } from "@/lib/versao-foto";
 import { estiloMarca, estiloSelo } from "@/app/(app)/stories/marca-story";
 import { EsqueletoFotoStory } from "./EsqueletoFotoStory";
 import styles from "./player-stories.module.css";
@@ -52,6 +53,8 @@ export const PalcoFotoStory = ({
   const palcoRef = useRef<HTMLDivElement>(null);
   const [prontaId, setProntaId] = useState<string | null>(null);
   const [falhouId, setFalhouId] = useState<string | null>(null);
+  const [semMediaId, setSemMediaId] = useState<string | null>(null);
+  const endereco = semMediaId === story.id ? story.fotoUrl : enderecoFoto(story.fotoUrl, "media");
   const pronta = prontaId === story.id;
   const falhou = falhouId === story.id;
 
@@ -115,14 +118,21 @@ export const PalcoFotoStory = ({
         <img
           key={story.id}
           ref={imgRef}
-          src={story.fotoUrl}
+          src={endereco}
           alt=""
           draggable={false}
           decoding="async"
           fetchPriority="high"
           className={pronta ? `${styles.foto} ${styles.fotoPronta}` : styles.foto}
           onLoad={aoCarregar}
-          onError={() => setFalhouId(story.id)}
+          onError={() => {
+            if (endereco === story.fotoUrl) {
+              setFalhouId(story.id);
+              return;
+            }
+            marcarSemVersao(endereco);
+            setSemMediaId(story.id);
+          }}
         />
       )}
       {!pronta && !falhou ? <EsqueletoFotoStory /> : null}

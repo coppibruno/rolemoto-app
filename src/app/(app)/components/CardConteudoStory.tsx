@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { Foto } from "@/components/fotos/Foto";
 import { MapaEstatico } from "@/components/maps/MapaEstatico";
 import {
   formatarDistancia,
@@ -78,11 +79,11 @@ export const CardConteudoStory = ({ conteudo }: Props) => {
   const onde = ehRole ? conteudo.saidaNome : conteudo.localNome;
   return (
     <div className={styles.raiz} data-card-story={conteudo.tipo}>
-      {capa ? <img src={capa} alt="" className={styles.fundo} aria-hidden /> : null}
+      {capa ? <Foto src={capa} tamanho="media" alt="" className={styles.fundo} aria-hidden /> : null}
       <div className={styles.quadro}>
         <div className={styles.cartao}>
           <div className={styles.capa}>
-            {capa ? <img src={capa} alt="" /> : null}
+            {capa ? <Foto src={capa} tamanho="media" alt="" /> : null}
             {conteudo.encerrado ? <Selo texto="Encerrado" /> : null}
           </div>
           <div className={styles.corpo}>
