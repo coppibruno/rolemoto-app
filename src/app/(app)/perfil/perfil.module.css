@@ -758,7 +758,7 @@
 .overlayExcluir {
   position: fixed;
   inset: 0;
-  z-index: 45;
+  z-index: 60;
   display: flex;
   align-items: center;
   justify-content: center;
