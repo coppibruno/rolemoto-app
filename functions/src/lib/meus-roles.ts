@@ -36,7 +36,12 @@ export type ItemClassificado = {
   recusadoEm: string | null;
 };
 
-const saidaPassou = (iso: string): boolean => Date.parse(iso) <= Date.now();
+const saidaPassou = (iso: string, agora: number): boolean =>
+  Date.parse(iso) <= agora;
+
+/** O rolê só conclui quando acaba: ao vivo ele ainda é de hoje, não histórico. */
+const terminou = (role: Role, config: ConfigRoleAoVivo, agora: number): boolean =>
+  statusRole(role, agora, config) === "encerrado";
 
 export const iniciaisDe = (nome: string, apelido: string): string => {
   const fonte = nome.trim() || apelido.trim() || "P";
@@ -55,6 +60,8 @@ export const classificarMeusRoles = (
   uid: string,
   pedidos: UsuarioRole[],
   rolesPorId: Map<string, Role>,
+  config: ConfigRoleAoVivo = CONFIG_ROLE_AO_VIVO_PADRAO,
+  agora: number = Date.now(),
 ): Map<string, ItemClassificado> => {
   const porId = new Map<string, ItemClassificado>();
 
@@ -63,8 +70,7 @@ export const classificarMeusRoles = (
     if (!role || role.criadorId === uid) {
       continue;
     }
-    const passou = saidaPassou(role.dataHoraSaida);
-    if (ePedidoPendente(pedido) && !passou) {
+    if (ePedidoPendente(pedido) && !saidaPassou(role.dataHoraSaida, agora)) {
       porId.set(role.id, {
         role,
         status: "pendente",
@@ -75,7 +81,7 @@ export const classificarMeusRoles = (
     } else if (ePedidoAceito(pedido)) {
       porId.set(role.id, {
         role,
-        status: passou ? "concluido" : "confirmado",
+        status: terminou(role, config, agora) ? "concluido" : "confirmado",
         papel: "participante",
         pedidoCriadoEm: pedido.createdAt,
         recusadoEm: null,
@@ -98,12 +104,13 @@ export const classificarMeusRoles = (
 export const unirComCriados = (
   porId: Map<string, ItemClassificado>,
   criados: Role[],
+  config: ConfigRoleAoVivo = CONFIG_ROLE_AO_VIVO_PADRAO,
+  agora: number = Date.now(),
 ): ItemClassificado[] => {
   for (const role of criados) {
-    const passou = saidaPassou(role.dataHoraSaida);
     porId.set(role.id, {
       role,
-      status: passou ? "concluido" : "lider",
+      status: terminou(role, config, agora) ? "concluido" : "lider",
       papel: "organizador",
       pedidoCriadoEm: null,
       recusadoEm: null,

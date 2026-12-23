@@ -71,7 +71,15 @@ export const rotuloDiaAgenda = (ymd: string, agora: Date): string => {
 };
 
 const linhaDeRole = (item: MeuRoleItem): LinhaAgenda | null => {
-  if (item.status !== "confirmado" && item.status !== "lider" && item.status !== "pendente") {
+  const aoVivo = item.statusAoVivo === "ao_vivo";
+  // A API marca "concluido" na hora da saída; ao vivo o rolê ainda está acontecendo.
+  const rodando = item.status === "concluido" && aoVivo;
+  if (
+    item.status !== "confirmado" &&
+    item.status !== "lider" &&
+    item.status !== "pendente" &&
+    !rodando
+  ) {
     return null;
   }
   const quandoMs = Date.parse(item.dataHoraSaida);
@@ -83,7 +91,7 @@ const linhaDeRole = (item: MeuRoleItem): LinhaAgenda | null => {
     hora: item.saidaOculta ? HORA_OCULTA : hora(item.dataHoraSaida),
     href: hrefMeuRole(item),
     quandoMs,
-    aoVivo: item.statusAoVivo === "ao_vivo",
+    aoVivo,
   };
 };
 

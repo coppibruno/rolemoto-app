@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { guardarCache, useHidratarCache } from "@/hooks/useCacheRetorno";
+import { ouvirEntradaNoRole } from "@/lib/eventos-participacao";
 import type { MeusRolesPayload } from "@/types/meus-roles";
 import { ERRO_MEUS_ROLES } from "../constants";
 import { meusRolesService } from "../services/meus-roles.service";
@@ -15,6 +16,8 @@ export const useMeusRoles = () => {
   const [ticket, setTicket] = useState(0);
 
   const recarregar = useCallback(() => setTicket((n) => n + 1), []);
+
+  useEffect(() => ouvirEntradaNoRole(recarregar), [recarregar]);
 
   useHidratarCache<MeusRolesPayload>(
     CHAVE,

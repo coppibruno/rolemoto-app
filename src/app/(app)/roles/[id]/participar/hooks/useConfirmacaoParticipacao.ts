@@ -4,8 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
+import { auth } from "@/lib/firebase";
 import type { RoleDetalhe, UsuarioRole } from "@/types/role";
 import { ERRO_CANCELAR, ERRO_GENERICO, ERRO_ROLE_NAO_ENCONTRADO } from "../constants";
+import { entraAoAbrir } from "../entrada-automatica";
 import { participacaoService } from "../services/participacao.service";
 import { rolesService } from "@/app/(app)/criar-role/services/roles.service";
 import { confirmCancelarRole, ERRO_CANCELAR_ROLE } from "@/app/(app)/meus-roles/constants";
@@ -41,8 +43,24 @@ export const useConfirmacaoParticipacao = (roleId: string) => {
 
     const carregar = async () => {
       try {
-        const obtido = await participacaoService.buscarDetalhe(roleId);
+        // Veio do toque em Entrar: o pedido já saiu, aqui só mostra o resultado.
+        // Se ele falhou, segue o caminho normal, que tenta de novo e explica o erro.
+        const doToque = await participacaoService.pedidoDoToque(roleId)?.catch(() => null);
         if (cancelado) return;
+
+        const obtido = await participacaoService.buscarDetalhe(roleId);
+        if (doToque && !cancelado) {
+          setDetalhe({ ...obtido, minhaParticipacao: doToque });
+          setEstado(derivarEstado(doToque));
+          return;
+        }
+        if (cancelado) {
+          // Tocou em Entrar e saiu antes da resposta: a entrada vale mesmo assim.
+          if (auth.currentUser?.uid === uid && entraAoAbrir(obtido, { uid, admin })) {
+            await participacaoService.solicitar(roleId);
+          }
+          return;
+        }
 
         // SPEC 078: rolê exclusivo do clube visto por quem é de fora.
         const exclusivo = (obtido as { exclusivoMotoclube?: { sigla: string } }).exclusivoMotoclube;

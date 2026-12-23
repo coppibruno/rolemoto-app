@@ -102,6 +102,8 @@ export const useCtaConvite = (
       router.push(`/roles/${role.id}/gerenciar`);
       return;
     }
+    // Admin escolhe na próxima tela (apagar ou entrar).
+    if (!usuario.admin) participacaoService.entrarNoToque(role.id);
     void pedirPermissaoERegistrar();
     router.push(destinoParticipar);
   };

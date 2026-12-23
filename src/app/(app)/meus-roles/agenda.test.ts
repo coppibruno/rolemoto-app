@@ -73,6 +73,29 @@ describe("montarAgenda", () => {
   });
 });
 
+describe("montarAgenda: depois da saída", () => {
+  const saiu = "2026-12-18T14:50:00.000Z";
+
+  it("concluído pela API mas ao vivo segue na lista", () => {
+    const dias = montarAgenda(
+      [role({ status: "concluido", dataHoraSaida: saiu, statusAoVivo: "ao_vivo" })],
+      [],
+      agora,
+    );
+    expect(dias[0].rotulo).toBe("Hoje");
+    expect(dias[0].linhas[0]).toMatchObject({ tipo: "role", aoVivo: true });
+  });
+
+  it("concluído e encerrado sai da lista", () => {
+    const dias = montarAgenda(
+      [role({ status: "concluido", dataHoraSaida: saiu, statusAoVivo: "encerrado" })],
+      [],
+      agora,
+    );
+    expect(dias).toEqual([]);
+  });
+});
+
 describe("montarAgenda: ingressos (AP9)", () => {
   it("evento com ingresso vira linha com selo próprio", () => {
     const dias = montarAgenda([], [evento({ acesso: "ingresso" }), evento({ eventoId: "e2" })], agora);

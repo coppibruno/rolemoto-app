@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useAuth } from "@/hooks/useAuth";
 import type { AcessoRole } from "@/types/role";
+import { participacaoService } from "@/app/(app)/roles/[id]/participar/services/participacao.service";
 import { pedirPermissaoERegistrar } from "@/app/(app)/hooks/useRegistroFcm";
 import styles from "../feed.module.css";
 
@@ -14,7 +15,7 @@ type Props = {
 };
 
 export const BotaoParticipar = ({ id, criadorId, acesso, participacao }: Props) => {
-  const { firebaseUser } = useAuth();
+  const { firebaseUser, usuario } = useAuth();
   const souLider = firebaseUser?.uid === criadorId;
 
   if (souLider) {
@@ -43,6 +44,7 @@ export const BotaoParticipar = ({ id, criadorId, acesso, participacao }: Props) 
       href={`/roles/${id}/participar`}
       className={styles.botaoParticipar}
       onClick={() => {
+        if (usuario && !usuario.admin) participacaoService.entrarNoToque(id);
         void pedirPermissaoERegistrar();
       }}
     >

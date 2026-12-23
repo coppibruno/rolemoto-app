@@ -214,10 +214,14 @@ meusRolesRouter.get("/", async (req: Request, res: Response) => {
       rolesPorId.set(criado.id, criado);
     }
 
+    const configAoVivo = await carregarConfigRoleAoVivo();
+    const agora = Date.now();
     const classificados = filtrarRolesOcultosGaragem(
       unirComCriados(
-        classificarMeusRoles(uid, pedidos, rolesPorId),
+        classificarMeusRoles(uid, pedidos, rolesPorId, configAoVivo, agora),
         criados,
+        configAoVivo,
+        agora,
       ),
       rolesOcultos,
     );
@@ -261,8 +265,6 @@ meusRolesRouter.get("/", async (req: Request, res: Response) => {
       usuarios.map((usuario) => [usuario.uid, usuario]),
     );
 
-    const configAoVivo = await carregarConfigRoleAoVivo();
-    const agora = Date.now();
     const itens = extras.map(({item, confirmados, vinculos}) =>
       paraMeuRoleItem(
         item,
