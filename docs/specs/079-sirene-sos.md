@@ -25,7 +25,7 @@ Quem está no rolê ouve uma sirene própria quando alguém pede SOS. No Android
 | **SIR4** | Dispositivo registrado com `sirene: true` quando o app tem o canal ou o som | Back + Front |
 | **SIR5** | Preferência `sosSirene` do usuário (padrão ligada) + rota para alterar | Back |
 | **SIR6** | Push `sos` escolhe canal e som pelo dispositivo e pela preferência | Back |
-| **SIR7** | Tela explicativa na primeira entrada em rolê, com "Ativar no Não Perturbe" e "Testar sirene" | Front |
+| **SIR7** | ~~Tela explicativa na primeira entrada em rolê~~ — **removida em 23/12/2026**: a barra de navegação cobria o "Agora não" e prendia a pessoa na tela. Teste e Não Perturbe ficam só nas configurações (SIR8) | Front |
 | **SIR8** | Seção "Alertas de SOS" nas configurações: chave da sirene, Não Perturbe, Testar sirene | Front |
 
 ---
@@ -67,8 +67,8 @@ Quem está no rolê ouve uma sirene própria quando alguém pede SOS. No Android
 | Não Perturbe | A chave do canal, ligada pelo usuário com um toque a partir do app. Opcional |
 | Apps antigos | O servidor só usa canal e som novos em dispositivos com `sirene: true`. Os demais seguem no `sos` |
 | Padrão | Sirene ligada para todos os participantes. Pode ser desligada |
-| Quando pedir | Tela explicativa na primeira vez que a pessoa confirma ou entra num rolê, uma vez só, mais a seção fixa nas configurações |
-| Teste | Botão "Testar sirene" na tela explicativa e nas configurações |
+| Quando pedir | Só na seção fixa das configurações; entrar num rolê não pede nada |
+| Teste | Botão "Testar sirene" nas configurações |
 
 ---
 
@@ -145,10 +145,7 @@ Documentos antigos sem o campo contam como `false`.
 
 ## 7. Front
 
-- **Tela explicativa:**
-  - Quando aparece: só no app nativo, na primeira vez que a pessoa confirma ou entra num rolê. Fica marcada em `Preferences` para não repetir.
-  - Texto: "Se alguém do seu rolê pedir SOS, seu celular toca uma sirene, mesmo no silencioso."
-  - Botões: "Testar sirene", "Tocar também no Não Perturbe" (só no Android, abre os ajustes do canal) e "Agora não".
+- **Tela explicativa (SIR7):** removida em 23/12/2026. Entrar num rolê não mostra aviso da sirene.
 - **Configurações › Alertas de SOS:**
   - Chave "Sirene no SOS", que liga a `sosSirene`.
   - Linha do Não Perturbe, mostrando o estado com `estado()`: "Ativo" ou "Ativar", que abre os ajustes.
@@ -168,7 +165,7 @@ Documentos antigos sem o campo contam como `false`.
 | **SIR4** | Dispositivo do app novo grava `sirene: true`. Dispositivo antigo continua sem o campo |
 | **SIR5** | `sosSirene` ausente conta como `true`. Alterar persiste e aparece em `GET /me` |
 | **SIR6** | Testes unitários da tabela da seção 4: canal e som certos para cada combinação. Dispositivo sem `sirene` recebe exatamente o payload de hoje |
-| **SIR7** | A tela aparece uma vez só, apenas no nativo. "Agora não" não bloqueia a entrada no rolê |
+| **SIR7** | Entrar ou pedir vaga num rolê não abre aviso da sirene |
 | **SIR8** | A chave desligada faz o próximo SOS chegar no canal `sos`. A linha do Não Perturbe reflete o estado real ao voltar dos ajustes |
 
 ---
@@ -180,7 +177,7 @@ Ordem: SIR1 → SIR4 + SIR5 + SIR6 (back, deploy) → SIR2 → SIR3 → SIR7 →
 - Assets: `scripts/gerar-sirene.*`, `android/app/src/main/res/raw/sirene.ogg`, `ios/App/App/sirene.caf`.
 - Back: `functions/src/lib/notificacoes.ts`, `functions/src/routes/dispositivos.ts`, `functions/src/types/dispositivo.ts`, tipo e rota de preferências do usuário.
 - Nativo: `android/app/src/main/java/.../SireneSosPlugin.(kt|java)`, `MainActivity` (registro do plugin), `ios/App/App/App.entitlements`, plugin iOS para o teste local.
-- Front: `src/lib/fcm-nativo.ts`, `src/components/sos/` (tela explicativa, seção de configurações), ponto de entrada no fluxo de confirmar ou entrar no rolê.
+- Front: `src/lib/fcm-nativo.ts`, `src/components/sos/` (seção de configurações).
 
 ---
 

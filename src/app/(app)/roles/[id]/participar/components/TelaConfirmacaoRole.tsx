@@ -3,7 +3,6 @@
 import { CabecalhoFeed } from "@/app/(app)/feed/components/CabecalhoFeed";
 import { useConfirmacaoParticipacao } from "../hooks/useConfirmacaoParticipacao";
 import { usePreferenciaNotificar } from "../hooks/usePreferenciaNotificar";
-import { IntroSirene } from "@/components/sos/IntroSirene";
 import { EstadoAdminRole } from "./EstadoAdminRole";
 import { EstadoCarregando } from "./EstadoCarregando";
 import { EstadoErro } from "./EstadoErro";
@@ -91,9 +90,6 @@ export const TelaConfirmacaoRole = ({ roleId }: Props) => {
           </OverlayConfirmacao>
         </>
       ) : null}
-
-      {/* SPEC 079 (SIR7): só quando a pessoa de fato entrou/pediu vaga; uma vez só. */}
-      {estado === "confirmado" || estado === "aguardando" ? <IntroSirene /> : null}
     </div>
   );
 };
