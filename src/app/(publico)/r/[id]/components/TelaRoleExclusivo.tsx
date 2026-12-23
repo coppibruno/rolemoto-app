@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { dataRole } from "@/lib/motoclube";
 import type { RoleDetalhe } from "@/types/role";
 import type { RoleExclusivoPublico } from "@/types/role-publico";
+import { COPY_LOCALIZACAO, COPY_LOCALIZACAO_SUB } from "../constants";
 import styles from "@/app/(app)/motoclubes/motoclubes.module.css";
 
 /**
@@ -57,6 +58,11 @@ export const TelaRoleExclusivo = ({ resumo }: { resumo: RoleExclusivoPublico }) 
             {detalhe.destinoFinal.nome || detalhe.destinoFinal.endereco}
           </p>
           {detalhe.descricao ? <p className={styles.texto}>{detalhe.descricao}</p> : null}
+          {detalhe.localizacaoAoVivo && detalhe.status !== "encerrado" ? (
+            <p className={styles.texto}>
+              <strong>{COPY_LOCALIZACAO}.</strong> {COPY_LOCALIZACAO_SUB}
+            </p>
+          ) : null}
           <p className={styles.aviso}>
             {detalhe.participantes.confirmados + 1} pilotos confirmados · só membros do {clube.sigla}
           </p>

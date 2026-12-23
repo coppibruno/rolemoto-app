@@ -69,6 +69,7 @@ export const TelaConviteRole = ({ role: publico }: Props) => {
           distanciaKm={role.distanciaKm}
           ritmo={role.ritmo}
           acesso={role.acesso}
+          localizacaoAoVivo={role.localizacaoAoVivo}
         />
         <RoteiroRole
           saida={saida}

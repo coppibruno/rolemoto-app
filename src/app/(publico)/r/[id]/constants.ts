@@ -54,6 +54,11 @@ export const iniciaisDe = (nome: string, apelido: string): string => {
 /** SPEC 071 — janela ao vivo aberta. */
 export const COPY_AO_VIVO = "Rolê acontecendo agora";
 
+/** Rolê com `localizacaoAoVivo`: aviso no detalhe. */
+export const COPY_LOCALIZACAO = "Localização em tempo real";
+export const COPY_LOCALIZACAO_SUB =
+  "Mapa do grupo e SOS durante o rolê. Cada piloto escolhe se compartilha a posição.";
+
 /** Faixa de números do convite. */
 export const LABELS_NUMEROS_RITMO: Record<RitmoRole, { nome: string; faixa: string }> = {
   tranquila: { nome: "Tranquilo", faixa: "até 90 km/h" },

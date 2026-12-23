@@ -358,6 +358,39 @@
   font-size: 30px;
 }
 
+/* localização em tempo real ligada no rolê */
+.localizacao {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--linha);
+  border-bottom: 1px solid var(--linha);
+}
+
+.localizacao :global(.material-symbols-outlined) {
+  flex-shrink: 0;
+  font-size: 26px;
+  color: var(--primary-container);
+}
+
+.localizacao p {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--apagado);
+}
+
+.localizacao strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--on-surface);
+}
+
 /* ---------- seções ---------- */
 
 .secao {

@@ -1,5 +1,10 @@
 import type { AcessoRole, RitmoRole } from "@/types/role";
-import { LABELS_NUMEROS_ACESSO, LABELS_NUMEROS_RITMO } from "../constants";
+import {
+  COPY_LOCALIZACAO,
+  COPY_LOCALIZACAO_SUB,
+  LABELS_NUMEROS_ACESSO,
+  LABELS_NUMEROS_RITMO,
+} from "../constants";
 import { bilheteDaData, horaDaSaida } from "../formatar-convite";
 import styles from "../convite-rota.module.css";
 
@@ -13,6 +18,7 @@ type Props = {
   distanciaKm: number;
   ritmo: RitmoRole;
   acesso: AcessoRole;
+  localizacaoAoVivo: boolean;
 };
 
 /** Título, bilhete da saída e os três números do rolê. */
@@ -26,6 +32,7 @@ export const AberturaConvite = ({
   distanciaKm,
   ritmo,
   acesso,
+  localizacaoAoVivo,
 }: Props) => {
   const data = bilheteDaData(dataHoraSaida);
   const texto = descricao.trim();
@@ -87,6 +94,18 @@ export const AberturaConvite = ({
           </dd>
         </div>
       </dl>
+
+      {localizacaoAoVivo && !encerrado ? (
+        <div className={styles.localizacao}>
+          <span className="material-symbols-outlined" aria-hidden>
+            share_location
+          </span>
+          <p>
+            <strong>{COPY_LOCALIZACAO}</strong>
+            <span>{COPY_LOCALIZACAO_SUB}</span>
+          </p>
+        </div>
+      ) : null}
     </section>
   );
 };
