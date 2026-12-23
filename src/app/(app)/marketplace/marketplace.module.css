@@ -114,7 +114,7 @@
 
 .atalhos {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
 
@@ -139,15 +139,6 @@
 
 .atalho :global(.material-symbols-outlined) {
   color: var(--primary);
-}
-
-.atalhoVender {
-  background: var(--primary-container);
-  color: var(--on-primary-container);
-}
-
-.atalhoVender :global(.material-symbols-outlined) {
-  color: #fff;
 }
 
 .chips {
@@ -383,6 +374,18 @@
 .botaoPrimario {
   background: var(--primary-container);
   color: var(--on-primary-container);
+}
+
+/* Cabeçalho da vitrine: compacto para não cortar o título em telas estreitas. */
+.botaoAnunciar {
+  gap: 4px;
+  padding: 0 14px;
+}
+
+@media (max-width: 359px) {
+  .botaoAnunciar :global(.material-symbols-outlined) {
+    display: none;
+  }
 }
 
 .botaoSecundario {

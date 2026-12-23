@@ -46,7 +46,16 @@ export const TelaVitrine = () => {
 
   return (
     <div className={styles.tela}>
-      <CabecalhoMarketplace titulo="Marketplace" hrefVoltar="/" />
+      <CabecalhoMarketplace
+        titulo="Marketplace"
+        hrefVoltar="/"
+        acoes={
+          <Link href="/marketplace/novo" className={`${styles.botaoPrimario} ${styles.botaoAnunciar}`}>
+            <span className="material-symbols-outlined" aria-hidden>add</span>
+            Anunciar
+          </Link>
+        }
+      />
 
       <label className={styles.busca}>
         <span className="material-symbols-outlined" aria-hidden>search</span>
@@ -61,10 +70,6 @@ export const TelaVitrine = () => {
       </label>
 
       <nav className={styles.atalhos} aria-label="Atalhos do Marketplace">
-        <Link href="/marketplace/novo" className={`${styles.atalho} ${styles.atalhoVender}`}>
-          <span className="material-symbols-outlined" aria-hidden>sell</span>
-          Vender
-        </Link>
         <Link href="/marketplace/meus-anuncios" className={styles.atalho}>
           <span className="material-symbols-outlined" aria-hidden>inventory_2</span>
           Meus anúncios

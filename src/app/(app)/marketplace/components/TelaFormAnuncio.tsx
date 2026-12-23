@@ -33,7 +33,7 @@ export const TelaFormAnuncio = ({ anuncioId }: Props) => {
   const categoria = categorias.find((c) => c.id === form.categoria);
   const motos = form.categoria === "motos";
   const edicao = Boolean(anuncioId);
-  const titulo = edicao ? "Editar anúncio" : "Vender um item";
+  const titulo = edicao ? "Editar anúncio" : "Anunciar um item";
 
   if (loading) return <p className={styles.aviso}>Carregando…</p>;
   if (!liberado) {

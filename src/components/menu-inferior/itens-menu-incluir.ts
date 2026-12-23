@@ -24,7 +24,6 @@ export type ItemMenuIncluirConfig = {
     | "marketplace-abrir"
     | "foto"
     | "story"
-    | "marketplace"
     | "role"
     | "telemetria"
     | "relampago"
@@ -86,15 +85,6 @@ export const ITENS_MENU_INCLUIR: ItemMenuIncluirConfig[] = [
     icone: "auto_stories",
     titulo: "Story",
     subtitulo: "Abre a câmera do story",
-  },
-  {
-    id: "marketplace",
-    bloco: "postar",
-    href: "/marketplace/novo",
-    icone: "sell",
-    titulo: "Vender um item",
-    subtitulo: "Moto, capacete, jaqueta, peça…",
-    soMarketplace: true,
   },
   {
     id: "role",
