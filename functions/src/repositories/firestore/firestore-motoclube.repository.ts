@@ -833,11 +833,13 @@ export class FirestoreMotoclubeRepository implements MotoclubeRepository {
         return {ok: false as const, motivo: "ja_tem_clube" as const};
       }
       // Entrar num Motoclube cancela os outros convites a Motoclubes (Grupos seguem).
-      const clubesOutros = clube.tipo === "motoclube" ?
-        await tx.getAll(...outros.docs
+      const refsOutros = clube.tipo === "motoclube" ?
+        outros.docs
           .filter((d) => d.id !== id)
-          .map((d) => this.col(CLUBES).doc(String(d.get("motoclubeId") ?? "_")))) :
+          .map((d) => this.col(CLUBES).doc(String(d.get("motoclubeId") ?? "_"))) :
         [];
+      // getAll() sem argumentos lança erro: sem outro convite pendente não há o que buscar.
+      const clubesOutros = refsOutros.length > 0 ? await tx.getAll(...refsOutros) : [];
       const tipoPorClube = new Map(clubesOutros.map((c) => [c.id, tipoDe(c.get("tipo"))]));
       this.escreverEntrada(tx, refMembro, clube, refUser, sUser, convite.convidadoId, agoraIso);
       tx.update(ref, {status: "aceito", respondidoEm: ts(agoraIso)});
