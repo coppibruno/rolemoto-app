@@ -2,7 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { Coord } from "@/lib/mapa/tipos";
-import { contornosDosMunicipios, type DadosDesbravado, type Malha } from "@/lib/desbravado/desbravado";
+import {
+  anelParaCoords, contornosDosEstados, contornosDosMunicipios,
+  type DadosDesbravado, type Malha,
+} from "@/lib/desbravado/desbravado";
 import { carregarDesbravado, carregarMalha } from "@/lib/desbravado/dados";
 import { medindo } from "@/lib/medir";
 import type { CamadaDesbravado } from "../tipos-mapa";
@@ -38,8 +41,13 @@ export const useDesbravado = (ativo: boolean) => {
 
   const camada = useMemo<CamadaDesbravado | null>(() => {
     if (!ativo || !dados || !malha) return null;
-    const contornos: Coord[][] = contornosDosMunicipios(malha, new Set(dados.placar.municipios));
-    return { tracados: dados.tracados, contornos };
+    const codigos = new Set(dados.placar.municipios);
+    const contornos: Coord[][] = contornosDosMunicipios(malha, codigos);
+    const estados = [
+      ...contornosDosEstados(malha, codigos),
+      ...(dados.exterior ?? []).flatMap((r) => r.contornos),
+    ].map(anelParaCoords);
+    return { tracados: dados.tracados, contornos, estados };
   }, [ativo, dados, malha]);
 
   return {

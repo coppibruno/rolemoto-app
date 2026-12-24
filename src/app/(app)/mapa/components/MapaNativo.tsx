@@ -339,13 +339,18 @@ export const MapaNativo = (props: PropsMapaTela) => {
       if (!camada) return;
       const LOTE = 150;
       const poligonos: string[] = [];
-      for (let i = 0; i < camada.contornos.length; i += LOTE) {
+      // Estados primeiro: ficam por baixo das cidades.
+      const areas = [
+        ...camada.estados.map((paths) => ({ paths, fillOpacity: 0.12 })),
+        ...camada.contornos.map((paths) => ({ paths, fillOpacity: 0.28 })),
+      ];
+      for (let i = 0; i < areas.length; i += LOTE) {
         poligonos.push(
           ...(await mapa.addPolygons(
-            camada.contornos.slice(i, i + LOTE).map((paths) => ({
+            areas.slice(i, i + LOTE).map(({ paths, fillOpacity }) => ({
               paths,
               fillColor: COR_TIPO.role,
-              fillOpacity: 0.28,
+              fillOpacity,
               strokeColor: COR_TIPO.role,
               strokeOpacity: 0.7,
               strokeWeight: 1,

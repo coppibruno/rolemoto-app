@@ -194,13 +194,18 @@ export const MapaWeb = (props: PropsMapaTela) => {
     const camada = props.camada;
     if (!camada) return;
     const renderizador = L.canvas({ padding: 0.5 });
-    for (const c of camada.contornos) {
-      L.polygon(c.map((p) => [p.lat, p.lng] as [number, number]), {
+    // Estados primeiro: ficam por baixo das cidades.
+    const areas = [
+      ...camada.estados.map((pontos) => ({ pontos, fillOpacity: 0.12 })),
+      ...camada.contornos.map((pontos) => ({ pontos, fillOpacity: 0.28 })),
+    ];
+    for (const { pontos, fillOpacity } of areas) {
+      L.polygon(pontos.map((p) => [p.lat, p.lng] as [number, number]), {
         renderer: renderizador,
         color: COR_TIPO.role,
         weight: 1,
         opacity: 0.7,
-        fillOpacity: 0.28,
+        fillOpacity,
         interactive: false,
       }).addTo(grupo);
     }

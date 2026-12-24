@@ -4,7 +4,7 @@ import {autenticar} from "../middleware/auth";
 import {responderErro} from "../middleware/errors";
 import {rateLimitAutenticado} from "../middleware/rate-limit";
 import {carregarMalha, simplificarTracado} from "../lib/desbravado";
-import type {DesbravadoCompleto} from "../lib/bandeiras";
+import {regioesNoExterior, type DesbravadoCompleto, type RegiaoExterior} from "../lib/bandeiras";
 import {
   COLECAO_DESBRAVADO,
   lerDesbravadoDoc,
@@ -26,6 +26,8 @@ const POR_PAGINA = 200;
 
 export type RespostaDesbravado = DesbravadoCompleto & {
   totaisEstado: Record<string, number>;
+  /** Províncias/estados fora do Brasil (só na página 0). */
+  exterior: RegiaoExterior[];
   tracados: string[];
   pagina: number;
   temMais: boolean;
@@ -63,6 +65,7 @@ desbravadoRouter.get("/", async (req: Request, res: Response) => {
     const resposta: RespostaDesbravado = {
       ...placar,
       totaisEstado: carregarMalha().totais,
+      exterior: pagina === 0 ? regioesNoExterior(placar) : [],
       tracados,
       pagina,
       temMais: snap.docs.length > POR_PAGINA,

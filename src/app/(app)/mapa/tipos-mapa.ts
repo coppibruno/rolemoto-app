@@ -13,6 +13,8 @@ export type ComandoCamera = {
 export type CamadaDesbravado = {
   tracados: Coord[][];
   contornos: Coord[][];
+  /** Estados e províncias por onde passou, inteiros, em tom claro sob as cidades. */
+  estados: Coord[][];
 };
 
 export type CirculoRaio = { id: number; centro: Coord; raioKm: number };

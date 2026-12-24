@@ -43,6 +43,7 @@ export const carregarDesbravado = async (): Promise<DadosDesbravado> => {
       totaisEstado: base.totaisEstado,
     },
     tracados,
+    exterior: base.exterior,
   };
 };
 
