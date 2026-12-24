@@ -1,13 +1,16 @@
 import type { RegiaoExterior } from "@/types/ranking-publico";
 import { contornosDosEstados, type Malha, type MunicipioMalha } from "./desbravado";
+import { visaoDaCaixa, type Visao } from "./visao-mapa";
 
 export const LARGURA = 320;
 export const ALTURA = 240;
+export const PROPORCAO = ALTURA / LARGURA;
 const MARGEM = 12;
 export const TAMANHO_FONTE = 7;
 /** Largura estimada de um caractere, para não sobrepor nomes. */
 const LARGURA_CHAR = TAMANHO_FONTE * 0.55;
 
+export type NomeNoMapa = { nome: string; x: number; y: number };
 type Rotulo = { nome: string; x: number; y: number; area: number; exterior: boolean; folgaY: number };
 
 type Area = { nome: string; caixa: RegiaoExterior["caixa"]; contornos: number[][]; exterior: boolean };
@@ -77,16 +80,23 @@ export const desenharAreasRodadas = (
   const x = (lng: number) => dx + (lng - minLng) * fator * escala;
   const y = (lat: number) => dy + (maxLat - lat) * escala;
 
+  const limites = { minX: 0, minY: 0, maxX: LARGURA, maxY: ALTURA };
   const tracar = (anel: readonly number[]) => {
     const pts: string[] = [];
     for (let i = 0; i < anel.length; i += 2) {
-      pts.push(`${x(anel[i]).toFixed(1)},${y(anel[i + 1]).toFixed(1)}`);
+      const px = x(anel[i]);
+      const py = y(anel[i + 1]);
+      limites.minX = Math.min(limites.minX, px);
+      limites.maxX = Math.max(limites.maxX, px);
+      limites.minY = Math.min(limites.minY, py);
+      limites.maxY = Math.max(limites.maxY, py);
+      pts.push(`${px.toFixed(2)},${py.toFixed(2)}`);
     }
     return `M${pts.join("L")}Z`;
   };
 
   let caminho = "";
-  // Estados daqui entram inteiros no fundo; o enquadramento segue as áreas rodadas e corta a sobra.
+  // Estados daqui entram inteiros no fundo; o enquadramento inicial segue as áreas rodadas.
   let caminhoFundo = contornosDosEstados(malha, codigos).map(tracar).join("");
   const candidatos: Rotulo[] = [];
   for (const a of alvo) {
@@ -106,22 +116,46 @@ export const desenharAreasRodadas = (
       });
     }
   }
-  // Cidades antes das províncias, maiores primeiro; um nome só entra se não bater em outro.
+  // Cidades antes das províncias, maiores primeiro: é a ordem de prioridade dos nomes.
   candidatos.sort((a, b) => Number(a.exterior) - Number(b.exterior) || b.area - a.area);
-  const colocados: (Rotulo & { w: number })[] = [];
+  const inicial: Visao = { x: 0, y: 0, w: LARGURA };
+  const conteudo = visaoDaCaixa(limites, PROPORCAO, MARGEM);
+  // "Ver tudo" nunca mostra menos que o enquadramento inicial.
+  const total = visaoDaCaixa(
+    {
+      minX: Math.min(0, conteudo.x),
+      minY: Math.min(0, conteudo.y),
+      maxX: Math.max(LARGURA, conteudo.x + conteudo.w),
+      maxY: Math.max(ALTURA, conteudo.y + conteudo.w * PROPORCAO),
+    },
+    PROPORCAO,
+  );
+  return { caminho, caminhoFundo, candidatos, inicial, total };
+};
+
+/**
+ * Nomes que cabem na janela visível, sempre do mesmo tamanho na tela: ao aproximar abre
+ * espaço e aparecem mais nomes. Um nome só entra se não bater em outro.
+ */
+export const posicionarNomes = (candidatos: readonly Rotulo[], visao: Visao): NomeNoMapa[] => {
+  const k = visao.w / LARGURA;
+  const altura = visao.w * PROPORCAO;
+  const colocados: (NomeNoMapa & { w: number })[] = [];
   for (const c of candidatos) {
-    const w = c.nome.length * LARGURA_CHAR;
+    if (c.x < visao.x || c.x > visao.x + visao.w || c.y < visao.y || c.y > visao.y + altura) continue;
+    const w = c.nome.length * LARGURA_CHAR * k;
     // Perto da borda o nome entra para dentro em vez de sair cortado.
-    const cx = Math.min(Math.max(c.x, w / 2 + 4), LARGURA - w / 2 - 4);
-    const livre = (cy: number) =>
+    const folga = w / 2 + 4 * k;
+    const x = Math.min(Math.max(c.x, visao.x + folga), visao.x + visao.w - folga);
+    const livre = (y: number) =>
       !colocados.some(
-        (o) => Math.abs(o.x - cx) < (o.w + w) / 2 + 1 && Math.abs(o.y - cy) < TAMANHO_FONTE + 1,
+        (o) => Math.abs(o.x - x) < (o.w + w) / 2 + k && Math.abs(o.y - y) < (TAMANHO_FONTE + 1) * k,
       );
     // A província é grande: o nome dela desvia para cima ou para baixo, sem sair da área.
     const desvios = [0];
-    if (c.exterior) for (let d = 3; d <= c.folgaY; d += 3) desvios.push(-d, d);
+    if (c.exterior) for (let d = 3 * k; d <= c.folgaY; d += 3 * k) desvios.push(-d, d);
     const desvio = desvios.find((d) => livre(c.y + d));
-    if (desvio !== undefined) colocados.push({ ...c, x: cx, y: c.y + desvio, w });
+    if (desvio !== undefined) colocados.push({ nome: c.nome, x, y: c.y + desvio, w });
   }
-  return { caminho, caminhoFundo, rotulos: colocados };
+  return colocados;
 };

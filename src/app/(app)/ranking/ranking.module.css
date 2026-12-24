@@ -368,7 +368,58 @@
   text-align: center;
 }
 
+.mapaComZoom {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-self: stretch;
+}
+
+.controlesMapa {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.controlesMapa button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--borda-neutra);
+  border-radius: 999px;
+  background: var(--chip-fundo);
+  color: var(--on-surface);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.controlesMapa .controleTexto {
+  min-width: 140px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.controlesMapa button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.controlesMapa button:focus-visible {
+  outline: 2px solid var(--primary-container);
+  outline-offset: 2px;
+}
+
+/* Dois dedos dão zoom desde o começo; um dedo só arrasta depois de mexer no zoom. */
+.mapaArrastavel.mapaArrastavel {
+  touch-action: none;
+  cursor: grab;
+}
+
 .mapaAreas {
+  touch-action: pan-y;
+  user-select: none;
   width: 100%;
   height: auto;
   border-radius: 1rem;
@@ -378,7 +429,8 @@
 .areaPintada {
   fill: color-mix(in srgb, var(--primary-container) 55%, transparent);
   stroke: var(--primary-container);
-  stroke-width: 0.6;
+  stroke-width: 0.7px;
+  vector-effect: non-scaling-stroke;
   stroke-linejoin: round;
 }
 
@@ -386,7 +438,8 @@
 .areaFundo {
   fill: color-mix(in srgb, var(--primary-container) 25%, transparent);
   stroke: var(--primary-container);
-  stroke-width: 0.6;
+  stroke-width: 0.7px;
+  vector-effect: non-scaling-stroke;
   stroke-linejoin: round;
 }
 
@@ -502,7 +555,6 @@ ul.chips {
   font-weight: 700;
   paint-order: stroke;
   stroke: rgb(0 0 0 / 75%);
-  stroke-width: 1.6px;
   stroke-linejoin: round;
   pointer-events: none;
 }

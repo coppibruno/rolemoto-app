@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { RegiaoExterior } from "@/types/ranking-publico";
 import type { Malha } from "./desbravado";
-import { desenharAreasRodadas } from "./desenho-areas";
+import { desenharAreasRodadas, posicionarNomes } from "./desenho-areas";
 
 type Estado = [string, string, number, number, number, number, number[][][]];
 const malha = JSON.parse(readFileSync("public/mapa/municipios-brasil.json", "utf8")) as Malha;
@@ -28,7 +28,7 @@ describe("desenharAreasRodadas", () => {
         contornos: e[6].map((p) => p[0]),
       }));
     const desenho = desenharAreasRodadas(malha, municipios, exterior);
-    const nomes = desenho?.rotulos.map((r) => r.nome);
+    const nomes = posicionarNomes(desenho!.candidatos, desenho!.inicial).map((r) => r.nome);
     expect(nomes).toEqual(expect.arrayContaining(["Foz do Iguaçu", "Alto Paraná", "Misiones"]));
   });
 
