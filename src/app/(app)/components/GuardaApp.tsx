@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { medir } from "@/lib/medir";
 import { useRegistroFcm } from "../hooks/useRegistroFcm";
 import { useProtecaoRotaApp } from "../hooks/useProtecaoRotaApp";
+import { TelaAbertura } from "./TelaAbertura";
 import styles from "../app.module.css";
 
 const RegistroFcm = () => {
@@ -26,7 +27,9 @@ const MedirAbertura = () => {
 export const GuardaApp = ({ children }: { children: React.ReactNode }) => {
   const { loading, autorizado } = useProtecaoRotaApp();
 
-  if (loading || !autorizado) {
+  if (loading) return <TelaAbertura />;
+
+  if (!autorizado) {
     return (
       <div className={styles.loading} role="status" aria-label="Carregando">
         <div className={styles.spinner} />

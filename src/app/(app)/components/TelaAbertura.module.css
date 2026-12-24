@@ -1,0 +1,60 @@
+/* Cores iguais às da splash nativa: branca no tema claro, preta no escuro. */
+.tela {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0b0c0e;
+}
+
+/* Sem isto o fundo do tema aparece numa faixa quando o WebView muda de altura. */
+html:has(.tela),
+html:has(.tela) body {
+  background: #0b0c0e;
+}
+
+.moto {
+  width: 166px;
+  height: 92px;
+  background: url("/splash-moto-escuro.webp") center / contain no-repeat;
+}
+
+html[data-tema="claro"] .tela,
+html[data-tema="claro"]:has(.tela),
+html[data-tema="claro"]:has(.tela) body {
+  background: #ffffff;
+}
+
+html[data-tema="claro"] .moto {
+  background-image: url("/splash-moto-claro.webp");
+}
+
+/* Só aparece se demorar; em abertura rápida fica apenas o ícone. */
+.spinner {
+  position: absolute;
+  top: calc(50% + 84px);
+  left: calc(50% - 12px);
+  width: 24px;
+  height: 24px;
+  border: 2.5px solid rgba(255, 107, 0, 0.2);
+  border-top-color: var(--primary-container);
+  border-radius: 50%;
+  opacity: 0;
+  animation:
+    girar 0.7s linear infinite,
+    surgir 0.3s ease-out 1.2s forwards;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes surgir {
+  to {
+    opacity: 1;
+  }
+}
