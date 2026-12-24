@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { Foto } from "@/components/fotos/Foto";
 import { BandeirasToque } from "@/components/bandeiras/BandeirasToque";
-import type { DestaqueRanking, PessoaDesbravada } from "@/types/ranking-publico";
-import { percentualEstado, ufsDoPlacar, type Malha } from "@/lib/desbravado/desbravado";
+import type { DestaqueRanking, PessoaDesbravada, RegiaoExterior } from "@/types/ranking-publico";
+import { textoPercentualEstado, ufsDoPlacar, type Malha } from "@/lib/desbravado/desbravado";
 import { usePessoaDesbravada } from "../hooks/usePessoaDesbravada";
 import { CabecalhoRanking } from "./CabecalhoRanking";
 import { MapaAreasRodadas } from "./MapaAreasRodadas";
@@ -24,6 +24,19 @@ export const cidadesPorEstado = (
   return [...porUf.entries()]
     .map(([uf, nomes]) => ({ uf, nomes: nomes.sort((a, b) => a.localeCompare(b, "pt-BR")) }))
     .sort((a, b) => b.nomes.length - a.nomes.length || a.uf.localeCompare(b.uf));
+};
+
+/** Províncias/estados de fora agrupados por país, em ordem alfabética. */
+export const regioesPorPais = (exterior: RegiaoExterior[]): { pais: string; nomes: string[] }[] => {
+  const porPais = new Map<string, string[]>();
+  for (const r of exterior) {
+    // Microestado: a "região" é o próprio país.
+    const nomes = porPais.get(r.pais) ?? [];
+    porPais.set(r.pais, r.nome === r.pais ? nomes : [...nomes, r.nome]);
+  }
+  return [...porPais.entries()]
+    .map(([pais, nomes]) => ({ pais, nomes: nomes.sort((a, b) => a.localeCompare(b, "pt-BR")) }))
+    .sort((a, b) => a.pais.localeCompare(b.pais, "pt-BR"));
 };
 
 const NOME_MEDALHA = { ouro: "Ouro", prata: "Prata", bronze: "Bronze" } as const;
@@ -106,8 +119,8 @@ export const TelaPessoaRodou = ({ uid }: { uid: string }) => {
             </span>
           </Link>
           <Parabens dados={dados} />
-          {dados.municipios.length > 0 ? (
-            <MapaAreasRodadas malha={malha} municipios={dados.municipios} />
+          {dados.municipios.length > 0 || (dados.exterior?.length ?? 0) > 0 ? (
+            <MapaAreasRodadas malha={malha} municipios={dados.municipios} exterior={dados.exterior} />
           ) : (
             <p className={styles.aviso}>Ainda não rodou com o app.</p>
           )}
@@ -115,7 +128,7 @@ export const TelaPessoaRodou = ({ uid }: { uid: string }) => {
             <ul className={styles.ufsPessoa}>
               {ufsDoPlacar(dados.porEstado).map((uf) => (
                 <li key={uf}>
-                  <strong>{percentualEstado(dados.porEstado, dados.totaisEstado, uf)}%</strong>
+                  <strong>{textoPercentualEstado(dados.porEstado, dados.totaisEstado, uf)}</strong>
                   <span>{uf}</span>
                 </li>
               ))}
@@ -128,6 +141,19 @@ export const TelaPessoaRodou = ({ uid }: { uid: string }) => {
                 {cidadesPorEstado(malha, dados.municipios).map((g) => (
                   <li key={g.uf}>
                     <strong>{g.uf}</strong> · {g.nomes.join(", ")}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {dados.exterior && dados.exterior.length > 0 ? (
+            <section className={styles.secao}>
+              <h2 className={styles.tituloSecao}>Fora do Brasil</h2>
+              <ul className={styles.cidadesPorUf}>
+                {regioesPorPais(dados.exterior).map((g) => (
+                  <li key={g.pais}>
+                    <strong>{g.pais}</strong>
+                    {g.nomes.length > 0 ? ` · ${g.nomes.join(", ")}` : null}
                   </li>
                 ))}
               </ul>

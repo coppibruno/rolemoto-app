@@ -86,6 +86,16 @@ export const percentualEstado = (
   return total > 0 ? Math.round(((porEstado[uf] ?? 0) / total) * 100) : 0;
 };
 
+/** Para mostrar: quem já rodou no estado nunca vê "0%" (3 de 645 cidades vira "<1%"). */
+export const textoPercentualEstado = (
+  porEstado: Record<string, number>,
+  totais: Record<string, number>,
+  uf: string,
+): string => {
+  const valor = percentualEstado(porEstado, totais, uf);
+  return valor === 0 && (porEstado[uf] ?? 0) > 0 ? "<1%" : `${valor}%`;
+};
+
 const UFS_PADRAO = ["SC", "PR", "RS"];
 
 /** Até 3 estados para o placar: os mais rodados; sem nada rodado, o Sul. */

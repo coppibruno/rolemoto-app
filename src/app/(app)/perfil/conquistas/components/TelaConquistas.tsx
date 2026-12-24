@@ -5,7 +5,7 @@ import { FolhaCompartilhar } from "@/components/compartilhar/FolhaCompartilhar";
 import { useCompartilhar } from "@/components/compartilhar/useCompartilhar";
 import { paramsDesbravado } from "@/lib/compartilhar/params-conteudo";
 import { useAuth } from "@/hooks/useAuth";
-import { percentualEstado, ufsDoPlacar, textoPlacar } from "@/lib/desbravado/desbravado";
+import { textoPercentualEstado, ufsDoPlacar, textoPlacar } from "@/lib/desbravado/desbravado";
 import { useDesbravado } from "@/app/(app)/mapa/hooks/useDesbravado";
 import { FaixaBandeiras } from "../../[uid]/components/FaixaBandeiras";
 import { FaixaConquistas } from "../../[uid]/components/FaixaConquistas";
@@ -68,7 +68,7 @@ export const TelaConquistas = () => {
             <ul className={styles.ufs}>
               {ufsDoPlacar(placar.porEstado).map((uf) => (
                 <li key={uf}>
-                  <strong>{percentualEstado(placar.porEstado, placar.totaisEstado, uf)}%</strong>
+                  <strong>{textoPercentualEstado(placar.porEstado, placar.totaisEstado, uf)}</strong>
                   <span>{uf}</span>
                 </li>
               ))}

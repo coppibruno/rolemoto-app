@@ -2,7 +2,7 @@ import { canvasParaPng, carregarLogo, fonte } from "@/lib/canvas-share";
 import type { Coord } from "@/lib/mapa/tipos";
 import {
   cortarPontas,
-  percentualEstado,
+  textoPercentualEstado,
   ufsDoPlacar,
   textoPlacar,
   type DadosDesbravado,
@@ -348,7 +348,7 @@ export const gerarImagemShareDesbravado = async ({
     const cx = MARGEM + larguraUf * i + larguraUf / 2;
     ctx.fillStyle = COR.texto;
     ctx.font = fonte(700, 56, "barlow");
-    ctx.fillText(`${percentualEstado(dados.placar.porEstado, dados.placar.totaisEstado, uf)}%`, cx, 1690);
+    ctx.fillText(textoPercentualEstado(dados.placar.porEstado, dados.placar.totaisEstado, uf), cx, 1690);
     ctx.fillStyle = COR.muted;
     ctx.font = fonte(600, 30, "jakarta");
     ctx.fillText(uf, cx, 1735);

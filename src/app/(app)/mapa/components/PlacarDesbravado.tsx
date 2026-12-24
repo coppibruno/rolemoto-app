@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import {
-  percentualEstado, ufsDoPlacar,
+  textoPercentualEstado, ufsDoPlacar,
   textoPlacar,
   type DadosDesbravado,
 } from "@/lib/desbravado/desbravado";
@@ -52,7 +52,7 @@ export const PlacarDesbravado = ({ dados, carregando, erro, onCompartilhar, onTe
       <ul className={styles.placarUfs}>
         {ufsDoPlacar(dados.placar.porEstado).map((uf) => (
           <li key={uf}>
-            <strong>{percentualEstado(dados.placar.porEstado, dados.placar.totaisEstado, uf)}%</strong>
+            <strong>{textoPercentualEstado(dados.placar.porEstado, dados.placar.totaisEstado, uf)}</strong>
             <span>{uf}</span>
           </li>
         ))}

@@ -6,7 +6,7 @@ import {
   lerDesbravadoDoc,
   type BandeirasPublicas,
 } from "./desbravado-servico";
-import {carregarMalhaMundo} from "./bandeiras";
+import {carregarMalhaMundo, regioesNoExterior, type RegiaoExterior} from "./bandeiras";
 import {carregarMalha} from "./desbravado";
 import {bloqueioRepository, usuarioRepository} from "../repositories";
 import type {Usuario} from "../types/usuario";
@@ -153,6 +153,8 @@ export type PessoaDesbravada = {
   paises: Array<{codigo: string; nome: string}>;
   /** Bandeiras com a data da primeira vez (toque na bandeirinha). */
   bandeiras: BandeirasPublicas;
+  /** Províncias/estados fora do Brasil, com o contorno para pintar no mapa. */
+  exterior: RegiaoExterior[];
   /** É a própria pessoa que está vendo. */
   eu: boolean;
   /** Posições de destaque (1º ao 3º) nos rankings públicos. */
@@ -222,6 +224,7 @@ export const desbravadoDaPessoa = async (
     estados: bandeiras.estados.map((e) => e.codigo),
     paises: bandeiras.paises.map((p) => ({codigo: p.codigo, nome: p.nome})),
     bandeiras,
+    exterior: regioesNoExterior(d),
     eu: uid === tokenUid,
     destaques,
   };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cortarPontas, distanciaM, percentualEstado, textoPlacar, ufsDoPlacar } from "./desbravado";
+import { cortarPontas, distanciaM, percentualEstado, textoPercentualEstado, textoPlacar, ufsDoPlacar } from "./desbravado";
 
 // ~111 m por 0,001° de latitude
 const linhaReta = (n: number) =>
@@ -37,6 +37,9 @@ describe("placar", () => {
   it("percentual do estado", () => {
     expect(percentualEstado({ SC: 59 }, { SC: 295 }, "SC")).toBe(20);
     expect(percentualEstado({}, { SC: 295 }, "PR")).toBe(0);
+    expect(textoPercentualEstado({ SP: 3 }, { SP: 645 }, "SP")).toBe("<1%");
+    expect(textoPercentualEstado({}, { SP: 645 }, "SP")).toBe("0%");
+    expect(textoPercentualEstado({ SC: 59 }, { SC: 295 }, "SC")).toBe("20%");
   });
 });
 

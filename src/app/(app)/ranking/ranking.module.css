@@ -382,6 +382,14 @@
   stroke-linejoin: round;
 }
 
+/* Fora do Brasil é a província inteira, não a cidade: mais clara para não parecer tudo rodado. */
+.areaExterior {
+  fill: color-mix(in srgb, var(--primary-container) 25%, transparent);
+  stroke: var(--primary-container);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+}
+
 .ufsPessoa {
   display: flex;
   gap: 24px;

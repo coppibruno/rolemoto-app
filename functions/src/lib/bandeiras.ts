@@ -168,6 +168,37 @@ export const calcularBandeiras = (
   return {estados: paraLista(estados), paises: paraLista(paises)};
 };
 
+export type RegiaoExterior = {
+  codigo: string;
+  nome: string;
+  /** Nome do país em pt-BR. */
+  pais: string;
+  /** [minLng, minLat, maxLng, maxLat] */
+  caixa: [number, number, number, number];
+  /** Só o contorno externo de cada polígono: [lng,lat,lng,lat,...]. */
+  contornos: number[][];
+};
+
+/**
+ * Contornos das províncias/estados fora do Brasil, para o mapa "onde já rodou" (dentro do
+ * Brasil ele pinta cidades). Microestado, que não tem província, entra com o país inteiro.
+ */
+export const regioesNoExterior = (
+  d: {estados: readonly Pick<Bandeira, "codigo">[]; paises: readonly Pick<Bandeira, "codigo">[]},
+  malha: MalhaMundo = carregarMalhaMundo(),
+): RegiaoExterior[] => {
+  const codigos = new Set([...d.estados, ...d.paises].map((b) => b.codigo));
+  return malha.estados
+    .filter((e) => e[1] !== "BR" && codigos.has(e[0]))
+    .map((e) => ({
+      codigo: e[0],
+      nome: malha.nomes[e[0]] ?? e[0],
+      pais: malha.nomes[e[1]] ?? e[1],
+      caixa: [e[2], e[3], e[4], e[5]],
+      contornos: e[6].map((p) => p[0]).filter((anel) => anel?.length >= 6),
+    }));
+};
+
 type ComBandeiras = {estados?: Bandeira[]; paises?: Bandeira[]};
 
 /** O que apareceu em `depois` e não existia em `antes`: estados primeiro, países por último. */

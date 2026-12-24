@@ -4,6 +4,7 @@ import {
   carregarMalhaMundo,
   diferencaBandeiras,
   kmPorEstadoDoTracado,
+  regioesNoExterior,
   type Bandeira,
 } from "./bandeiras";
 import {haversineKm} from "./geo";
@@ -145,5 +146,25 @@ describe("diferencaBandeiras", () => {
       {estados: [b("BR-SC"), b("BR-PR")], paises: [b("BR")]},
     );
     expect(novas.map((n) => n.codigo)).toEqual(["BR-PR"]);
+  });
+});
+
+describe("regioesNoExterior", () => {
+  const b = (codigo: string) => ({codigo});
+
+  it("traz o contorno das províncias de fora e deixa o Brasil de fora", () => {
+    const r = regioesNoExterior({
+      estados: [b("BR-PR"), b("AR-N"), b("PY-10")],
+      paises: [b("BR"), b("AR"), b("PY")],
+    });
+    expect(r.map((x) => [x.codigo, x.nome, x.pais]).sort()).toEqual([
+      ["AR-N", "Misiones", "Argentina"],
+      ["PY-10", "Alto Paraná", "Paraguai"],
+    ]);
+    expect(r.every((x) => x.contornos.length > 0 && x.contornos[0].length >= 6)).toBe(true);
+  });
+
+  it("só Brasil = lista vazia", () => {
+    expect(regioesNoExterior({estados: [b("BR-SC")], paises: [b("BR")]})).toEqual([]);
   });
 });
