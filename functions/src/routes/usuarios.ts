@@ -177,6 +177,7 @@ const paraPerfilPublico = async (
     motoclube: usuario.motoclube ?? null,
     grupos: usuario.grupos ?? [],
     organizador: organizadorPublico(usuario.organizador),
+    emMemoria: usuario.emMemoria === true,
     bandeiras: await bandeirasPublicas(usuario.uid),
   };
 };

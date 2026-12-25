@@ -40,6 +40,8 @@ export type PerfilPublico = {
   grupos?: MotoclubeUsuario[];
   /** SPEC 080 — organizador aprovado: vira a tag "Organizador". */
   organizador?: OrganizadorPublico | null;
+  /** Perfil de quem faleceu: "Em memória de", sem seguir nem mensagem. */
+  emMemoria?: boolean;
   /** SPEC 090 — estados e países por onde a pessoa rodou com telemetria. */
   bandeiras?: BandeirasPerfil;
 };

@@ -345,7 +345,8 @@ export const carregarSugestoes = async (
   const itens: LinhaSugestao[] = [];
   for (const item of ordenadas) {
     const pessoa = porUsuario.get(item.uid);
-    if (!pessoa) {
+    // Perfil "Em memória de" continua no ar, mas não vira sugestão de seguir.
+    if (!pessoa || pessoa.emMemoria) {
       continue;
     }
     itens.push({

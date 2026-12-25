@@ -38,6 +38,7 @@ export const CartaoPiloto = ({ perfil, proprio = false }: Props) => {
   // SPEC 080 — organizador sem moto não mostra ritmo nem a linha da moto.
   const organizadorSemMoto = perfil.tipoConta === "organizador" && !perfil.moto?.trim();
   const vinculos = perfil.vinculos ?? [];
+  const emMemoria = perfil.emMemoria === true;
 
   return (
     <section className={styles.cartaoPiloto} aria-label="Identidade do piloto">
@@ -48,9 +49,10 @@ export const CartaoPiloto = ({ perfil, proprio = false }: Props) => {
           nome={perfil.nome}
         />
         <div className={styles.identidadeTextos}>
+          {emMemoria ? <span className={styles.emMemoria}>Em memória de</span> : null}
           <span className={styles.nome}>{perfil.nome}</span>
           {perfil.apelido ? <span className={styles.apelido}>@{perfil.apelido}</span> : null}
-          {organizadorSemMoto ? null : mochilinha ? (
+          {organizadorSemMoto || emMemoria ? null : mochilinha ? (
             <span className={`${styles.pillRitmo} ${styles.pillMochilinha}`}>Mochilinha</span>
           ) : (
             <span className={`${styles.pillRitmo} ${classeRitmo[perfil.pilotagem]}`}>
@@ -87,7 +89,7 @@ export const CartaoPiloto = ({ perfil, proprio = false }: Props) => {
         </Link>
       </div>
 
-      {typeof perfil.seguidoPorMim === "boolean" ? (
+      {typeof perfil.seguidoPorMim === "boolean" && !emMemoria ? (
         <div className={styles.blocoSeguir}>
           {perfil.segueVoce ? <p className={styles.segueVoceCartao}>Segue você</p> : null}
           <div className={styles.acoesPiloto}>

@@ -149,6 +149,7 @@ const toUsuario = (snap: DocumentSnapshot): Usuario => {
     motoclube: lerResumoUsuario(data.motoclube),
     grupos: lerGrupos(data.grupos),
     organizador: lerOrganizador(data.organizador, toIsoOrNull),
+    emMemoria: data.emMemoria === true,
     locaisVisitadosUnicos: agregado.locaisVisitadosUnicos,
     selos: agregado.selos,
     seguindo: contador(data.seguindo),

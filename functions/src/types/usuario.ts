@@ -44,6 +44,8 @@ export interface Usuario {
   grupos?: MotoclubeUsuario[];
   /** SPEC 080 — papel de organizador (pedido, aprovação e permissões). */
   organizador?: Organizador | null;
+  /** Conta de quem faleceu: perfil vira homenagem. Só o script `marcar-em-memoria` grava. */
+  emMemoria?: boolean;
   locaisVisitadosUnicos: number;
   selos: SeloPublico[];
   /** Pessoas que este uid segue. Doc antigo sem o campo vale 0. */
@@ -102,6 +104,8 @@ export type PerfilPublico = {
   grupos: MotoclubeUsuario[];
   /** SPEC 080 — só organizador aprovado; vira a tag "Organizador". */
   organizador: OrganizadorPublico | null;
+  /** Perfil de quem faleceu: "Em memória de". */
+  emMemoria: boolean;
   /** SPEC 090 — estados e países por onde a pessoa rodou com telemetria (sem km). */
   bandeiras: {
     estados: Array<{codigo: string; nome: string; pais: string; primeiraVezEm: string}>;
@@ -123,6 +127,7 @@ export type UsuarioCreate = Omit<
   | "verificadoLocalizacaoAoVivoPor"
   | "motoclube"
   | "grupos"
+  | "emMemoria"
 >;
 
 export type UsuarioUpdate = Partial<Omit<UsuarioCreate, "admin" | "organizador">>;

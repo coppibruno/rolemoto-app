@@ -57,7 +57,7 @@ export const TelaPerfilPublico = ({ uid }: Props) => {
       <CabecalhoVisaoComunitaria
         uid={perfil.uid}
         apelido={perfil.apelido}
-        titulo={perfil.organizador?.soFotografo ? "Perfil" : undefined}
+        titulo={perfil.emMemoria || perfil.organizador?.soFotografo ? "Perfil" : undefined}
       />
       <CartaoPiloto perfil={perfil} />
       <AbasConteudoPerfil
