@@ -65,6 +65,10 @@ export interface AuthContextType {
 export const AuthContext = createContext<AuthContextType | null>(null);
 
 const INTERVALO_MINIMO_RETORNO_MS = 2000;
+/** Esperas antes de cada nova busca do perfil na abertura. */
+const ESPERAS_PERFIL_MS = [600, 1500];
+
+const esperar = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
@@ -144,12 +148,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (user) {
         marcarCookieSessao();
         setLoading(true);
-        try {
-          await carregarPerfil();
-        } catch (error) {
-          // Rede/5xx: mantém perfil em memória. Só 404 em perfilService.buscar
-          // devolve null (primeiro acesso) sem throw.
-          console.error("Erro ao carregar perfil:", error);
+        // Falha de rede não é "sem cadastro": tenta de novo antes de liberar a
+        // tela. No iOS, abrir um link cancela esta busca, e liberar sem perfil
+        // mandava para /primeiro-acesso, cancelando a ida ao link.
+        for (let tentativa = 0; ; tentativa += 1) {
+          try {
+            await carregarPerfil();
+            break;
+          } catch (error) {
+            // Rede/5xx: mantém perfil em memória. Só 404 em perfilService.buscar
+            // devolve null (primeiro acesso) sem throw.
+            console.error("Erro ao carregar perfil:", error);
+            if (tentativa >= ESPERAS_PERFIL_MS.length) break;
+            await esperar(ESPERAS_PERFIL_MS[tentativa]);
+            // Saiu ou trocou de conta na espera: o novo evento cuida do estado.
+            if (auth.currentUser?.uid !== user.uid) return;
+          }
         }
       } else {
         limparCookieSessao();
